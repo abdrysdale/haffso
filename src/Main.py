@@ -11,7 +11,6 @@ from loguru import logger
 import toml
 
 # Local imports
-import Input_Files
 import Mesh_Creation_Functions
 import Parameter_Estimations
 import Solver_Files
@@ -91,7 +90,55 @@ def User_Variables(filename="data/user_variables.toml"):
     ncycle = data["ncycle"]
     tol = data["tol"]
 
+    logger.debug(
+        f"Loaded the following variables from {filename}:\n"
+        f"dx:\t\t{dx}\n"
+        f"dt:\t\t{dt}\n"
+        f"rho:\t\t{rho}\n"
+        f"mu:\t\t{mu}\n"
+        f"xi:\t\t{xi}\n"
+        f"max_cycle:\t{max_cycle}\n"
+        f"ncycle:\t\t{ncycle}\n"
+        f"tol:\t\t{tol}\n"
+    )
+
     return dx, dt, rho, mu, xi, max_cycle, ncycle, tol
+
+
+def input_parameters(filename="data/Input_Variables.mat"):
+    """Loads input parameters from a matlab file.
+
+    Args:
+        filename (str, optional) : Path to the input variables matlab file.
+
+    Returns:
+        dt (float) : The time interval step size.
+        time (float) : The running time at each interval.
+        inflow (float) : The inflow pressure.
+        inletp (float) : External pressure??
+        LV_pres (float) : The Left ventricle pressure.
+    """
+
+    mat = scipy.io.loadmat(filename)
+
+    inletp = mat["Aortic_Pressure_L"].squeeze()
+    inflow = mat["Flow_LCA"].squeeze()
+    LV_pres = mat["LV_Pressure"].squeeze()
+    LV_pres = LV_pres * 5 / 6
+    time = mat["t"].squeeze()
+    dt = mat["dt"].squeeze()
+
+    logger.debug(
+        f"Loaded the following input parameters from {filename}\n"
+        f"dt:\t\t{dt}\n"
+        "Shapes:\n"
+        f"time:\t\t{time.shape}\n"
+        f"inflow:\t\t{inflow.shape}\n"
+        f"inletp \t\t{inletp.shape}\n"
+        f"LV_pres:\t{LV_pres.shape}\n"
+    )
+
+    return dt, time, inflow, inletp, LV_pres
 
 
 # main FFR code
@@ -108,11 +155,14 @@ def main():
         r,
     ) = load_mat_input(matinput_file="data/MatInput.mat")
 
+    # Loads in solver parameters.
     dx, dt, rho, mu, xi, max_cycle, ncycle, tol = User_Variables(
         filename="data/user_variables.toml"
     )
 
-    dt_in, t, inflow, inletp, LV_pres = Input_Files.input_parameters()
+    dt_in, t, inflow, inletp, LV_pres = input_parameters(
+        filename="data/Input_Variables.mat"
+    )
 
     dt, t, k, inflow, inletp, LV_pres = Mesh_Creation_Functions.temporal_mesh(
         dt, t, inflow, inletp, LV_pres
