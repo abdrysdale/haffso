@@ -171,6 +171,7 @@ def main():
         dt, t, inflow, inletp, LV_pres
     )
 
+    # Gets x and radius with uniform spacial steps.
     xnew, xnewb, rad, rad_all, Vnelem = MCF.spatial_mesh(r, L, dx, Length)
 
     rad_all = np.divide(rad_all, 10)
