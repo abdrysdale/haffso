@@ -8,51 +8,41 @@ from scipy.sparse.linalg import spsolve
 from scipy.sparse import csc_matrix
 
 # Local imports
-from Test_Matlab_File_Load  import load_mat_input as Mat_in
-from Input_Files import User_Variables
-from Input_Files import input_parameters
-from Mesh_Creation_Functions import spatial_mesh as sm
-from Mesh_Creation_Functions import nodal_mesh as nm
-from Mesh_Creation_Functions import temporal_mesh as tm
-from Mesh_Creation_Functions import Init_Wavespeed
-from Mesh_Creation_Functions import N_Lagrange as N_Lag
-from Parameter_Estimations import flow_distribution
-from Mesh_Creation_Functions import Windkessel_Position
-from Mesh_Creation_Functions import allelem
-from Mesh_Creation_Functions import lagrange_multipliers as lag_mult
-from Solver_Files import Stiffness_Matrix as ele_stiff
-from Solver_Files import Windkessel_Model as wkm
-from Solver_Files import Arrange as Arr
+import Test_Matlab_File_Load 
+import Input_Files
+import Mesh_Creation_Functions
+import Parameter_Estimations
+import Solver_Files
     
 
 # main FFR code
 def main():
-    Daughter1,Daughter2,Daughter3,Length,Vessel,L,r=Mat_in()
+    Daughter1,Daughter2,Daughter3,Length,Vessel,L,r=Test_Matlab_File_Load.load_mat_input()
     
-    dx, dt, rho, mu, xi, max_cycle, ncycle, tol=User_Variables()
+    dx, dt, rho, mu, xi, max_cycle, ncycle, tol=Input_Files.User_Variables()
     
-    dt_in,t,inflow,inletp,LV_pres = input_parameters()
+    dt_in,t,inflow,inletp,LV_pres = Input_Files.input_parameters()
     
     
-    dt, t, k, inflow, inletp, LV_pres=tm(dt,t,inflow,inletp,LV_pres)
+    dt, t, k, inflow, inletp, LV_pres=Mesh_Creation_Functions.temporal_mesh(dt,t,inflow,inletp,LV_pres)
     
-    xnew,xnewb,rad,rad_all,Vnelem =sm(r,L,dx,Length)
+    xnew,xnewb,rad,rad_all,Vnelem =Mesh_Creation_Functions.spatial_mesh(r,L,dx,Length)
     
     rad_all=np.divide(rad_all,10)
     
-    A0, npnode, nqnode, nelem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec = nm(Vessel,Vnelem,rad_all,Length,Daughter1,Daughter2,Daughter3)
+    A0, npnode, nqnode, nelem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec = Mesh_Creation_Functions.nodal_mesh(Vessel,Vnelem,rad_all,Length,Daughter1,Daughter2,Daughter3)
     
-    Par, Dau, nlag, njunction = N_Lag(Daughter1,Daughter2,Daughter3,Vessel)
+    Par, Dau, nlag, njunction = Mesh_Creation_Functions.N_Lagrange(Daughter1,Daughter2,Daughter3,Vessel)
     
     artc=range(int(gnode[0,0]-1),int(gnode[-1,-1]))
     
-    c0sq,Z0 = Init_Wavespeed(A0,artc,rho)
+    c0sq,Z0 = Mesh_Creation_Functions.Init_Wavespeed(A0,artc,rho)
     
-    ratio,Terminal,VB,R1,R2,R3,C1,C2 = flow_distribution(Par,Dau,gnode,A0,Vessel,Daughter1,Daughter2,Daughter3,njunction,inflow,rho)
+    ratio,Terminal,VB,R1,R2,R3,C1,C2 = Parameter_Estimations.flow_distribution(Par,Dau,gnode,A0,Vessel,Daughter1,Daughter2,Daughter3,njunction,inflow,rho)
     
-    WKvec,R1,R2,R3,C1,C2,bc_cor1,bc_cor2,bc_cor3,Iwk,Jwk,Hwk,ila,ilb,ilc,ild,ile,ilf,ilg,IP  = Windkessel_Position( Vessel,gnode,gelem,VB,Pvec,R1,R2,R3,C1,C2,Terminal );
+    WKvec,R1,R2,R3,C1,C2,bc_cor1,bc_cor2,bc_cor3,Iwk,Jwk,Hwk,ila,ilb,ilc,ild,ile,ilf,ilg,IP  = Mesh_Creation_Functions.Windkessel_Position( Vessel,gnode,gelem,VB,Pvec,R1,R2,R3,C1,C2,Terminal );
     
-    A0,L,inode1,nvec,nvecq,upw,dnw  = allelem( A0,nelem,La,inode,Qvec,Pvec,upw,dnw )
+    A0,L,inode1,nvec,nvecq,upw,dnw  = Mesh_Creation_Functions.allelem( A0,nelem,La,inode,Qvec,Pvec,upw,dnw )
     
     R0=np.sqrt(A0/np.pi)
     beta=4/3*np.sqrt(np.pi)*(R0*(2e7*np.exp(-22.53*R0)+8.65e5))
@@ -95,7 +85,7 @@ def main():
     Kwk[2,0,ilf]=-np.multiply(k[0],C2[ilg])
     Kwk[3,0,ilf]= np.multiply(k[0],C2[ilg])
     
-    KLM,ILM,JLM,HLM,fLMvecq,fLMveca  = lag_mult( Pvec,Dau,Par,int(np.max(Hwk)),gnode,gelem,njunction,nlag )
+    KLM,ILM,JLM,HLM,fLMvecq,fLMveca  = Mesh_Creation_Functions.lagrange_multipliers( Pvec,Dau,Par,int(np.max(Hwk)),gnode,gelem,njunction,nlag )
     JLM=np.subtract(JLM,1)
     
     ii=np.size(ilg)
@@ -193,9 +183,9 @@ def main():
             dqdx=(Qm1.flatten()[nvecq]**2)/(A)
             dqdx=(dqdx[0,1,:]-dqdx[0,0,:])/L[0,0,:]
             
-            Ke, fe, Keb, feb = ele_stiff( L, Qm1.flatten()[nvecq], Qm2.flatten()[nvecq], Pm1.flatten()[nvec], Pm2.flatten()[nvec], A, Ca, nvec, dqdx.flatten('F')[upw],cnt,rho,mu,k)
+            Ke, fe, Keb, feb = Solver_Files.Stiffness_Matrix( L, Qm1.flatten()[nvecq], Qm2.flatten()[nvecq], Pm1.flatten()[nvec], Pm2.flatten()[nvec], A, Ca, nvec, dqdx.flatten('F')[upw],cnt,rho,mu,k)
     
-            fewk = wkm( C1,C2,Pm1.flatten()[WKvec],Pm2.flatten()[WKvec],ile,ilf,ilg,k )
+            fewk = Solver_Files.Windkessel_Model( C1,C2,Pm1.flatten()[WKvec],Pm2.flatten()[WKvec],ile,ilf,ilg,k )
                 
             feLM=(-rho/2*Q.flatten()[fLMvecq[:,0]]**2/Alm[fLMvecq[:,0]]**2+rho/2*Q.flatten()[fLMvecq[:,1]]**2/Alm[fLMvecq[:,1]]**2)*0
             
@@ -215,7 +205,7 @@ def main():
             f = f - K[:,bcw]*P[bcw]
             f=np.delete(f,bcw,0)
             
-            K=Arr(K,bcw)
+            K=Solver_Files.Arrange(K,bcw)
             
             # Solve the system
             pp1=spsolve(K,f)
