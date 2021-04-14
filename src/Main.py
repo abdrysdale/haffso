@@ -11,7 +11,7 @@ from loguru import logger
 import toml
 
 # Local imports
-import Mesh_Creation_Functions
+import Mesh_Creation_Functions as MCF
 import Parameter_Estimations
 import Solver_Files
 
@@ -115,8 +115,8 @@ def input_parameters(filename="data/Input_Variables.mat"):
         dt (float) : The time interval step size.
         time (float) : The running time at each interval.
         inflow (float) : The inflow pressure.
-        inletp (float) : External pressure??
-        LV_pres (float) : The Left ventricle pressure.
+        inletp (float) : The Left Aortic Pressure.
+        LV_pres (float) : The Left Ventricle pressure.
     """
 
     mat = scipy.io.loadmat(filename)
@@ -160,17 +160,18 @@ def main():
         filename="data/user_variables.toml"
     )
 
+    # Loads in flow parameters.
     dt_in, t, inflow, inletp, LV_pres = input_parameters(
         filename="data/Input_Variables.mat"
     )
 
-    dt, t, k, inflow, inletp, LV_pres = Mesh_Creation_Functions.temporal_mesh(
+    # Redefines inflow, inletp and LV_pres with uniform time steps
+    # @todo what is k?
+    dt, t, k, inflow, inletp, LV_pres = MCF.temporal_mesh(
         dt, t, inflow, inletp, LV_pres
     )
 
-    xnew, xnewb, rad, rad_all, Vnelem = Mesh_Creation_Functions.spatial_mesh(
-        r, L, dx, Length
-    )
+    xnew, xnewb, rad, rad_all, Vnelem = MCF.spatial_mesh(r, L, dx, Length)
 
     rad_all = np.divide(rad_all, 10)
 
@@ -187,17 +188,13 @@ def main():
         dnw,
         inode,
         Qvec,
-    ) = Mesh_Creation_Functions.nodal_mesh(
-        Vessel, Vnelem, rad_all, Length, Daughter1, Daughter2, Daughter3
-    )
+    ) = MCF.nodal_mesh(Vessel, Vnelem, rad_all, Length, Daughter1, Daughter2, Daughter3)
 
-    Par, Dau, nlag, njunction = Mesh_Creation_Functions.N_Lagrange(
-        Daughter1, Daughter2, Daughter3, Vessel
-    )
+    Par, Dau, nlag, njunction = MCF.N_Lagrange(Daughter1, Daughter2, Daughter3, Vessel)
 
     artc = range(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
 
-    c0sq, Z0 = Mesh_Creation_Functions.Init_Wavespeed(A0, artc, rho)
+    c0sq, Z0 = MCF.Init_Wavespeed(A0, artc, rho)
 
     ratio, Terminal, VB, R1, R2, R3, C1, C2 = Parameter_Estimations.flow_distribution(
         Par,
@@ -234,11 +231,11 @@ def main():
         ilf,
         ilg,
         IP,
-    ) = Mesh_Creation_Functions.Windkessel_Position(
+    ) = MCF.Windkessel_Position(
         Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal
     )
 
-    A0, L, inode1, nvec, nvecq, upw, dnw = Mesh_Creation_Functions.allelem(
+    A0, L, inode1, nvec, nvecq, upw, dnw = MCF.allelem(
         A0, nelem, La, inode, Qvec, Pvec, upw, dnw
     )
 
@@ -283,7 +280,7 @@ def main():
     Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
     Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
 
-    KLM, ILM, JLM, HLM, fLMvecq, fLMveca = Mesh_Creation_Functions.lagrange_multipliers(
+    KLM, ILM, JLM, HLM, fLMvecq, fLMveca = MCF.lagrange_multipliers(
         Pvec, Dau, Par, int(np.max(Hwk)), gnode, gelem, njunction, nlag
     )
     JLM = np.subtract(JLM, 1)

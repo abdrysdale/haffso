@@ -1,55 +1,72 @@
+#! /usr/bin/env python
+
+# Python imports
 import numpy as np
+import scipy.io
 from scipy import interpolate
 
-# import pandas as pd
-import scipy.io
-
-
+# Creates a spatial mesh
 def spatial_mesh(r, L, dx, L1):
+    """Creates a spatial mesh
+
+    Args:
+        r (dict float) : A dictionary of each vessel's (element-wise) radii.
+        L (dict float) : A dictionary of each vessel's (element-wise) length.
+        dx (float) : The spatial step.
+        L1 (array float) : The total lengths of each vessel.
+
+    Returns:
+
+        x_uniform (array float) : The uniformly spaced spatial mesh.
+        position (list float) : A list of the uniformly spaced spatial meshes for each vessel.
+        rad (list float) : A list of the interpolated radii at each point in position.
+        rad_all (dictionary float) : A dictionary of rad. ??
+        v (list int) : The number of spacial steps in each vessel.
+    """
+
+    # Gets the total number of elements in each vessel
+    # If the number of elements is odd, add 1 to make even
     el = np.ceil(L1 / dx)
     m = np.mod(el, 2)
     v = el + m
 
-    t = 0
-
     # make node spacing equidistant
     for i in L:
+
+        # Converts element wise distance into cumulative distance
         xold = np.divide(L[i], 10)
-        x = np.zeros((np.size(xold, 0) + 1, 1))
-        t = t + 1
+        x = np.zeros((np.size(xold, axis=0) + 1))
+        x[1:] = np.cumsum(xold)
 
-        for j in range(0, np.size(xold, 0)):
-            x[j + 1] = x[j] + xold[j]
-
+        # Creates a list containing all the vessel cumulative distances.
+        t = int(i)
         if t == 1:
             xb = [x]
         else:
             xb.append(x)
 
-        xc = np.asarray(xb[t - 1]).squeeze()
-        r2 = np.asarray(r[i]).squeeze()
-
-        f = interpolate.PchipInterpolator(xc, xc)
-        xnew = np.arange(
+        # Assigns x_uniform as uniform spacial mesh
+        x_uniform = np.arange(
             0,
-            xc[-1] + np.divide(np.divide(xc[-1], v[t - 1]), 2),
-            np.divide(xc[-1], v[t - 1]),
+            x[-1] + np.divide(np.divide(x[-1], v[t - 1]), 2),
+            np.divide(x[-1], v[t - 1]),
         )
-        ynew = f(xnew)
 
-        f2 = interpolate.PchipInterpolator(xc, r2)
-        ynew2 = f2(xnew)
+        # Gets r at x_uniform points from interpolation
+        r_array = np.asarray(r[i]).squeeze()
+        f = interpolate.PchipInterpolator(x, r_array)
+        r_uniform = f(x_uniform)
 
         if t == 1:
-            position = [ynew]
-            rad = [ynew2]
-            rad_all = [*ynew2]
+            position = [x_uniform]
+            rad = [r_uniform]
+            rad_all = [*r_uniform]
         else:
-            position.append(ynew)
-            rad.append(ynew2)
-            rad_all.extend(ynew2)
+            position.append(x_uniform)
+            rad.append(r_uniform)
+            rad_all.extend(r_uniform)
 
-    return xnew, position, rad, rad_all, v
+    return x_uniform, position, rad, rad_all, v
 
 
 def nodal_mesh(Vessel, Vnelem, r, L, d1, d2, d3):
@@ -194,18 +211,34 @@ def Init_Wavespeed(A0, artc, rho):
 
 
 def temporal_mesh(dt, t, inflow, inletp, LV_pres):
+    """Creates a time uniform mesh from original data via interpolation
 
-    f = interpolate.PchipInterpolator(t, inflow)
-    fb = interpolate.PchipInterpolator(t, inletp)
-    fc = interpolate.PchipInterpolator(t, LV_pres)
+    Args:
+        dt (float) : Time step (s).
+        t (array float) : An array of the incremental total times.
+        inflow (array float) : The original inflow pressures.
+        inletp (array float) : The original left aortic pressures.
+        LV_pres (array float) : The original left ventricle pressures.
 
-    xnew = np.arange(0, t[-1] + dt, dt)
-    inflow = f(xnew)
-    inletp = fb(xnew)
-    LV_pres = fc(xnew)
+    Returns:
+        dt (float) : Time step (s)
+        t (array float) : The original array of the incremental total times.
+        inflow_interpolated (array float) : The interpolated inflow pressures with uniform time steps.
+        inletp_interpolated (array float) : The interpolated left aortic pressures with uniform time steps.
+        LV_pres_interpolated (array float) : The interpolated left ventricle pressures with uniform time steps.
+    """
+
+    f_inflow = interpolate.PchipInterpolator(t, inflow)
+    f_inletp = interpolate.PchipInterpolator(t, inletp)
+    f_lv_press = interpolate.PchipInterpolator(t, LV_pres)
+
+    t_new = np.arange(0, t[-1] + dt, dt)
+    inflow_interpolated = f_inflow(t_new)
+    inletp_interpolated = f_inletp(t_new)
+    LV_pres_interpolated = f_lv_press(t_new)
     k = [3 / dt / 2, -2 / dt, 1 / dt / 2]
 
-    return dt, t, k, inflow, inletp, LV_pres
+    return dt, t, k, inflow_interpolated, inletp_interpolated, LV_pres_interpolated
 
 
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
