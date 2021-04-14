@@ -2,5 +2,5 @@
 
 from Input_Files import User_Variables
 
-dx, dt, rho, mu, xi, max_cycle, ncycle, tol=User_Variables()
-print('User_Variables Working Correctly')
+dx, dt, rho, mu, xi, max_cycle, ncycle, tol = User_Variables()
+print("User_Variables Working Correctly")

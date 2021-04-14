@@ -1,330 +1,378 @@
 import numpy as np
-from  scipy import interpolate
-#import pandas as pd
+from scipy import interpolate
+
+# import pandas as pd
 import scipy.io
-   
-def spatial_mesh(r,L,dx,L1):
-    el=np.ceil(L1/dx)
-    m=np.mod(el,2)
-    v=el+m
-    
-    t=0
-    
+
+
+def spatial_mesh(r, L, dx, L1):
+    el = np.ceil(L1 / dx)
+    m = np.mod(el, 2)
+    v = el + m
+
+    t = 0
+
     # make node spacing equidistant
-    for i in L :
-        xold=np.divide(L[i],10)
-        x=np.zeros((np.size(xold,0)+1, 1))
-        t=t+1
-        
-        for j in range(0,np.size(xold,0)):
-            x[j+1]=x[j]+xold[j]
-        
-        if t==1:
-            xb=[x]
+    for i in L:
+        xold = np.divide(L[i], 10)
+        x = np.zeros((np.size(xold, 0) + 1, 1))
+        t = t + 1
+
+        for j in range(0, np.size(xold, 0)):
+            x[j + 1] = x[j] + xold[j]
+
+        if t == 1:
+            xb = [x]
         else:
             xb.append(x)
-        
-        xc=np.asarray(xb[t-1]).squeeze()
-        r2=np.asarray(r[i]).squeeze()
-        
-        
-        f=interpolate.PchipInterpolator(xc,xc)
-        xnew = np.arange(0,xc[-1]+np.divide(np.divide(xc[-1],v[t-1]),2),np.divide(xc[-1],v[t-1]))
+
+        xc = np.asarray(xb[t - 1]).squeeze()
+        r2 = np.asarray(r[i]).squeeze()
+
+        f = interpolate.PchipInterpolator(xc, xc)
+        xnew = np.arange(
+            0,
+            xc[-1] + np.divide(np.divide(xc[-1], v[t - 1]), 2),
+            np.divide(xc[-1], v[t - 1]),
+        )
         ynew = f(xnew)
-        
-        f2=interpolate.PchipInterpolator(xc,r2)
+
+        f2 = interpolate.PchipInterpolator(xc, r2)
         ynew2 = f2(xnew)
-        
-        if t==1:
-            position=[ynew]
-            rad=[ynew2]
-            rad_all=[*ynew2]
+
+        if t == 1:
+            position = [ynew]
+            rad = [ynew2]
+            rad_all = [*ynew2]
         else:
-            position.append(ynew)   
+            position.append(ynew)
             rad.append(ynew2)
             rad_all.extend(ynew2)
-    
-    
-        
-    return xnew,position,rad,rad_all,v
+
+    return xnew, position, rad, rad_all, v
 
 
+def nodal_mesh(Vessel, Vnelem, r, L, d1, d2, d3):
+    nelem = int(np.sum(Vnelem))
+    npnode = int(np.sum(np.add(Vnelem, 1)))
+    nqnode = int(np.sum(np.multiply(2, Vnelem)))
 
-
-def nodal_mesh(Vessel,Vnelem,r,L,d1,d2,d3):
-    nelem=int(np.sum(Vnelem))
-    npnode=int(np.sum(np.add(Vnelem,1)))
-    nqnode=int(np.sum(np.multiply(2,Vnelem)))
-    
-    A=np.multiply(np.pi,np.square(r))
-    Length=[]
-    for i in range(0,np.size(Vessel)):
-        Li=np.divide(L[i],Vnelem[i]) # length of each element
+    A = np.multiply(np.pi, np.square(r))
+    Length = []
+    for i in range(0, np.size(Vessel)):
+        Li = np.divide(L[i], Vnelem[i])  # length of each element
         Length.extend(Li)
-        
-        
-    gnode=np.zeros([np.size(Vnelem),2])
-    gelem=np.zeros([np.size(Vnelem),2])
-    k=0
-    j=0
-    Vnodes=np.add(Vnelem,1)
-        
-    for i in range(0,np.size(Vnelem)):
-        gnode[i,0]=k+1
-        gnode[i,1]=k+Vnodes[i]
-        gelem[i,0]=j+1
-        gelem[i,1]=j+Vnelem[i]
-        k=k+Vnodes[i]
-        j=j+Vnelem[i]
 
-    Pvec=np.zeros([int(npnode),1])
-    upw=np.zeros([int(npnode),1])
-    dnw=np.zeros([int(npnode),1])
-    Qvec=np.array([range(0,int(nqnode))]).T
-    
+    gnode = np.zeros([np.size(Vnelem), 2])
+    gelem = np.zeros([np.size(Vnelem), 2])
+    k = 0
+    j = 0
+    Vnodes = np.add(Vnelem, 1)
+
+    for i in range(0, np.size(Vnelem)):
+        gnode[i, 0] = k + 1
+        gnode[i, 1] = k + Vnodes[i]
+        gelem[i, 0] = j + 1
+        gelem[i, 1] = j + Vnelem[i]
+        k = k + Vnodes[i]
+        j = j + Vnelem[i]
+
+    Pvec = np.zeros([int(npnode), 1])
+    upw = np.zeros([int(npnode), 1])
+    dnw = np.zeros([int(npnode), 1])
+    Qvec = np.array([range(0, int(nqnode))]).T
+
     # initialise vector for first vessel
-    nodes=range(int(gnode[0,0])-1,int(gnode[0,1]))
-    nel=range(int(gelem[0,0])-1,int(gelem[0,1]))
-    d=np.array([d1.squeeze(),d2.squeeze(),d3.squeeze()]).T
+    nodes = range(int(gnode[0, 0]) - 1, int(gnode[0, 1]))
+    nel = range(int(gelem[0, 0]) - 1, int(gelem[0, 1]))
+    d = np.array([d1.squeeze(), d2.squeeze(), d3.squeeze()]).T
 
-    for V in range(1,np.size(Vessel)+1):
-        a=d1==V 
-        b=d2==V  
-        c=d3==V
-        e=np.asarray(a) | np.asarray(b) | np.asarray(c)
-        Parent=np.array(e).squeeze().T
-        
-        s=d[Parent,];
-        
-        if Parent.any()==False and V==1:
-            Pvec[range(int(gnode[V-1,0])-1,int(gnode[V-1,1])),0]=nodes
-            nel1=list(nel)
-            nel1.insert(0,nel[0])
-            nel2=list(nel)
+    for V in range(1, np.size(Vessel) + 1):
+        a = d1 == V
+        b = d2 == V
+        c = d3 == V
+        e = np.asarray(a) | np.asarray(b) | np.asarray(c)
+        Parent = np.array(e).squeeze().T
+
+        s = d[
+            Parent,
+        ]
+
+        if Parent.any() == False and V == 1:
+            Pvec[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = nodes
+            nel1 = list(nel)
+            nel1.insert(0, nel[0])
+            nel2 = list(nel)
             nel2.append(nel[-1])
-            upw[range(int(gnode[V-1,0])-1,int(gnode[V-1,1])),0]=np.array(nel1)
-            dnw[range(int(gnode[V-1,0])-1,int(gnode[V-1,1])),0]=np.array(nel2)
+            upw[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = np.array(
+                nel1
+            )
+            dnw[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = np.array(
+                nel2
+            )
         else:
-            nodes=range(int(nodes[-1]+1),int(nodes[-1]+1+Vnodes[V-1]))
-            Pvec[range(int(gnode[V-1,0])-1,int(gnode[V-1,1])),0]=nodes
-            nel=range(int(nel[-1]+1),int(nel[-1]+1+Vnodes[V-1]-1))
-            nel1=list(nel)
-            nel1.insert(0,nel[0])
-            nel2=list(nel)
+            nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V - 1]))
+            Pvec[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = nodes
+            nel = range(int(nel[-1] + 1), int(nel[-1] + 1 + Vnodes[V - 1] - 1))
+            nel1 = list(nel)
+            nel1.insert(0, nel[0])
+            nel2 = list(nel)
             nel2.append(nel[-1])
-            upw[range(int(gnode[V-1,0])-1,int(gnode[V-1,1])),0]=np.array(nel1)
-            dnw[range(int(gnode[V-1,0])-1,int(gnode[V-1,1])),0]=np.array(nel2)
+            upw[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = np.array(
+                nel1
+            )
+            dnw[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = np.array(
+                nel2
+            )
 
     # %% Finds first pressure node of each element
-    inode=np.zeros([int(nelem),1])
-    p=1
-    for o in range(0,int(nelem)):
-        inode[o]=p
-        p=p+1
-        if any(gelem[:,1]-1==o):
-            p=p+1
-   
+    inode = np.zeros([int(nelem), 1])
+    p = 1
+    for o in range(0, int(nelem)):
+        inode[o] = p
+        p = p + 1
+        if any(gelem[:, 1] - 1 == o):
+            p = p + 1
 
-    La=np.zeros([int(nelem),1])
-    for i in range(0,np.size(Vessel)):
-        La[range(int(gelem[i,0])-1,int(gelem[i,1])),0]=Length[i]
-        
-    inode=inode.astype(int)
-    gnode=gnode.astype(int)
-    gelem=gelem.astype(int)
-    upw=upw.astype(int)
-    dnw=dnw.astype(int)
-    
+    La = np.zeros([int(nelem), 1])
+    for i in range(0, np.size(Vessel)):
+        La[range(int(gelem[i, 0]) - 1, int(gelem[i, 1])), 0] = Length[i]
+
+    inode = inode.astype(int)
+    gnode = gnode.astype(int)
+    gelem = gelem.astype(int)
+    upw = upw.astype(int)
+    dnw = dnw.astype(int)
+
     return A, npnode, nqnode, nelem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec
 
 
-def N_Lagrange(d1,d2,d3,v):
-    nlag=0
-    
-    d=np.array([d1.squeeze(),d2.squeeze(),d3.squeeze()]).T
-    da=(d>0)
-    da=da[:,0]+da[:,1]+da[:,2]
-    TP=np.zeros(da.shape[0])
-    
-    for i in range(0,da.shape[0]):
-        if da[i]==True:
-            TP[i]=i+1
-    TP=TP[TP>0]
-    Parents=v[da]
-    Daught=d[da,:]
-    Junct,Indices=np.unique(Daught,axis=0,return_index=True)
-    njunction=Junct.shape[0]
-    ch=np.array([1,1,1],int)
-    Par=np.zeros(Junct.shape)
-    Dau=np.zeros(Junct.shape)
-    
-    for i in range(0,njunction):
-        Par[i,0]=TP[Indices[i]]
-        Dau[i,:]=Junct[i,:]
-        nlag=nlag+np.sum(ch[Dau[i,:]>0])
-        
-        
+def N_Lagrange(d1, d2, d3, v):
+    nlag = 0
+
+    d = np.array([d1.squeeze(), d2.squeeze(), d3.squeeze()]).T
+    da = d > 0
+    da = da[:, 0] + da[:, 1] + da[:, 2]
+    TP = np.zeros(da.shape[0])
+
+    for i in range(0, da.shape[0]):
+        if da[i] == True:
+            TP[i] = i + 1
+    TP = TP[TP > 0]
+    Parents = v[da]
+    Daught = d[da, :]
+    Junct, Indices = np.unique(Daught, axis=0, return_index=True)
+    njunction = Junct.shape[0]
+    ch = np.array([1, 1, 1], int)
+    Par = np.zeros(Junct.shape)
+    Dau = np.zeros(Junct.shape)
+
+    for i in range(0, njunction):
+        Par[i, 0] = TP[Indices[i]]
+        Dau[i, :] = Junct[i, :]
+        nlag = nlag + np.sum(ch[Dau[i, :] > 0])
+
     return Par, Dau, nlag, njunction
 
-def Init_Wavespeed(A0,artc,rho):
-    r0=np.sqrt(np.divide(A0,np.pi))
-    k1=20
-    k2=-22.5
-    k3=86.5
-    
-    c0sq=np.multiply(np.divide(2,np.multiply(3,rho)),(np.multiply(np.multiply(k1,1e6),np.exp(np.multiply(k2,r0)))+np.multiply(k3,1e4)))
-    Z0=np.multiply(rho,np.divide(np.sqrt(c0sq),A0))
-    
-    return c0sq,Z0
 
-def temporal_mesh(dt,t,inflow,inletp,LV_pres):
-    
-    f=interpolate.PchipInterpolator(t,inflow)
-    fb=interpolate.PchipInterpolator(t,inletp)
-    fc=interpolate.PchipInterpolator(t,LV_pres)
-    
-    xnew = np.arange(0,t[-1]+dt,dt)
+def Init_Wavespeed(A0, artc, rho):
+    r0 = np.sqrt(np.divide(A0, np.pi))
+    k1 = 20
+    k2 = -22.5
+    k3 = 86.5
+
+    c0sq = np.multiply(
+        np.divide(2, np.multiply(3, rho)),
+        (
+            np.multiply(np.multiply(k1, 1e6), np.exp(np.multiply(k2, r0)))
+            + np.multiply(k3, 1e4)
+        ),
+    )
+    Z0 = np.multiply(rho, np.divide(np.sqrt(c0sq), A0))
+
+    return c0sq, Z0
+
+
+def temporal_mesh(dt, t, inflow, inletp, LV_pres):
+
+    f = interpolate.PchipInterpolator(t, inflow)
+    fb = interpolate.PchipInterpolator(t, inletp)
+    fc = interpolate.PchipInterpolator(t, LV_pres)
+
+    xnew = np.arange(0, t[-1] + dt, dt)
     inflow = f(xnew)
     inletp = fb(xnew)
-    LV_pres=fc(xnew)
-    k=[3/dt/2,-2/dt,1/dt/2]
-    
-    return dt, t, k, inflow,inletp, LV_pres
-    
+    LV_pres = fc(xnew)
+    k = [3 / dt / 2, -2 / dt, 1 / dt / 2]
+
+    return dt, t, k, inflow, inletp, LV_pres
 
 
-def Windkessel_Position( Vessel,gnode,gelem,VB,Pvec,R1,R2,R3,C1,C2,Terminal):
-    VB_attached=(Terminal==1)
-    VB_notattached=(Terminal==0)
-    size_att=np.count_nonzero(VB_attached)
-    
+def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
+    VB_attached = Terminal == 1
+    VB_notattached = Terminal == 0
+    size_att = np.count_nonzero(VB_attached)
+
     res = [i for i, val in enumerate(VB_attached) if val]
-    
-    ap=int(max(Pvec)+1)
-    mp=0
-    WKvec=np.zeros((1,2,(size_att)*5),int)
-    bc_cor1=np.zeros((1,1,(size_att)),int)
-    bc_cor2=np.zeros((1,1,(size_att)),int)
-    bc_cor3=np.zeros((1,1,(size_att)),int)
-    IP=np.zeros(((size_att),2),int)
-    
-    for i in range(0,(size_att)):
-        WKvec[0,:,mp]=[gnode[res[i],1]-1,ap]
-        WKvec[0,:,mp+1]=[ap,ap+2]
-        WKvec[0,:,mp+2]=[ap+2,ap+4]
-        WKvec[0,:,mp+3]=[ap,ap+1]
-        WKvec[0,:,mp+4]=[ap+2,ap+3]
-        bc_cor1[0,:,i]=[ap+1]
-        bc_cor2[0,:,i]=[ap+3]
-        bc_cor3[0,:,i]=[ap+4]
-        IP[i,0]=ap
-        IP[i,1]=ap+2
-        ap=ap+5
-        mp=mp+5
 
-    ila=[*range(0,np.size(WKvec,2),1)]
-    ilb=[*range(0,np.size(WKvec,2),5)]
-    ilc=[*range(1,np.size(WKvec,2),5)]
-    ild=[*range(2,np.size(WKvec,2),5)]
-    ile=[*range(3,np.size(WKvec,2),5)]
-    ilf=[*range(4,np.size(WKvec,2),5)]
-    ilg=[*range(0,int(np.size(WKvec,2)/5),1)]
-    
-    Iwk=np.zeros((4,1,np.size(ila)),int)
-    Jwk=np.zeros((4,1,np.size(ila)),int)
-    Hwk=np.zeros((2,1,np.size(ila)),int)
-    
-    Iwk[:,:,ila]=[[WKvec[0,0,ila]],[WKvec[0,1,ila]],[WKvec[0,0,ila]],[WKvec[0,1,ila]]]
-    Jwk[:,:,ila]=[[WKvec[0,0,ila]],[WKvec[0,0,ila]],[WKvec[0,1,ila]],[WKvec[0,1,ila]]]
-    Hwk[:,:,ila]=[[WKvec[0,0,ila]],[WKvec[0,1,ila]]]
+    ap = int(max(Pvec) + 1)
+    mp = 0
+    WKvec = np.zeros((1, 2, (size_att) * 5), int)
+    bc_cor1 = np.zeros((1, 1, (size_att)), int)
+    bc_cor2 = np.zeros((1, 1, (size_att)), int)
+    bc_cor3 = np.zeros((1, 1, (size_att)), int)
+    IP = np.zeros(((size_att), 2), int)
 
-    return WKvec,R1,R2,R3,C1,C2,bc_cor1,bc_cor2,bc_cor3,Iwk,Jwk,Hwk,ila,ilb,ilc,ild,ile,ilf,ilg,IP
+    for i in range(0, (size_att)):
+        WKvec[0, :, mp] = [gnode[res[i], 1] - 1, ap]
+        WKvec[0, :, mp + 1] = [ap, ap + 2]
+        WKvec[0, :, mp + 2] = [ap + 2, ap + 4]
+        WKvec[0, :, mp + 3] = [ap, ap + 1]
+        WKvec[0, :, mp + 4] = [ap + 2, ap + 3]
+        bc_cor1[0, :, i] = [ap + 1]
+        bc_cor2[0, :, i] = [ap + 3]
+        bc_cor3[0, :, i] = [ap + 4]
+        IP[i, 0] = ap
+        IP[i, 1] = ap + 2
+        ap = ap + 5
+        mp = mp + 5
 
-def allelem( A0,nelem,L,inode,Qvec,Pvec,upw,dnw ):
-    nelem=int(nelem)
-    Le=np.zeros((1,1,nelem),float)
-    inode1=np.zeros((1,1,nelem),int)
-    upwind=np.zeros((1,2,nelem),int)
-    downwind=np.zeros((1,2,nelem),int)
-    Qvec1=np.zeros((1,2,nelem),int)
-    Avec1=np.zeros((1,2,nelem),int)
-    
-    k=[0,1]
-    for i in range(0,nelem):
-        Le[0,0,i]=L[i]
-        inode1[0,0,i]=inode[i]-1
-        upwind[0,:,i]=[upw[inode[i]]-1 ,upw[inode[i]]]
-        downwind[0,:,i]=[dnw[inode[i]]-1 ,dnw[inode[i]]]
-        Qvec1[0,:,i]=k
-        k=np.add(k,2)
+    ila = [*range(0, np.size(WKvec, 2), 1)]
+    ilb = [*range(0, np.size(WKvec, 2), 5)]
+    ilc = [*range(1, np.size(WKvec, 2), 5)]
+    ild = [*range(2, np.size(WKvec, 2), 5)]
+    ile = [*range(3, np.size(WKvec, 2), 5)]
+    ilf = [*range(4, np.size(WKvec, 2), 5)]
+    ilg = [*range(0, int(np.size(WKvec, 2) / 5), 1)]
 
-    P1=Pvec[inode1]
-    P2=Pvec[inode1]+1
-    Avec1[0,0,:]=P1[0,0,:,0]
-    Avec1[0,1,:]=P2[0,0,:,0]
-    
-    A=A0[Avec1]
-    
-    return  A,Le,inode1,Avec1,Qvec1,upwind,downwind
+    Iwk = np.zeros((4, 1, np.size(ila)), int)
+    Jwk = np.zeros((4, 1, np.size(ila)), int)
+    Hwk = np.zeros((2, 1, np.size(ila)), int)
 
-def lagrange_multipliers(Pvec,D,Par,maxPvec,gnode,gelem,nojunct,nolag):
-    d=(D[:,0]>0)
-    D=D[d,:]
-    p=(Par[:,0]>0)
-    Par=Par[p,:]
-    j=0
-    k=maxPvec+1
-    l=0
-    KLM=[]
-    ILM=[]
-    JLM=[]
-    HLM=[]
-    FLMvecq=[]
-    FLMvecp=[]
-    D=np.array(D,int)
-    Par=np.array(Par,int)
-    
-    for i in range(0,nojunct):
-        no_c = [n for n, val in enumerate(D[i,:]) if val]
-        
-        
-        if np.size(no_c)==2:
-            no_p=[m for m, val in enumerate(Par[i,:]) if val]
-            
-            if np.size(no_p)==1:
-                d=gelem[D[i,[0,1]]-1,0]
-                par=gelem[Par[i,0]-1,1]
-                idx=[gnode[Par[i,0]-1,1],gnode[D[i,0]-1,0],gnode[D[i,1]-1,0]]
-                idy=[par*2, d[0]*2-1, d[1]*2-1]
-                
-                KLM.append([1,-1,1,-1])
-                ILM.append([k,k,k+1,k+1])
-                JLM.append([idx[0],idx[1],idx[0],idx[2]])
-                
-                HLM.append([k,k+1])
-                FLMvecq.append([idy[0],idy[1]])
-                FLMvecq.append([idy[0],idy[2]])
-                
-                FLMvecp.append([idx[0],idx[1]])
-                FLMvecp.append([idx[0],idx[2]])
+    Iwk[:, :, ila] = [
+        [WKvec[0, 0, ila]],
+        [WKvec[0, 1, ila]],
+        [WKvec[0, 0, ila]],
+        [WKvec[0, 1, ila]],
+    ]
+    Jwk[:, :, ila] = [
+        [WKvec[0, 0, ila]],
+        [WKvec[0, 0, ila]],
+        [WKvec[0, 1, ila]],
+        [WKvec[0, 1, ila]],
+    ]
+    Hwk[:, :, ila] = [[WKvec[0, 0, ila]], [WKvec[0, 1, ila]]]
 
-                j=j+4; 
-                k=k+2;
-                l=l+2;
+    return (
+        WKvec,
+        R1,
+        R2,
+        R3,
+        C1,
+        C2,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        Iwk,
+        Jwk,
+        Hwk,
+        ila,
+        ilb,
+        ilc,
+        ild,
+        ile,
+        ilf,
+        ilg,
+        IP,
+    )
+
+
+def allelem(A0, nelem, L, inode, Qvec, Pvec, upw, dnw):
+    nelem = int(nelem)
+    Le = np.zeros((1, 1, nelem), float)
+    inode1 = np.zeros((1, 1, nelem), int)
+    upwind = np.zeros((1, 2, nelem), int)
+    downwind = np.zeros((1, 2, nelem), int)
+    Qvec1 = np.zeros((1, 2, nelem), int)
+    Avec1 = np.zeros((1, 2, nelem), int)
+
+    k = [0, 1]
+    for i in range(0, nelem):
+        Le[0, 0, i] = L[i]
+        inode1[0, 0, i] = inode[i] - 1
+        upwind[0, :, i] = [upw[inode[i]] - 1, upw[inode[i]]]
+        downwind[0, :, i] = [dnw[inode[i]] - 1, dnw[inode[i]]]
+        Qvec1[0, :, i] = k
+        k = np.add(k, 2)
+
+    P1 = Pvec[inode1]
+    P2 = Pvec[inode1] + 1
+    Avec1[0, 0, :] = P1[0, 0, :, 0]
+    Avec1[0, 1, :] = P2[0, 0, :, 0]
+
+    A = A0[Avec1]
+
+    return A, Le, inode1, Avec1, Qvec1, upwind, downwind
+
+
+def lagrange_multipliers(Pvec, D, Par, maxPvec, gnode, gelem, nojunct, nolag):
+    d = D[:, 0] > 0
+    D = D[d, :]
+    p = Par[:, 0] > 0
+    Par = Par[p, :]
+    j = 0
+    k = maxPvec + 1
+    l = 0
+    KLM = []
+    ILM = []
+    JLM = []
+    HLM = []
+    FLMvecq = []
+    FLMvecp = []
+    D = np.array(D, int)
+    Par = np.array(Par, int)
+
+    for i in range(0, nojunct):
+        no_c = [n for n, val in enumerate(D[i, :]) if val]
+
+        if np.size(no_c) == 2:
+            no_p = [m for m, val in enumerate(Par[i, :]) if val]
+
+            if np.size(no_p) == 1:
+                d = gelem[D[i, [0, 1]] - 1, 0]
+                par = gelem[Par[i, 0] - 1, 1]
+                idx = [
+                    gnode[Par[i, 0] - 1, 1],
+                    gnode[D[i, 0] - 1, 0],
+                    gnode[D[i, 1] - 1, 0],
+                ]
+                idy = [par * 2, d[0] * 2 - 1, d[1] * 2 - 1]
+
+                KLM.append([1, -1, 1, -1])
+                ILM.append([k, k, k + 1, k + 1])
+                JLM.append([idx[0], idx[1], idx[0], idx[2]])
+
+                HLM.append([k, k + 1])
+                FLMvecq.append([idy[0], idy[1]])
+                FLMvecq.append([idy[0], idy[2]])
+
+                FLMvecp.append([idx[0], idx[1]])
+                FLMvecp.append([idx[0], idx[2]])
+
+                j = j + 4
+                k = k + 2
+                l = l + 2
             else:
-                print ('error 1 lagrange_multipliers in Mesh_Creation_Functions.py')
-                    
-                    
+                print("error 1 lagrange_multipliers in Mesh_Creation_Functions.py")
+
         else:
-            print ('error 2 lagrange_multipliers in Mesh_Creation_Functions.py')
-    
-    
-    KLM=np.array(KLM).flatten()
-    ILM=np.array(ILM).flatten()
-    JLM=np.array(JLM).flatten()
-    HLM=np.array(HLM).flatten()
-    FLMvecq=np.array(FLMvecq)
-    FLMvecp=np.array(FLMvecp)
-    
-    
-    return KLM,ILM,JLM,HLM,FLMvecq,FLMvecp
+            print("error 2 lagrange_multipliers in Mesh_Creation_Functions.py")
+
+    KLM = np.array(KLM).flatten()
+    ILM = np.array(ILM).flatten()
+    JLM = np.array(JLM).flatten()
+    HLM = np.array(HLM).flatten()
+    FLMvecq = np.array(FLMvecq)
+    FLMvecp = np.array(FLMvecp)
+
+    return KLM, ILM, JLM, HLM, FLMvecq, FLMvecp
