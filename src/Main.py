@@ -1,29 +1,38 @@
+#! /usr/bin/env python
+"""Main FFR code"""
+
+# Python imports
+import numpy as np
+from scipy import sparse
+from scipy.sparse.linalg import spsolve
+from scipy.sparse import csc_matrix
+
+# Local imports
+from Test_Matlab_File_Load  import load_mat_input as Mat_in
+from Input_Files import User_Variables
+from Input_Files import input_parameters
+from Mesh_Creation_Functions import spatial_mesh as sm
+from Mesh_Creation_Functions import nodal_mesh as nm
+from Mesh_Creation_Functions import temporal_mesh as tm
+from Mesh_Creation_Functions import Init_Wavespeed
+from Mesh_Creation_Functions import N_Lagrange as N_Lag
+from Parameter_Estimations import flow_distribution
+from Mesh_Creation_Functions import Windkessel_Position
+from Mesh_Creation_Functions import allelem
+from Mesh_Creation_Functions import lagrange_multipliers as lag_mult
+from Solver_Files import Stiffness_Matrix as ele_stiff
+from Solver_Files import Windkessel_Model as wkm
+from Solver_Files import Arrange as Arr
+    
+
 # main FFR code
 def main():
-    # %% load modules
-    import numpy as np
-    from scipy import sparse
-    from scipy.sparse.linalg import spsolve
-    from scipy.sparse import csc_matrix
-    
-    # %% Load input files
-    from Test_Matlab_File_Load  import load_mat_input as Mat_in
-    
     Daughter1,Daughter2,Daughter3,Length,Vessel,L,r=Mat_in()
     
-    # %% load user defined variables
-    from Input_Files import User_Variables
-    from Input_Files import input_parameters
     dx, dt, rho, mu, xi, max_cycle, ncycle, tol=User_Variables()
     
     dt_in,t,inflow,inletp,LV_pres = input_parameters()
     
-    # %% element size and number of elements in each vessel
-    from Mesh_Creation_Functions import spatial_mesh as sm
-    from Mesh_Creation_Functions import nodal_mesh as nm
-    from Mesh_Creation_Functions import temporal_mesh as tm
-    from Mesh_Creation_Functions import Init_Wavespeed
-    from Mesh_Creation_Functions import N_Lagrange as N_Lag
     
     dt, t, k, inflow, inletp, LV_pres=tm(dt,t,inflow,inletp,LV_pres)
     
@@ -38,10 +47,6 @@ def main():
     artc=range(int(gnode[0,0]-1),int(gnode[-1,-1]))
     
     c0sq,Z0 = Init_Wavespeed(A0,artc,rho)
-    
-    from Parameter_Estimations import flow_distribution
-    from Mesh_Creation_Functions import Windkessel_Position
-    from Mesh_Creation_Functions import allelem
     
     ratio,Terminal,VB,R1,R2,R3,C1,C2 = flow_distribution(Par,Dau,gnode,A0,Vessel,Daughter1,Daughter2,Daughter3,njunction,inflow,rho)
     
@@ -90,8 +95,6 @@ def main():
     Kwk[2,0,ilf]=-np.multiply(k[0],C2[ilg])
     Kwk[3,0,ilf]= np.multiply(k[0],C2[ilg])
     
-    #%% Lagrange Multiplier Position
-    from Mesh_Creation_Functions import lagrange_multipliers as lag_mult
     KLM,ILM,JLM,HLM,fLMvecq,fLMveca  = lag_mult( Pvec,Dau,Par,int(np.max(Hwk)),gnode,gelem,njunction,nlag )
     JLM=np.subtract(JLM,1)
     
@@ -178,10 +181,6 @@ def main():
     sol_Q=np.zeros((np.size(Q),np.size(t),ncycle))
     sol_P=np.zeros((np.size(P),np.size(t),ncycle))
     sol_ffr=np.zeros((np.size(P),1,ncycle))
-    
-    from Solver_Files import Stiffness_Matrix as ele_stiff
-    from Solver_Files import Windkessel_Model as wkm
-    from Solver_Files import Arrange as Arr
     
     while eps>tol and cnt<max_cycle:
         cnt=cnt+1
