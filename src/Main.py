@@ -8,6 +8,7 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 from scipy.sparse import csc_matrix
 from loguru import logger
+import toml
 
 # Local imports
 import Input_Files
@@ -62,8 +63,41 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
     return Daughter1, Daughter2, Daughter3, Length, Vessel, L, r
 
 
+def User_Variables(filename="data/user_variables.toml"):
+    """Loads in user variables.
+
+    Args:
+        filename (str, optional) : Path to TOML file for user variables.
+
+    Returns:
+        dx (float) : Desired maximum dx in cm.
+        dt (float) : Time step in seconds.
+        rho (float) : Blood density.
+        mu (float) : Blood dynamic viscosity.
+        xi (float) : Friction coefficient.
+        max_cycle (int) : max number of cardiac cycles
+        ncycle (int) : number of cardiac cycles
+        tol (float) : convergence tolerance
+
+    """
+    data = toml.load(filename)
+
+    dx = data["dx"]
+    dt = data["dt"]
+    rho = data["rho"]
+    mu = data["mu"]
+    xi = data["xi"]
+    max_cycle = data["max_cycle"]
+    ncycle = data["ncycle"]
+    tol = data["tol"]
+
+    return dx, dt, rho, mu, xi, max_cycle, ncycle, tol
+
+
 # main FFR code
 def main():
+
+    # Loads in vessel structure and element lengths and radii.
     (
         Daughter1,
         Daughter2,
@@ -74,7 +108,9 @@ def main():
         r,
     ) = load_mat_input(matinput_file="data/MatInput.mat")
 
-    dx, dt, rho, mu, xi, max_cycle, ncycle, tol = Input_Files.User_Variables()
+    dx, dt, rho, mu, xi, max_cycle, ncycle, tol = User_Variables(
+        filename="data/user_variables.toml"
+    )
 
     dt_in, t, inflow, inletp, LV_pres = Input_Files.input_parameters()
 
