@@ -1,0 +1,252 @@
+# main FFR code
+def main():
+    # %% load modules
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.linalg import spsolve
+    from scipy.sparse import csc_matrix
+    
+    # %% Load input files
+    from Test_Matlab_File_Load  import load_mat_input as Mat_in
+    
+    Daughter1,Daughter2,Daughter3,Length,Vessel,L,r=Mat_in()
+    
+    # %% load user defined variables
+    from Input_Files import User_Variables
+    from Input_Files import input_parameters
+    dx, dt, rho, mu, xi, max_cycle, ncycle, tol=User_Variables()
+    
+    dt_in,t,inflow,inletp,LV_pres = input_parameters()
+    
+    # %% element size and number of elements in each vessel
+    from Mesh_Creation_Functions import spatial_mesh as sm
+    from Mesh_Creation_Functions import nodal_mesh as nm
+    from Mesh_Creation_Functions import temporal_mesh as tm
+    from Mesh_Creation_Functions import Init_Wavespeed
+    from Mesh_Creation_Functions import N_Lagrange as N_Lag
+    
+    dt, t, k, inflow, inletp, LV_pres=tm(dt,t,inflow,inletp,LV_pres)
+    
+    xnew,xnewb,rad,rad_all,Vnelem =sm(r,L,dx,Length)
+    
+    rad_all=np.divide(rad_all,10)
+    
+    A0, npnode, nqnode, nelem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec = nm(Vessel,Vnelem,rad_all,Length,Daughter1,Daughter2,Daughter3)
+    
+    Par, Dau, nlag, njunction = N_Lag(Daughter1,Daughter2,Daughter3,Vessel)
+    
+    artc=range(int(gnode[0,0]-1),int(gnode[-1,-1]))
+    
+    c0sq,Z0 = Init_Wavespeed(A0,artc,rho)
+    
+    from Parameter_Estimations import flow_distribution
+    from Mesh_Creation_Functions import Windkessel_Position
+    from Mesh_Creation_Functions import allelem
+    
+    ratio,Terminal,VB,R1,R2,R3,C1,C2 = flow_distribution(Par,Dau,gnode,A0,Vessel,Daughter1,Daughter2,Daughter3,njunction,inflow,rho)
+    
+    WKvec,R1,R2,R3,C1,C2,bc_cor1,bc_cor2,bc_cor3,Iwk,Jwk,Hwk,ila,ilb,ilc,ild,ile,ilf,ilg,IP  = Windkessel_Position( Vessel,gnode,gelem,VB,Pvec,R1,R2,R3,C1,C2,Terminal );
+    
+    A0,L,inode1,nvec,nvecq,upw,dnw  = allelem( A0,nelem,La,inode,Qvec,Pvec,upw,dnw )
+    
+    R0=np.sqrt(A0/np.pi)
+    beta=4/3*np.sqrt(np.pi)*(R0*(2e7*np.exp(-22.53*R0)+8.65e5))
+    
+    #%% Vectorisation
+    # 1D Blood Flow
+    i=[*range(0,nelem,1)]
+    I=np.zeros((4,1,np.size(i)),int)
+    J=np.zeros((4,1,np.size(i)),int)
+    H=np.zeros((2,1,np.size(i)),int)
+    I[:,:,i]=[[nvec[0,0,i]],[nvec[0,1,:]],[nvec[0,0,:]],[nvec[0,1,:]]]
+    J[:,:,i]=[[nvec[0,0,i]],[nvec[0,0,:]],[nvec[0,1,:]],[nvec[0,1,:]]]
+    H[:,:,i]=[[nvec[0,0,:]],[nvec[0,1,:]]]
+    
+    # R1 Elements
+    Kwk=np.zeros((4,1,np.max(ilf)+1))
+    
+    Kwk[0,0,ilb]= np.divide(1,R1[ilg])
+    Kwk[1,0,ilb]=-np.divide(1,R1[ilg])
+    Kwk[2,0,ilb]=-np.divide(1,R1[ilg])
+    Kwk[3,0,ilb]= np.divide(1,R1[ilg])
+    # R2 Elements
+    Kwk[0,0,ilc]= np.divide(1,R2[ilg])
+    Kwk[1,0,ilc]=-np.divide(1,R2[ilg])
+    Kwk[2,0,ilc]=-np.divide(1,R2[ilg])
+    Kwk[3,0,ilc]= np.divide(1,R2[ilg])
+    # R3 Elements
+    Kwk[0,0,ild]= np.divide(1,R3[ilg])
+    Kwk[1,0,ild]=-np.divide(1,R3[ilg])
+    Kwk[2,0,ild]=-np.divide(1,R3[ilg])
+    Kwk[3,0,ild]= np.divide(1,R3[ilg])
+    # C1 Elements
+    Kwk[0,0,ile]= np.multiply(k[0],C1[ilg])
+    Kwk[1,0,ile]=-np.multiply(k[0],C1[ilg])
+    Kwk[2,0,ile]=-np.multiply(k[0],C1[ilg])
+    Kwk[3,0,ile]= np.multiply(k[0],C1[ilg])
+    # C2 Elements
+    Kwk[0,0,ilf]= np.multiply(k[0],C2[ilg])
+    Kwk[1,0,ilf]=-np.multiply(k[0],C2[ilg])
+    Kwk[2,0,ilf]=-np.multiply(k[0],C2[ilg])
+    Kwk[3,0,ilf]= np.multiply(k[0],C2[ilg])
+    
+    #%% Lagrange Multiplier Position
+    from Mesh_Creation_Functions import lagrange_multipliers as lag_mult
+    KLM,ILM,JLM,HLM,fLMvecq,fLMveca  = lag_mult( Pvec,Dau,Par,int(np.max(Hwk)),gnode,gelem,njunction,nlag )
+    JLM=np.subtract(JLM,1)
+    
+    ii=np.size(ilg)
+    np.reshape(C1,(1,1,ii))
+    np.reshape(C2,(1,1,ii))
+    
+    #%% Boundary and Initial Conditions
+    p0arterys=80*1333.22
+    p0veins=5*1333.22
+    p0arteryp=11*1333.22
+    p0veinp=10*1333.22
+    p0hepven=8.5*1333.22
+    
+    bcw=np.sort(np.concatenate(([0],bc_cor1.flatten(),bc_cor2.flatten(),bc_cor3.flatten())))
+    
+    pn=np.array(range(0,np.max(WKvec)+nlag+1))
+    pn=np.delete(pn,bcw,0)
+    
+    pp=np.zeros((np.shape(IP)[0],2),int)
+    
+    for j in range(0,np.size(R1)):
+        K=np.array([[1/R1[j],-1/R1[j],0,0],
+        [-1/R1[j],1/R1[j]+1/R2[j],-1/R2[j],0],
+        [0,-1/R2[j],1/R2[j]+1/R3[j],-1/R3[j]],
+        [0,0,-1/R3[j],1/R3[j]]])
+        f=np.array([[0],[0],[0],[0]])
+        f = f - np.matmul(K[:,[0,3]],[[p0arterys],[p0veins]])
+        f=np.delete(f,[0,3],0)
+        K=np.delete(K,[0,3],0)
+        K=np.delete(K,[0,3],1)
+        pp1=np.linalg.solve(K,f)
+        pp[j,0]=pp1[0]
+        pp[j,1]=pp1[1]
+        
+    #%% Initialisation
+    P = p0arterys*np.zeros((np.max(ILM)+1,1))
+    P[artc]=p0arterys;            
+    P[bc_cor1.flatten()] = 0  
+    P[bc_cor2.flatten()] = 0   
+    P[bc_cor3.flatten()] = p0veins   
+    P[IP,0]=pp
+    p0=P           
+    p_icycle = P
+    pext=p0*0       
+    
+    P=P
+    Pm1 = P;                
+    Pm2 = P 
+    
+    Q = np.zeros((int(Qvec[-1])+1,1))
+    Qm1 = Q                 
+    Qm2 = Q               
+    qext = np.zeros((np.max(ILM)+1,1))          
+    
+    Qwk=np.zeros((np.size(WKvec,2)*2,1))
+    Qwkm1=Qwk
+    Qwkm2=Qwkm1
+    
+    #%% inital Area and Compliance
+    A=np.add(np.multiply(A0,np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])),beta)),np.sqrt(A0))**2
+    Ca=np.divide(np.multiply(np.multiply(A0,2),np.add(np.multiply(A0,np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])),beta)),np.sqrt(A0))),beta)
+    Alm=A.flatten('F')
+    
+    #%% flatten indices
+    I=I.flatten('F')
+    J=J.flatten('F')
+    H=H.flatten('F')
+    Kwk=Kwk.flatten('F')
+    Iwk=Iwk.flatten('F')
+    Jwk=Jwk.flatten('F')
+    Hwk=Hwk.flatten('F')
+    
+    all_I=np.concatenate((I,Iwk,ILM,JLM))
+    all_J=np.concatenate((J,Jwk,JLM,ILM))
+    all_H=np.concatenate((H,Hwk,HLM))
+    #all_Hb=all_H*0+1
+    gnode=np.subtract(gnode,1)
+    
+    # %% Start code for time loop
+    eps = 2
+    cnt = -1
+    
+    sol_Q=np.zeros((np.size(Q),np.size(t),ncycle))
+    sol_P=np.zeros((np.size(P),np.size(t),ncycle))
+    sol_ffr=np.zeros((np.size(P),1,ncycle))
+    
+    from Solver_Files import Stiffness_Matrix as ele_stiff
+    from Solver_Files import Windkessel_Model as wkm
+    from Solver_Files import Arrange as Arr
+    
+    while eps>tol and cnt<max_cycle:
+        cnt=cnt+1
+        
+        for j in range(0,np.size(t)):
+            if cnt==0 and j==0:
+                Pm1[bcw]=P[bcw]
+                Pm2[bcw]=P[bcw]
+                
+            dqdx=(Qm1.flatten()[nvecq]**2)/(A)
+            dqdx=(dqdx[0,1,:]-dqdx[0,0,:])/L[0,0,:]
+            
+            Ke, fe, Keb, feb = ele_stiff( L, Qm1.flatten()[nvecq], Qm2.flatten()[nvecq], Pm1.flatten()[nvec], Pm2.flatten()[nvec], A, Ca, nvec, dqdx.flatten('F')[upw],cnt,rho,mu,k)
+    
+            fewk = wkm( C1,C2,Pm1.flatten()[WKvec],Pm2.flatten()[WKvec],ile,ilf,ilg,k )
+                
+            feLM=(-rho/2*Q.flatten()[fLMvecq[:,0]]**2/Alm[fLMvecq[:,0]]**2+rho/2*Q.flatten()[fLMvecq[:,1]]**2/Alm[fLMvecq[:,1]]**2)*0
+            
+            all_K=np.concatenate((Ke,Kwk,KLM,KLM))
+            all_f=np.concatenate((fe,fewk,feLM))
+            
+            K=sparse.csc_matrix((all_K, (all_I, all_J)))
+            f=sparse.csc_matrix((all_f, (all_H, np.zeros(np.size(all_H),int))))
+            
+            # External Flows
+            qext[0]=inflow[j]
+            f=f+qext
+           
+            # Implement boundary conditions
+            P[bc_cor2]=LV_pres[j]
+            P[0]=inletp[j]
+            f = f - K[:,bcw]*P[bcw]
+            f=np.delete(f,bcw,0)
+            
+            K=Arr(K,bcw)
+            
+            # Solve the system
+            pp1=spsolve(K,f)
+            #pp1=np.linalg.solve(K,f)
+            P[pn,0]=pp1.data
+    
+            Pnode=P.flatten()[nvec]
+            
+            #Q.flatten()[nvecq]=[Keb[0,0,i]*Pnode[0,0,i]+Keb[2,0,i]*Pnode[0,1,i]-feb[1,0,i],-(Keb[1,0,i]*Pnode[0,0,i]+Keb[3,0,i]*Pnode[0,1,i]-feb[1,0,i])]
+            
+            Q[nvecq[:,0,:].flatten('F'),0]=  Keb[0,0,i]*Pnode[0,0,i]+Keb[2,0,i]*Pnode[0,1,i]-feb[0,0,i]
+            Q[nvecq[:,1,:].flatten('F'),0]=-(Keb[1,0,i]*Pnode[0,0,i]+Keb[3,0,i]*Pnode[0,1,i]-feb[1,0,i])
+            
+            pnt=np.mod(cnt,ncycle-1)
+            
+            A=np.add(np.multiply(A0,np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])),beta)),np.sqrt(A0))**2
+            Ca=np.divide(np.multiply(np.multiply(A0,2),np.add(np.multiply(A0,np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])),beta)),np.sqrt(A0))),beta)
+            Alm=A.flatten('F')  
+            
+            # Update old solutions
+            Pm2 = Pm1;
+            Pm1 = P;
+            Qm2 = Qm1;
+            Qm1 = Q;
+            Qwkm2=Qwkm1;
+            Qwkm1=Qwk;
+            
+            sol_Q[:,j,pnt]=Q.flatten()
+            sol_P[:,j,pnt]=P.flatten()
+            
+        sol_ffr[:,0,pnt]=np.mean(sol_P[:,:,pnt],1)/np.mean(sol_P[0,:,pnt],0)
+   
+    return sol_ffr[:,0,pnt], gnode    
