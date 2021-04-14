@@ -9,6 +9,7 @@ license = "AGPL-3.0-or-later"
 python = ">=3.7,<3.10"
 scipy = "^1.6.2"
 black = "^20.8b1"
+loguru = "^0.5.3"
 
 [tool.poetry.dev-dependencies]
 

@@ -3,16 +3,63 @@
 
 # Python imports
 import numpy as np
+import scipy.io
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 from scipy.sparse import csc_matrix
+from loguru import logger
 
 # Local imports
-import Test_Matlab_File_Load
 import Input_Files
 import Mesh_Creation_Functions
 import Parameter_Estimations
 import Solver_Files
+
+
+# test loading matlab files
+def load_mat_input(matinput_file="data/MatInput.mat"):
+    """Loads vessels from a Matlab file.
+
+    Args:
+
+        matinput_file (str, optional) : The filename for the matlab file. Defaults to 'data/MatInput.mat'.
+
+    Returns:
+
+        Daughter1 (array int) : The daughter vessels of vessel 1.
+        Daughter2 (array int) : The daughter vessels of vessel 2.
+        Daughter3 (array int) : The daughter vessels of vessel 3.
+        Length (float) : The total length of each vessel.
+        Vessel (float) : The vessel indexes.
+        L (dictionary float) : A dictionary containing the element lengths for each vessel.
+        r (dictionary float) : A dictionary containing the element radius for each vessel.
+    """
+
+    mat = scipy.io.loadmat(matinput_file)
+
+    Daughter1 = mat["Daughter1"]
+    Daughter2 = mat["Daughter2"]
+    Daughter3 = mat["Daughter3"]
+
+    Length = np.divide(mat["Length"], 10)
+
+    Vessel = mat["Vessel"]
+
+    L = {"1": mat["l1"], "2": mat["l2"], "3": mat["l3"], "4": mat["l4"], "5": mat["l5"]}
+    r = {"1": mat["r1"], "2": mat["r2"], "3": mat["r3"], "4": mat["r4"], "5": mat["r5"]}
+
+    logger.debug(
+        f"{matinput_file} loaded with the following parameters:\n"
+        f"Daughter1:\n{Daughter1}\n"
+        f"Daughter2:\n{Daughter2}\n"
+        f"Daughter3:\n{Daughter3}\n"
+        f"Length:\n{Length}\n"
+        f"Vessel:\n{Vessel}\n"
+        f"L shape:\t{len(L)}\n"
+        f"r shape:\t{len(r)}\n"
+    )
+
+    return Daughter1, Daughter2, Daughter3, Length, Vessel, L, r
 
 
 # main FFR code
@@ -25,7 +72,7 @@ def main():
         Vessel,
         L,
         r,
-    ) = Test_Matlab_File_Load.load_mat_input()
+    ) = load_mat_input(matinput_file="data/MatInput.mat")
 
     dx, dt, rho, mu, xi, max_cycle, ncycle, tol = Input_Files.User_Variables()
 
