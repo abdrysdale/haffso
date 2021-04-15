@@ -242,7 +242,6 @@ def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
 
     Args:
         A0 (array float) : The area of each element.
-        artc (range object) : A range from zero to the total number of elements.
         rho (float) : Blood density.
         k1 (float, optional) : @todo what is k1? Defaults to 20.
         k2 (float, optional) : @todo what is k2? Defaults to -22.5
