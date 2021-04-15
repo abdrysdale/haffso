@@ -195,9 +195,8 @@ def main():
     Par, Dau, nlag, njunction = MCF.N_Lagrange(Daughter1, Daughter2, Daughter3, Vessel)
 
     artc = range(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
-    print(artc)
 
-    c0sq, Z0 = MCF.Init_Wavespeed(A0, artc, rho)
+    c0sq, Z0 = MCF.Init_Wavespeed(A0, rho)
 
     ratio, Terminal, VB, R1, R2, R3, C1, C2 = Parameter_Estimations.flow_distribution(
         Par,

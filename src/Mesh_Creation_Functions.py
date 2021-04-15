@@ -237,7 +237,7 @@ def N_Lagrange(d1, d2, d3, v):
     return Par, Dau, nlag, njunction
 
 
-def Init_Wavespeed(A0, artc, rho, k1=20, k2=-22.5, k3=86.5):
+def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
     """Initialises wave speed
 
     Args:
