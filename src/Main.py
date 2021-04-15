@@ -174,6 +174,7 @@ def main():
     # Gets x and radius with uniform spacial steps.
     xnew, xnewb, rad, rad_all, Vnelem = MCF.spatial_mesh(r, L, dx, Length)
 
+    # Gets a nodal mesh.
     rad_all = np.divide(rad_all, 10)
     (
         A0,

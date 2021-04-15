@@ -69,8 +69,9 @@ def spatial_mesh(r, L, dx, L1):
     return x_uniform, position, rad, rad_all, v
 
 
+# Creates a nodal mesh
 def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
-    """
+    """Creates a nodal mesh
 
     Args:
         Vessel (array int) : The vessel indexes.
@@ -195,6 +196,21 @@ def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
 
 
 def N_Lagrange(d1, d2, d3, v):
+    """
+
+    Args:
+        d1 (array int) : The daughter vessels of vessel 1.
+        d2 (array int) : The daughter vessels of vessel 2.
+        d3 (array int) : The daughter vessels of vessel 3.
+        v (array int) : The vessel indexes.
+
+    Returns:
+
+        Par (array int) : The parent vessel indexes.
+        Dau (array int) : The daughter vessel indexes.
+        nlag (int) : @todo what is nlag?
+        njunction (int) : The number of junctions.
+    """
     nlag = 0
 
     d = np.array([d1.squeeze(), d2.squeeze(), d3.squeeze()]).T
@@ -218,7 +234,6 @@ def N_Lagrange(d1, d2, d3, v):
         Par[i, 0] = TP[Indices[i]]
         Dau[i, :] = Junct[i, :]
         nlag = nlag + np.sum(ch[Dau[i, :] > 0])
-
     return Par, Dau, nlag, njunction
 
 
