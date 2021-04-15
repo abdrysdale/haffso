@@ -69,37 +69,70 @@ def spatial_mesh(r, L, dx, L1):
     return x_uniform, position, rad, rad_all, v
 
 
-def nodal_mesh(Vessel, Vnelem, r, L, d1, d2, d3):
-    nelem = int(np.sum(Vnelem))
-    npnode = int(np.sum(np.add(Vnelem, 1)))
-    nqnode = int(np.sum(np.multiply(2, Vnelem)))
+def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
+    """
 
+    Args:
+        Vessel (array int) : The vessel indexes.
+        no_v_elem (array int) : The number of elements for each vessel.
+        r (dictionary float) : A dictionary of rad. ??
+        L (float) : The total length of each vessel.
+        d1 (array int) : The daughter vessels of vessel 1.
+        d2 (array int) : The daughter vessels of vessel 2.
+        d3 (array int) : The daughter vessels of vessel 3.
+
+    Returns:
+        A (array float) : The vessel radius at each element.
+        npnode (array float) : The number of total elements plus the number of vessels.
+            @todo What is npnode?
+        nqnode (array float) : Twice the number of total elements.
+            @todo What is the nqnode?
+        no_ttl_elem (int) : The number of total elements in of the vessels.
+        La (array float) : The element lengths of all the vessels.
+        gnode (array int) : The start and end nodes for each vessel.
+        gelem (array int) : The start and end elements for each vessel.
+            @todo What is the different between nodes and elements?
+        Pvec (array int) : A list from zero to the total number of elements.
+        upw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction elements.
+        dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
+        inode (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
+        Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.
+    """
+    no_vessels = np.size(Vessel)
+    no_ttl_elem = int(np.sum(no_v_elem))
+    npnode = int(no_ttl_elem + no_vessels)
+    nqnode = int(np.multiply(2, no_ttl_elem))
+
+    # Vessel area
     A = np.multiply(np.pi, np.square(r))
+
+    # Gets the spacial step for each vessel
     Length = []
-    for i in range(0, np.size(Vessel)):
-        Li = np.divide(L[i], Vnelem[i])  # length of each element
+    for i in range(0, no_vessels):
+        Li = np.divide(L[i], no_v_elem[i])  # length of each element
         Length.extend(Li)
 
-    gnode = np.zeros([np.size(Vnelem), 2])
-    gelem = np.zeros([np.size(Vnelem), 2])
+    # Gets the start and end element (and node) index for each vessel
+    gnode = np.zeros([no_vessels, 2])
+    gelem = np.zeros([no_vessels, 2])
     k = 0
     j = 0
-    Vnodes = np.add(Vnelem, 1)
-
-    for i in range(0, np.size(Vnelem)):
+    Vnodes = np.add(no_v_elem, 1)
+    for i in range(0, no_vessels):
         gnode[i, 0] = k + 1
         gnode[i, 1] = k + Vnodes[i]
         gelem[i, 0] = j + 1
-        gelem[i, 1] = j + Vnelem[i]
+        gelem[i, 1] = j + no_v_elem[i]
         k = k + Vnodes[i]
-        j = j + Vnelem[i]
+        j = j + no_v_elem[i]
 
-    Pvec = np.zeros([int(npnode), 1])
-    upw = np.zeros([int(npnode), 1])
-    dnw = np.zeros([int(npnode), 1])
+    # @todo why can't Pvec, upw and dnw just be assigned to a range with duplicate numbers at vessel junctions?
+    Pvec = np.zeros([npnode, 1])
+    upw = np.zeros([npnode, 1])
+    dnw = np.zeros([npnode, 1])
     Qvec = np.array([range(0, int(nqnode))]).T
 
-    # initialise vector for first vessel
+    # Initialise vector for first vessel
     nodes = range(int(gnode[0, 0]) - 1, int(gnode[0, 1]))
     nel = range(int(gelem[0, 0]) - 1, int(gelem[0, 1]))
     d = np.array([d1.squeeze(), d2.squeeze(), d3.squeeze()]).T
@@ -116,17 +149,13 @@ def nodal_mesh(Vessel, Vnelem, r, L, d1, d2, d3):
         ]
 
         if Parent.any() == False and V == 1:
-            Pvec[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = nodes
+            Pvec[range(int(gnode[0, 0]) - 1, int(gnode[0, 1])), 0] = nodes
             nel1 = list(nel)
             nel1.insert(0, nel[0])
             nel2 = list(nel)
             nel2.append(nel[-1])
-            upw[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = np.array(
-                nel1
-            )
-            dnw[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = np.array(
-                nel2
-            )
+            upw[range(int(gnode[0, 0]) - 1, int(gnode[0, 1])), 0] = np.array(nel1)
+            dnw[range(int(gnode[0, 0]) - 1, int(gnode[0, 1])), 0] = np.array(nel2)
         else:
             nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V - 1]))
             Pvec[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = nodes
@@ -142,17 +171,18 @@ def nodal_mesh(Vessel, Vnelem, r, L, d1, d2, d3):
                 nel2
             )
 
-    # %% Finds first pressure node of each element
-    inode = np.zeros([int(nelem), 1])
+    # Finds first pressure node of each element
+    # Creates an ordered list of elements, skipping the junctions
+    inode = np.zeros([int(no_ttl_elem), 1])
     p = 1
-    for o in range(0, int(nelem)):
+    for o in range(0, int(no_ttl_elem)):
         inode[o] = p
         p = p + 1
         if any(gelem[:, 1] - 1 == o):
             p = p + 1
 
-    La = np.zeros([int(nelem), 1])
-    for i in range(0, np.size(Vessel)):
+    La = np.zeros([int(no_ttl_elem), 1])
+    for i in range(0, no_vessels):
         La[range(int(gelem[i, 0]) - 1, int(gelem[i, 1])), 0] = Length[i]
 
     inode = inode.astype(int)
@@ -161,7 +191,7 @@ def nodal_mesh(Vessel, Vnelem, r, L, d1, d2, d3):
     upw = upw.astype(int)
     dnw = dnw.astype(int)
 
-    return A, npnode, nqnode, nelem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec
+    return A, npnode, nqnode, no_ttl_elem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec
 
 
 def N_Lagrange(d1, d2, d3, v):
@@ -320,17 +350,17 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
     )
 
 
-def allelem(A0, nelem, L, inode, Qvec, Pvec, upw, dnw):
-    nelem = int(nelem)
-    Le = np.zeros((1, 1, nelem), float)
-    inode1 = np.zeros((1, 1, nelem), int)
-    upwind = np.zeros((1, 2, nelem), int)
-    downwind = np.zeros((1, 2, nelem), int)
-    Qvec1 = np.zeros((1, 2, nelem), int)
-    Avec1 = np.zeros((1, 2, nelem), int)
+def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
+    no_ttl_elem = int(no_ttl_elem)
+    Le = np.zeros((1, 1, no_ttl_elem), float)
+    inode1 = np.zeros((1, 1, no_ttl_elem), int)
+    upwind = np.zeros((1, 2, no_ttl_elem), int)
+    downwind = np.zeros((1, 2, no_ttl_elem), int)
+    Qvec1 = np.zeros((1, 2, no_ttl_elem), int)
+    Avec1 = np.zeros((1, 2, no_ttl_elem), int)
 
     k = [0, 1]
-    for i in range(0, nelem):
+    for i in range(0, no_ttl_elem):
         Le[0, 0, i] = L[i]
         inode1[0, 0, i] = inode[i] - 1
         upwind[0, :, i] = [upw[inode[i]] - 1, upw[inode[i]]]

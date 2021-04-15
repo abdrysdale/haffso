@@ -30,7 +30,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
         Daughter2 (array int) : The daughter vessels of vessel 2.
         Daughter3 (array int) : The daughter vessels of vessel 3.
         Length (float) : The total length of each vessel.
-        Vessel (float) : The vessel indexes.
+        Vessel (array int) : The vessel indexes.
         L (dictionary float) : A dictionary containing the element lengths for each vessel.
         r (dictionary float) : A dictionary containing the element radius for each vessel.
     """
@@ -175,7 +175,6 @@ def main():
     xnew, xnewb, rad, rad_all, Vnelem = MCF.spatial_mesh(r, L, dx, Length)
 
     rad_all = np.divide(rad_all, 10)
-
     (
         A0,
         npnode,
