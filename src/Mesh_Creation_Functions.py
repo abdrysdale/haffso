@@ -237,12 +237,26 @@ def N_Lagrange(d1, d2, d3, v):
     return Par, Dau, nlag, njunction
 
 
-def Init_Wavespeed(A0, artc, rho):
-    r0 = np.sqrt(np.divide(A0, np.pi))
-    k1 = 20
-    k2 = -22.5
-    k3 = 86.5
+def Init_Wavespeed(A0, artc, rho, k1=20, k2=-22.5, k3=86.5):
+    """Initialises wave speed
 
+    Args:
+        A0 (array float) : The area of each element.
+        artc (range object) : A range from zero to the total number of elements.
+        rho (float) : Blood density.
+        k1 (float, optional) : @todo what is k1? Defaults to 20.
+        k2 (float, optional) : @todo what is k2? Defaults to -22.5
+        k3 (float, optional) : @todo what is k3? Defaults to 86.5
+
+    Returns:
+
+        c0sq (array float) : @todo what is c0sq?
+        Z0 (array float) : @todo what is Z0?
+
+    """
+    r0 = np.sqrt(np.divide(A0, np.pi))
+
+    # c0sq = 2/(3*rho) * k1 * exp(k2*r0) * 1e6 + k3 * 1e4
     c0sq = np.multiply(
         np.divide(2, np.multiply(3, rho)),
         (
@@ -250,6 +264,8 @@ def Init_Wavespeed(A0, artc, rho):
             + np.multiply(k3, 1e4)
         ),
     )
+
+    # Z0 = rho * sqrt(c0sq)/A0
     Z0 = np.multiply(rho, np.divide(np.sqrt(c0sq), A0))
 
     return c0sq, Z0

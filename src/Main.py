@@ -191,9 +191,11 @@ def main():
         Qvec,
     ) = MCF.nodal_mesh(Vessel, Vnelem, rad_all, Length, Daughter1, Daughter2, Daughter3)
 
+    # Gets the indexes for the parent and daughter vessels along with junction indexes
     Par, Dau, nlag, njunction = MCF.N_Lagrange(Daughter1, Daughter2, Daughter3, Vessel)
 
     artc = range(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
+    print(artc)
 
     c0sq, Z0 = MCF.Init_Wavespeed(A0, artc, rho)
 
