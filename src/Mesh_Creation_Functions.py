@@ -196,7 +196,7 @@ def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
 
 
 def N_Lagrange(d1, d2, d3, v):
-    """
+    """@too Add a function description
 
     Args:
         d1 (array int) : The daughter vessels of vessel 1.
@@ -302,6 +302,7 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
 
 
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
+    """"""
     VB_attached = Terminal == 1
     VB_notattached = Terminal == 0
     size_att = np.count_nonzero(VB_attached)

@@ -198,6 +198,7 @@ def main():
     # Sets the initial wave speed for each element.
     c0sq, Z0 = MCF.Init_Wavespeed(A0, rho)
 
+    # Gets the flow distribution parameters.
     ratio, Terminal, VB, R1, R2, R3, C1, C2 = Parameter_Estimations.flow_distribution(
         Par,
         Dau,
