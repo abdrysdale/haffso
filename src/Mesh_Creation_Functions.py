@@ -255,7 +255,7 @@ def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
     """
     r0 = np.sqrt(np.divide(A0, np.pi))
 
-    # c0sq = 2/(3*rho) * k1 * exp(k2*r0) * 1e6 + k3 * 1e4
+    # c0sq = 2/(3*rho) * (k1 * exp(k2*r0) * 1e6 + k3 * 1e4)
     c0sq = np.multiply(
         np.divide(2, np.multiply(3, rho)),
         (

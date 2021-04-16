@@ -193,7 +193,6 @@ def main():
 
     # Gets the indexes for the parent and daughter vessels along with junction indexes
     Par, Dau, nlag, njunction = MCF.N_Lagrange(Daughter1, Daughter2, Daughter3, Vessel)
-
     artc = range(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
 
     # Sets the initial wave speed for each element.
