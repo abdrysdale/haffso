@@ -131,7 +131,7 @@ def input_parameters(filename="data/Input_Variables.mat"):
     logger.debug(
         f"Loaded the following input parameters from {filename}\n"
         f"dt:\t\t{dt}\n"
-        "Shapes:\n"
+        "---Shapes---\n"
         f"time:\t\t{time.shape}\n"
         f"inflow:\t\t{inflow.shape}\n"
         f"inletp \t\t{inletp.shape}\n"
@@ -531,3 +531,11 @@ if __name__ == "__main__":
     ffr3 = FFR[gnode[2, 0] : gnode[2, 1]]
     ffr4 = FFR[gnode[3, 0] : gnode[3, 1]]
     ffr5 = FFR[gnode[4, 0] : gnode[4, 1]]
+    logger.info(
+        "FFR completed!\n"
+        f"Mean FFR in vessel 1:\t{np.mean(ffr1)}\n"
+        f"Mean FFR in vessel 2:\t{np.mean(ffr2)}\n"
+        f"Mean FFR in vessel 3:\t{np.mean(ffr3)}\n"
+        f"Mean FFR in vessel 4:\t{np.mean(ffr4)}\n"
+        f"Mean FFR in vessel 5:\t{np.mean(ffr5)}\n"
+    )
