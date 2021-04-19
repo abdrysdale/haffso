@@ -349,8 +349,8 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
     ap = int(max(Pvec) + 1)
     mp = 0
     WKvec = np.zeros(
-        (1, 2, (size_att) * 5), int
-    )  # @todo is this because its a 5-element Windkessel?
+        (1, 2, (size_att) * 5), int  # @todo is this because its a 5-element Windkessel?
+    )
     bc_cor1 = np.zeros((1, 1, (size_att)), int)
     bc_cor2 = np.zeros((1, 1, (size_att)), int)
     bc_cor3 = np.zeros((1, 1, (size_att)), int)
@@ -421,6 +421,31 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
 
 
 def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
+    """@todo add a description for allelem here.
+
+    Args:
+
+        A0 (array float) : The area of each element.
+        no_ttl_elem (int) : The number of total elements in of the vessels.
+        L (dict float) : A dictionary of each vessel's (element-wise) length.
+        inode (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
+        Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.
+        Pvec (array int) : A list from zero to the total number of elements.
+        upw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction elements.
+        dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
+
+    Returns:
+
+        A (array float) : The area of each element.
+        Le (array float) : An array of each vessel's (element-wise) length.
+        inode1 (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
+        Avec1 (array int) : A list from zero to the total number of elements.
+        Qvec1 (array int) : An array containing a list up to twice the number of elements. Odd numbers in one row and even in another.
+        upwind (array int) : An array containing a list from -1 to the number of elements in one row and incremented by 1 in another row.
+        donwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.
+
+    """
+
     no_ttl_elem = int(no_ttl_elem)
     Le = np.zeros((1, 1, no_ttl_elem), float)
     inode1 = np.zeros((1, 1, no_ttl_elem), int)
