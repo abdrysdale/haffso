@@ -5,7 +5,9 @@ from scipy import interpolate
 import scipy.io
 
 
-def flow_distribution(Par, Dau, gnode, A0, v, d1, d2, d3, njunction, inflow, rho):
+def flow_distribution(
+    Par, Dau, gnode, A0, v, Daughter1, Daughter2, Daughter3, njunction, inflow, rho
+):
     """@todo Add a function description for flow distribution
 
     @todo is the function flow distribution getting the parameters for a 3-element windkessel model? If so, what are R3 and C2?
@@ -16,9 +18,9 @@ def flow_distribution(Par, Dau, gnode, A0, v, d1, d2, d3, njunction, inflow, rho
         gnode (array int) : The start and end nodes for each vessel.
         A0 (array float) : The vessel radius at each element.
         v (array int) : The vessel indexes.
-        d1 (array int) : The daughter vessels of vessel 1.
-        d2 (array int) : The daughter vessels of vessel 2.
-        d3 (array int) : The daughter vessels of vessel 3.
+        Daughter1 (array int) : The daughter vessels of vessel 1.
+        Daughter2 (array int) : The daughter vessels of vessel 2.
+        Daughter3 (array int) : The daughter vessels of vessel 3.
         njunction (int) : The number of junctions.
         inflow (array float) : The inflow pressures for each element..
         rho (float) : Blood density.
@@ -37,7 +39,7 @@ def flow_distribution(Par, Dau, gnode, A0, v, d1, d2, d3, njunction, inflow, rho
     """
 
     Terminal = np.zeros([np.size(v), 1]).squeeze()
-    term_pos = (d1 + d2 + d3 == 0).squeeze()
+    term_pos = (Daughter1 + Daughter2 + Daughter3 == 0).squeeze()
     Terminal[term_pos] = 1
     VB = Terminal
 

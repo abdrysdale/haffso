@@ -70,7 +70,7 @@ def spatial_mesh(r, L, dx, L1):
 
 
 # Creates a nodal mesh
-def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
+def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
     """Creates a nodal mesh
 
     Args:
@@ -78,9 +78,9 @@ def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
         no_v_elem (array int) : The number of elements for each vessel.
         r (dictionary float) : A dictionary of rad. ??
         L (float) : The total length of each vessel.
-        d1 (array int) : The daughter vessels of vessel 1.
-        d2 (array int) : The daughter vessels of vessel 2.
-        d3 (array int) : The daughter vessels of vessel 3.
+        Daughter1 (array int) : The daughter vessels of vessel 1.
+        Daughter2 (array int) : The daughter vessels of vessel 2.
+        Daughter3 (array int) : The daughter vessels of vessel 3.
 
     Returns:
         A (array float) : The vessel radius at each element.
@@ -92,7 +92,6 @@ def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
         La (array float) : The element lengths of all the vessels.
         gnode (array int) : The start and end nodes for each vessel.
         gelem (array int) : The start and end elements for each vessel.
-            @todo What is the different between nodes and elements?
         Pvec (array int) : A list from zero to the total number of elements.
         upw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction elements.
         dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
@@ -136,12 +135,12 @@ def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
     # Initialise vector for first vessel
     nodes = range(int(gnode[0, 0]) - 1, int(gnode[0, 1]))
     nel = range(int(gelem[0, 0]) - 1, int(gelem[0, 1]))
-    d = np.array([d1.squeeze(), d2.squeeze(), d3.squeeze()]).T
+    d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
 
     for V in range(1, np.size(Vessel) + 1):
-        a = d1 == V
-        b = d2 == V
-        c = d3 == V
+        a = Daughter1 == V
+        b = Daughter2 == V
+        c = Daughter3 == V
         e = np.asarray(a) | np.asarray(b) | np.asarray(c)
         Parent = np.array(e).squeeze().T
 
@@ -195,13 +194,13 @@ def nodal_mesh(Vessel, no_v_elem, r, L, d1, d2, d3):
     return A, npnode, nqnode, no_ttl_elem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec
 
 
-def N_Lagrange(d1, d2, d3, v):
+def N_Lagrange(Daughter1, Daughter2, Daughter3, v):
     """@too Add a function description
 
     Args:
-        d1 (array int) : The daughter vessels of vessel 1.
-        d2 (array int) : The daughter vessels of vessel 2.
-        d3 (array int) : The daughter vessels of vessel 3.
+        Daughter1 (array int) : The daughter vessels of vessel 1.
+        Daughter2 (array int) : The daughter vessels of vessel 2.
+        Daughter3 (array int) : The daughter vessels of vessel 3.
         v (array int) : The vessel indexes.
 
     Returns:
@@ -213,7 +212,7 @@ def N_Lagrange(d1, d2, d3, v):
     """
     nlag = 0
 
-    d = np.array([d1.squeeze(), d2.squeeze(), d3.squeeze()]).T
+    d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
     da = d > 0
     da = da[:, 0] + da[:, 1] + da[:, 2]
     TP = np.zeros(da.shape[0])
@@ -302,7 +301,45 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
 
 
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
-    """"""
+    """@todo add a description for Windkessel Position function
+
+    Args:
+        Vessel (array int) : The vessel indexes.
+        gnode (array int) : The start and end nodes for each vessel.
+        gelem (array int) : The start and end elements for each vessel.
+        VB (array int) : Index of the terminal. @todo Is this the same  as Terminal?
+        Pvec (array int) : A list from zero to the total number of elements.
+        R1 (array float) : Windkessel model resistance.
+                R2 (array float) : Windkessel model resistance.
+                R3 (array float) : Windkessel model resistance.
+                C1 (array float) : Windkessel model capacitance.
+                C2 (array float) : Windkessel model capacitance.
+        Terminal (array int) : Index of the terminal.
+
+    Returns:
+
+        WKvec
+        R1 (array float) : Windkessel model resistance.
+                R2 (array float) : Windkessel model resistance.
+                R3 (array float) : Windkessel model resistance.
+                C1 (array float) : Windkessel model capacitance.
+                C2 (array float) : Windkessel model capacitance.
+        bc_cor1  (array int) : @todo what is this parameter?
+        bc_cor2 (array int) : @todo what is this parameter?
+        bc_cor3 (array int) : @todo what is this parameter?
+        Iwk (array int) : @todo what is this parameter?
+        Jwk (array int) : @todo what is this parameter?
+        Hwk (array int) : @todo what is this parameter?
+        ila (list) : @todo what is this parameter?
+        ilb (list) : @todo what is this parameter?
+        ilc (list) : @todo what is this parameter?
+        ild (list) : @todo what is this parameter?
+        ile (list) : @todo what is this parameter?
+        ilf (list) : @todo what is this parameter?
+        ilg (list) : @todo what is this parameter?
+        IP (array int) : @todo what is this parameter?
+
+    """
     VB_attached = Terminal == 1
     VB_notattached = Terminal == 0
     size_att = np.count_nonzero(VB_attached)
@@ -311,7 +348,9 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
 
     ap = int(max(Pvec) + 1)
     mp = 0
-    WKvec = np.zeros((1, 2, (size_att) * 5), int)
+    WKvec = np.zeros(
+        (1, 2, (size_att) * 5), int
+    )  # @todo is this because its a 5-element Windkessel?
     bc_cor1 = np.zeros((1, 1, (size_att)), int)
     bc_cor2 = np.zeros((1, 1, (size_att)), int)
     bc_cor3 = np.zeros((1, 1, (size_att)), int)
