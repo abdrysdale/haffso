@@ -248,7 +248,7 @@ def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
 
     Returns:
 
-        c0sq (array float) : @todo what is c0sq?
+        c0sq (array float) : Reference wavespeed squared.
         Z0 (array float) : @todo what is Z0?
 
     """
@@ -439,10 +439,10 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
         A (array float) : The area of each element.
         Le (array float) : An array of each vessel's (element-wise) length.
         inode1 (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
-        Avec1 (array int) : A list from zero to the total number of elements.
+        Avec1 (array int) : A list from zero to the total number of elements, missing values at vessel junctions.
         Qvec1 (array int) : An array containing a list up to twice the number of elements. Odd numbers in one row and even in another.
         upwind (array int) : An array containing a list from -1 to the number of elements in one row and incremented by 1 in another row.
-        donwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.
+        downwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.
 
     """
 
@@ -473,9 +473,31 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
     return A, Le, inode1, Avec1, Qvec1, upwind, downwind
 
 
-def lagrange_multipliers(Pvec, D, Par, maxPvec, gnode, gelem, nojunct, nolag):
-    d = D[:, 0] > 0
-    D = D[d, :]
+def lagrange_multipliers(Pvec, Dau, Par, maxPvec, gnode, gelem, nojunct, nolag):
+    """@todo add a function description for largrange_multipliers
+
+    Args:
+        Pvec (array int) : A list from zero to the total number of elements.
+        Dau (array int) : The daughter vessel indexes.
+        Par (array int) : The parent vessel indexes.
+        maxPvec (int) : @todo what is this variable?
+        gnode (array int) : The start and end nodes for each vessel.
+        gelem (array int) : The start and end elements for each vessel.
+        njunction (int) : The number of junctions.
+        nlag (int) : @todo Is nlag just the number of Lagrange multipliers?
+
+    Returns:
+        KLM (array int) : @todo what is this variable?
+        ILM (array int) : @todo what is this variable?
+        JLM (array int) : @todo what is this variable?
+        HLM (array int) : @todo what is this variable?
+        FLMvecq (array int) : @todo what is this variable?
+        FLMvecp (array int) : @todo what is this variable?
+
+    """
+
+    d = Dau[:, 0] > 0
+    Dau = Dau[d, :]
     p = Par[:, 0] > 0
     Par = Par[p, :]
     j = 0
@@ -487,22 +509,22 @@ def lagrange_multipliers(Pvec, D, Par, maxPvec, gnode, gelem, nojunct, nolag):
     HLM = []
     FLMvecq = []
     FLMvecp = []
-    D = np.array(D, int)
+    Dau = np.array(Dau, int)
     Par = np.array(Par, int)
 
     for i in range(0, nojunct):
-        no_c = [n for n, val in enumerate(D[i, :]) if val]
+        no_c = [n for n, val in enumerate(Dau[i, :]) if val]
 
         if np.size(no_c) == 2:
             no_p = [m for m, val in enumerate(Par[i, :]) if val]
 
             if np.size(no_p) == 1:
-                d = gelem[D[i, [0, 1]] - 1, 0]
+                d = gelem[Dau[i, [0, 1]] - 1, 0]
                 par = gelem[Par[i, 0] - 1, 1]
                 idx = [
                     gnode[Par[i, 0] - 1, 1],
-                    gnode[D[i, 0] - 1, 0],
-                    gnode[D[i, 1] - 1, 0],
+                    gnode[Dau[i, 0] - 1, 0],
+                    gnode[Dau[i, 1] - 1, 0],
                 ]
                 idy = [par * 2, d[0] * 2 - 1, d[1] * 2 - 1]
 
@@ -521,10 +543,14 @@ def lagrange_multipliers(Pvec, D, Par, maxPvec, gnode, gelem, nojunct, nolag):
                 k = k + 2
                 l = l + 2
             else:
-                print("error 1 lagrange_multipliers in Mesh_Creation_Functions.py")
+                logger.error(
+                    f"Excepted np.size(no_p) to be 1, instead got {np.size(no_p)}"
+                )
+                raise Exception("Size of no_p must be 1.")
 
         else:
-            print("error 2 lagrange_multipliers in Mesh_Creation_Functions.py")
+            logger.error(f"Expected np.size(no_c) to be 2, instead got {np.size(no_c)}")
+            raise Exception("Size of no_c must be 2.")
 
     KLM = np.array(KLM).flatten()
     ILM = np.array(ILM).flatten()
