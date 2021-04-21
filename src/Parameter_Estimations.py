@@ -55,15 +55,15 @@ def flow_distribution(
         parents = Pars[Pars > 0].squeeze()
         daughters = Daus[Daus > 0].squeeze()
 
-        # Gets the radius (times 2.27) at the node junction for the parents.
+        # Gets the radius (to the power of 2.27) at the node junction for the parents.
         for j1 in range(0, np.size(parents)):
             a = (
                 np.sqrt(np.divide(A0[int(gnode[int(Pars[j1]) - 1, 1]) - 1], np.pi))
-                ** 2.27  # @todo where does this 2.27 come from?
+                ** 2.27  # @todo where does this 2.27 come from? Murray's law pg 164 in JC thesis pg 116
             )
             Ap.append(a)
 
-        # Gets the radius (times 2.27) at the node junction for the daughters.
+        # Gets the radius (to the power of 2.27) at the node junction for the daughters.
         for j1 in range(0, np.size(daughters)):
 
             b = (
@@ -77,8 +77,10 @@ def flow_distribution(
 
     meanQ = np.mean(inflow)
     R = (
-        (120 * 1333.22 + 2 * 80 * 1333.22) / 3 - 20 * 1333.22
-    ) / meanQ  # @todo what are these numbers?
+        (120 * 1333.22 + 2 * 80 * 1333.22) / 3
+        - 20
+        * 1333.22  # -20 is an estimate of 80 of Z in arterial resistance, and 20 in vascular bed
+    ) / meanQ  # @todo what are these numbers? Mean blood pressure in Pa (not mmHg) taken a weighted avg of 1/3 sys and 2/3 dia
     Rv = (20 * 1333.22) / meanQ  # @todo what are these numbers?
 
     RT = np.divide((R + Rv), ratio[Terminal == 1])
@@ -92,7 +94,9 @@ def flow_distribution(
         * np.sqrt(2 / 3 / rho * ((2e7 * np.exp(-22.53 * R0) + 8.65e5)))
         / A0[gnode[Terminal == 1, 1] - 1]
     )
-    R1[R1 > (RT * 0.8)] = RT[R1 > (RT * 0.8)] * 0.8  # @todo what is the 0.8?
+    R1[R1 > (RT * 0.8)] = (
+        RT[R1 > (RT * 0.8)] * 0.8
+    )  # If characteristic impedance is not realistic.
     R2 = RT - R1
     mea = (120 + 2 * 80) / 3 - 20  # @todo what are these numbers?
     tot = (120 + 2 * 80) / 3
@@ -100,7 +104,7 @@ def flow_distribution(
     Per2 = mea / tot
     R3 = R2 * Per1
     R2 = R2 * Per2
-    C1 = 1.3 / R2 / 100  # @todo what are these numbers?
+    C1 = 1.3 / R2 / 100  # 1.3 is an estimation of RC constant. 100 is for units.
     C2 = 1.3 / R2 * 20 / 100  # @todo what is the 20/100 representing?
 
     return ratio, Terminal, VB, R1, R2, R3, C1, C2

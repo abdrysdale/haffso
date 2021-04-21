@@ -85,9 +85,7 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
     Returns:
         A (array float) : The vessel radius at each element.
         npnode (array float) : The number of total elements plus the number of vessels.
-            @todo What is npnode?
-        nqnode (array float) : Twice the number of total elements.
-            @todo What is the nqnode?
+        nqnode (array float) : Twice the number of total elements. Number of flow nodes.
         no_ttl_elem (int) : The number of total elements in of the vessels.
         La (array float) : The element lengths of all the vessels.
         gnode (array int) : The start and end nodes for each vessel.
@@ -207,7 +205,7 @@ def N_Lagrange(Daughter1, Daughter2, Daughter3, v):
 
         Par (array int) : The parent vessel indexes.
         Dau (array int) : The daughter vessel indexes.
-        nlag (int) : @todo what is nlag?
+        nlag (int) : Number of Lagrange multipliers.
         njunction (int) : The number of junctions.
     """
     nlag = 0
@@ -248,8 +246,8 @@ def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
 
     Returns:
 
-        c0sq (array float) : Reference wavespeed squared.
-        Z0 (array float) : @todo what is Z0?
+        c0sq (array float) : Reference wave speed squared.
+        Z0 (array float) : Characteristic impedance at rest state (P - P0 - Pext).
 
     """
     r0 = np.sqrt(np.divide(A0, np.pi))
@@ -303,30 +301,32 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
     """@todo add a description for Windkessel Position function
 
+    @todo what does a 5 element Windkessel model look like?
+
     Args:
         Vessel (array int) : The vessel indexes.
         gnode (array int) : The start and end nodes for each vessel.
         gelem (array int) : The start and end elements for each vessel.
         VB (array int) : Index of the terminal. @todo Is this the same  as Terminal?
         Pvec (array int) : A list from zero to the total number of elements.
-        R1 (array float) : Windkessel model resistance.
-                R2 (array float) : Windkessel model resistance.
-                R3 (array float) : Windkessel model resistance.
-                C1 (array float) : Windkessel model capacitance.
-                C2 (array float) : Windkessel model capacitance.
+        R1 (array float) : Windkessel model resistance. Artery
+        R2 (array float) : Windkessel model resistance.
+        R3 (array float) : Windkessel model resistance. Vein.
+        C1 (array float) : Windkessel model capacitance. Artery.
+        C2 (array float) : Windkessel model capacitance. Vein.
         Terminal (array int) : Index of the terminal.
 
     Returns:
 
-        WKvec
+        WKvec (array float) :
         R1 (array float) : Windkessel model resistance.
-                R2 (array float) : Windkessel model resistance.
-                R3 (array float) : Windkessel model resistance.
-                C1 (array float) : Windkessel model capacitance.
-                C2 (array float) : Windkessel model capacitance.
-        bc_cor1  (array int) : @todo what is this parameter?
-        bc_cor2 (array int) : @todo what is this parameter?
-        bc_cor3 (array int) : @todo what is this parameter?
+        R2 (array float) : Windkessel model resistance.
+        R3 (array float) : Windkessel model resistance.
+        C1 (array float) : Windkessel model capacitance.
+        C2 (array float) : Windkessel model capacitance.
+        boundary_condition_cor1 (array int) : @todo what is this parameter?
+        boundary_condition_cor2 (array int) : @todo what is this parameter?
+        boundary_condition_cor3 (array int) : @todo what is this parameter?
         Iwk (array int) : @todo what is this parameter?
         Jwk (array int) : @todo what is this parameter?
         Hwk (array int) : @todo what is this parameter?
@@ -348,12 +348,10 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
 
     ap = int(max(Pvec) + 1)
     mp = 0
-    WKvec = np.zeros(
-        (1, 2, (size_att) * 5), int  # @todo is this because its a 5-element Windkessel?
-    )
-    bc_cor1 = np.zeros((1, 1, (size_att)), int)
-    bc_cor2 = np.zeros((1, 1, (size_att)), int)
-    bc_cor3 = np.zeros((1, 1, (size_att)), int)
+    WKvec = np.zeros((1, 2, (size_att) * 5), int)
+    boundary_condition_cor1 = np.zeros((1, 1, (size_att)), int)
+    boundary_condition_cor2 = np.zeros((1, 1, (size_att)), int)
+    boundary_condition_cor3 = np.zeros((1, 1, (size_att)), int)
     IP = np.zeros(((size_att), 2), int)
 
     for i in range(0, (size_att)):
@@ -362,9 +360,9 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
         WKvec[0, :, mp + 2] = [ap + 2, ap + 4]
         WKvec[0, :, mp + 3] = [ap, ap + 1]
         WKvec[0, :, mp + 4] = [ap + 2, ap + 3]
-        bc_cor1[0, :, i] = [ap + 1]
-        bc_cor2[0, :, i] = [ap + 3]
-        bc_cor3[0, :, i] = [ap + 4]
+        boundary_condition_cor1[0, :, i] = [ap + 1]
+        boundary_condition_cor2[0, :, i] = [ap + 3]
+        boundary_condition_cor3[0, :, i] = [ap + 4]
         IP[i, 0] = ap
         IP[i, 1] = ap + 2
         ap = ap + 5
@@ -403,9 +401,9 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
         R3,
         C1,
         C2,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
+        boundary_condition_cor1,
+        boundary_condition_cor2,
+        boundary_condition_cor3,
         Iwk,
         Jwk,
         Hwk,
@@ -491,7 +489,7 @@ def lagrange_multipliers(Pvec, Dau, Par, maxPvec, gnode, gelem, nojunct, nolag):
         ILM (array int) : @todo what is this variable?
         JLM (array int) : @todo what is this variable?
         HLM (array int) : @todo what is this variable?
-        FLMvecq (array int) : @todo what is this variable?
+        FLMvecq (array int) : @todo what is this variable? Position of every end point.
         FLMvecp (array int) : @todo what is this variable?
 
     """

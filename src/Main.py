@@ -2,6 +2,10 @@
 """Main FFR code"""
 
 # Python imports
+import os
+import sys
+
+# Module imports
 import numpy as np
 import scipy.io
 from scipy import sparse
@@ -11,9 +15,11 @@ from loguru import logger
 import toml
 
 # Local imports
-import Mesh_Creation_Functions as MCF
-import Parameter_Estimations
-import Solver_Files
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import Mesh_Creation_Functions as MCF
+from src import Parameter_Estimations
+from src import Solver_Files
 
 
 # test loading matlab files
