@@ -1,7 +1,8 @@
 #! /usr/bin/env python
 
-# Python imports
+# Module imports
 import numpy as np
+from loguru import logger
 import scipy.io
 from scipy import interpolate
 
@@ -24,6 +25,13 @@ def spatial_mesh(r, L, dx, L1):
         v (list int) : The number of spacial steps in each vessel.
     """
 
+    logger.debug(
+        "spatial_mesh called with arguments:\n"
+        f"r ({type(r)}), size:\t {len(r)}\n"
+        f"L ({type(L)}), size:\t {len(r)}\n"
+        f"dx:\t {dx}\n"
+        f"L1:\t {L1}\n"
+    )
     # Gets the total number of elements in each vessel
     # If the number of elements is odd, add 1 to make even
     el = np.ceil(L1 / dx)
@@ -66,6 +74,15 @@ def spatial_mesh(r, L, dx, L1):
             rad.append(r_uniform)
             rad_all.extend(r_uniform)
 
+    logger.debug(
+        "spatial_mesh() finished, returning arguments:\n"
+        f"x_uniform \t({type(x_uniform)}), \tsize: {np.shape(x_uniform)}\n"
+        f"position \t({type(position)}), \t\tsize: {np.shape(position)}\n"
+        f"rad \t\t({type(rad)}), \t\tsize: {np.shape(rad)}\n"
+        f"rad_all \t({type(rad)}), \t\tsize: {np.shape(rad_all)}\n"
+        f"v \t\t({type(v)}), \tsize: {np.shape(v)}\n"
+    )
+
     return x_uniform, position, rad, rad_all, v
 
 
@@ -96,6 +113,17 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
         inode (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
         Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.
     """
+
+    logger.debug(
+        "nodal_mesh() called with arguments:\n"
+        f"Vessel\t({type(Vessel)})\t{Vessel}\n"
+        f"no_v_elem\t({type(no_v_elem)})\t{no_v_elem}\n"
+        f"r\t({type(r)})\tsize: {len(r)}\n"
+        f"L\t({type(L)})\t{L}\n"
+        f"Daughter1\t({type(Daughter1)})\t{Daughter1}\n"
+        f"Daughter2\t({type(Daughter2)})\t{Daughter2}\n"
+        f"Daughter3\t({type(Daughter3)})\t{Daughter3}\n"
+    )
     no_vessels = np.size(Vessel)
     no_ttl_elem = int(np.sum(no_v_elem))
     npnode = int(no_ttl_elem + no_vessels)
@@ -189,6 +217,22 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
     upw = upw.astype(int)
     dnw = dnw.astype(int)
 
+    logger.debug(
+        "nodal_mesh() finished, returning:\n"
+        f"A:\t({type(A)})\tshape {np.shape(A)}\n"
+        f"npnode:\t({type(npnode)})\t\tvalue {npnode}\n"
+        f"nqnode:\t({type(nqnode)})\t\tvalue {nqnode}\n"
+        f"no_ttl_elem:\t({type(no_ttl_elem)})\tvalue {no_ttl_elem}\n"
+        f"La:\t({type(La)})\tshape {np.shape(La)}\n"
+        f"gnode:\t({type(gnode)})\tshape {np.shape(gnode)}\n"
+        f"gelem:\t({type(gelem)})\tshape {np.shape(gelem)}\n"
+        f"Pvec:\t({type(Pvec)})\tshape {np.shape(Pvec)}\n"
+        f"upw:\t({type(upw)})\tshape {np.shape(upw)}\n"
+        f"dnw:\t({type(A)})\tshape {np.shape(A)}\n"
+        f"inode:\t({type(inode)})\tshape {np.shape(inode)}\n"
+        f"Qvec:\t({type(Qvec)})\tshape {np.shape(Qvec)}\n"
+    )
+
     return A, npnode, nqnode, no_ttl_elem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec
 
 
@@ -280,6 +324,7 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
     Returns:
         dt (float) : Time step (s)
         t (array float) : The original array of the incremental total times.
+        k
         inflow_interpolated (array float) : The interpolated inflow pressures with uniform time steps.
         inletp_interpolated (array float) : The interpolated left aortic pressures with uniform time steps.
         LV_pres_interpolated (array float) : The interpolated left ventricle pressures with uniform time steps.
