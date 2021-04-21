@@ -52,6 +52,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
     Vessel = mat["Vessel"]
 
     L = {"1": mat["l1"], "2": mat["l2"], "3": mat["l3"], "4": mat["l4"], "5": mat["l5"]}
+    L = {key: L[key] / 10 for key in L.keys()}
     r = {"1": mat["r1"], "2": mat["r2"], "3": mat["r3"], "4": mat["r4"], "5": mat["r5"]}
 
     logger.debug(

@@ -7,34 +7,34 @@ import scipy.io
 from scipy import interpolate
 
 # Creates a spatial mesh
-def spatial_mesh(r, L, dx, L1):
+def spatial_mesh(r, L, dx, vessel_ttl_length):
     """Creates a spatial mesh
 
     Args:
         r (dict float) : A dictionary of each vessel's (element-wise) radii.
         L (dict float) : A dictionary of each vessel's (element-wise) length.
         dx (float) : The spatial step.
-        L1 (array float) : The total lengths of each vessel.
+        vessel_ttl_length (array float) : The total lengths of each vessel.
 
     Returns:
 
         x_uniform (array float) : The uniformly spaced spatial mesh.
         position (list float) : A list of the uniformly spaced spatial meshes for each vessel.
         rad (list float) : A list of the interpolated radii at each point in position.
-        rad_all (dictionary float) : A dictionary of rad. ??
+        rad_all (dictionary float) : A dictionary of rad.
         v (list int) : The number of spacial steps in each vessel.
     """
 
     logger.debug(
         "spatial_mesh called with arguments:\n"
         f"r ({type(r)}), size:\t {len(r)}\n"
-        f"L ({type(L)}), size:\t {len(r)}\n"
+        f"L ({type(L)}), size:\t {len(L)}\n"
         f"dx:\t {dx}\n"
-        f"L1:\t {L1}\n"
+        f"vessel_ttl_length:\t {vessel_ttl_length}\n"
     )
     # Gets the total number of elements in each vessel
     # If the number of elements is odd, add 1 to make even
-    el = np.ceil(L1 / dx)
+    el = np.ceil(vessel_ttl_length / dx)
     m = np.mod(el, 2)
     v = el + m
 
@@ -42,7 +42,7 @@ def spatial_mesh(r, L, dx, L1):
     for i in L:
 
         # Converts element wise distance into cumulative distance
-        xold = np.divide(L[i], 10)
+        xold = L[i]
         x = np.zeros((np.size(xold, axis=0) + 1))
         x[1:] = np.cumsum(xold)
 
