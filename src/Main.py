@@ -172,7 +172,6 @@ def main():
     )
 
     # Redefines inflow, inletp and LV_pres with uniform time steps
-    # @todo what is k?
     dt, t, k, inflow, inletp, LV_pres = MCF.temporal_mesh(
         dt, t, inflow, inletp, LV_pres
     )
