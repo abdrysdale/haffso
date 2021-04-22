@@ -90,6 +90,11 @@ def test_nodal_mesh():
     assert np.all(beg_end_nodes[:, 1] - beg_end_nodes[:, 0] == no_vessel_elem_array)
     assert np.all(beg_end_elem[0] == [0, no_vessel_elem_array[0] - 1])
     assert np.all(beg_end_elem[:, 1] - beg_end_elem[:, 0] == no_vessel_elem_array - 1)
+    assert np.all(pres_vec[:, 0] == np.arange(no_pres_nodes))
+    assert np.all(upwind.shape == pres_vec.shape)
+    assert np.all(downwind.shape == upwind.shape)
+    assert np.all(inode.shape == elem_lengths.shape)
+    assert np.all(flow_vec == np.arange(no_flow_nodes))
 
 
 if __name__ == "__main__":
