@@ -21,7 +21,7 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
         x_uniform (array float) : The uniformly spaced spatial mesh.
         position (list float) : A list of the uniformly spaced spatial meshes for each vessel.
         rad (list float) : A list of the interpolated radii at each point in position.
-        rad_all (dictionary float) : A dictionary of rad.
+        rad_all (list float) : A list of all the radii.
         v (list int) : The number of spacial steps in each vessel.
     """
 
@@ -41,17 +41,13 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
     # make node spacing equidistant
     for i in L:
 
+        # @todo change functions to be 0 indexed
+        t = int(i)
+
         # Converts element wise distance into cumulative distance
         xold = L[i]
         x = np.zeros((np.size(xold, axis=0) + 1))
         x[1:] = np.cumsum(xold)
-
-        # Creates a list containing all the vessel cumulative distances.
-        t = int(i)
-        if t == 1:
-            xb = [x]
-        else:
-            xb.append(x)
 
         # Assigns x_uniform as uniform spacial mesh
         x_uniform = np.arange(
@@ -93,14 +89,14 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
     Args:
         Vessel (array int) : The vessel indexes.
         no_v_elem (array int) : The number of elements for each vessel.
-        r (dictionary float) : A dictionary of rad. ??
+        r (list float) : A list of all the radii.
         L (float) : The total length of each vessel.
         Daughter1 (array int) : The daughter vessels of vessel 1.
         Daughter2 (array int) : The daughter vessels of vessel 2.
         Daughter3 (array int) : The daughter vessels of vessel 3.
 
     Returns:
-        A (array float) : The vessel radius at each element.
+        A (array float) : The vessel area at each element.
         npnode (array float) : The number of total elements plus the number of vessels.
         nqnode (array float) : Twice the number of total elements. Number of flow nodes.
         no_ttl_elem (int) : The number of total elements in of the vessels.
@@ -133,37 +129,36 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
     A = np.multiply(np.pi, np.square(r))
 
     # Gets the spacial step for each vessel
-    Length = []
-    for i in range(0, no_vessels):
-        Li = np.divide(L[i], no_v_elem[i])  # length of each element
-        Length.extend(Li)
+    Length = np.divide(L, no_v_elem)
 
     # Gets the start and end element (and node) index for each vessel
-    gnode = np.zeros([no_vessels, 2])
-    gelem = np.zeros([no_vessels, 2])
-    k = 0
-    j = 0
+    gnode = np.zeros([no_vessels, 2], dtype=np.intc)
+    gelem = np.zeros([no_vessels, 2], dtype=np.intc)
+
+    # Gets the start and end element for each vessel
+    gelem[:, 1] = np.cumsum(no_v_elem) - 1
+    gelem[1:, 0] = np.cumsum(no_v_elem)[:-1]
+
+    # Gets the start and end nodes for each vessel
+    gnode[:, 1] = np.cumsum(no_v_elem + 1)
+    gnode[:, 0] = gnode[:, 1] - no_v_elem.T
+    gnode = gnode - 1
+
     Vnodes = np.add(no_v_elem, 1)
-    for i in range(0, no_vessels):
-        gnode[i, 0] = k + 1
-        gnode[i, 1] = k + Vnodes[i]
-        gelem[i, 0] = j + 1
-        gelem[i, 1] = j + no_v_elem[i]
-        k = k + Vnodes[i]
-        j = j + no_v_elem[i]
 
     # @todo why can't Pvec, upw and dnw just be assigned to a range with duplicate numbers at vessel junctions?
-    Pvec = np.zeros([npnode, 1])
+    Pvec = np.arange(npnode)
+    Pvec = np.array(Pvec, ndmin=2).T
     upw = np.zeros([npnode, 1])
     dnw = np.zeros([npnode, 1])
-    Qvec = np.array([range(0, int(nqnode))]).T
+    Qvec = np.arange(0, nqnode).T
 
     # Initialise vector for first vessel
-    nodes = range(int(gnode[0, 0]) - 1, int(gnode[0, 1]))
-    nel = range(int(gelem[0, 0]) - 1, int(gelem[0, 1]))
+    nodes = np.arange(gnode[0, 0], gnode[0, 1] + 1)
+    nel = np.arange(gelem[0, 0], gelem[0, 1] + 1)
     d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
 
-    for V in range(1, np.size(Vessel) + 1):
+    for V in range(0, np.size(Vessel)):
         a = Daughter1 == V
         b = Daughter2 == V
         c = Daughter3 == V
@@ -175,7 +170,6 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
         ]
 
         if Parent.any() == False and V == 1:
-            Pvec[range(int(gnode[0, 0]) - 1, int(gnode[0, 1])), 0] = nodes
             nel1 = list(nel)
             nel1.insert(0, nel[0])
             nel2 = list(nel)
@@ -184,7 +178,6 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
             dnw[range(int(gnode[0, 0]) - 1, int(gnode[0, 1])), 0] = np.array(nel2)
         else:
             nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V - 1]))
-            Pvec[range(int(gnode[V - 1, 0]) - 1, int(gnode[V - 1, 1])), 0] = nodes
             nel = range(int(nel[-1] + 1), int(nel[-1] + 1 + Vnodes[V - 1] - 1))
             nel1 = list(nel)
             nel1.insert(0, nel[0])
@@ -197,6 +190,7 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
                 nel2
             )
 
+    print(upw, dnw)
     # Finds first pressure node of each element
     # Creates an ordered list of elements, skipping the junctions
     inode = np.zeros([int(no_ttl_elem), 1])
