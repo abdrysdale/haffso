@@ -146,7 +146,6 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
 
     Vnodes = np.add(no_v_elem, 1)
 
-    # @todo why can't Pvec, upw and dnw just be assigned to a range with duplicate numbers at vessel junctions?
     Pvec = np.arange(npnode)
     Pvec = np.array(Pvec, ndmin=2).T
     upw = np.zeros([npnode, 1])
@@ -226,14 +225,14 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
     return A, npnode, nqnode, no_ttl_elem, La, gnode, gelem, Pvec, upw, dnw, inode, Qvec
 
 
-def N_Lagrange(Daughter1, Daughter2, Daughter3, v):
+def N_Lagrange(Daughter1, Daughter2, Daughter3, vessel_indexes):
     """@too Add a function description
 
     Args:
         Daughter1 (array int) : The daughter vessels of vessel 1.
         Daughter2 (array int) : The daughter vessels of vessel 2.
         Daughter3 (array int) : The daughter vessels of vessel 3.
-        v (array int) : The vessel indexes.
+        vessel_indexes (array int) : The vessel indexes.
 
     Returns:
 
@@ -253,7 +252,7 @@ def N_Lagrange(Daughter1, Daughter2, Daughter3, v):
         if da[i] == True:
             TP[i] = i + 1
     TP = TP[TP > 0]
-    Parents = v[da]
+    Parents = vessel_indexes[da]
     Daught = d[da, :]
     Junct, Indices = np.unique(Daught, axis=0, return_index=True)
     njunction = Junct.shape[0]
@@ -274,14 +273,14 @@ def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
     Args:
         A0 (array float) : The area of each element.
         rho (float) : Blood density.
-        k1 (float, optional) : @todo what is k1? Defaults to 20.
-        k2 (float, optional) : @todo what is k2? Defaults to -22.5
-        k3 (float, optional) : @todo what is k3? Defaults to 86.5
+        k1 (float, optional) : Literature values. Defaults to 20.
+        k2 (float, optional) : Literature values. Defaults to -22.5
+        k3 (float, optional) : Literature values. Defaults to 86.5
 
     Returns:
 
         c0sq (array float) : Reference wave speed squared.
-        Z0 (array float) : Characteristic impedance at rest state (P - P0 - Pext).
+        Z0 (array float) : Characteristic impedance at rest state (P - P0 - P_ext).
 
     """
     r0 = np.sqrt(np.divide(A0, np.pi))
@@ -355,7 +354,30 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
     """@todo add a description for Windkessel Position function
 
-    @todo what does a 5 element Windkessel model look like?
+               ____     Psa     ____
+    Pa o------|_R1_|-----o-----|_R3_|-----o Psv
+           |             |
+           |             |
+           _           _____
+          | |          _____ C2
+          | | R2         |
+          |_|            |
+           |
+           |
+         _____
+         _____ C1
+           |
+           |
+
+    Pa  = aortic pressure,
+    Psv = systemic venous pressure,
+    Psa = pressure before pressure drop of the systemic arterial resistance,
+    R1  = arterial impedance,
+    R2  = characteristic systemic impedance,
+    R3  = systemic arterial impedance,
+    C1  = component of arterial compliance,
+    C2  = component of arterial compliance,
+
 
     Args:
         Vessel (array int) : The vessel indexes.
@@ -363,21 +385,21 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
         gelem (array int) : The start and end elements for each vessel.
         VB (array int) : Index of the terminal. @todo Is this the same  as Terminal?
         Pvec (array int) : A list from zero to the total number of elements.
-        R1 (array float) : Windkessel model resistance. Artery
-        R2 (array float) : Windkessel model resistance.
-        R3 (array float) : Windkessel model resistance. Vein.
-        C1 (array float) : Windkessel model capacitance. Artery.
-        C2 (array float) : Windkessel model capacitance. Vein.
+        R1 (array float) : Artery resistance.
+        R2 (array float) : Capillary resistance.
+        R3 (array float) : Vein resistance.
+        C1 (array float) : Artery compliance.
+        C2 (array float) : Vein compliance.
         Terminal (array int) : Index of the terminal.
 
     Returns:
 
         WKvec (array float) :
-        R1 (array float) : Windkessel model resistance.
-        R2 (array float) : Windkessel model resistance.
-        R3 (array float) : Windkessel model resistance.
-        C1 (array float) : Windkessel model capacitance.
-        C2 (array float) : Windkessel model capacitance.
+        R1 (array float) : Artery resistance.
+        R2 (array float) : Capillary resistance.
+        R3 (array float) : Vein resistance.
+        C1 (array float) : Artery compliance.
+        C2 (array float) : Vein compliance.
         boundary_condition_cor1 (array int) : @todo what is this parameter?
         boundary_condition_cor2 (array int) : @todo what is this parameter?
         boundary_condition_cor3 (array int) : @todo what is this parameter?
