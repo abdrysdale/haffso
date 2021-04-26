@@ -114,9 +114,9 @@ def test_N_Lagrange():
                    \___5___
     """
     vessel_indexes = np.array([1, 2, 3, 4, 5])
-    daughters_v1 = np.array([1, 2, 0, 0, 0])
+    daughters_v1 = np.array([2, 3, 0, 0, 0])
     daughters_v2 = np.array([0, 0, 0, 0, 0])
-    daughters_v3 = np.array([3, 4, 0, 0, 0])
+    daughters_v3 = np.array([4, 5, 0, 0, 0])
 
     # Gets values from N_Lagrange function
     (
@@ -126,10 +126,28 @@ def test_N_Lagrange():
         no_junctions,
     ) = mcf.N_Lagrange(daughters_v1, daughters_v2, daughters_v3, vessel_indexes)
 
-    # Tests values against known true values
+    # Tests daughter vessel indexes
+    # @todo calculate order not just numbers for daughter_vessel_indexes
+    assert np.all(
+        daughter_vessel_indexes[:, 0][daughter_vessel_indexes[:, 0] > 0]
+        == daughters_v1[daughters_v1 > 0]
+    )
+    assert np.all(
+        daughter_vessel_indexes[:, 1][daughter_vessel_indexes[:, 1] > 0]
+        == daughters_v2[daughters_v2 > 0]
+    )
+    assert np.all(
+        daughter_vessel_indexes[:, 2][daughter_vessel_indexes[:, 2] > 0]
+        == daughters_v3[daughters_v3 > 0]
+    )
+
+    # Test parent vessel indexes
+    # @todo figure out exactly how parent_vessel_indexes are calculated.
+    assert np.all(parent_vessel_indexes == np.array([[1, 0, 0], [2, 0, 0]]))
+
+    # Tests number of junctions and Lagrange multipliers
     assert no_lag_mult == 4
     assert no_junctions == 2
-    print(parent_vessel_indexes, "\n", daughter_vessel_indexes)
 
 
 if __name__ == "__main__":
@@ -138,4 +156,4 @@ if __name__ == "__main__":
     test_spatial_mesh()
     test_nodal_mesh()
     test_N_Lagrange()
-    print("Passed! Phew.")
+    print("Testing of Mesh Creation Functions Passed! Phew.")
