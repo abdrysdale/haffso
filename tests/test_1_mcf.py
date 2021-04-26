@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#! /usr/bin/end python
 
 # Python imports
 import os
@@ -97,9 +97,37 @@ def test_nodal_mesh():
     assert np.all(flow_vec == np.arange(no_flow_nodes))
 
 
+def test_N_Lagrange():
+
+    """Sets up vessels in the following structure:
+            ___2___
+    ___1___/        ___4___
+           \___3___/
+                   \___5___
+    """
+    vessel_indexes = np.array([1, 2, 3, 4, 5])
+    daughters_v1 = np.array([1, 2, 0, 0, 0])
+    daughters_v2 = np.array([0, 0, 0, 0, 0])
+    daughters_v3 = np.array([3, 4, 0, 0, 0])
+
+    # Gets values from N_Lagrange function
+    (
+        parent_vessel_indexes,
+        daughter_vessel_indexes,
+        no_lag_mult,
+        no_junctions,
+    ) = mcf.N_Lagrange(daughters_v1, daughters_v2, daughters_v3, vessel_indexes)
+
+    # Tests values against known true values
+    assert no_lag_mult == 4
+    assert no_junctions == 2
+    print(parent_vessel_indexes, "\n", daughter_vessel_indexes)
+
+
 if __name__ == "__main__":
 
     print("Testing Mesh Creation Functions...")
     test_spatial_mesh()
     test_nodal_mesh()
+    test_N_Lagrange()
     print("Passed! Phew.")
