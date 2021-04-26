@@ -150,10 +150,22 @@ def test_N_Lagrange():
     assert no_junctions == 2
 
 
+def test_Init_Wavespeed():
+
+    # Tests with simplified values
+    elem_area = np.random.rand(10)
+    rho = 2 / 3
+    c0sq, Z0 = mcf.Init_Wavespeed(elem_area, rho, k1=1 / 1e6, k2=1, k3=1 / 1e4)
+
+    assert np.all(c0sq == np.exp(np.sqrt(elem_area / np.pi)) + 1)
+    assert np.all(Z0 == rho * (np.sqrt(c0sq) / elem_area))
+
+
 if __name__ == "__main__":
 
     print("Testing Mesh Creation Functions...")
     test_spatial_mesh()
     test_nodal_mesh()
     test_N_Lagrange()
+    test_Init_Wavespeed()
     print("Testing of Mesh Creation Functions Passed! Phew.")
