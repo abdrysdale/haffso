@@ -41,6 +41,29 @@ def test_spatial_mesh():
     assert np.all(v == vessel_no_elements - 1)
 
 
+def test_temporal_mesh():
+
+    dt = 0.5
+    steps = 100
+    t = np.cumsum(np.random.rand(steps))
+    inflow = t
+    inletp = t
+    LV_pres = t
+
+    (
+        dt,
+        t,
+        k,
+        inflow_interpolated,
+        inletp_interpolated,
+        LV_pres_interpolated,
+    ) = mcf.temporal_mesh(dt, t, inflow, inletp, LV_pres)
+
+    assert np.all(inflow_interpolated == np.arange(0, t[-1] + dt, dt))
+    assert np.all(inletp_interpolated == np.arange(0, t[-1] + dt, dt))
+    assert np.all(LV_pres_interpolated == np.arange(0, t[-1] + dt, dt))
+
+
 def test_nodal_mesh():
     """Sets up vessels in the following structure:
             ___2___
@@ -165,6 +188,7 @@ if __name__ == "__main__":
 
     print("Testing Mesh Creation Functions...")
     test_spatial_mesh()
+    test_temporal_mesh()
     test_nodal_mesh()
     test_N_Lagrange()
     test_Init_Wavespeed()
