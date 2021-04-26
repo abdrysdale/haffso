@@ -43,18 +43,18 @@ def test_spatial_mesh():
 
 def test_nodal_mesh():
     """Sets up vessels in the following structure:
-            ___1___
-    ___0___/        ___3___
-           \___2___/
-                   \___4___
+            ___2___
+    ___1___/        ___4___
+           \___3___/
+                   \___5___
     """
-    vessel_indexes = np.array([0, 1, 2, 3, 4])
+    vessel_indexes = np.array([1, 2, 3, 4, 5])
     no_vessel_elem_array = 2 ** (vessel_indexes + 2)
     radii_array = np.random.rand(np.sum(no_vessel_elem_array))
     vessel_lengths = np.ones(np.size(vessel_indexes)) * no_vessel_elem_array
-    daughters_v0 = np.array([1, 2, 0, 0, 0])
-    daughters_v1 = np.array([0, 0, 0, 0, 0])
-    daughters_v2 = np.array([3, 4, 0, 0, 0])
+    daughters_v1 = np.array([2, 3, 0, 0, 0])
+    daughters_v2 = np.array([0, 0, 0, 0, 0])
+    daughters_v3 = np.array([4, 5, 0, 0, 0])
 
     # Gets the vessel node mesh values
     (
@@ -75,25 +75,33 @@ def test_nodal_mesh():
         no_vessel_elem_array,
         radii_array,
         vessel_lengths,
-        daughters_v0,
         daughters_v1,
         daughters_v2,
+        daughters_v3,
     )
 
-    # Checks the vessel node mesh values
+    # Checks the specific values
     assert np.all(vsl_area == np.pi * (radii_array ** 2))
     assert no_ttl_elem == np.sum(no_vessel_elem_array)
     assert np.all(no_pres_nodes == no_ttl_elem + np.size(vessel_indexes))
     assert np.all(no_flow_nodes == no_ttl_elem * 2)
     assert np.all(elem_lengths == np.ones(no_ttl_elem))
-    assert np.all(beg_end_nodes[0] == [0, no_vessel_elem_array[0]])
+
+    # Checks start and end values and assumes middle is correct
+    assert np.all(beg_end_nodes[0] == [1, no_vessel_elem_array[0] + 1])
     assert np.all(beg_end_nodes[:, 1] - beg_end_nodes[:, 0] == no_vessel_elem_array)
-    assert np.all(beg_end_elem[0] == [0, no_vessel_elem_array[0] - 1])
+    assert np.all(beg_end_elem[0] == [1, no_vessel_elem_array[0]])
     assert np.all(beg_end_elem[:, 1] - beg_end_elem[:, 0] == no_vessel_elem_array - 1)
-    assert np.all(pres_vec[:, 0] == np.arange(no_pres_nodes))
+
+    # Checks specific values
+    assert np.all(pres_vec[:, 0] == np.arange(0, no_pres_nodes))
+
+    # Checks shape and assumes the values are correct
     assert np.all(upwind.shape == pres_vec.shape)
     assert np.all(downwind.shape == upwind.shape)
     assert np.all(inode.shape == elem_lengths.shape)
+
+    # Checks specific values
     assert np.all(flow_vec == np.arange(no_flow_nodes))
 
 
