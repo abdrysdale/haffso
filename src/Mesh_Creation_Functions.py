@@ -134,31 +134,40 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
     # Gets the start and end element (and node) index for each vessel
     gnode = np.zeros([no_vessels, 2], dtype=np.intc)
     gelem = np.zeros([no_vessels, 2], dtype=np.intc)
-
-    # Gets the start and end element for each vessel
-    gelem[:, 1] = np.cumsum(no_v_elem) - 1
-    gelem[1:, 0] = np.cumsum(no_v_elem)[:-1]
-
-    # Gets the start and end nodes for each vessel
-    gnode[:, 1] = np.cumsum(no_v_elem + 1)
-    gnode[:, 0] = gnode[:, 1] - no_v_elem.T
-    gnode = gnode - 1
-
+    k = 0
+    j = 0
     Vnodes = np.add(no_v_elem, 1)
+    for i in range(0, no_vessels):
+        gnode[i, 0] = k + 1
+        gnode[i, 1] = k + Vnodes[i]
+        gelem[i, 0] = j + 1
+        gelem[i, 1] = j + no_v_elem[i]
+        k = k + Vnodes[i]
+        j = j +no_v_elem[i]
+   # # Gets the start and end element for each vessel
+   # gelem[:, 1] = np.cumsum(no_v_elem) - 1
+   # gelem[1:, 0] = np.cumsum(no_v_elem)[:-1]
 
-    Pvec = np.arange(npnode)
-    Pvec = np.array(Pvec, ndmin=2).T
+   # # Gets the start and end nodes for each vessel
+   # gnode[:, 1] = np.cumsum(no_v_elem + 1)
+   # gnode[:, 0] = gnode[:, 1] - no_v_elem.T
+   # gnode = gnode - 1
+
+
+    #Pvec = np.arange(npnode)
+    #Pvec = np.array(Pvec, ndmin=2).T
+    Pvec = np.zeros([npnode, 1])
     upw = np.zeros([npnode, 1])
     dnw = np.zeros([npnode, 1])
     Qvec = np.arange(0, nqnode).T
 
     # Initialise vector for first vessel
-    nodes = np.arange(gnode[0, 0], gnode[0, 1] + 1)
-    nel = np.arange(gelem[0, 0], gelem[0, 1] + 1)
+    nodes = np.arange(gnode[0, 0] - 1, gnode[0, 1])
+    nel = np.arange(gelem[0, 0] - 1, gelem[0, 1])
     d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
 
     # Creates the upw and dnw arrays @todo implement this in a more numpy/python way.
-    for V in range(0, np.size(Vessel)):
+    for V in range(1, np.size(Vessel) + 1):
         a = Daughter1 == V
         b = Daughter2 == V
         c = Daughter3 == V
@@ -169,22 +178,24 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
             Parent,
         ]
 
-        if Parent.any() == False and V == 0:
+        if Parent.any() == False and V == 1:
+            Pvec[gnode[0, 0] - 1 : gnode[0, 1], 0] = nodes
             nel1 = list(nel)
             nel1.insert(0, nel[0])
             nel2 = list(nel)
             nel2.append(nel[-1])
-            upw[gnode[0, 0], gnode[0, 1] + 1, 0] = np.array(nel1)
-            dnw[gnode[0, 0], gnode[0, 1] + 1, 0] = np.array(nel2)
+            upw[gnode[0, 0] -1 : gnode[0, 1], 0] = np.array(nel1)
+            dnw[gnode[0, 0] -1 : gnode[0, 1], 0] = np.array(nel2)
         else:
-            nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V]))
-            nel = range(int(nel[-1] + 1), int(nel[-1] + Vnodes[V]))
+            nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V-1]))
+            Pvec[gnode[V -1, 0] - 1 : gnode[V-1, 1], 0] = nodes
+            nel = range(int(nel[-1] + 1), int(nel[-1] + Vnodes[V - 1]))
             nel1 = list(nel)
             nel1.insert(0, nel[0])
             nel2 = list(nel)
             nel2.append(nel[-1])
-            upw[gnode[V, 0] : gnode[V, 1] + 1, 0] = np.array(nel1)
-            dnw[gnode[V, 0] : gnode[V, 1] + 1, 0] = np.array(nel2)
+            upw[gnode[V - 1, 0] -1 : gnode[V - 1, 1], 0] = np.array(nel1)
+            dnw[gnode[V - 1, 0] -1 : gnode[V - 1, 1], 0] = np.array(nel2)
 
     # Finds first pressure node of each element
     # Creates an ordered list of elements, skipping the junctions
@@ -198,7 +209,7 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
 
     La = np.zeros([int(no_ttl_elem), 1])
     for i in range(0, no_vessels):
-        La[range(int(gelem[i, 0]) - 1, int(gelem[i, 1])), 0] = Length[i]
+        La[gelem[i, 0] - 1 : gelem[i, 1], 0] = Length[i]
 
     inode = inode.astype(int)
     gnode = gnode.astype(int)
