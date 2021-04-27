@@ -138,8 +138,8 @@ def test_N_Lagrange():
     """
     vessel_indexes = np.array([1, 2, 3, 4, 5])
     daughters_v1 = np.array([2, 3, 0, 0, 0])
-    daughters_v2 = np.array([0, 0, 0, 0, 0])
-    daughters_v3 = np.array([4, 5, 0, 0, 0])
+    daughters_v2 = np.array([4, 0, 0, 0, 0])
+    daughters_v3 = np.array([5, 0, 0, 0, 0])
 
     # Gets values from N_Lagrange function
     (
