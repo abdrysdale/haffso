@@ -131,15 +131,15 @@ def test_nodal_mesh():
 def test_N_Lagrange():
 
     """Sets up vessels in the following structure:
-            ___2___
+            ___3___
     ___1___/        ___4___
-           \___3___/
+           \___2___/
                    \___5___
     """
     vessel_indexes = np.array([1, 2, 3, 4, 5])
-    daughters_v1 = np.array([2, 3, 0, 0, 0])
-    daughters_v2 = np.array([4, 0, 0, 0, 0])
-    daughters_v3 = np.array([5, 0, 0, 0, 0])
+    daughters_v1 = np.array([2, 4, 0, 0, 0])
+    daughters_v2 = np.array([3, 5, 0, 0, 0])
+    daughters_v3 = np.array([0, 0, 0, 0, 0])
 
     # Gets values from N_Lagrange function
     (
