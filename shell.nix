@@ -7,4 +7,7 @@ pkgs.mkShell {
     pkgs.python38Packages.scipy
     pkgs.python38Packages.tkinter
   ];
+  shellHook = ''
+    poetry shell
+  '';
 }
