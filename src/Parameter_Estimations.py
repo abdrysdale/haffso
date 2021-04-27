@@ -1,10 +1,12 @@
+#! /usr/bin/env python
+
+# Module Imports
 import numpy as np
 from scipy import interpolate
-
-# import pandas as pd
 import scipy.io
 
 
+# Global variables 
 mmHg_TO_PASCAL = 1333.22
 
 
