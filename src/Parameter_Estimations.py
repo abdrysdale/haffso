@@ -6,7 +6,7 @@ from scipy import interpolate
 import scipy.io
 
 
-# Global variables 
+# Global variables
 mmHg_TO_PASCAL = 1333.22
 
 

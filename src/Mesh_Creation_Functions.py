@@ -510,11 +510,11 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
     Args:
 
         A0 (array float) : The area of each element.
-        no_ttl_elem (int) : The number of total elements in of the vessels.
-        L (dict float) : A dictionary of each vessel's (element-wise) length.
+        no_ttl_elem (int) : The number of total elements in all of the vessels.
+        L (array float) : An array of each vessel's (element-wise) length.
         inode (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
-        Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.
-        Pvec (array int) : A list from zero to the total number of elements.
+        Qvec (array int) : A list from zero to twice the total number of elements.
+        Pvec (array int) : A list from zero to the total number of elements plus the number of vessels.
         upw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction elements.
         dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
 
