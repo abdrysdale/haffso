@@ -404,7 +404,7 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
 
     Returns:
 
-        WKvec (array float) :
+        WKvec (array float) : The Windkessel node positions.
         R1 (array float) : Artery resistance.
         R2 (array float) : Capillary resistance.
         R3 (array float) : Vein resistance.
