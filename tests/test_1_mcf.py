@@ -173,22 +173,18 @@ def test_N_Lagrange():
 
     # Tests daughter vessel indexes
     # @todo calculate order not just numbers for daughter_vessel_indexes
-    assert np.all(
-        daughter_vessel_indexes[:, 0][daughter_vessel_indexes[:, 0] > 0]
-        == daughters_v1[daughters_v1 > 0]
-    )
-    assert np.all(
-        daughter_vessel_indexes[:, 1][daughter_vessel_indexes[:, 1] > 0]
-        == daughters_v2[daughters_v2 > 0]
-    )
-    assert np.all(
-        daughter_vessel_indexes[:, 2][daughter_vessel_indexes[:, 2] > 0]
-        == daughters_v3[daughters_v3 > 0]
-    )
+    daughter_vessel_indexes_true = np.zeros((no_junctions, 3))
+    for i in range(no_junctions):
+        daughter_vessel_indexes_true[i, 0] = daughters_v1[i]
+        daughter_vessel_indexes_true[i, 1] = daughters_v2[i]
+        daughter_vessel_indexes_true[i, 2] = daughters_v3[i]
+
+    assert np.all(daughter_vessel_indexes == daughter_vessel_indexes_true)
 
     # Test parent vessel indexes
-    # @todo figure out exactly how parent_vessel_indexes are calculated.
-    assert np.all(parent_vessel_indexes == np.array([[1, 0, 0], [2, 0, 0]]))
+    parent_vessel_indexes_true = np.zeros((no_junctions, 3))
+    parent_vessel_indexes_true[:, 0] = vessel_indexes[daughters_v1 > 0]
+    assert np.all(parent_vessel_indexes == parent_vessel_indexes_true)
 
     # Tests number of junctions and Lagrange multipliers
     assert no_lag_mult == 4
@@ -378,7 +374,6 @@ def test_allelem():
     pres_vec = np.arange(no_elements + no_vessels)
     pres_vec = np.array(pres_vec, ndmin=2).T
     elem_area = np.random.rand(no_elements + no_vessels)
-    # elem_area = np.array(elem_area, ndmin=2).T
     elem_lengths = np.ones(no_elements)
 
     # Gets new element values
@@ -418,6 +413,43 @@ def test_allelem():
         downwind_rtn
         == np.array([[downwind[inode].T[0, 0, :] - 1, downwind[inode].T[0, 0, :]]])
     )
+
+
+def test_lagrange_multipliers():
+
+    """Sets up vessels in the following structure:
+            ___2___
+    ___1___/        ___4___
+           \___3___/
+                   \___5___
+    """
+    vessel_indexes = np.array([1, 2, 3, 4, 5])
+    no_vessel_elem_array = np.ones(np.size(vessel_indexes), dtype=np.intc) * 10
+    radii_array = np.random.rand(np.sum(no_vessel_elem_array))
+    vessel_lengths = np.ones(np.size(vessel_indexes)) * no_vessel_elem_array
+    no_vessels = np.size(vessel_indexes)
+    no_elements = np.sum(no_vessel_elem_array)
+
+    # Creates the parent and daughter vessel indexes
+    parent_vessel_indexes = np.array([[1, 0, 0], [2, 0, 0]])
+    daughter_vessel_indexes = np.zeros(parent_vessel_indexes.shape)
+
+    # Creates the pressure vector
+    pres_vec = np.arange(no_elements + no_vessels)
+    pres_vec = np.array(pres_vec, ndmin=2).T
+
+    # Creates all start and end nodes and element values
+    beg_end_elem = np.ones((no_vessels, 2), dtype=np.intc)
+    beg_end_elem[:, 1] = np.cumsum(no_vessel_elem_array)
+    beg_end_elem[1:, 0] = beg_end_elem[:-1, 1] + 1
+
+    beg_end_nodes = np.ones((no_vessels, 2), dtype=np.intc)
+    beg_end_nodes[:, 1] = np.cumsum(no_vessel_elem_array + 1)
+    beg_end_nodes[:, 0] = beg_end_nodes[:, 1] - no_vessel_elem_array
+
+    # Lagrange variables
+    no_junctions = 2
+    no_lag_mult = 4
 
 
 if __name__ == "__main__":
