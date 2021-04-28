@@ -172,7 +172,6 @@ def test_N_Lagrange():
     ) = mcf.N_Lagrange(daughters_v1, daughters_v2, daughters_v3, vessel_indexes)
 
     # Tests daughter vessel indexes
-    # @todo calculate order not just numbers for daughter_vessel_indexes
     daughter_vessel_indexes_true = np.zeros((no_junctions, 3))
     for i in range(no_junctions):
         daughter_vessel_indexes_true[i, 0] = daughters_v1[i]
@@ -430,13 +429,32 @@ def test_lagrange_multipliers():
     no_vessels = np.size(vessel_indexes)
     no_elements = np.sum(no_vessel_elem_array)
 
+    # Lagrange variables
+    no_junctions = 2
+    no_lag_mult = 4
+
     # Creates the parent and daughter vessel indexes
-    parent_vessel_indexes = np.array([[1, 0, 0], [2, 0, 0]])
-    daughter_vessel_indexes = np.zeros(parent_vessel_indexes.shape)
+    vessel_indexes = np.array([1, 2, 3, 4, 5])
+    daughters_v1 = np.array([2, 4, 0, 0, 0])
+    daughters_v2 = np.array([3, 5, 0, 0, 0])
+    daughters_v3 = np.array([0, 0, 0, 0, 0])
+
+    daughter_vessel_indexes = np.zeros((no_junctions, 3))
+    for i in range(no_junctions):
+        daughter_vessel_indexes[i, 0] = daughters_v1[i]
+        daughter_vessel_indexes[i, 1] = daughters_v2[i]
+        daughter_vessel_indexes[i, 2] = daughters_v3[i]
+
+    parent_vessel_indexes = np.zeros((no_junctions, 3))
+    parent_vessel_indexes[:, 0] = vessel_indexes[daughters_v1 > 0]
 
     # Creates the pressure vector
     pres_vec = np.arange(no_elements + no_vessels)
     pres_vec = np.array(pres_vec, ndmin=2).T
+
+    Terminal = daughters_v1 / daughters_v1
+    Terminal[np.isnan(Terminal)] = 0
+    pres_max = max(pres_vec) + np.sum(Terminal) * 5
 
     # Creates all start and end nodes and element values
     beg_end_elem = np.ones((no_vessels, 2), dtype=np.intc)
@@ -447,9 +465,16 @@ def test_lagrange_multipliers():
     beg_end_nodes[:, 1] = np.cumsum(no_vessel_elem_array + 1)
     beg_end_nodes[:, 0] = beg_end_nodes[:, 1] - no_vessel_elem_array
 
-    # Lagrange variables
-    no_junctions = 2
-    no_lag_mult = 4
+    (KLM, ILM, JLM, HLM, FLMvecq, FLMvecp,) = mcf.lagrange_multipliers(
+        pres_vec,
+        daughter_vessel_indexes,
+        parent_vessel_indexes,
+        pres_max,
+        beg_end_nodes,
+        beg_end_elem,
+        no_junctions,
+        no_lag_mult,
+    )
 
 
 if __name__ == "__main__":
@@ -462,4 +487,5 @@ if __name__ == "__main__":
     test_Init_Wavespeed()
     test_Windkessel_Position()
     test_allelem()
+    test_lagrange_multipliers()
     print("Testing of Mesh Creation Functions Passed! Phew.")
