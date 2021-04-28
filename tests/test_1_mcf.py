@@ -73,7 +73,8 @@ def test_nodal_mesh():
     """
     vessel_indexes = np.array([1, 2, 3, 4, 5])
     no_vessel_elem_array = 2 ** (vessel_indexes + 2)
-    radii_array = np.random.rand(np.sum(no_vessel_elem_array))
+    no_vessel_elem_array = np.ones(np.size(vessel_indexes), dtype=np.intc) * 10
+    radii_array = np.random.rand(np.sum(no_vessel_elem_array) + np.size(vessel_indexes))
     vessel_lengths = np.ones(np.size(vessel_indexes)) * no_vessel_elem_array
     daughters_v1 = np.array([2, 3, 0, 0, 0])
     daughters_v2 = np.array([0, 0, 0, 0, 0])
@@ -103,28 +104,49 @@ def test_nodal_mesh():
         daughters_v3,
     )
 
-    # Checks the specific values
+    # Checks all the shape values
     assert np.all(vsl_area == np.pi * (radii_array ** 2))
     assert no_ttl_elem == np.sum(no_vessel_elem_array)
     assert np.all(no_pres_nodes == no_ttl_elem + np.size(vessel_indexes))
     assert np.all(no_flow_nodes == no_ttl_elem * 2)
     assert np.all(elem_lengths == np.ones(no_ttl_elem))
 
-    # Checks start and end values and assumes middle is correct
-    assert np.all(beg_end_nodes[0] == [1, no_vessel_elem_array[0] + 1])
-    assert np.all(beg_end_nodes[:, 1] - beg_end_nodes[:, 0] == no_vessel_elem_array)
-    assert np.all(beg_end_elem[0] == [1, no_vessel_elem_array[0]])
-    assert np.all(beg_end_elem[:, 1] - beg_end_elem[:, 0] == no_vessel_elem_array - 1)
+    # Checks all start and end nodes and element values
+    beg_end_elem_true = np.ones((np.size(vessel_indexes), 2), dtype=np.intc)
+    beg_end_elem_true[:, 1] = np.cumsum(no_vessel_elem_array)
+    beg_end_elem_true[1:, 0] = beg_end_elem_true[:-1, 1] + 1
+    assert np.all(beg_end_elem == beg_end_elem_true)
 
-    # Checks specific values
+    beg_end_nodes_true = np.ones((np.size(vessel_indexes), 2), dtype=np.intc)
+    beg_end_nodes_true[:, 1] = np.cumsum(no_vessel_elem_array + 1)
+    beg_end_nodes_true[:, 0] = beg_end_nodes_true[:, 1] - no_vessel_elem_array
+    assert np.all(beg_end_nodes == beg_end_nodes_true)
+
+    # Checks all pressure vector values
     assert np.all(pres_vec[:, 0] == np.arange(0, no_pres_nodes))
 
-    # Checks shape and assumes the values are correct
-    assert np.all(upwind.shape == pres_vec.shape)
-    assert np.all(downwind.shape == upwind.shape)
-    assert np.all(inode.shape == elem_lengths.shape)
+    # Checks all upwind, downwind and inode values
+    upwind_true = np.arange(beg_end_elem[-1, 1] + np.size(vessel_indexes))
+    downwind_true = np.arange(beg_end_elem[-1, 1] + np.size(vessel_indexes))
+    for i in range(beg_end_elem.shape[0]):
+        upwind_true[beg_end_elem[i, 1] + 1 + i :] = upwind_true[
+            beg_end_elem[i, 1] + i : -1
+        ]
+        downwind_true[beg_end_elem[i, 1] + i :] = downwind_true[
+            beg_end_elem[i, 1] - 1 + i : -1
+        ]
+    upwind_true[1:] = upwind_true[:-1]
+    upwind_true = np.array(upwind_true, ndmin=2).T
+    downwind_true = np.array(downwind_true, ndmin=2).T
+    assert np.all(upwind == upwind_true)
+    assert np.all(downwind == downwind_true)
 
-    # Checks specific values
+    inode_true = np.arange(1, beg_end_nodes[-1, 1] + 1)
+    inode_true = np.delete(inode_true, np.searchsorted(inode_true, beg_end_nodes[:, 1]))
+    inode_true = np.array(inode_true, ndmin=2).T
+    assert np.all(inode_true == inode)
+
+    # Checks all flow vector values
     assert np.all(flow_vec == np.arange(no_flow_nodes))
 
 
@@ -313,6 +335,91 @@ def test_Windkessel_Position():
     assert np.all(IP == np.array([[45, 47], [50, 52], [55, 57]]))
 
 
+def test_allelem():
+
+    """Sets up vessels in the following structure:
+            ___2___
+    ___1___/        ___4___
+           \___3___/
+                   \___5___
+    """
+    vessel_indexes = np.array([1, 2, 3, 4, 5])
+    no_vessel_elem_array = np.ones(np.size(vessel_indexes), dtype=np.intc) * 10
+    radii_array = np.random.rand(np.sum(no_vessel_elem_array))
+    vessel_lengths = np.ones(np.size(vessel_indexes)) * no_vessel_elem_array
+    no_vessels = np.size(vessel_indexes)
+    no_elements = np.sum(no_vessel_elem_array)
+
+    # Creates all start and end nodes and element values
+    beg_end_elem = np.ones((no_vessels, 2), dtype=np.intc)
+    beg_end_elem[:, 1] = np.cumsum(no_vessel_elem_array)
+    beg_end_elem[1:, 0] = beg_end_elem[:-1, 1] + 1
+
+    beg_end_nodes = np.ones((no_vessels, 2), dtype=np.intc)
+    beg_end_nodes[:, 1] = np.cumsum(no_vessel_elem_array + 1)
+    beg_end_nodes[:, 0] = beg_end_nodes[:, 1] - no_vessel_elem_array
+
+    # Creates all upwind, downwind and inode values
+    upwind = np.arange(beg_end_elem[-1, 1] + no_vessels)
+    downwind = np.arange(beg_end_elem[-1, 1] + no_vessels)
+    for i in range(beg_end_elem.shape[0]):
+        upwind[beg_end_elem[i, 1] + 1 + i :] = upwind[beg_end_elem[i, 1] + i : -1]
+        downwind[beg_end_elem[i, 1] + i :] = downwind[beg_end_elem[i, 1] - 1 + i : -1]
+    upwind[1:] = upwind[:-1]
+    upwind = np.array(upwind, ndmin=2).T
+    downwind = np.array(downwind, ndmin=2).T
+
+    inode = np.arange(1, beg_end_nodes[-1, 1] + 1)
+    inode = np.delete(inode, np.searchsorted(inode, beg_end_nodes[:, 1]))
+    inode = np.array(inode, ndmin=2).T
+
+    # Creates pressure, flow and area vectors
+    flow_vec = np.arange(2 * no_elements)
+    pres_vec = np.arange(no_elements + no_vessels)
+    pres_vec = np.array(pres_vec, ndmin=2).T
+    elem_area = np.random.rand(no_elements + no_vessels)
+    # elem_area = np.array(elem_area, ndmin=2).T
+    elem_lengths = np.ones(no_elements)
+
+    # Gets new element values
+    (
+        elem_area_rtn,
+        elem_lengths_rtn,
+        inode1,
+        Avec1,
+        Qvec1,
+        upwind_rtn,
+        downwind_rtn,
+    ) = mcf.allelem(
+        elem_area,
+        no_elements,
+        elem_lengths,
+        inode,
+        flow_vec,
+        pres_vec,
+        upwind,
+        downwind,
+    )
+
+    # Checks values with true values
+    assert np.all(elem_area_rtn[0, 0, :] == elem_area[pres_vec[inode] - 1][:, 0, 0].T)
+    assert np.all(elem_area_rtn[0, 1, :] == elem_area[pres_vec[inode]][:, 0, 0].T)
+    assert np.all(inode1[0, 0, :] == inode.T - 1)
+    assert np.all(Avec1[0, 0, :] == pres_vec[inode].T[0, 0, :] - 1)
+    assert np.all(Avec1[0, 1, :] == pres_vec[inode].T[0, 0, :])
+    assert np.all(
+        Qvec1 == np.array([[flow_vec[flow_vec % 2 == 0], flow_vec[flow_vec % 2 == 1]]])
+    )
+    assert np.all(
+        upwind_rtn
+        == np.array([[upwind[inode].T[0, 0, :] - 1, upwind[inode].T[0, 0, :]]])
+    )
+    assert np.all(
+        downwind_rtn
+        == np.array([[downwind[inode].T[0, 0, :] - 1, downwind[inode].T[0, 0, :]]])
+    )
+
+
 if __name__ == "__main__":
 
     print("Testing Mesh Creation Functions...")
@@ -322,4 +429,5 @@ if __name__ == "__main__":
     test_N_Lagrange()
     test_Init_Wavespeed()
     test_Windkessel_Position()
+    test_allelem()
     print("Testing of Mesh Creation Functions Passed! Phew.")
