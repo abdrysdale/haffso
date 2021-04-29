@@ -32,13 +32,18 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
 
     Returns:
 
-        Daughter1 (array int) : The daughter vessels of vessel 1.
-        Daughter2 (array int) : The daughter vessels of vessel 2.
-        Daughter3 (array int) : The daughter vessels of vessel 3.
-        Length (float) : The total length of each vessel.
-        Vessel (array int) : The vessel indexes.
-        L (dictionary float) : A dictionary containing the element lengths for each vessel.
-        r (dictionary float) : A dictionary containing the element radius for each vessel.
+        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels of vessel 1.
+            Each column represents the junction number of which the vessel is a daughter of.
+        Daughter2 (ndarray) : A 1D array of integers containing the daughter vessels of vessel 2.
+            Each column represents the junction number of which the vessel is a daughter of.
+        Daughter3 (ndarray) : A 1D array of integers containing the daughter vessels of vessel 3.
+            Each column represents the junction number of which the vessel is a daughter of.
+        Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
+        Vessel (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
+        L (dict) : A dictionary containing the element lengths (floats) for each vessel. 
+            The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
+        r (dict) : A dictionary containing the element radius (floats) for each vessel.
+            The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
     """
 
     mat = scipy.io.loadmat(matinput_file)
@@ -73,7 +78,7 @@ def User_Variables(filename="data/user_variables.toml"):
     """Loads in user variables.
 
     Args:
-        filename (str, optional) : Path to TOML file for user variables.
+        filename (str, optional) : Relative path to TOML file for user variables.
 
     Returns:
         dx (float) : Desired maximum dx in cm.
@@ -81,9 +86,9 @@ def User_Variables(filename="data/user_variables.toml"):
         rho (float) : Blood density.
         mu (float) : Blood dynamic viscosity.
         xi (float) : Friction coefficient.
-        max_cycle (int) : max number of cardiac cycles
-        ncycle (int) : number of cardiac cycles
-        tol (float) : convergence tolerance
+        max_cycle (int) : max number of cardiac cycles.
+        ncycle (int) : number of cardiac cycles.
+        tol (float) : convergence tolerance.
 
     """
     data = toml.load(filename)
@@ -150,6 +155,14 @@ def input_parameters(filename="data/Input_Variables.mat"):
 
 # main FFR code
 def main():
+    """ Main FFR code
+
+    Returns:
+    
+        FFR (ndarry) : A 1D array containing the FFR values at each node.
+        gnode (ndarry) : A N by 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+
+    """
 
     # Loads in vessel structure and element lengths and radii.
     (

@@ -44,7 +44,7 @@
 <dd><p>Loads in user variables.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
-<dd class="field-odd"><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to TOML file for user variables.</p>
+<dd class="field-odd"><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Relative path to TOML file for user variables.</p>
 </dd>
 <dt class="field-even">Returns</dt>
 <dd class="field-even"><p>Desired maximum dx in cm.
@@ -52,9 +52,9 @@ dt (float) : Time step in seconds.
 rho (float) : Blood density.
 mu (float) : Blood dynamic viscosity.
 xi (float) : Friction coefficient.
-max_cycle (int) : max number of cardiac cycles
-ncycle (int) : number of cardiac cycles
-tol (float) : convergence tolerance</p>
+max_cycle (int) : max number of cardiac cycles.
+ncycle (int) : number of cardiac cycles.
+tol (float) : convergence tolerance.</p>
 </dd>
 <dt class="field-odd">Return type</dt>
 <dd class="field-odd"><p>dx (float)</p>
@@ -92,16 +92,28 @@ LV_pres (float) : The Left Ventricle pressure.</p>
 <dd class="field-odd"><p><strong>matinput_file</strong> (<em>str</em><em>, </em><em>optional</em>) – The filename for the matlab file. Defaults to ‘data/MatInput.mat’.</p>
 </dd>
 <dt class="field-even">Returns</dt>
-<dd class="field-even"><p>The daughter vessels of vessel 1.
-Daughter2 (array int) : The daughter vessels of vessel 2.
-Daughter3 (array int) : The daughter vessels of vessel 3.
-Length (float) : The total length of each vessel.
-Vessel (array int) : The vessel indexes.
-L (dictionary float) : A dictionary containing the element lengths for each vessel.
-r (dictionary float) : A dictionary containing the element radius for each vessel.</p>
+<dd class="field-even"><p><dl class="simple">
+<dt>A 1D array of integers containing the daughter vessels of vessel 1.</dt><dd><p>Each column represents the junction number of which the vessel is a daughter of.</p>
+</dd>
+<dt>Daughter2 (ndarray)<span class="classifier">A 1D array of integers containing the daughter vessels of vessel 2.</span></dt><dd><p>Each column represents the junction number of which the vessel is a daughter of.</p>
+</dd>
+<dt>Daughter3 (ndarray)<span class="classifier">A 1D array of integers containing the daughter vessels of vessel 3.</span></dt><dd><p>Each column represents the junction number of which the vessel is a daughter of.</p>
+</dd>
+</dl>
+<p>Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
+Vessel (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
+L (dict) : A dictionary containing the element lengths (floats) for each vessel.</p>
+<blockquote>
+<div><p>The dictionary has the format “VESSEL INDEX” : “VESSEL LENGTHS”, where “VESSEL LENGTHS” is an ndarry of element lengths.</p>
+</div></blockquote>
+<dl class="simple">
+<dt>r (dict)<span class="classifier">A dictionary containing the element radius (floats) for each vessel.</span></dt><dd><p>The dictionary has the format “VESSEL INDEX” : “VESSEL RADII”, where “VESSEL RADII” is an ndarry of element radii.</p>
+</dd>
+</dl>
+</p>
 </dd>
 <dt class="field-odd">Return type</dt>
-<dd class="field-odd"><p>Daughter1 (array int)</p>
+<dd class="field-odd"><p>Daughter1 (ndarray)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -109,7 +121,17 @@ r (dictionary float) : A dictionary containing the element radius for each vesse
 <dl class="py function">
 <dt id="src.Main.main">
 <code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">main</span></code><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.main" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<dd><p>Main FFR code</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>A 1D array containing the FFR values at each node.
+gnode (ndarry) : A N by 2D array of the start and end nodes for each vessel, where N is the number of vessels.</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>FFR (ndarry)</p>
+</dd>
+</dl>
+</dd></dl>
 
 </div>
 <div class="section" id="module-src.Mesh_Creation_Functions">
