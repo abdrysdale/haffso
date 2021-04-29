@@ -439,13 +439,13 @@ def test_lagrange_multipliers():
     daughters_v2 = np.array([3, 5, 0, 0, 0])
     daughters_v3 = np.array([0, 0, 0, 0, 0])
 
-    daughter_vessel_indexes = np.zeros((no_junctions, 3))
+    daughter_vessel_indexes = np.zeros((no_junctions, 3), dtype=np.intc)
     for i in range(no_junctions):
         daughter_vessel_indexes[i, 0] = daughters_v1[i]
         daughter_vessel_indexes[i, 1] = daughters_v2[i]
         daughter_vessel_indexes[i, 2] = daughters_v3[i]
 
-    parent_vessel_indexes = np.zeros((no_junctions, 3))
+    parent_vessel_indexes = np.zeros((no_junctions, 3), dtype=np.intc)
     parent_vessel_indexes[:, 0] = vessel_indexes[daughters_v1 > 0]
 
     # Creates the pressure vector
@@ -475,6 +475,43 @@ def test_lagrange_multipliers():
         no_junctions,
         no_lag_mult,
     )
+
+    # Checks all values Lagrange values
+    KLM_true = np.zeros((no_junctions, 4))
+    KLM_true = np.add(KLM_true, [1, -1, 1, -1]).reshape(no_junctions * 4)
+    assert np.all(KLM == KLM_true)
+
+    ILM_true = np.ones((2 * no_junctions, 2)) * (pres_max + 1)
+    ILM_true = ILM_true + np.arange(2 * no_junctions)[..., None]
+    ILM_true = ILM_true.reshape(no_junctions * 4)
+    assert np.all(ILM == ILM_true)
+
+    JLM_true = np.zeros((2, 2 * no_junctions))
+    JLM_true[:, 0] = beg_end_nodes[parent_vessel_indexes[:, 0] - 1, 1]
+    JLM_true[:, 1] = beg_end_nodes[daughter_vessel_indexes[:, 0] - 1, 0]
+    JLM_true[:, 2] = JLM_true[:, 0]
+    JLM_true[:, 3] = beg_end_nodes[daughter_vessel_indexes[:, 1] - 1, 0]
+    JLM_true = JLM_true.reshape(4 * no_junctions)
+    assert np.all(JLM == JLM_true)
+
+    HLM_true = np.ones(no_junctions * 2) * (pres_max + 1)
+    HLM_true = HLM_true + np.arange(no_junctions * 2)
+    assert np.all(HLM == HLM_true)
+
+    FLMvecp_true = np.zeros((2 * no_junctions, 2), dtype=np.intc)
+    FLMvecp_true[:, 1] = JLM_true.reshape(2 * no_junctions, 2)[:, 1]
+    FLMvecp_true[:, 0] = JLM_true.reshape(2 * no_junctions, 2)[:, 0]
+    assert np.all(FLMvecp == FLMvecp_true)
+
+    FLMvecq_true = np.zeros((no_junctions * 2, 2))
+    FLMvecq_true[:, 1] = (
+        beg_end_elem[daughter_vessel_indexes[:, [0, 1]] - 1, 0] * 2 - 1
+    ).reshape(no_junctions * 2)
+    FLMvecq_true[:, 0] = (
+        np.zeros((no_junctions, 2))
+        + (beg_end_elem[parent_vessel_indexes[:, 0] - 1, 1][..., None]) * 2
+    ).reshape(no_junctions * 2)
+    assert np.all(FLMvecq == FLMvecq_true)
 
 
 if __name__ == "__main__":
