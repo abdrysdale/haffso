@@ -276,45 +276,44 @@ def test_Windkessel_Position():
     assert np.all(same_C1 == C1)
     assert np.all(same_C2 == C2)
 
-    assert np.all(
-        WKvec
-        == np.array(
-            [
-                [
-                    [29, 45, 47, 45, 47, 39, 50, 52, 50, 52, 49, 55, 57, 55, 57],
-                    [45, 47, 49, 46, 48, 50, 52, 54, 51, 53, 55, 57, 59, 56, 58],
-                ]
-            ]
-        )
-    )
-    assert np.all(boundary_condition_cor1 == np.array([[[46, 51, 56]]]))
-    assert np.all(boundary_condition_cor2 == np.array([[[48, 53, 58]]]))
-    assert np.all(boundary_condition_cor3 == np.array([[[49, 54, 59]]]))
+    # Tests the Windkessel vector
+    size_att = np.sum(vessel_terminals)
+    ap_init = max(pres_vec) + 1
+
+    WKvec_true = np.zeros((1, 2, 5 * size_att), dtype=np.intc)
+
+    wkvec_r0 = np.zeros((size_att, 5))
+    wkvec_r0[:, 0] = gnode[np.nonzero(vessel_terminals), 1] - 1
+    wkvec_r0 = wkvec_r0 + [0, ap_init, ap_init + 2, ap_init, ap_init + 2]
+    wkvec_r0[:, 1:] = wkvec_r0[:, 1:] + np.arange(0, size_att)[..., None] * 5
+
+    wkvec_r1 = np.ones((size_att, 5)) * ap_init
+    wkvec_r1 = wkvec_r1 + np.arange(size_att)[..., None] * 5
+    wkvec_r1 = wkvec_r1 + [0, 2, 4, 1, 3]
+
+    WKvec_true[0, 0, :] = wkvec_r0.reshape(5 * size_att)
+    WKvec_true[0, 1, :] = wkvec_r1.reshape(5 * size_att)
+    assert np.all(WKvec == WKvec_true)
+
+    # Tests all the boundary condition values
+    bc_cor1_true = np.ones((1, 1, size_att)) * (ap_init + 1) + np.arange(size_att) * 5
+    bc_cor2_true = np.ones((1, 1, size_att)) * (ap_init + 3) + np.arange(size_att) * 5
+    bc_cor3_true = np.ones((1, 1, size_att)) * (ap_init + 4) + np.arange(size_att) * 5
+    assert np.all(boundary_condition_cor1 == bc_cor1_true)
+    assert np.all(boundary_condition_cor2 == bc_cor2_true)
+    assert np.all(boundary_condition_cor3 == bc_cor3_true)
 
     # Sets true vectorisation values
-    true_Iwk = np.array(
-        [
-            [[29, 45, 47, 45, 47, 39, 50, 52, 50, 52, 49, 55, 57, 55, 57]],
-            [[45, 47, 49, 46, 48, 50, 52, 54, 51, 53, 55, 57, 59, 56, 58]],
-            [[29, 45, 47, 45, 47, 39, 50, 52, 50, 52, 49, 55, 57, 55, 57]],
-            [[45, 47, 49, 46, 48, 50, 52, 54, 51, 53, 55, 57, 59, 56, 58]],
-        ],
-    )
-    true_Jwk = np.array(
-        [
-            [[29, 45, 47, 45, 47, 39, 50, 52, 50, 52, 49, 55, 57, 55, 57]],
-            [[29, 45, 47, 45, 47, 39, 50, 52, 50, 52, 49, 55, 57, 55, 57]],
-            [[45, 47, 49, 46, 48, 50, 52, 54, 51, 53, 55, 57, 59, 56, 58]],
-            [[45, 47, 49, 46, 48, 50, 52, 54, 51, 53, 55, 57, 59, 56, 58]],
-        ],
-    )
+    true_Iwk = np.zeros((2 * WKvec.shape[1], WKvec.shape[0], WKvec.shape[2]))
+    true_Iwk[:2, 0, :] = WKvec[0, :, :]
+    true_Iwk[2:, 0, :] = WKvec[0, :, :]
 
-    true_Hwk = np.array(
-        [
-            [[29, 45, 47, 45, 47, 39, 50, 52, 50, 52, 49, 55, 57, 55, 57]],
-            [[45, 47, 49, 46, 48, 50, 52, 54, 51, 53, 55, 57, 59, 56, 58]],
-        ],
-    )
+    true_Jwk = np.zeros((2 * WKvec.shape[1], WKvec.shape[0], WKvec.shape[2]))
+    true_Jwk[[0, 2], 0, :] = WKvec[0, :, :]
+    true_Jwk[[1, 3], 0, :] = WKvec[0, :, :]
+
+    true_Hwk = WKvec.reshape((WKvec.shape[1], WKvec.shape[0], WKvec.shape[2]))
+
     # Tests vectorisation values
     assert np.all(Iwk == true_Iwk)
     assert np.all(Jwk == true_Jwk)
@@ -327,7 +326,13 @@ def test_Windkessel_Position():
     assert np.all(ile == ila[np.remainder(ila, 5) == 3])
     assert np.all(ilf == ila[np.remainder(ila, 5) == 4])
     assert np.all(ilg == np.arange(int(Iwk.shape[2] / 5)))
-    assert np.all(IP == np.array([[45, 47], [50, 52], [55, 57]]))
+
+    IP_true = (
+        np.zeros((size_att, 2))
+        + [ap_init, ap_init + 2]
+        + np.arange(size_att)[..., None] * 5
+    )
+    assert np.all(IP == IP_true)
 
 
 def test_allelem():
