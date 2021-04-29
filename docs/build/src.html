@@ -1,0 +1,541 @@
+
+<!DOCTYPE html>
+
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>src package &#8212; Fractional Flow Research 0.1.0 documentation</title>
+    <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+    <link rel="stylesheet" href="_static/alabaster.css" type="text/css" />
+    <script id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+    <script src="_static/jquery.js"></script>
+    <script src="_static/underscore.js"></script>
+    <script src="_static/doctools.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+  
+  <meta name="viewport" content="width=device-width, initial-scale=0.9, maximum-scale=0.9" />
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <div class="section" id="src-package">
+<h1>src package<a class="headerlink" href="#src-package" title="Permalink to this headline">¶</a></h1>
+<div class="section" id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Permalink to this headline">¶</a></h2>
+</div>
+<div class="section" id="module-src.Main">
+<span id="src-main-module"></span><h2>src.Main module<a class="headerlink" href="#module-src.Main" title="Permalink to this headline">¶</a></h2>
+<p>Main FFR code</p>
+<dl class="py function">
+<dt id="src.Main.User_Variables">
+<code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">User_Variables</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'data/user_variables.toml'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.User_Variables" title="Permalink to this definition">¶</a></dt>
+<dd><p>Loads in user variables.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to TOML file for user variables.</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Desired maximum dx in cm.
+dt (float) : Time step in seconds.
+rho (float) : Blood density.
+mu (float) : Blood dynamic viscosity.
+xi (float) : Friction coefficient.
+max_cycle (int) : max number of cardiac cycles
+ncycle (int) : number of cardiac cycles
+tol (float) : convergence tolerance</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>dx (float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Main.input_parameters">
+<code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">input_parameters</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'data/Input_Variables.mat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.input_parameters" title="Permalink to this definition">¶</a></dt>
+<dd><p>Loads input parameters from a matlab file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to the input variables matlab file.</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>The time interval step size.
+time (float) : The running time at each interval.
+inflow (float) : The inflow pressure.
+inletp (float) : The Left Aortic Pressure.
+LV_pres (float) : The Left Ventricle pressure.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>dt (float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Main.load_mat_input">
+<code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">load_mat_input</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">matinput_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'data/MatInput.mat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.load_mat_input" title="Permalink to this definition">¶</a></dt>
+<dd><p>Loads vessels from a Matlab file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>matinput_file</strong> (<em>str</em><em>, </em><em>optional</em>) – The filename for the matlab file. Defaults to ‘data/MatInput.mat’.</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>The daughter vessels of vessel 1.
+Daughter2 (array int) : The daughter vessels of vessel 2.
+Daughter3 (array int) : The daughter vessels of vessel 3.
+Length (float) : The total length of each vessel.
+Vessel (array int) : The vessel indexes.
+L (dictionary float) : A dictionary containing the element lengths for each vessel.
+r (dictionary float) : A dictionary containing the element radius for each vessel.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>Daughter1 (array int)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Main.main">
+<code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">main</span></code><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.main" title="Permalink to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</div>
+<div class="section" id="module-src.Mesh_Creation_Functions">
+<span id="src-mesh-creation-functions-module"></span><h2>src.Mesh_Creation_Functions module<a class="headerlink" href="#module-src.Mesh_Creation_Functions" title="Permalink to this headline">¶</a></h2>
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.Init_Wavespeed">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">Init_Wavespeed</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">A0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-</span> <span class="pre">22.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k3</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">86.5</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.Init_Wavespeed" title="Permalink to this definition">¶</a></dt>
+<dd><p>Initialises wave speed</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>A0</strong> (<em>array float</em>) – The area of each element.</p></li>
+<li><p><strong>rho</strong> (<em>float</em>) – Blood density.</p></li>
+<li><p><strong>k1</strong> (<em>float</em><em>, </em><em>optional</em>) – Literature values. Defaults to 20.</p></li>
+<li><p><strong>k2</strong> (<em>float</em><em>, </em><em>optional</em>) – Literature values. Defaults to -22.5</p></li>
+<li><p><strong>k3</strong> (<em>float</em><em>, </em><em>optional</em>) – Literature values. Defaults to 86.5</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Reference wave speed squared.
+Z0 (array float) : Characteristic impedance at rest state (P - P0 - P_ext).</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>c0sq (array float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.N_Lagrange">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">N_Lagrange</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Daughter1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vessel_indexes</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.N_Lagrange" title="Permalink to this definition">¶</a></dt>
+<dd><p>&#64;too Add a function description</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Daughter1</strong> (<em>array int</em>) – The daughter vessels of vessel 1.</p></li>
+<li><p><strong>Daughter2</strong> (<em>array int</em>) – The daughter vessels of vessel 2.</p></li>
+<li><p><strong>Daughter3</strong> (<em>array int</em>) – The daughter vessels of vessel 3.</p></li>
+<li><p><strong>vessel_indexes</strong> (<em>array int</em>) – The vessel indexes.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>The parent vessel indexes.
+Dau (array int) : The daughter vessel indexes.
+nlag (int) : Number of Lagrange multipliers.
+njunction (int) : The number of junctions.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>Par (array int)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.Windkessel_Position">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">Windkessel_Position</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Vessel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gnode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gelem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">VB</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Terminal</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.Windkessel_Position" title="Permalink to this definition">¶</a></dt>
+<dd><p>&#64;todo add a description for Windkessel Position function</p>
+<blockquote>
+<div><p>____     Psa     ____</p>
+</div></blockquote>
+<dl>
+<dt>Pa o——<a href="#id5"><span class="problematic" id="id6">|_R1_|</span></a>—–o—–<a href="#id7"><span class="problematic" id="id8">|_R3_|</span></a>—–o Psv</dt><dd><blockquote>
+<div><blockquote>
+<div><div class="line-block">
+<div class="line"><a href="#id1"><span class="problematic" id="id2">|</span></a></div>
+<div class="line"><a href="#id3"><span class="problematic" id="id4">|</span></a></div>
+</div>
+<p>_           _____</p>
+</div></blockquote>
+<div class="line-block">
+<div class="line">|          _____ C2</div>
+<div class="line">| R2         |</div>
+</div>
+<dl>
+<dt><a href="#id9"><span class="problematic" id="id10">|_|</span></a>            |</dt><dd><div class="line-block">
+<div class="line"><br /></div>
+<div class="line"><br /></div>
+</div>
+</dd>
+</dl>
+</div></blockquote>
+<dl>
+<dt>_____ C1</dt><dd><div class="line-block">
+<div class="line"><br /></div>
+<div class="line"><br /></div>
+</div>
+</dd>
+</dl>
+</dd>
+</dl>
+<p>Pa  = aortic pressure,
+Psv = systemic venous pressure,
+Psa = pressure before pressure drop of the systemic arterial resistance,
+R1  = arterial impedance,
+R2  = characteristic systemic impedance,
+R3  = systemic arterial impedance,
+C1  = component of arterial compliance,
+C2  = component of arterial compliance,</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Vessel</strong> (<em>array int</em>) – The vessel indexes.</p></li>
+<li><p><strong>gnode</strong> (<em>array int</em>) – The start and end nodes for each vessel.</p></li>
+<li><p><strong>gelem</strong> (<em>array int</em>) – The start and end elements for each vessel.</p></li>
+<li><p><strong>VB</strong> (<em>array int</em>) – Index of the terminal. &#64;todo Is this the same  as Terminal?</p></li>
+<li><p><strong>Pvec</strong> (<em>array int</em>) – A list from zero to the total number of elements.</p></li>
+<li><p><strong>R1</strong> (<em>array float</em>) – Artery resistance.</p></li>
+<li><p><strong>R2</strong> (<em>array float</em>) – Capillary resistance.</p></li>
+<li><p><strong>R3</strong> (<em>array float</em>) – Vein resistance.</p></li>
+<li><p><strong>C1</strong> (<em>array float</em>) – Artery compliance.</p></li>
+<li><p><strong>C2</strong> (<em>array float</em>) – Vein compliance.</p></li>
+<li><p><strong>Terminal</strong> (<em>array int</em>) – Index of the terminal.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>The Windkessel node positions.
+R1 (array float) : Artery resistance.
+R2 (array float) : Capillary resistance.
+R3 (array float) : Vein resistance.
+C1 (array float) : Artery compliance.
+C2 (array float) : Vein compliance.
+boundary_condition_cor1 (array int) : &#64;todo what is this parameter?
+boundary_condition_cor2 (array int) : &#64;todo what is this parameter?
+boundary_condition_cor3 (array int) : &#64;todo what is this parameter?
+Iwk (array int) : &#64;todo what is this parameter?
+Jwk (array int) : &#64;todo what is this parameter?
+Hwk (array int) : &#64;todo what is this parameter?
+ila (list) : &#64;todo what is this parameter?
+ilb (list) : &#64;todo what is this parameter?
+ilc (list) : &#64;todo what is this parameter?
+ild (list) : &#64;todo what is this parameter?
+ile (list) : &#64;todo what is this parameter?
+ilf (list) : &#64;todo what is this parameter?
+ilg (list) : &#64;todo what is this parameter?
+IP (array int) : &#64;todo what is this parameter?</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>WKvec (array float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.allelem">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">allelem</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">A0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_ttl_elem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Qvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upw</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dnw</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.allelem" title="Permalink to this definition">¶</a></dt>
+<dd><p>&#64;todo add a description for allelem here.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>A0</strong> (<em>array float</em>) – The area of each element.</p></li>
+<li><p><strong>no_ttl_elem</strong> (<em>int</em>) – The number of total elements in all of the vessels.</p></li>
+<li><p><strong>L</strong> (<em>array float</em>) – An array of each vessel’s (element-wise) length.</p></li>
+<li><p><strong>inode</strong> (<em>array int</em>) – A list from zero to the total number of elements omitting the values at vessel junction elements.</p></li>
+<li><p><strong>Qvec</strong> (<em>array int</em>) – A list from zero to twice the total number of elements.</p></li>
+<li><p><strong>Pvec</strong> (<em>array int</em>) – A list from zero to the total number of elements plus the number of vessels.</p></li>
+<li><p><strong>upw</strong> (<em>array int</em>) – A list from zero to the total number of elements with duplicated values at vessel junction elements.</p></li>
+<li><p><strong>dnw</strong> (<em>array int</em>) – A list from zero to the total number of elements with duplicated values at vessel junction nodes.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>The area of each element.
+Le (array float) : An array of each vessel’s (element-wise) length.
+inode1 (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
+Avec1 (array int) : A list from zero to the total number of elements, missing values at vessel junctions.
+Qvec1 (array int) : An array containing a list up to twice the number of elements. Odd numbers in one row and even in another.
+upwind (array int) : An array containing a list from -1 to the number of elements in one row and incremented by 1 in another row.
+downwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>A (array float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.lagrange_multipliers">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">lagrange_multipliers</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Dau</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Par</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maxPvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gnode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gelem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nojunct</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nolag</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.lagrange_multipliers" title="Permalink to this definition">¶</a></dt>
+<dd><p>&#64;todo add a function description for largrange_multipliers</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Pvec</strong> (<em>array int</em>) – A list from zero to the total number of elements.</p></li>
+<li><p><strong>Dau</strong> (<em>array int</em>) – The daughter vessel indexes.</p></li>
+<li><p><strong>Par</strong> (<em>array int</em>) – The parent vessel indexes.</p></li>
+<li><p><strong>maxPvec</strong> (<em>int</em>) – &#64;todo what is this variable?</p></li>
+<li><p><strong>gnode</strong> (<em>array int</em>) – The start and end nodes for each vessel.</p></li>
+<li><p><strong>gelem</strong> (<em>array int</em>) – The start and end elements for each vessel.</p></li>
+<li><p><strong>njunction</strong> (<em>int</em>) – The number of junctions.</p></li>
+<li><p><strong>nlag</strong> (<em>int</em>) – The number of Lagrange multipliers?</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>&#64;todo what is this variable?
+ILM (array int) : &#64;todo what is this variable?
+JLM (array int) : &#64;todo what is this variable?
+HLM (array int) : &#64;todo what is this variable?
+FLMvecq (array int) : &#64;todo what is this variable? Position of every end point.
+FLMvecp (array int) : &#64;todo what is this variable?</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>KLM (array int)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.nodal_mesh">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">nodal_mesh</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Vessel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_v_elem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter3</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.nodal_mesh" title="Permalink to this definition">¶</a></dt>
+<dd><p>Creates a nodal mesh</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Vessel</strong> (<em>array int</em>) – The vessel indexes.</p></li>
+<li><p><strong>no_v_elem</strong> (<em>array int</em>) – The number of elements for each vessel.</p></li>
+<li><p><strong>r</strong> (<em>list float</em>) – A list of all the radii.</p></li>
+<li><p><strong>L</strong> (<em>float</em>) – The total length of each vessel.</p></li>
+<li><p><strong>Daughter1</strong> (<em>array int</em>) – The daughter vessels of vessel 1.</p></li>
+<li><p><strong>Daughter2</strong> (<em>array int</em>) – The daughter vessels of vessel 2.</p></li>
+<li><p><strong>Daughter3</strong> (<em>array int</em>) – The daughter vessels of vessel 3.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>The vessel area at each element.
+npnode (array float) : The number of total elements plus the number of vessels.
+nqnode (array float) : Twice the number of total elements. Number of flow nodes.
+no_ttl_elem (int) : The number of total elements in of the vessels.
+La (array float) : The element lengths of all the vessels.
+gnode (array int) : The start and end nodes for each vessel.
+gelem (array int) : The start and end elements for each vessel.
+Pvec (array int) : A list from zero to the total number of elements.
+upw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction elements.
+dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
+inode (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
+Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>A (array float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.spatial_mesh">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">spatial_mesh</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">r</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vessel_ttl_length</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.spatial_mesh" title="Permalink to this definition">¶</a></dt>
+<dd><p>Creates a spatial mesh</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>r</strong> (<em>dict float</em>) – A dictionary of each vessel’s (element-wise) radii.</p></li>
+<li><p><strong>L</strong> (<em>dict float</em>) – A dictionary of each vessel’s (element-wise) length.</p></li>
+<li><p><strong>dx</strong> (<em>float</em>) – The spatial step.</p></li>
+<li><p><strong>vessel_ttl_length</strong> (<em>array float</em>) – The total lengths of each vessel.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>The uniformly spaced spatial mesh.
+position (list float) : A list of the uniformly spaced spatial meshes for each vessel.
+rad (list float) : A list of the interpolated radii at each point in position.
+rad_all (list float) : A list of all the radii.
+v (list int) : The number of spacial steps in each vessel.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>x_uniform (array float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="src.Mesh_Creation_Functions.temporal_mesh">
+<code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">temporal_mesh</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inflow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inletp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">LV_pres</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.temporal_mesh" title="Permalink to this definition">¶</a></dt>
+<dd><p>Creates a time uniform mesh from original data via interpolation</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dt</strong> (<em>float</em>) – Time step (s).</p></li>
+<li><p><strong>t</strong> (<em>array float</em>) – An array of the incremental total times.</p></li>
+<li><p><strong>inflow</strong> (<em>array float</em>) – The original inflow pressures.</p></li>
+<li><p><strong>inletp</strong> (<em>array float</em>) – The original left aortic pressures.</p></li>
+<li><p><strong>LV_pres</strong> (<em>array float</em>) – The original left ventricle pressures.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Time step (s)
+t (array float) : The original array of the incremental total times.
+k (list float) : Not quite sure what this does yet.
+inflow_interpolated (array float) : The interpolated inflow pressures with uniform time steps.
+inletp_interpolated (array float) : The interpolated left aortic pressures with uniform time steps.
+LV_pres_interpolated (array float) : The interpolated left ventricle pressures with uniform time steps.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>dt (float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+<div class="section" id="module-src.Parameter_Estimations">
+<span id="src-parameter-estimations-module"></span><h2>src.Parameter_Estimations module<a class="headerlink" href="#module-src.Parameter_Estimations" title="Permalink to this headline">¶</a></h2>
+<dl class="py function">
+<dt id="src.Parameter_Estimations.flow_distribution">
+<code class="sig-prename descclassname"><span class="pre">src.Parameter_Estimations.</span></code><code class="sig-name descname"><span class="pre">flow_distribution</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Par</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Dau</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gnode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">njunction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inflow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">murray_law_const</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.27</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">systolic_pressure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">120.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diastolic_pressure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">80.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vascular_bed_resistance_estimate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Parameter_Estimations.flow_distribution" title="Permalink to this definition">¶</a></dt>
+<dd><p>&#64;todo Add a function description for flow distribution</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Par</strong> (<em>array int</em>) – The parent vessel indexes.</p></li>
+<li><p><strong>Dau</strong> (<em>array int</em>) – The daughter vessel indexes.</p></li>
+<li><p><strong>gnode</strong> (<em>array int</em>) – The start and end nodes for each vessel.</p></li>
+<li><p><strong>A0</strong> (<em>array float</em>) – The vessel radius at each element.</p></li>
+<li><p><strong>v</strong> (<em>array int</em>) – The vessel indexes.</p></li>
+<li><p><strong>Daughter1</strong> (<em>array int</em>) – The daughter vessels of vessel 1.</p></li>
+<li><p><strong>Daughter2</strong> (<em>array int</em>) – The daughter vessels of vessel 2.</p></li>
+<li><p><strong>Daughter3</strong> (<em>array int</em>) – The daughter vessels of vessel 3.</p></li>
+<li><p><strong>njunction</strong> (<em>int</em>) – The number of junctions.</p></li>
+<li><p><strong>inflow</strong> (<em>array float</em>) – The inflow pressures for each element..</p></li>
+<li><p><strong>rho</strong> (<em>float</em>) – Blood density.</p></li>
+<li><p><strong>murray_law_const</strong> (<em>float</em><em>, </em><em>optional</em>) – The power ratio between parent and daughter flow.
+Taken from Murray’s law. Default is 2.27</p></li>
+<li><p><strong>systolic_pressure</strong> (<em>float</em><em>, </em><em>optional</em>) – Healthy systolic blood pressure in mmHg.
+Default is 120.0.</p></li>
+<li><p><strong>diastolic_pressure</strong> (<em>float</em><em>, </em><em>optional</em>) – Default is 80.0.</p></li>
+<li><p><strong>vascular_bed_resistance_estimate</strong> (<em>int</em><em>, </em><em>optional</em>) – Percentage of resistance in vascular bed.
+Default is 20.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Ratio of the junction radii.
+Terminal (array int) : Index of the terminal.
+VB (array int) : Index of the terminal. &#64;todo Is this the same  as Terminal?
+R1 (array float) : Artery resistance.
+R2 (array float) : Capillary resistance.
+R3 (array float) : Vein resistance.
+C1 (array float) : Artery compliance.
+C2 (array float) : Vein compliance.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>ratio (array float)</p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+<div class="section" id="module-src.Solver_Files">
+<span id="src-solver-files-module"></span><h2>src.Solver_Files module<a class="headerlink" href="#module-src.Solver_Files" title="Permalink to this headline">¶</a></h2>
+<dl class="py function">
+<dt id="src.Solver_Files.Arrange">
+<code class="sig-prename descclassname"><span class="pre">src.Solver_Files.</span></code><code class="sig-name descname"><span class="pre">Arrange</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bcw</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Solver_Files.Arrange" title="Permalink to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt id="src.Solver_Files.Stiffness_Matrix">
+<code class="sig-prename descclassname"><span class="pre">src.Solver_Files.</span></code><code class="sig-name descname"><span class="pre">Stiffness_Matrix</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Qm1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Qm2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pm1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pm2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ca</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dqndx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cnt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Solver_Files.Stiffness_Matrix" title="Permalink to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt id="src.Solver_Files.Windkessel_Model">
+<code class="sig-prename descclassname"><span class="pre">src.Solver_Files.</span></code><code class="sig-name descname"><span class="pre">Windkessel_Model</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Ca</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Cv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ile</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ilf</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ilg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Solver_Files.Windkessel_Model" title="Permalink to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</div>
+<div class="section" id="module-src">
+<span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-src" title="Permalink to this headline">¶</a></h2>
+</div>
+</div>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="main navigation">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Fractional Flow Research</a></h1>
+
+
+
+
+
+
+
+
+<h3>Navigation</h3>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+  </ul></li>
+</ul>
+</div>
+<div id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" />
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</div>
+<script>$('#searchbox').show(0);</script>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &copy;1980, Alex Drysdale, Jason Carson.
+      
+      |
+      Powered by <a href="http://sphinx-doc.org/">Sphinx 3.5.4</a>
+      &amp; <a href="https://github.com/bitprophet/alabaster">Alabaster 0.7.12</a>
+      
+      |
+      <a href="_sources/src.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
