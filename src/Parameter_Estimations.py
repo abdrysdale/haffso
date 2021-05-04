@@ -27,7 +27,7 @@ def flow_distribution(
     diastolic_pressure=80.0,
     vascular_bed_resistance_estimate=20,
 ):
-    """@todo Add a function description for flow distribution
+    """Returns the Windkessel parameters (R1, R2, R3, C1, C2).
 
     Args:
         Par (array int) : The parent vessel indexes.
@@ -53,8 +53,8 @@ def flow_distribution(
     Returns:
 
         ratio (array float) : Ratio of the junction radii.
-        Terminal (array int) : Index of the terminal.
-        VB (array int) : Index of the terminal. @todo Is this the same  as Terminal?
+        Terminal (array int) : Index of the terminal vessels.
+        VB (array int) : Index of the terminal vessels.
         R1 (array float) : Artery resistance.
         R2 (array float) : Capillary resistance.
         R3 (array float) : Vein resistance.

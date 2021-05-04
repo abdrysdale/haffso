@@ -10,17 +10,23 @@ from scipy import interpolate
 def spatial_mesh(r, L, dx, vessel_ttl_length):
     """Creates a spatial mesh
 
+    Uses interpolation to sample radius at uniformly spaced intervals.
+
     Args:
-        r (dict float) : A dictionary of each vessel's (element-wise) radii.
+        r (dict) : A dictionary of each vessel's (element-wise) radii.
+            Where the vessel's key is the vessel index.
         L (dict float) : A dictionary of each vessel's (element-wise) length.
-        dx (float) : The spatial step.
-        vessel_ttl_length (array float) : The total lengths of each vessel.
+            Where the vessel's key is the vessel index.
+        dx (float) : The spatial step in cm.
+        vessel_ttl_length (ndarry) : N by 1D float array of the total lengths of each vessel where N is the number of vessels.
 
     Returns:
 
-        x_uniform (array float) : The uniformly spaced spatial mesh.
-        position (list float) : A list of the uniformly spaced spatial meshes for each vessel.
-        rad (list float) : A list of the interpolated radii at each point in position.
+        x_uniform (ndarry) : A 1D float array of the uniformly spaced spatial mesh.
+        position (list) : A list of the uniformly spaced spatial meshes for each vessel.
+            Where each item in the list is a 1D float array of the vessel's spacial mesh.
+        rad (list) : A list of the interpolated radii at each point in position.
+            Where each item in the list is a 1D float array of the vessel's radii.
         rad_all (list float) : A list of all the radii.
         v (list int) : The number of spacial steps in each vessel.
     """
@@ -236,7 +242,7 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
 
 
 def N_Lagrange(Daughter1, Daughter2, Daughter3, vessel_indexes):
-    """@too Add a function description
+    """@todo Add a function description
 
     Args:
         Daughter1 (array int) : The daughter vessels of vessel 1.
@@ -568,7 +574,7 @@ def lagrange_multipliers(Pvec, Dau, Par, maxPvec, gnode, gelem, nojunct, nolag):
         gnode (array int) : The start and end nodes for each vessel.
         gelem (array int) : The start and end elements for each vessel.
         njunction (int) : The number of junctions.
-        nlag (int) : @todo Is nlag just the number of Lagrange multipliers?
+        nlag (int) : The number of Lagrange multipliers?
 
     Returns:
         KLM (array int) : @todo what is this variable?
