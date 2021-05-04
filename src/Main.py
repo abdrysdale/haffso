@@ -26,6 +26,8 @@ from src import Solver_Files
 def load_mat_input(matinput_file="data/MatInput.mat"):
     """Loads vessels from a Matlab file.
 
+    Loads the vessel connection information, vessel lengths, vessel indexes, element lengths and radii.
+
     Args:
 
         matinput_file (str, optional) : The filename for the matlab file. Defaults to 'data/MatInput.mat'.
@@ -40,7 +42,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
             Each column represents the junction number of which the vessel is a daughter of.
         Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
         Vessel (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
-        L (dict) : A dictionary containing the element lengths (floats) for each vessel. 
+        L (dict) : A dictionary containing the element lengths (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
         r (dict) : A dictionary containing the element radius (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
@@ -76,6 +78,16 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
 
 def User_Variables(filename="data/user_variables.toml"):
     """Loads in user variables.
+
+    Loads in:
+    minimum dx in cm,
+    minimum dt in seconds,
+    blood density,
+    blood dynamic viscosity,
+    friction coefficient,
+    maximum number of cardiac cycles,
+    number of cardiac cycles,
+    convergence tolerance.
 
     Args:
         filename (str, optional) : Relative path to TOML file for user variables.
@@ -120,6 +132,8 @@ def User_Variables(filename="data/user_variables.toml"):
 def input_parameters(filename="data/Input_Variables.mat"):
     """Loads input parameters from a matlab file.
 
+    Loads in dt, total time at each interval, inflow pressures, left aortic pressures, left ventricle pressure.
+
     Args:
         filename (str, optional) : Path to the input variables matlab file.
 
@@ -155,10 +169,10 @@ def input_parameters(filename="data/Input_Variables.mat"):
 
 # main FFR code
 def main():
-    """ Main FFR code
+    """Main FFR code
 
     Returns:
-    
+
         FFR (ndarry) : A 1D array containing the FFR values at each node.
         gnode (ndarry) : A N by 2D array of the start and end nodes for each vessel, where N is the number of vessels.
 
