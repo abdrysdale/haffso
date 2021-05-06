@@ -4,13 +4,12 @@
 # Python imports
 import os
 import sys
+import time
 
 # Module imports
 import numpy as np
-import scipy.io
-from scipy import sparse
-from scipy.sparse.linalg import spsolve
-from scipy.sparse import csc_matrix
+import scipy.sparse
+import scipy.sparse.linalg
 from loguru import logger
 import toml
 
@@ -432,6 +431,7 @@ def main():
     sol_P = np.zeros((np.size(P), np.size(t), ncycle))
     sol_ffr = np.zeros((np.size(P), 1, ncycle))
 
+    start = time.time()
     while eps > tol and cnt < max_cycle:
         cnt = cnt + 1
 
@@ -471,8 +471,8 @@ def main():
             all_K = np.concatenate((Ke, Kwk, KLM, KLM))
             all_f = np.concatenate((fe, fewk, feLM))
 
-            K = sparse.csc_matrix((all_K, (all_I, all_J)))
-            f = sparse.csc_matrix((all_f, (all_H, np.zeros(np.size(all_H), int))))
+            K = scipy.sparse.csc_matrix((all_K, (all_I, all_J)))
+            f = scipy.sparse.csc_matrix((all_f, (all_H, np.zeros(np.size(all_H), int))))
 
             # External Flows
             qext[0] = inflow[j]
@@ -487,7 +487,7 @@ def main():
             K = Solver_Files.Arrange(K, bcw)
 
             # Solve the system
-            pp1 = spsolve(K, f)
+            pp1 = scipy.sparse.linalg.spsolve(K, f)
             # pp1=np.linalg.solve(K,f)
             P[pn, 0] = pp1.data
 
@@ -545,6 +545,8 @@ def main():
 
         sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
 
+    end = time.time()
+    logger.info(f"Main solver completed in {end - start:.3f}s, total counts: {cnt}")
     return sol_ffr[:, 0, pnt], gnode
 
 
