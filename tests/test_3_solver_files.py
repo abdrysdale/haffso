@@ -3,6 +3,7 @@
 # Python imports
 import sys
 import os
+import time
 
 # Module imports
 import numpy as np
@@ -47,6 +48,7 @@ def test_Stiffnex_Matrix():
     for count in [0, 4]:
 
         # Gets values from Stiffness_Matrix function
+        stiff_start = time.time()
         Keb, feb, Ke, fe = solver.Stiffness_Matrix(
             lengths,
             flow_1,
@@ -62,8 +64,10 @@ def test_Stiffnex_Matrix():
             mu,
             k,
         )
+        stiff_end = time.time()
 
         # Calculates true values
+        test_start = time.time()
         true_Ke = np.zeros((1, 4, no_elements))
         true_fe = np.zeros((1, 2, no_elements))
         true_Keb = np.zeros(np.size(true_Ke))
@@ -85,7 +89,6 @@ def test_Stiffnex_Matrix():
         Fe[0, 2:, :] = 1 + k[0] * Ca_div_A32 * Gamma
         Fe[0, 2, :] *= -1
 
-        # test = test.reshape(1, 1, no_elements)
         Ge = np.ones((1, 4, no_elements))
         Ge[0, 0, :] -= 2
         Ge[0, 2:, :] = k[0] * rho_div_A * lengths / 2
@@ -124,6 +127,7 @@ def test_Stiffnex_Matrix():
         true_fe = true_fe.reshape(2, 1, no_elements)
         true_Keb = true_Ke.flatten("F")
         true_feb = true_fe.flatten("F")
+        test_end = time.time()
 
         # Checks shapes
         assert np.all(Ke.shape == (4, 1, no_elements))
@@ -136,6 +140,12 @@ def test_Stiffnex_Matrix():
         assert np.all(np.abs(fe - true_fe) / true_fe < tol)
         assert np.all(np.abs(Keb - true_Keb) / true_Keb < tol)
         assert np.all(np.abs(feb - true_feb) / true_feb < tol)
+
+        logger.info(
+            "Stiffness matrix testing time:\n"
+            f"Solver_Files: {stiff_end - stiff_start}\n"
+            f"Test file: {test_end - test_start}\n"
+        )
 
 
 def test_Windkessel_Model():
