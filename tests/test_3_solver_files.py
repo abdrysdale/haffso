@@ -137,8 +137,46 @@ def test_Stiffnex_Matrix():
         assert np.all((feb - true_feb) / true_feb < tol)
 
 
+def test_Windkessel_Model():
+
+    no_elements = 20
+    tol = 1e-15
+    ile = np.arange(3, no_elements, 5)
+    ilf = np.arange(4, no_elements, 5)
+    ilg = np.arange(0, int(no_elements / 5), 1)
+
+    C1 = np.random.rand(no_elements)
+    C2 = np.random.rand(no_elements)
+    P1 = np.random.rand(1, 2, no_elements)
+    P2 = np.random.rand(1, 2, no_elements)
+
+    k = [1, 2, 3]
+
+    fet = solver.Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k)
+
+    true_fe = np.zeros((1, 2, no_elements))
+    true_fe[0, :, ile] = (
+        [[1, -1]]
+        * C1[ilg][..., None]
+        * np.diff(k[1] * P1[0, :, ile] + k[2] * P2[0, :, ile], axis=1)
+    )
+    true_fe[0, :, ilf] = (
+        [[1, -1]]
+        * C2[ilg][..., None]
+        * np.diff(k[1] * P1[0, :, ilf] + k[2] * P2[0, :, ilf], axis=1)
+    )
+
+    true_fe_flat = true_fe.flatten("F")
+    assert np.all(
+        np.abs(fet - true_fe_flat)[np.nonzero(true_fe_flat)]
+        / true_fe_flat[np.nonzero(true_fe_flat)]
+        < tol
+    )
+
+
 if __name__ == "__main__":
 
     print("Testing Solver_Files.py ...")
     test_Stiffnex_Matrix()
+    test_Windkessel_Model()
     print("Nothing broke. Good work.")
