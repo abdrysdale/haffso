@@ -6,11 +6,12 @@ blood flow in the coronary arteries
 
 # Module imports
 import numpy as np
-import scipy
 from loguru import logger
 
 
-def Stiffness_Matrix(L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k):
+def Stiffness_Matrix(
+    L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, log=False
+):
     """
 
     Finds the matricies F_e and K_e.
@@ -39,6 +40,7 @@ def Stiffness_Matrix(L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k)
         rho (float) : Blood density.
         mu (float) : Blood viscosity.
         k (list) : @todo not sure what these constants are.
+        log (bool, option) : Whether to display logs. Default is False.
 
     Returns:
 
@@ -50,8 +52,8 @@ def Stiffness_Matrix(L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k)
            Array size should be 2x1xN, where N is the total number of elements.
     """
 
-    # Tests first instance only
-    if cnt == 0:
+    # Logging
+    if log:
         logger.debug(
             "Stiffness_Matrix called with the following parameters:\n"
             "Variable\tType\t\t\tShape\n"
@@ -71,72 +73,70 @@ def Stiffness_Matrix(L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k)
             f"k:\t{type(k)},\t\t\t{k}\n"
         )
 
-    La = np.divide(rho, A)
-    d = Ca / A / np.sqrt(A)
+    no_elements = np.size(L)
+
+    La = rho / A
+    d = Ca / (A ** 1.5)
     D = 2 * np.sqrt(A / np.pi)
 
     if cnt > 3:
-        Gamma = np.array([[100.0 / D[0, 0, :] + 400], [100 / D[0, 1, :] + 400]]) * 0.5
+        Gamma = 50 / D + 200
     else:
-        Gamma = np.array([[100.0 / D[0, 0, :] + 400], [100 / D[0, 1, :] + 400]]) * 0
+        Gamma = np.zeros((1, 2, no_elements))
 
-    dtaudx = np.array(
-        [
-            [-22 * mu * Qm1[0, 0, :] * np.pi / (A[0, 0, :] ** 2)],
-            [-22 * mu * Qm1[0, 1, :] * np.pi / (A[0, 1, :] ** 2)],
-        ]
+    dtaudx = -22 * mu * Qm1 * np.pi / (A ** 2)
+
+    Fe = np.zeros((1, 4, no_elements))
+    Fe[0, :2, :] = k[0] * Ca * L / 2
+    Fe[0, 2:, :] = 1 + k[0] * d * Gamma
+    Fe[0, 2, :] *= -1
+
+    Ge = np.ones((1, 4, no_elements))
+    Ge[0, 0, :] -= 2
+    Ge[0, 2:, :] = k[0] * La * L / 2
+
+    X = np.sum(dtaudx - La * dqndx, axis=1)
+
+    he = np.zeros((1, 2, no_elements))
+    he[0, 0, :] = np.sum(
+        Ca * L / 2 * (-k[1] * Pm1 - k[2] * Pm2),
+        axis=1,
+    )
+    he[0, 1, :] = (
+        X * L / 2
+        + np.sum(
+            La * L / 2 * (-k[1] * Qm1 - k[2] * Qm2),
+            axis=1,
+        )
+        + np.diff(
+            d * Gamma * (-k[1] * Pm1 - k[2] * Pm2),
+            axis=1,
+        )
     )
 
-    Fe1 = k[0] * Ca[:, 0, :] * L[:, :, :] / 2
-    Fe2 = k[0] * Ca[:, 1, :] * L[:, :, :] / 2
-    Fe3 = -np.ones((1, 1, np.shape(nvec)[2])) - k[0] * d[:, 0, :] * Gamma[0, :, :]
-    Fe4 = np.ones((1, 1, np.shape(nvec)[2])) + k[0] * d[:, 1, :] * Gamma[1, :, :]
+    # Assembles the K matrix and f vector
+    Ke = np.zeros((1, 4, no_elements))
+    fe = np.zeros((1, 2, no_elements))
+    Keb = np.zeros(np.size(Ke))
+    feb = np.zeros(np.size(fe))
 
-    Ge1 = -np.ones((1, 1, np.shape(nvec)[2]))
-    Ge2 = np.ones((1, 1, np.shape(nvec)[2]))
-    Ge3 = k[0] * La[:, 0, :] * L[:, :, :] / 2
-    Ge4 = k[0] * La[:, 1, :] * L[:, :, :] / 2
+    Ke[0, 0, :] = -Ge[0, 3, :] * Fe[0, 0, :] + Ge[0, 1, :] * Fe[0, 2, :]
+    Ke[0, 1, :] = -Ge[0, 2, :] * Fe[0, 0, :] + Ge[0, 0, :] * Fe[0, 2, :]
+    Ke[0, 2, :] = -Ge[0, 3, :] * Fe[0, 1, :] + Ge[0, 1, :] * Fe[0, 3, :]
+    Ke[0, 3, :] = -Ge[0, 2, :] * Fe[0, 1, :] + Ge[0, 0, :] * Fe[0, 3, :]
+    Ke /= Ge[0, 0, :] * Ge[0, 3, :] - Ge[0, 1, :] * Ge[0, 2, :]
 
-    X = (dtaudx[0, :, :] - La[:, 0, :] * dqndx[:, 0, :]) + (
-        dtaudx[1, :, :] - La[:, 1, :] * dqndx[:, 1, :]
-    )
+    fe[0, 0, :] = -Ge[0, 3, :] * he[0, 0, :] + Ge[0, 1, :] * he[0, 1, :]
+    fe[0, 1, :] = -Ge[0, 2, :] * he[0, 0, :] + Ge[0, 0, :] * he[0, 1, :]
+    fe /= Ge[0, 0, :] * Ge[0, 3, :] - Ge[0, 1, :] * Ge[0, 2, :]
 
-    he1 = (
-        np.zeros((1, 1, np.shape(nvec)[2]))
-        + +Ca[:, 0, :] * L[:, :, :] / 2 * (-k[1] * Pm1[0, 0, :] - k[2] * Pm2[0, 0, :])
-        + +Ca[:, 1, :] * L[:, :, :] / 2 * (-k[1] * Pm1[0, 1, :] - k[2] * Pm2[0, 1, :])
-    )
-
-    he2 = (
-        X * L[:, :, :] / 2
-        + La[:, 0, :] * L[:, :, :] / 2 * (-k[1] * Qm1[0, 0, :] - k[2] * Qm2[0, 0, :])
-        + La[:, 1, :] * L[:, :, :] / 2 * (-k[1] * Qm1[0, 1, :] - k[2] * Qm2[0, 1, :])
-        - d[:, 0, :] * Gamma[0, :, :] * (-k[1] * Pm1[0, 0, :] - k[2] * Pm2[0, 0, :])
-        + d[:, 1, :] * Gamma[1, :, :] * (-k[1] * Pm1[0, 1, :] - k[2] * Pm2[0, 1, :])
-    )
-
-    Ke1 = (-Ge4 * Fe1 + Ge2 * Fe3) / (Ge1 * Ge4 - Ge2 * Ge3)
-    Ke2 = (-Ge4 * Fe2 + Ge2 * Fe4) / (Ge1 * Ge4 - Ge2 * Ge3)
-    Ke3 = (-Ge3 * Fe1 + Ge1 * Fe3) / (Ge1 * Ge4 - Ge2 * Ge3)
-    Ke4 = (-Ge3 * Fe2 + Ge1 * Fe4) / (Ge1 * Ge4 - Ge2 * Ge3)
-
-    fe1 = (-Ge4 * he1 + Ge2 * he2) / (Ge1 * Ge4 - Ge2 * Ge3)
-    fe2 = (-Ge3 * he1 + Ge1 * he2) / (Ge1 * Ge4 - Ge2 * Ge3)
-
-    Ke = np.zeros((4, 1, np.size(Ke1)))
-    fe = np.zeros((2, 1, np.size(Ke1)))
-
-    Ke[0, 0, :] = Ke1
-    Ke[1, 0, :] = Ke3
-    Ke[2, 0, :] = Ke2
-    Ke[3, 0, :] = Ke4
-    fe[0, 0, :] = fe1
-    fe[1, 0, :] = fe2
-
-    feb = fe.flatten("F")
+    # Reshapes for final output
+    Ke = Ke.reshape(4, 1, no_elements)
+    fe = fe.reshape(2, 1, no_elements)
     Keb = Ke.flatten("F")
+    feb = fe.flatten("F")
 
-    if cnt == 0:
+    if log:
         logger.debug(
             "Stiffness_Matrix returning the following parameters:\n"
             "Variable\tType\t\t\tShape\n"
