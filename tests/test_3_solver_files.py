@@ -7,6 +7,7 @@ import os
 # Module imports
 import numpy as np
 from loguru import logger
+from scipy import sparse
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +19,7 @@ from src import Solver_Files as solver
 def test_Stiffnex_Matrix():
 
     # Tolerance
-    tol = 1e-15
+    tol = 1e-12
 
     # Sets up input parameters
     no_elements = 10
@@ -75,7 +76,7 @@ def test_Stiffnex_Matrix():
         diameter = 2 * np.sqrt(areas / np.pi)
 
         if count > 3:
-            Gamma = 50 / diameter + 400
+            Gamma = 50 / diameter + 200
         else:
             Gamma = np.zeros((1, 2, no_elements))
 
@@ -131,16 +132,16 @@ def test_Stiffnex_Matrix():
         assert np.size(feb) == np.size(fe)
 
         # Checks values
-        assert np.all((Ke - true_Ke) / true_Ke < tol)
-        assert np.all((fe - true_fe) / true_fe < tol)
-        assert np.all((Keb - true_Keb) / true_Keb < tol)
-        assert np.all((feb - true_feb) / true_feb < tol)
+        assert np.all(np.abs(Ke - true_Ke) / true_Ke < tol)
+        assert np.all(np.abs(fe - true_fe) / true_fe < tol)
+        assert np.all(np.abs(Keb - true_Keb) / true_Keb < tol)
+        assert np.all(np.abs(feb - true_feb) / true_feb < tol)
 
 
 def test_Windkessel_Model():
 
     no_elements = 20
-    tol = 1e-15
+    tol = 1e-12
     ile = np.arange(3, no_elements, 5)
     ilf = np.arange(4, no_elements, 5)
     ilg = np.arange(0, int(no_elements / 5), 1)
@@ -174,9 +175,29 @@ def test_Windkessel_Model():
     )
 
 
+def test_Arrange():
+
+    max_no_elements = 10
+    mat_size = 100
+    indexes = np.unique(np.random.randint(0, mat_size, max_no_elements))
+    bcw = np.unique(np.random.randint(0, max_no_elements, max_no_elements))
+    K = np.random.rand(np.size(indexes))
+    K_mat = sparse.csc_matrix((K, (indexes, indexes)), shape=(mat_size, mat_size))
+
+    K_rtn = solver.Arrange(K_mat, bcw)
+
+    K_true = K_mat.toarray()
+    K_true = np.delete(K_true, bcw, 0)
+    K_true = np.delete(K_true, bcw, 1)
+    K_true = sparse.csc_matrix(K_true)
+
+    assert np.all(K_true.nnz == K_rtn.nnz)
+
+
 if __name__ == "__main__":
 
     print("Testing Solver_Files.py ...")
     test_Stiffnex_Matrix()
     test_Windkessel_Model()
+    test_Arrange()
     print("Nothing broke. Good work.")
