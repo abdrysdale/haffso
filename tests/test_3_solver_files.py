@@ -191,7 +191,7 @@ def test_Arrange():
     K_true = np.delete(K_true, bcw, 1)
     K_true = sparse.csc_matrix(K_true)
 
-    assert np.all(K_true.nnz == K_rtn.nnz)
+    assert (K_true - K_rtn).nnz == 0
 
 
 if __name__ == "__main__":

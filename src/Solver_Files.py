@@ -6,7 +6,7 @@ blood flow in the coronary arteries
 
 # Module imports
 import numpy as np
-from scipy.sparse import csc_matrix
+import scipy
 from loguru import logger
 
 
@@ -174,12 +174,14 @@ def Windkessel_Model(Ca, Cv, P1, P2, ile, ilf, ilg, k):
     return fet
 
 
-def Arrange(K, bcw):
+def Arrange(mat, indices):
+    """
+    Remove the rows and columns (denoted by ``indices``) from the CSC sparse matrix ``mat``.
+    WARNING: Indices of altered axes are reset in the returned matrix
+    """
 
-    K = K.toarray()
-    K = np.delete(K, bcw, 0)
-    K = np.delete(K, bcw, 1)
-
-    K = csc_matrix(K)
-
-    return K
+    row_mask = np.ones(mat.shape[0], dtype=bool)
+    row_mask[indices] = False
+    col_mask = np.ones(mat.shape[1], dtype=bool)
+    col_mask[indices] = False
+    return mat[row_mask][:, col_mask]
