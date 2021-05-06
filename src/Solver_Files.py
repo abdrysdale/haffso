@@ -1,10 +1,76 @@
-# file contains function that the CFD solver utilises when simulating the
-# blood flow in the coronary arteries
+""" 
+file contains function that the CFD solver utilises when simulating the
+blood flow in the coronary arteries
+"""
+#! /usr/bin/env python
+
+# Module imports
 import numpy as np
 from scipy.sparse import csc_matrix
+from loguru import logger
 
 
 def Stiffness_Matrix(L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k):
+    """
+
+    Finds the matricies F_e and K_e.
+
+    Args:
+
+        L (ndarry) : 3D array of the element lengths.
+            Array size must be 1x1xN, where N is the number of elements.
+        Qm1 (ndarry) : 3D array of the element flows.
+            Array size must be 1x2xN, where N is the number of elements.
+        Qm2 (ndarry) : 3D array of the element flows.
+            Array size must be 1x2xN, where N is the number of elements.
+        Pm1 (ndarry) : 3D array of the element pressures.
+            Array size must be 1x2xN, where N is the number of elements.
+        Pm2 (ndarry) : 3D array of the element pressures.
+            Array size must be 1x2xN, where N is the number of elements.
+        A (ndarry) : 3D array of the element areas.
+            Array size must be 1x2xN, where N is the number of elements.
+        Ca (ndarry) : 3D array of the element compliance.
+            Array size must be 1x2xN, where N is the number of elements.
+        nvec (ndarry) : 3D array of the element vectors @todo word this better.
+            Array size must be 1x2xN, where N is the number of elements.
+        dqndx (ndarry) : 3D array of the element dq^n/dx.
+            Array size must be 1x2xN, where N is the number of elements.
+        cnt (int) : Running count.
+        rho (float) : Blood density.
+        mu (float) : Blood viscosity.
+        k (list) : @todo not sure what these constants are.
+
+    Returns:
+
+        Keb (ndarry) : A 1D array of the flattened Ke matrix.
+        feb (ndaryy) : A 1D array of the flattered fe vector.
+        Ke (ndarry) : A 3D array of the Ke matrix.
+           Array size should be 4x1xN, where N is the total number of elements.
+        fe (ndarry) : A 3D array of the fe vector.
+           Array size should be 2x1xN, where N is the total number of elements.
+    """
+
+    # Tests first instance only
+    if cnt == 0:
+        logger.debug(
+            "Stiffness_Matrix called with the following parameters:\n"
+            "Variable\tType\t\t\tShape\n"
+            f"L:\t{type(L)},\t{L.shape}\n"
+            f"Qm1:\t{type(Qm1)},\t{Qm1.shape}\n"
+            f"Qm2:\t{type(Qm2)},\t{Qm2.shape}\n"
+            f"Pm1:\t{type(Pm1)},\t{Pm1.shape}\n"
+            f"Pm2:\t{type(Pm2)},\t{Pm2.shape}\n"
+            f"A:\t{type(A)},\t{A.shape}\n"
+            f"Ca:\t{type(Ca)},\t{Ca.shape}\n"
+            f"nvec:\t{type(nvec)},\t{nvec.shape}\n"
+            f"dqndx:\t{type(dqndx)},\t{dqndx.shape}\n"
+            "\n--//--\t\t--//--\t\t\tValue\n"
+            f"cnt:\t{type(cnt)},\t\t\t{cnt}\n"
+            f"rho:\t{type(rho)},\t\t{rho}\n"
+            f"mu:\t{type(mu)},\t\t{mu}\n"
+            f"k:\t{type(k)},\t\t\t{k}\n"
+        )
+
     La = np.divide(rho, A)
     d = Ca / A / np.sqrt(A)
     D = 2 * np.sqrt(A / np.pi)
@@ -69,6 +135,16 @@ def Stiffness_Matrix(L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k)
 
     feb = fe.flatten("F")
     Keb = Ke.flatten("F")
+
+    if cnt == 0:
+        logger.debug(
+            "Stiffness_Matrix returning the following parameters:\n"
+            "Variable\tType\t\t\tShape\n"
+            f"Keb:\t{type(Keb)},\t{Keb.shape}\n"
+            f"feb:\t{type(feb)},\t{feb.shape}\n"
+            f"Ke:\t{type(Ke)},\t{Ke.shape}\n"
+            f"fe:\t{type(fe)},\t{fe.shape}\n"
+        )
     return Keb, feb, Ke, fe
 
 

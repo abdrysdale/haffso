@@ -174,7 +174,7 @@ def main():
     Returns:
 
         FFR (ndarry) : A 1D array containing the FFR values at each node.
-        gnode (ndarry) : A N by 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
 
     """
 
