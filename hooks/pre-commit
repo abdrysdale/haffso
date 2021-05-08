@@ -3,6 +3,7 @@
 
 SOURCE_DIR="src/"
 TEST_DIR="tests/"
+TEST_FLAGS="--no-cov"
 
 echo "Linting code..."
 source_out=$(black --check $SOURCE_DIR 2>&1 | grep 'reformatted\|reformat' - | wc -l)
@@ -28,7 +29,7 @@ else
 	echo "No changes."
 fi
 
-output=$(pytest ${TEST_DIR} | tee /dev/tty)
+output=$(pytest ${TEST_FLAGS} ${TEST_DIR} | tee /dev/tty)
 return_code=$(echo $output | tail -n 1 | grep 'failed\|error' - | wc -l)
 
 exit $return_code
