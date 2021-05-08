@@ -8,6 +8,7 @@ import time
 
 # Module imports
 import numpy as np
+import pandas as pd
 import scipy.sparse
 import scipy.sparse.linalg
 from loguru import logger
@@ -420,6 +421,7 @@ def main():
     all_I = np.concatenate((I, Iwk, ILM, JLM))
     all_J = np.concatenate((J, Jwk, JLM, ILM))
     all_H = np.concatenate((H, Hwk, HLM))
+
     # all_Hb=all_H*0+1
     gnode = np.subtract(gnode, 1)
 
@@ -430,6 +432,20 @@ def main():
     sol_Q = np.zeros((np.size(Q), np.size(t), ncycle))
     sol_P = np.zeros((np.size(P), np.size(t), ncycle))
     sol_ffr = np.zeros((np.size(P), 1, ncycle))
+
+    # Takes the sparse matrix creation outside of the main loop
+    f_zeros = np.zeros(np.size(all_H))
+    K_zeros = np.zeros(np.size(all_I))
+    K_empty = scipy.sparse.csc_matrix((K_zeros, (all_I, all_J)))
+    f_empty = scipy.sparse.csc_matrix((f_zeros, (all_H, f_zeros.astype(int))))
+    f_zeros = f_zeros.astype(int)
+
+    # Used for summing unique values in sparse matrix assignment
+    all_IJ_1D = all_I * np.size(all_I) + all_J
+    all_IJ_1D = pd.factorize(all_IJ_1D, sort=True)[0]
+    all_IJ_unique = np.unique(np.array([all_I, all_J]), axis=1)
+    all_H_unique = np.unique(all_H)
+    all_H_zeros = np.zeros(np.size(all_H_unique), dtype=int)
 
     start = time.time()
     while eps > tol and cnt < max_cycle:
@@ -471,20 +487,23 @@ def main():
             all_K = np.concatenate((Ke, Kwk, KLM, KLM))
             all_f = np.concatenate((fe, fewk, feLM))
 
-            K = scipy.sparse.csc_matrix((all_K, (all_I, all_J)))
-            f = scipy.sparse.csc_matrix((all_f, (all_H, np.zeros(np.size(all_H), int))))
+            # Updates sparse matrix rather than creating a new one with each loop
+            all_K = np.bincount(all_IJ_1D, weights=all_K)
+            all_f = np.bincount(all_H, weights=all_f)
+            K_empty[all_IJ_unique[0, :], all_IJ_unique[1, :]] = all_K
+            f_empty[all_H_unique, all_H_zeros] = all_f
 
             # External Flows
             qext[0] = inflow[j]
-            f = f + qext
+            f_empty = f_empty + qext
 
             # Implement boundary conditions
             P[bc_cor2] = LV_pres[j]
             P[0] = inletp[j]
-            f = f - K[:, bcw] * P[bcw]
-            f = np.delete(f, bcw, 0)
+            f_empty = f_empty - K_empty[:, bcw] * P[bcw]
+            f = np.delete(f_empty, bcw, 0)
 
-            K = Solver_Files.Arrange(K, bcw)
+            K = Solver_Files.Arrange(K_empty, bcw)
 
             # Solve the system
             pp1 = scipy.sparse.linalg.spsolve(K, f)
