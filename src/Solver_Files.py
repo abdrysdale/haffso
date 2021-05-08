@@ -178,10 +178,10 @@ def Arrange(mat, indices):
     """
     Remove the rows and columns (denoted by ``indices``) from the CSC sparse matrix ``mat``.
     WARNING: Indices of altered axes are reset in the returned matrix
+
+    Assumes matrix is square
     """
 
-    row_mask = np.ones(mat.shape[0], dtype=bool)
-    row_mask[indices] = False
-    col_mask = np.ones(mat.shape[1], dtype=bool)
-    col_mask[indices] = False
-    return mat[row_mask][:, col_mask]
+    mask = np.ones(mat.shape[0], dtype=bool)
+    mask[indices] = False
+    return mat[mask][:, mask]
