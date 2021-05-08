@@ -172,16 +172,3 @@ def Windkessel_Model(Ca, Cv, P1, P2, ile, ilf, ilg, k):
     fet = fe.flatten("F")
 
     return fet
-
-
-def Arrange(mat, indices):
-    """
-    Remove the rows and columns (denoted by ``indices``) from the CSC sparse matrix ``mat``.
-    WARNING: Indices of altered axes are reset in the returned matrix
-
-    Assumes matrix is square
-    """
-
-    mask = np.ones(mat.shape[0], dtype=bool)
-    mask[indices] = False
-    return mat[mask][:, mask]

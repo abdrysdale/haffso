@@ -447,6 +447,10 @@ def main():
     all_H_unique = np.unique(all_H)
     all_H_zeros = np.zeros(np.size(all_H_unique), dtype=int)
 
+    # Removes bcw mask outside of main loop
+    bcw_mask = np.ones(K_empty.shape[0], dtype=bool)
+    bcw_mask[bcw] = False
+
     start = time.time()
     while eps > tol and cnt < max_cycle:
         cnt = cnt + 1
@@ -503,7 +507,8 @@ def main():
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
             f = np.delete(f_empty, bcw, 0)
 
-            K = Solver_Files.Arrange(K_empty, bcw)
+            # K = Solver_Files.Arrange(K_empty, bcw)
+            K = K_empty[bcw_mask][:, bcw_mask]
 
             # Solve the system
             pp1 = scipy.sparse.linalg.spsolve(K, f)

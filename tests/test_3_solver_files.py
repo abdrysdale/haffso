@@ -185,25 +185,6 @@ def test_Windkessel_Model():
     )
 
 
-def test_Arrange():
-
-    max_no_elements = 10
-    mat_size = 100
-    indexes = np.unique(np.random.randint(0, mat_size, max_no_elements))
-    bcw = np.unique(np.random.randint(0, max_no_elements, max_no_elements))
-    K = np.random.rand(np.size(indexes))
-    K_mat = sparse.csc_matrix((K, (indexes, indexes)), shape=(mat_size, mat_size))
-
-    K_rtn = solver.Arrange(K_mat, bcw)
-
-    K_true = K_mat.toarray()
-    K_true = np.delete(K_true, bcw, 0)
-    K_true = np.delete(K_true, bcw, 1)
-    K_true = sparse.csc_matrix(K_true)
-
-    assert (K_true - K_rtn).nnz == 0
-
-
 if __name__ == "__main__":
 
     print("Testing Solver_Files.py ...")

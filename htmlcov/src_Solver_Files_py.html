@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/Solver_Files.py: 97%</title>
+    <title>Coverage for src/Solver_Files.py: 96%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,12 +18,12 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/Solver_Files.py</b> :
-            <span class="pc_cov">97%</span>
+            <span class="pc_cov">96%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
-            59 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">57 run</button>
+            55 statements &nbsp;
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">53 run</button>
             <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">2 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
@@ -226,25 +226,12 @@
     <p id="t172" class="run"><span class="n"><a href="#t172">172</a></span><span class="t">    <span class="nam">fet</span> <span class="op">=</span> <span class="nam">fe</span><span class="op">.</span><span class="nam">flatten</span><span class="op">(</span><span class="str">"F"</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t173" class="pln"><span class="n"><a href="#t173">173</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t174" class="run"><span class="n"><a href="#t174">174</a></span><span class="t">    <span class="key">return</span> <span class="nam">fet</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t175" class="pln"><span class="n"><a href="#t175">175</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t176" class="pln"><span class="n"><a href="#t176">176</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t177" class="run"><span class="n"><a href="#t177">177</a></span><span class="t"><span class="key">def</span> <span class="nam">Arrange</span><span class="op">(</span><span class="nam">mat</span><span class="op">,</span> <span class="nam">indices</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t178" class="pln"><span class="n"><a href="#t178">178</a></span><span class="t">    <span class="str">"""</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t179" class="pln"><span class="n"><a href="#t179">179</a></span><span class="t"><span class="str">    Remove the rows and columns (denoted by ``indices``) from the CSC sparse matrix ``mat``.</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t180" class="pln"><span class="n"><a href="#t180">180</a></span><span class="t"><span class="str">    WARNING: Indices of altered axes are reset in the returned matrix</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t181" class="pln"><span class="n"><a href="#t181">181</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t182" class="pln"><span class="n"><a href="#t182">182</a></span><span class="t"><span class="str">    Assumes matrix is square</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t183" class="pln"><span class="n"><a href="#t183">183</a></span><span class="t"><span class="str">    """</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t184" class="pln"><span class="n"><a href="#t184">184</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t185" class="run"><span class="n"><a href="#t185">185</a></span><span class="t">    <span class="nam">mask</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ones</span><span class="op">(</span><span class="nam">mat</span><span class="op">.</span><span class="nam">shape</span><span class="op">[</span><span class="num">0</span><span class="op">]</span><span class="op">,</span> <span class="nam">dtype</span><span class="op">=</span><span class="nam">bool</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t186" class="run"><span class="n"><a href="#t186">186</a></span><span class="t">    <span class="nam">mask</span><span class="op">[</span><span class="nam">indices</span><span class="op">]</span> <span class="op">=</span> <span class="key">False</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t187" class="run"><span class="n"><a href="#t187">187</a></span><span class="t">    <span class="key">return</span> <span class="nam">mat</span><span class="op">[</span><span class="nam">mask</span><span class="op">]</span><span class="op">[</span><span class="op">:</span><span class="op">,</span> <span class="nam">mask</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
 </div>
 <div id="footer">
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v5.5</a>,
-            created at 2021-05-08 15:07 +0000
+            created at 2021-05-08 15:47 +0000
         </p>
     </div>
 </div>
