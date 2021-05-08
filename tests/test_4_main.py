@@ -42,6 +42,17 @@ def test_main():
         )
     )
 
+    # MATLAB values
+    ffr_mat = np.array(
+        (
+            0.787044762306081,
+            0.739144432732202,
+            0.670601777021982,
+            0.685321684960799,
+            0.741581870635077,
+        )
+    )
+
     percentage_diff = 100 * np.abs((ffr_true - ffr_mean) / ffr_true)
 
     assert np.all(percentage_diff < tol)
