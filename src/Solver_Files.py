@@ -39,7 +39,7 @@ def Stiffness_Matrix(
         cnt (int) : Running count.
         rho (float) : Blood density.
         mu (float) : Blood viscosity.
-        k (list) : @todo not sure what these constants are.
+        k (list) : Constants (floats) for second order backward difference in time.
         log (bool, option) : Whether to display logs. Default is False.
 
     Returns:
@@ -149,6 +149,21 @@ def Stiffness_Matrix(
 
 
 def Windkessel_Model(Ca, Cv, P1, P2, ile, ilf, ilg, k):
+    """@todo add a function description.
+
+    Args:
+        Ca @todo add a variable description.
+        Cv @todo add a variable description.
+        P1 @todo add a variable description.
+        P2 @todo add a variable description.
+        ile @todo add a variable description.
+        ilf @todo add a variable description.
+        ilg @todo add a variable description.
+        k (list) : Constants (floats) for second order backward difference in time.
+
+    Returns:
+        fet @todo add a variable description.
+    """
 
     fe = np.zeros((1, 2, np.shape(P1)[2]))
 

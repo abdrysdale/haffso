@@ -329,7 +329,7 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
     Returns:
         dt (float) : Time step (s)
         t (array float) : The original array of the incremental total times.
-        k (list float) : Not quite sure what this does yet.
+        k (list) : Constants (floats) for second order backward difference in time.
         inflow_interpolated (array float) : The interpolated inflow pressures with uniform time steps.
         inletp_interpolated (array float) : The interpolated left aortic pressures with uniform time steps.
         LV_pres_interpolated (array float) : The interpolated left ventricle pressures with uniform time steps.
