@@ -68,9 +68,9 @@
 <ul class="simple">
 <li><p>Install nix by following installation instructions for your particular distribution/operating system.</p></li>
 <li><p>Run <code class="docutils literal notranslate"><span class="pre">nix-shell</span></code> in the cloned directory.</p></li>
+<li><p>For the first time only, run <code class="docutils literal notranslate"><span class="pre">poetry</span> <span class="pre">install</span></code> to install all project dependencies.</p></li>
 </ul>
-<p>The <code class="docutils literal notranslate"><span class="pre">shell.nix</span></code> script (which is the default script executed by <code class="docutils literal notranslate"><span class="pre">nix-shell</span></code>) automatically updates and installs all the project dependencies and spawns a poetry shell.
-This is the development environment, enjoy!</p>
+<p>This is the development environment, enjoy!</p>
 </div>
 <div class="section" id="slightly-less-recommended">
 <h3>Slightly Less Recommended<a class="headerlink" href="#slightly-less-recommended" title="Permalink to this headline">¶</a></h3>
@@ -96,10 +96,27 @@ This is the development environment, enjoy!</p>
 <div class="section" id="contribute">
 <h2>Contribute<a class="headerlink" href="#contribute" title="Permalink to this headline">¶</a></h2>
 <ol class="arabic simple">
-<li><p>Find an issue that needs attention from the <a class="reference external" href="https://gitlab.com/abdrysdale/ffr-cfd/-/issues">issue tracker</a>.</p></li>
-<li><p>Pull the repository and create a branch name starting with the issue number.</p></li>
+<li><p>Fork on GitLab.</p></li>
+<li><dl class="simple">
+<dt>Clone your fork locally locally with:</dt><dd><p><code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">clone</span> <span class="pre">git&#64;gitlab.com:&lt;your-username&gt;/ffr-cfd.git</span></code></p>
+</dd>
+</dl>
+</li>
+<li><p>Follow the above installation instructions.</p></li>
+<li><p>A list of outstanding feature requests and bugs can be found on our GitLab <a class="reference external" href="https://gitlab.com/abdrysdale/ffr-cfd/-/issues">issue tracker</a>.
+Pick an unassigned issue and comment that you are going to do it.
+You’re GitLab personal label will then be assigned to that issue.
+Feel free to submit new issues too!</p></li>
+<li><p>Create a branch name starting with <code class="docutils literal notranslate"><span class="pre">fix&lt;issue-number&gt;-</span></code> followed a concise, verbose description.
+Branches are created with:
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">checkout</span> <span class="pre">-b</span> <span class="pre">&lt;branch-name&gt;</span></code></p></li>
 <li><p>Fix the problem and ensure that the fix passes all tests (write more tests if you need).</p></li>
-<li><p>Submit a pull request.</p></li>
+<li><p>Push your local topic changes back to GitLab:
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">push</span> <span class="pre">origin</span> <span class="pre">&lt;branch-name&gt;</span></code></p></li>
+<li><p>Submit a pull request for review.
+This is done by switching to the branch name on GitLab and then click <em>Create merge request</em>.
+Add a comment about your branch.</p></li>
+<li><p>If anything doesn’t work or seems unclear, please contact me!</p></li>
 </ol>
 </div>
 <div class="section" id="support">
@@ -107,6 +124,10 @@ This is the development environment, enjoy!</p>
 <ul class="simple">
 <li><p>Contact <a class="reference external" href="mailto:2026353&#37;&#52;&#48;swansea&#46;ac&#46;uk">Alex Drysdale</a></p></li>
 </ul>
+</div>
+<div class="section" id="licence">
+<h2>Licence<a class="headerlink" href="#licence" title="Permalink to this headline">¶</a></h2>
+<p>This project is licensed under the GNU-GPL version 3 license.</p>
 </div>
 </div>
 
@@ -134,6 +155,7 @@ This is the development environment, enjoy!</p>
 <li class="toctree-l2"><a class="reference internal" href="#usage">Usage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#contribute">Contribute</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#support">Support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#licence">Licence</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="modules.html">Module API</a></li>
