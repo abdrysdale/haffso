@@ -9,6 +9,8 @@ pkgs.mkShell {
     pkgs.python38Packages.tkinter
   ];
   shellHook = ''
+    poetry update
+    poetry install
     poetry shell
   '';
 }
