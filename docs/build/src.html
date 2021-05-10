@@ -14,6 +14,7 @@
     <script src="_static/doctools.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="Module API" href="modules.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -42,6 +43,15 @@
 <dt id="src.Main.User_Variables">
 <code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">User_Variables</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'data/user_variables.toml'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.User_Variables" title="Permalink to this definition">¶</a></dt>
 <dd><p>Loads in user variables.</p>
+<p>Loads in:
+minimum dx in cm,
+minimum dt in seconds,
+blood density,
+blood dynamic viscosity,
+friction coefficient,
+maximum number of cardiac cycles,
+number of cardiac cycles,
+convergence tolerance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
 <dd class="field-odd"><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Relative path to TOML file for user variables.</p>
@@ -66,6 +76,7 @@ tol (float) : convergence tolerance.</p>
 <dt id="src.Main.input_parameters">
 <code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">input_parameters</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'data/Input_Variables.mat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.input_parameters" title="Permalink to this definition">¶</a></dt>
 <dd><p>Loads input parameters from a matlab file.</p>
+<p>Loads in dt, total time at each interval, inflow pressures, left aortic pressures, left ventricle pressure.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
 <dd class="field-odd"><p><strong>filename</strong> (<em>str</em><em>, </em><em>optional</em>) – Path to the input variables matlab file.</p>
@@ -87,6 +98,7 @@ LV_pres (float) : The Left Ventricle pressure.</p>
 <dt id="src.Main.load_mat_input">
 <code class="sig-prename descclassname"><span class="pre">src.Main.</span></code><code class="sig-name descname"><span class="pre">load_mat_input</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">matinput_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'data/MatInput.mat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Main.load_mat_input" title="Permalink to this definition">¶</a></dt>
 <dd><p>Loads vessels from a Matlab file.</p>
+<p>Loads the vessel connection information, vessel lengths, vessel indexes, element lengths and radii.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
 <dd class="field-odd"><p><strong>matinput_file</strong> (<em>str</em><em>, </em><em>optional</em>) – The filename for the matlab file. Defaults to ‘data/MatInput.mat’.</p>
@@ -125,7 +137,7 @@ L (dict) : A dictionary containing the element lengths (floats) for each vessel.
 <dl class="field-list simple">
 <dt class="field-odd">Returns</dt>
 <dd class="field-odd"><p>A 1D array containing the FFR values at each node.
-gnode (ndarry) : A N by 2D array of the start and end nodes for each vessel, where N is the number of vessels.</p>
+gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.</p>
 </dd>
 <dt class="field-even">Return type</dt>
 <dd class="field-even"><p>FFR (ndarry)</p>
@@ -163,7 +175,7 @@ Z0 (array float) : Characteristic impedance at rest state (P - P0 - P_ext).</p>
 <dl class="py function">
 <dt id="src.Mesh_Creation_Functions.N_Lagrange">
 <code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">N_Lagrange</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Daughter1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vessel_indexes</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.N_Lagrange" title="Permalink to this definition">¶</a></dt>
-<dd><p>&#64;too Add a function description</p>
+<dd><p>&#64;todo Add a function description</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
 <dd class="field-odd"><ul class="simple">
@@ -377,24 +389,34 @@ Qvec (array int) : A list from zero to the total number of elements plus the num
 <dt id="src.Mesh_Creation_Functions.spatial_mesh">
 <code class="sig-prename descclassname"><span class="pre">src.Mesh_Creation_Functions.</span></code><code class="sig-name descname"><span class="pre">spatial_mesh</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">r</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vessel_ttl_length</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Mesh_Creation_Functions.spatial_mesh" title="Permalink to this definition">¶</a></dt>
 <dd><p>Creates a spatial mesh</p>
+<p>Uses interpolation to sample radius at uniformly spaced intervals.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>r</strong> (<em>dict float</em>) – A dictionary of each vessel’s (element-wise) radii.</p></li>
-<li><p><strong>L</strong> (<em>dict float</em>) – A dictionary of each vessel’s (element-wise) length.</p></li>
-<li><p><strong>dx</strong> (<em>float</em>) – The spatial step.</p></li>
-<li><p><strong>vessel_ttl_length</strong> (<em>array float</em>) – The total lengths of each vessel.</p></li>
+<li><p><strong>r</strong> (<em>dict</em>) – A dictionary of each vessel’s (element-wise) radii.
+Where the vessel’s key is the vessel index.</p></li>
+<li><p><strong>L</strong> (<em>dict float</em>) – A dictionary of each vessel’s (element-wise) length.
+Where the vessel’s key is the vessel index.</p></li>
+<li><p><strong>dx</strong> (<em>float</em>) – The spatial step in cm.</p></li>
+<li><p><strong>vessel_ttl_length</strong> (<em>ndarry</em>) – N by 1D float array of the total lengths of each vessel where N is the number of vessels.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns</dt>
-<dd class="field-even"><p>The uniformly spaced spatial mesh.
-position (list float) : A list of the uniformly spaced spatial meshes for each vessel.
-rad (list float) : A list of the interpolated radii at each point in position.
-rad_all (list float) : A list of all the radii.
+<dd class="field-even"><p><p>A 1D float array of the uniformly spaced spatial mesh.
+position (list) : A list of the uniformly spaced spatial meshes for each vessel.</p>
+<blockquote>
+<div><p>Where each item in the list is a 1D float array of the vessel’s spacial mesh.</p>
+</div></blockquote>
+<dl class="simple">
+<dt>rad (list)<span class="classifier">A list of the interpolated radii at each point in position.</span></dt><dd><p>Where each item in the list is a 1D float array of the vessel’s radii.</p>
+</dd>
+</dl>
+<p>rad_all (list float) : A list of all the radii.
 v (list int) : The number of spacial steps in each vessel.</p>
+</p>
 </dd>
 <dt class="field-odd">Return type</dt>
-<dd class="field-odd"><p>x_uniform (array float)</p>
+<dd class="field-odd"><p>x_uniform (ndarry)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -416,7 +438,7 @@ v (list int) : The number of spacial steps in each vessel.</p>
 <dt class="field-even">Returns</dt>
 <dd class="field-even"><p>Time step (s)
 t (array float) : The original array of the incremental total times.
-k (list float) : Not quite sure what this does yet.
+k (list) : Constants (floats) for second order backward difference in time.
 inflow_interpolated (array float) : The interpolated inflow pressures with uniform time steps.
 inletp_interpolated (array float) : The interpolated left aortic pressures with uniform time steps.
 LV_pres_interpolated (array float) : The interpolated left ventricle pressures with uniform time steps.</p>
@@ -433,7 +455,7 @@ LV_pres_interpolated (array float) : The interpolated left ventricle pressures w
 <dl class="py function">
 <dt id="src.Parameter_Estimations.flow_distribution">
 <code class="sig-prename descclassname"><span class="pre">src.Parameter_Estimations.</span></code><code class="sig-name descname"><span class="pre">flow_distribution</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Par</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Dau</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gnode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Daughter3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">njunction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inflow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">murray_law_const</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.27</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">systolic_pressure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">120.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diastolic_pressure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">80.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vascular_bed_resistance_estimate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Parameter_Estimations.flow_distribution" title="Permalink to this definition">¶</a></dt>
-<dd><p>&#64;todo Add a function description for flow distribution</p>
+<dd><p>Returns the Windkessel parameters (R1, R2, R3, C1, C2).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
 <dd class="field-odd"><ul class="simple">
@@ -459,8 +481,8 @@ Default is 20.</p></li>
 </dd>
 <dt class="field-even">Returns</dt>
 <dd class="field-even"><p>Ratio of the junction radii.
-Terminal (array int) : Index of the terminal.
-VB (array int) : Index of the terminal. &#64;todo Is this the same  as Terminal?
+Terminal (array int) : Index of the terminal vessels.
+VB (array int) : Index of the terminal vessels.
 R1 (array float) : Artery resistance.
 R2 (array float) : Capillary resistance.
 R3 (array float) : Vein resistance.
@@ -476,20 +498,81 @@ C2 (array float) : Vein compliance.</p>
 </div>
 <div class="section" id="module-src.Solver_Files">
 <span id="src-solver-files-module"></span><h2>src.Solver_Files module<a class="headerlink" href="#module-src.Solver_Files" title="Permalink to this headline">¶</a></h2>
-<dl class="py function">
-<dt id="src.Solver_Files.Arrange">
-<code class="sig-prename descclassname"><span class="pre">src.Solver_Files.</span></code><code class="sig-name descname"><span class="pre">Arrange</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bcw</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Solver_Files.Arrange" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
-
+<p>file contains function that the CFD solver utilises when simulating the
+blood flow in the coronary arteries</p>
 <dl class="py function">
 <dt id="src.Solver_Files.Stiffness_Matrix">
-<code class="sig-prename descclassname"><span class="pre">src.Solver_Files.</span></code><code class="sig-name descname"><span class="pre">Stiffness_Matrix</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Qm1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Qm2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pm1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pm2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ca</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dqndx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cnt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Solver_Files.Stiffness_Matrix" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<code class="sig-prename descclassname"><span class="pre">src.Solver_Files.</span></code><code class="sig-name descname"><span class="pre">Stiffness_Matrix</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">L</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Qm1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Qm2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pm1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pm2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ca</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nvec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dqndx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cnt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Solver_Files.Stiffness_Matrix" title="Permalink to this definition">¶</a></dt>
+<dd><p>Finds the matricies F_e and K_e.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>L</strong> (<em>ndarry</em>) – 3D array of the element lengths.
+Array size must be 1x1xN, where N is the number of elements.</p></li>
+<li><p><strong>Qm1</strong> (<em>ndarry</em>) – 3D array of the element flows.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>Qm2</strong> (<em>ndarry</em>) – 3D array of the element flows.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>Pm1</strong> (<em>ndarry</em>) – 3D array of the element pressures.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>Pm2</strong> (<em>ndarry</em>) – 3D array of the element pressures.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>A</strong> (<em>ndarry</em>) – 3D array of the element areas.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>Ca</strong> (<em>ndarry</em>) – 3D array of the element compliance.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>nvec</strong> (<em>ndarry</em>) – 3D array of the element vectors &#64;todo word this better.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>dqndx</strong> (<em>ndarry</em>) – 3D array of the element dq^n/dx.
+Array size must be 1x2xN, where N is the number of elements.</p></li>
+<li><p><strong>cnt</strong> (<em>int</em>) – Running count.</p></li>
+<li><p><strong>rho</strong> (<em>float</em>) – Blood density.</p></li>
+<li><p><strong>mu</strong> (<em>float</em>) – Blood viscosity.</p></li>
+<li><p><strong>k</strong> (<em>list</em>) – Constants (floats) for second order backward difference in time.</p></li>
+<li><p><strong>log</strong> (<em>bool</em><em>, </em><em>option</em>) – Whether to display logs. Default is False.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p><p>A 1D array of the flattened Ke matrix.
+feb (ndaryy) : A 1D array of the flattered fe vector.
+Ke (ndarry) : A 3D array of the Ke matrix.</p>
+<blockquote>
+<div><p>Array size should be 4x1xN, where N is the total number of elements.</p>
+</div></blockquote>
+<dl class="simple">
+<dt>fe (ndarry)<span class="classifier">A 3D array of the fe vector.</span></dt><dd><p>Array size should be 2x1xN, where N is the total number of elements.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>Keb (ndarry)</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py function">
 <dt id="src.Solver_Files.Windkessel_Model">
 <code class="sig-prename descclassname"><span class="pre">src.Solver_Files.</span></code><code class="sig-name descname"><span class="pre">Windkessel_Model</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Ca</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Cv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ile</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ilf</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ilg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#src.Solver_Files.Windkessel_Model" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<dd><p>&#64;todo add a function description.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>&#64;todo add a variable description.</strong> (<em>ilg</em>) – </p></li>
+<li><p><strong>&#64;todo add a variable description.</strong> – </p></li>
+<li><p><strong>&#64;todo add a variable description.</strong> – </p></li>
+<li><p><strong>&#64;todo add a variable description.</strong> – </p></li>
+<li><p><strong>&#64;todo add a variable description.</strong> – </p></li>
+<li><p><strong>&#64;todo add a variable description.</strong> – </p></li>
+<li><p><strong>&#64;todo add a variable description.</strong> – </p></li>
+<li><p><strong>k</strong> (<em>list</em>) – Constants (floats) for second order backward difference in time.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>fet &#64;todo add a variable description.</p>
+</dd>
+</dl>
+</dd></dl>
 
 </div>
 <div class="section" id="module-src">
@@ -514,11 +597,21 @@ C2 (array float) : Vein compliance.</p>
 
 
 <h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="readme.html">Fractional Flow Research</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">Module API</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">src package</a></li>
+</ul>
+</li>
+</ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
+  <li><a href="modules.html">Module API</a><ul>
+      <li>Previous: <a href="modules.html" title="previous chapter">Module API</a></li>
+  </ul></li>
   </ul></li>
 </ul>
 </div>

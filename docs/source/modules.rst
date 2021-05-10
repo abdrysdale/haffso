@@ -1,5 +1,6 @@
-FFR_CFD
-=======
+==========
+Module API
+==========
 
 .. toctree::
    :maxdepth: 4

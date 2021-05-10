@@ -7,12 +7,11 @@ Welcome to Fractional Flow Research's documentation!
 ====================================================
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+    :maxdepth: 2
 
+    readme
+    modules 
    
-
-
 
 Indices and tables
 ==================
