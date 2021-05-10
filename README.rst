@@ -45,8 +45,8 @@ Use `nix <https://github.com/NixOS/nix>`_ and `poetry <https://github.com/python
 
 * Install nix by following installation instructions for your particular distribution/operating system.
 * Run ``nix-shell`` in the cloned directory.
+* For the first time only, run ``poetry install`` to install all project dependencies.
 
-The ``shell.nix`` script (which is the default script executed by ``nix-shell``) automatically updates and installs all the project dependencies and spawns a poetry shell.
 This is the development environment, enjoy!
 
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -78,10 +78,24 @@ Usage
 Contribute
 ----------
 
-#. Find an issue that needs attention from the `issue tracker <https://gitlab.com/abdrysdale/ffr-cfd/-/issues>`_.
-#. Pull the repository and create a branch name starting with the issue number.
+#. Fork on GitLab.
+#. Clone your fork locally locally with:
+    ``git clone git@gitlab.com:<your-username>/ffr-cfd.git``
+#. Follow the above installation instructions.
+#. A list of outstanding feature requests and bugs can be found on our GitLab `issue tracker <https://gitlab.com/abdrysdale/ffr-cfd/-/issues>`_.
+   Pick an unassigned issue and comment that you are going to do it.
+   You're GitLab personal label will then be assigned to that issue.
+   Feel free to submit new issues too!
+#. Create a branch name starting with ``fix<issue-number>-`` followed a concise, verbose description.
+   Branches are created with:
+   ``git checkout -b <branch-name>``
 #. Fix the problem and ensure that the fix passes all tests (write more tests if you need).
-#. Submit a pull request.
+#. Push your local topic changes back to GitLab:
+   ``git push origin <branch-name>``
+#. Submit a pull request for review.
+   This is done by switching to the branch name on GitLab and then click *Create merge request*.
+   Add a comment about your branch.
+#. If anything doesn't work or seems unclear, please contact me!
 
 -------
 Support
