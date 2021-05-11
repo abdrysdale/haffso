@@ -102,3 +102,9 @@ Support
 -------
 
 * Contact `Alex Drysdale <mailto:2026353@swansea.ac.uk>`_
+
+-------
+Licence
+-------
+
+This project is licensed under the GNU-GPL version 3 license.
