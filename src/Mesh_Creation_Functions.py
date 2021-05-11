@@ -29,6 +29,9 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
             Where each item in the list is a 1D float array of the vessel's radii.
         rad_all (list float) : A list of all the radii.
         v (list int) : The number of spacial steps in each vessel.
+
+    Todo:
+        * @todo Change function to be 0 indexed @ts.
     """
 
     logger.debug(
@@ -114,6 +117,10 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
         dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
         inode (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
         Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.
+
+    Todo:
+        * @todo Update function description @ts @el.
+        * @todo implement upw and dwn in more of a numpy way.
     """
 
     logger.debug(
@@ -256,6 +263,10 @@ def N_Lagrange(Daughter1, Daughter2, Daughter3, vessel_indexes):
         Dau (array int) : The daughter vessel indexes.
         nlag (int) : Number of Lagrange multipliers.
         njunction (int) : The number of junctions.
+
+    Todo:
+        * @todo Add a function description @tl @eh
+        * @todo Update parameter descriptions.
     """
     nlag = 0
 
@@ -297,6 +308,9 @@ def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
 
         c0sq (array float) : Reference wave speed squared.
         Z0 (array float) : Characteristic impedance at rest state (P - P0 - P_ext).
+
+    Todo:
+        * @todo Add a more detailed function description. @ts @el
 
     """
     r0 = np.sqrt(np.divide(A0, np.pi))
@@ -431,6 +445,10 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
         ilg (list) : @todo what is this parameter?
         IP (array int) : @todo what is this parameter?
 
+    Todo:
+        * @todo Update Windkessel diagram to render in docs.
+        * @todo Update parameter descriptions @tl @eh.
+
     """
     VB_attached = Terminal == 1
     VB_notattached = Terminal == 0
@@ -534,6 +552,10 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
         upwind (array int) : An array containing a list from -1 to the number of elements in one row and incremented by 1 in another row.
         downwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.
 
+
+    Todo:
+        * @todo Add function description.
+        * @todo Add real world descriptions of variables.
     """
 
     no_ttl_elem = int(no_ttl_elem)
@@ -583,6 +605,10 @@ def lagrange_multipliers(Pvec, Dau, Par, maxPvec, gnode, gelem, nojunct, nolag):
         HLM (array int) : @todo what is this variable?
         FLMvecq (array int) : @todo what is this variable? Position of every end point.
         FLMvecp (array int) : @todo what is this variable?
+
+    Todo:
+        * @todo Add a function description. @tl @eh
+        * @todo Update parameter descriptions. @tl @eh
 
     """
 

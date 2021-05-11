@@ -61,6 +61,9 @@ def flow_distribution(
         C1 (array float) : Artery compliance.
         C2 (array float) : Vein compliance.
 
+    Todo:
+        * @todo Write a description of how the function works.
+
     """
 
     Terminal = np.zeros([np.size(v), 1]).squeeze()

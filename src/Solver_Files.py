@@ -50,6 +50,9 @@ def Stiffness_Matrix(
            Array size should be 4x1xN, where N is the total number of elements.
         fe (ndarry) : A 3D array of the fe vector.
            Array size should be 2x1xN, where N is the total number of elements.
+
+    Todo:
+        * @todo add a function description.
     """
 
     # Logging
@@ -163,6 +166,10 @@ def Windkessel_Model(Ca, Cv, P1, P2, ile, ilf, ilg, k):
 
     Returns:
         fet @todo add a variable description.
+
+    Todo:
+        * @todo add a function description.
+        * @todo add variable descriptions.
     """
 
     fe = np.zeros((1, 2, np.shape(P1)[2]))

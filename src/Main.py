@@ -169,13 +169,19 @@ def input_parameters(filename="data/Input_Variables.mat"):
 
 # main FFR code
 def main():
-    """Main FFR code
+    """Main FFR code @todo add better description
 
     Returns:
 
         FFR (ndarry) : A 1D array containing the FFR values at each node.
         gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
 
+
+    Todo:
+        * @todo Split function into three functions (setup, solver and main). @tl @eh
+        * @todo Use a config dictionary to pass network parameters. @tl
+        * @todo Condense solver arrays @tl @eh
+        * @todo Description of input parameters for different networks.
     """
 
     # Loads in vessel structure and element lengths and radii.
@@ -229,9 +235,7 @@ def main():
     artc = range(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
 
     # Sets the initial wave speed for each element.
-    c0sq, Z0 = MCF.Init_Wavespeed(
-        A0, rho
-    )  # @todo these variables aren't used anywhere.
+    c0sq, Z0 = MCF.Init_Wavespeed(A0, rho)
 
     # Gets the flow distribution parameters.
     ratio, Terminal, VB, R1, R2, R3, C1, C2 = Parameter_Estimations.flow_distribution(
