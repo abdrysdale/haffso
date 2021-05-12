@@ -13,6 +13,7 @@ import scipy.sparse
 import scipy.sparse.linalg
 from loguru import logger
 import toml
+from numba import jit
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -159,28 +160,7 @@ def input_parameters(filename="data/Input_Variables.mat"):
     return dt, time, inflow, inletp, LV_pres
 
 
-# main FFR code
-def main():
-    """The main FFR code
-
-    Performs the main functions involving the setup of the vasculature and solver parameters,
-    followed by performing the ETM solver on the system for flows.
-
-    Returns:
-
-        FFR (ndarry) : A 1D array containing the FFR values at each node.
-        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
-
-
-    Todo:
-        * @todo Split function into three functions (setup, solver and main). @tl @eh
-        * @todo Use a config dictionary to pass network parameters. @tl
-        * @todo Condense solver arrays @tl @eh
-        * @todo Description of input parameters for different networks.
-    """
-
-    # Loads in vessel structure and element lengths and radii.
-    (
+def setup(
         Daughter1,
         Daughter2,
         Daughter3,
@@ -188,17 +168,20 @@ def main():
         Vessel,
         L,
         r,
-    ) = load_mat_input(matinput_file="data/MatInput.mat")
-
-    # Loads in solver parameters.
-    dx, dt, rho, mu, xi, max_cycle, ncycle, tol = User_Variables(
-        filename="data/user_variables.toml"
-    )
-
-    # Loads in flow parameters.
-    dt_in, t, inflow, inletp, LV_pres = input_parameters(
-        filename="data/Input_Variables.mat"
-    )
+        dx,
+        dt,
+        rho,
+        mu,
+        xi,
+        max_cycle,
+        ncycle,
+        tol,
+        dt_in,
+		t,
+		inflow,
+		inletp,
+		LV_pres,
+    ):
 
     # Redefines inflow, inletp and LV_pres with uniform time steps
     dt, t, k, inflow, inletp, LV_pres = MCF.temporal_mesh(
@@ -424,6 +407,104 @@ def main():
     # all_Hb=all_H*0+1
     gnode = np.subtract(gnode, 1)
 
+    return (
+            L,
+            Q,
+            t,
+            P,
+            all_H,
+            all_I,
+            all_J,
+            bcw,
+            Pm1,
+            Pm2,
+            Qm1,
+            Qm2,
+            A,
+            Ca,
+            nvec,
+            k,
+            C1,
+            C2,
+            WKvec,
+            ile,
+            ilf,
+            ilg,
+            fLMvecq,
+            Alm,
+            Kwk,
+            KLM,
+            inflow,
+            bc_cor1,
+            bc_cor2,
+            bc_cor3,
+            LV_pres,
+            A0,
+            p0,
+            beta,
+            gnode,
+            nvecq,
+            upw,
+            dnw,
+            qext,
+            pn,
+            i,
+            Qwkm1,
+            Qwk,
+        )
+
+def solver(
+        inletp,
+        mu,
+        rho,
+        max_cycle,
+        tol,
+        ncycle,
+        L,
+        Q,
+        t,
+        P,
+        all_H,
+        all_I,
+        all_J,
+        bcw,
+        Pm1,
+        Pm2,
+        Qm1,
+        Qm2,
+        A,
+        Ca,
+        nvec,
+        k,
+        C1,
+        C2,
+        WKvec,
+        ile,
+        ilf,
+        ilg,
+        fLMvecq,
+        Alm,
+        Kwk,
+        KLM,
+        inflow,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        LV_pres,
+        A0,
+        p0,
+        beta,
+        gnode,
+        nvecq,
+        upw,
+        dnw,
+        qext,
+        pn,
+        i,
+        Qwkm1,
+        Qwk,
+    ):
+
     # %% Start code for time loop
     eps = 2
     cnt = -1
@@ -570,7 +651,170 @@ def main():
 
     end = time.time()
     logger.info(f"Main solver completed in {end - start:.3f}s, total counts: {cnt}")
+
     return sol_ffr[:, 0, pnt], gnode
+
+# main FFR code
+def main():
+    """The main FFR code
+
+    Performs the main functions involving the setup of the vasculature and solver parameters,
+    followed by performing the ETM solver on the system for flows.
+
+    Returns:
+
+        FFR (ndarry) : A 1D array containing the FFR values at each node.
+        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+
+
+    Todo:
+        * @todo Split function into three functions (setup, solver and main). @tl @eh
+        * @todo Use a config dictionary to pass network parameters. @tl
+        * @todo Condense solver arrays @tl @eh
+        * @todo Description of input parameters for different networks.
+    """
+
+    # Loads in vessel structure and element lengths and radii.
+    (
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        Length,
+        Vessel,
+        L,
+        r,
+    ) = load_mat_input(matinput_file="data/MatInput.mat")
+
+    # Loads in solver parameters.
+    dx, dt, rho, mu, xi, max_cycle, ncycle, tol = User_Variables(
+        filename="data/user_variables.toml"
+    )
+
+    # Loads in flow parameters.
+    dt_in, t, inflow, inletp, LV_pres = input_parameters(
+        filename="data/Input_Variables.mat"
+    )
+
+    (    
+        L,
+        Q,
+        t,
+        P,
+        all_H,
+        all_I,
+        all_J,
+        bcw,
+        Pm1,
+        Pm2,
+        Qm1,
+        Qm2,
+        A,
+        Ca,
+        nvec,
+        k,
+        C1,
+        C2,
+        WKvec,
+        ile,
+        ilf,
+        ilg,
+        fLMvecq,
+        Alm,
+        Kwk,
+        KLM,
+        inflow,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        LV_pres,
+        A0,
+        p0,
+        beta,
+        gnode,
+        nvecq,
+        upw,
+        dnw,
+        qext,
+        pn,
+        i,
+        Qwkm1,
+        Qwk,
+    ) = setup(
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        Length,
+        Vessel,
+        L,
+        r,
+        dx,
+        dt,
+        rho,
+        mu,
+        xi,
+        max_cycle,
+        ncycle,
+        tol,
+        dt_in,
+		t,
+		inflow,
+		inletp,
+		LV_pres,
+    )
+
+    FFR, gnode =  solver(
+        inletp,
+        mu,
+        rho,
+        max_cycle,
+        tol,
+        ncycle,
+        L,
+        Q,
+        t,
+        P,
+        all_H,
+        all_I,
+        all_J,
+        bcw,
+        Pm1,
+        Pm2,
+        Qm1,
+        Qm2,
+        A,
+        Ca,
+        nvec,
+        k,
+        C1,
+        C2,
+        WKvec,
+        ile,
+        ilf,
+        ilg,
+        fLMvecq,
+        Alm,
+        Kwk,
+        KLM,
+        inflow,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        LV_pres,
+        A0,
+        p0,
+        beta,
+        gnode,
+        nvecq,
+        upw,
+        dnw,
+        qext,
+        pn,
+        i,
+        Qwkm1,
+        Qwk,
+    )
+
+    return FFR, gnode
 
 
 if __name__ == "__main__":
