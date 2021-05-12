@@ -190,5 +190,4 @@ if __name__ == "__main__":
     print("Testing Solver_Files.py ...")
     test_Stiffnex_Matrix()
     test_Windkessel_Model()
-    test_Arrange()
     print("Nothing broke. Good work.")

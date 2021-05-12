@@ -1,4 +1,8 @@
 #! /usr/bin/env python
+"""Parameter Estimation functions
+
+This module contains a single function (flow_distribution) that calculates the Windkessel parameters of a system.
+"""
 
 # Module Imports
 import numpy as np
@@ -7,7 +11,7 @@ import scipy.io
 
 
 # Global variables
-mmHg_TO_PASCAL = 1333.22
+mmHg_TO_PASCAL = 1333.22  # @todo shouldn't this be 133.32239?
 
 
 def flow_distribution(
@@ -60,10 +64,6 @@ def flow_distribution(
         R3 (array float) : Vein resistance.
         C1 (array float) : Artery compliance.
         C2 (array float) : Vein compliance.
-
-    Todo:
-        * @todo Write a description of how the function works.
-
     """
 
     Terminal = np.zeros([np.size(v), 1]).squeeze()
@@ -104,7 +104,7 @@ def flow_distribution(
             ratio[int(Daus[j1] - 1)] = ratio[int(parents) - 1] * (Ad[j1]) / np.sum(Ad)
 
     meanQ = np.mean(inflow)
-    # Mean blood pressure in Pa (not mmHg) taken a weighted avg of 1/3 sys and 2/3 dia
+    # Mean blood pressure in Pa taken a weighted average of 1/3 sys and 2/3 dia
     R = (
         mmHg_TO_PASCAL
         * (

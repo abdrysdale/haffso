@@ -34,12 +34,12 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
 
     Returns:
 
-        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels of vessel 1.
-            Each column represents the junction number of which the vessel is a daughter of.
-        Daughter2 (ndarray) : A 1D array of integers containing the daughter vessels of vessel 2.
-            Each column represents the junction number of which the vessel is a daughter of.
-        Daughter3 (ndarray) : A 1D array of integers containing the daughter vessels of vessel 3.
-            Each column represents the junction number of which the vessel is a daughter of.
+        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
         Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
         Vessel (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
         L (dict) : A dictionary containing the element lengths (floats) for each vessel.
@@ -79,15 +79,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
 def User_Variables(filename="data/user_variables.toml"):
     """Loads in user variables.
 
-    Loads in:
-    minimum dx in cm,
-    minimum dt in seconds,
-    blood density,
-    blood dynamic viscosity,
-    friction coefficient,
-    maximum number of cardiac cycles,
-    number of cardiac cycles,
-    convergence tolerance.
+    Loads in general variables related to properties of the solver and blood.
 
     Args:
         filename (str, optional) : Relative path to TOML file for user variables.
@@ -169,7 +161,10 @@ def input_parameters(filename="data/Input_Variables.mat"):
 
 # main FFR code
 def main():
-    """Main FFR code @todo add better description
+    """The main FFR code
+
+    Performs the main functions involving the setup of the vasculature and solver parameters,
+    followed by performing the ETM solver on the system for flows.
 
     Returns:
 
