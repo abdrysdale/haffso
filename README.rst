@@ -12,20 +12,6 @@ This project exists to provide a fast and efficient 1D haemodynamic solver to so
 
 For now, the project is only applied to a simple 5 vessel vascular network, however it will shortly be applied to much larger networks.
 
-^^^^^^^^^^^^
-Project Aims
-^^^^^^^^^^^^
-* Fast and computationally efficient.
-* Flexibility to be applied to a variety of arterial networks.
-
-^^^^^^^^^^^^^^^^^^^^
-Currently working on
-^^^^^^^^^^^^^^^^^^^^
-
-* Increasing the speed of the Python implementation so it is comparable to the MatLab code.
-* Creating documentation.
-* Increasing readability of the code.
-
 ------------
 Installation
 ------------
