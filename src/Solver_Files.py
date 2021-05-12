@@ -32,7 +32,7 @@ def Stiffness_Matrix(
             Array size must be 1x2xN, where N is the number of elements.
         Ca (ndarry) : 3D array of the element compliance.
             Array size must be 1x2xN, where N is the number of elements.
-        nvec (ndarry) : 3D array of the element vectors @todo word this better.
+        nvec (ndarry) : 3D array of the element vectors.
             Array size must be 1x2xN, where N is the number of elements.
         dqndx (ndarry) : 3D array of the element dq^n/dx.
             Array size must be 1x2xN, where N is the number of elements.

@@ -50,7 +50,6 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
     # make node spacing equidistant
     for i in L:
 
-        # @todo change functions to be 0 indexed
         t = int(i)
 
         # Converts element wise distance into cumulative distance
@@ -249,7 +248,7 @@ def nodal_mesh(Vessel, no_v_elem, r, L, Daughter1, Daughter2, Daughter3):
 
 
 def N_Lagrange(Daughter1, Daughter2, Daughter3, vessel_indexes):
-    """@todo Add a function description
+    """Calculates the number of Lagrange multipliers within the system.
 
     Args:
         Daughter1 (array int) : The daughter vessels of vessel 1.
@@ -265,7 +264,6 @@ def N_Lagrange(Daughter1, Daughter2, Daughter3, vessel_indexes):
         njunction (int) : The number of junctions.
 
     Todo:
-        * @todo Add a function description @tl @eh
         * @todo Update parameter descriptions.
     """
     nlag = 0
@@ -382,32 +380,7 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
 
 
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
-    """@todo add a description for Windkessel Position function
-
-               ____     Psa     ____
-    Pa o------|_R1_|-----o-----|_R3_|-----o Psv
-           |             |
-           |             |
-           _           _____
-          | |          _____ C2
-          | | R2         |
-          |_|            |
-           |
-           |
-         _____
-         _____ C1
-           |
-           |
-
-    Pa  = aortic pressure,
-    Psv = systemic venous pressure,
-    Psa = pressure before pressure drop of the systemic arterial resistance,
-    R1  = arterial impedance,
-    R2  = characteristic systemic impedance,
-    R3  = systemic arterial impedance,
-    C1  = component of arterial compliance,
-    C2  = component of arterial compliance,
-
+    """Returns the position for the Windkessel models.
 
     Args:
         Vessel (array int) : The vessel indexes.
@@ -430,24 +403,20 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
         R3 (array float) : Vein resistance.
         C1 (array float) : Artery compliance.
         C2 (array float) : Vein compliance.
-        boundary_condition_cor1 (array int) : @todo what is this parameter?
-        boundary_condition_cor2 (array int) : @todo what is this parameter?
-        boundary_condition_cor3 (array int) : @todo what is this parameter?
-        Iwk (array int) : @todo what is this parameter?
-        Jwk (array int) : @todo what is this parameter?
-        Hwk (array int) : @todo what is this parameter?
-        ila (list) : @todo what is this parameter?
-        ilb (list) : @todo what is this parameter?
-        ilc (list) : @todo what is this parameter?
-        ild (list) : @todo what is this parameter?
-        ile (list) : @todo what is this parameter?
-        ilf (list) : @todo what is this parameter?
-        ilg (list) : @todo what is this parameter?
-        IP (array int) : @todo what is this parameter?
-
-    Todo:
-        * @todo Update Windkessel diagram to render in docs.
-        * @todo Update parameter descriptions @tl @eh.
+        boundary_condition_cor1 (array int) : A vectorisation parameter
+        boundary_condition_cor2 (array int) : A vectorisation parameter
+        boundary_condition_cor3 (array int) : A vectorisation parameter
+        Iwk (array int) : A vectorisation parameter
+        Jwk (array int) : A vectorisation parameter
+        Hwk (array int) : A vectorisation parameter
+        ila (list) : A vectorisation parameter
+        ilb (list) : A vectorisation parameter
+        ilc (list) : A vectorisation parameter
+        ild (list) : A vectorisation parameter
+        ile (list) : A vectorisation parameter
+        ilf (list) : A vectorisation parameter
+        ilg (list) : A vectorisation parameter
+        IP (array int) : A vectorisation parameter
 
     """
     VB_attached = Terminal == 1
@@ -529,7 +498,7 @@ def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Term
 
 
 def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
-    """@todo add a description for allelem here.
+    """Converts variables into the correct format for vectorisation.
 
     Args:
 
@@ -551,11 +520,6 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
         Qvec1 (array int) : An array containing a list up to twice the number of elements. Odd numbers in one row and even in another.
         upwind (array int) : An array containing a list from -1 to the number of elements in one row and incremented by 1 in another row.
         downwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.
-
-
-    Todo:
-        * @todo Add function description.
-        * @todo Add real world descriptions of variables.
     """
 
     no_ttl_elem = int(no_ttl_elem)
@@ -586,7 +550,7 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
 
 
 def lagrange_multipliers(Pvec, Dau, Par, maxPvec, gnode, gelem, nojunct, nolag):
-    """@todo add a function description for largrange_multipliers
+    """Calculates the Lagrange multipliers of the system.
 
     Args:
         Pvec (array int) : A list from zero to the total number of elements.
@@ -599,15 +563,14 @@ def lagrange_multipliers(Pvec, Dau, Par, maxPvec, gnode, gelem, nojunct, nolag):
         nlag (int) : The number of Lagrange multipliers?
 
     Returns:
-        KLM (array int) : @todo what is this variable?
-        ILM (array int) : @todo what is this variable?
-        JLM (array int) : @todo what is this variable?
-        HLM (array int) : @todo what is this variable?
-        FLMvecq (array int) : @todo what is this variable? Position of every end point.
-        FLMvecp (array int) : @todo what is this variable?
+        KLM (array int) : A vectorisation parameter.
+        ILM (array int) : A vectorisation parameter.
+        JLM (array int) : A vectorisation parameter.
+        HLM (array int) : A vectorisation parameter.
+        FLMvecq (array int) : A vectorisation parameter.
+        FLMvecp (array int) : A vectorisation parameter.
 
     Todo:
-        * @todo Add a function description. @tl @eh
         * @todo Update parameter descriptions. @tl @eh
 
     """

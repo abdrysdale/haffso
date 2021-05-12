@@ -161,27 +161,27 @@ def input_parameters(filename="data/Input_Variables.mat"):
 
 
 def setup(
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel,
-        L,
-        r,
-        dx,
-        dt,
-        rho,
-        mu,
-        xi,
-        max_cycle,
-        ncycle,
-        tol,
-        dt_in,
-		t,
-		inflow,
-		inletp,
-		LV_pres,
-    ):
+    Daughter1,
+    Daughter2,
+    Daughter3,
+    Length,
+    Vessel,
+    L,
+    r,
+    dx,
+    dt,
+    rho,
+    mu,
+    xi,
+    max_cycle,
+    ncycle,
+    tol,
+    dt_in,
+    t,
+    inflow,
+    inletp,
+    LV_pres,
+):
 
     # Redefines inflow, inletp and LV_pres with uniform time steps
     dt, t, k, inflow, inletp, LV_pres = MCF.temporal_mesh(
@@ -408,58 +408,6 @@ def setup(
     gnode = np.subtract(gnode, 1)
 
     return (
-            L,
-            Q,
-            t,
-            P,
-            all_H,
-            all_I,
-            all_J,
-            bcw,
-            Pm1,
-            Pm2,
-            Qm1,
-            Qm2,
-            A,
-            Ca,
-            nvec,
-            k,
-            C1,
-            C2,
-            WKvec,
-            ile,
-            ilf,
-            ilg,
-            fLMvecq,
-            Alm,
-            Kwk,
-            KLM,
-            inflow,
-            bc_cor1,
-            bc_cor2,
-            bc_cor3,
-            LV_pres,
-            A0,
-            p0,
-            beta,
-            gnode,
-            nvecq,
-            upw,
-            dnw,
-            qext,
-            pn,
-            i,
-            Qwkm1,
-            Qwk,
-        )
-
-def solver(
-        inletp,
-        mu,
-        rho,
-        max_cycle,
-        tol,
-        ncycle,
         L,
         Q,
         t,
@@ -503,7 +451,60 @@ def solver(
         i,
         Qwkm1,
         Qwk,
-    ):
+    )
+
+
+def solver(
+    inletp,
+    mu,
+    rho,
+    max_cycle,
+    tol,
+    ncycle,
+    L,
+    Q,
+    t,
+    P,
+    all_H,
+    all_I,
+    all_J,
+    bcw,
+    Pm1,
+    Pm2,
+    Qm1,
+    Qm2,
+    A,
+    Ca,
+    nvec,
+    k,
+    C1,
+    C2,
+    WKvec,
+    ile,
+    ilf,
+    ilg,
+    fLMvecq,
+    Alm,
+    Kwk,
+    KLM,
+    inflow,
+    bc_cor1,
+    bc_cor2,
+    bc_cor3,
+    LV_pres,
+    A0,
+    p0,
+    beta,
+    gnode,
+    nvecq,
+    upw,
+    dnw,
+    qext,
+    pn,
+    i,
+    Qwkm1,
+    Qwk,
+):
 
     # %% Start code for time loop
     eps = 2
@@ -654,6 +655,7 @@ def solver(
 
     return sol_ffr[:, 0, pnt], gnode
 
+
 # main FFR code
 def main():
     """The main FFR code
@@ -695,7 +697,7 @@ def main():
         filename="data/Input_Variables.mat"
     )
 
-    (    
+    (
         L,
         Q,
         t,
@@ -756,13 +758,13 @@ def main():
         ncycle,
         tol,
         dt_in,
-		t,
-		inflow,
-		inletp,
-		LV_pres,
+        t,
+        inflow,
+        inletp,
+        LV_pres,
     )
 
-    FFR, gnode =  solver(
+    FFR, gnode = solver(
         inletp,
         mu,
         rho,
