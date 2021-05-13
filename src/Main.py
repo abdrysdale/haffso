@@ -13,7 +13,6 @@ import scipy.sparse
 import scipy.sparse.linalg
 from loguru import logger
 import toml
-from numba import jit
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,6 +27,20 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
     """Loads vessels from a Matlab file.
 
     Loads the vessel connection information, vessel lengths, vessel indexes, element lengths and radii.
+    Consider representing the following structure:
+        - Vessel 1 bifurcates into vessels 2 and 3.
+        - Vessel 2 leads solely into vessel 4.
+        - Vessel 3 trifurcates into vessels 5, 6 and 7.
+        - Vessels 4, 5, and 6 all terminate.
+        - Vessel 7 leads solely into vessel 8.
+    This would be represented by the following:
+        - Vessel    = [1, 2, 3, 4, 5, 6, 7, 8]
+        - Daughter1 = [2, 4, 5, 0, 0, 0, 8, 0]
+        - Daughter2 = [3, 0, 6, 0, 0, 0, 0, 0]
+        - Daughter3 = [0, 0, 7, 0, 0, 0, 0, 0]
+
+    That is, the daughters of Vessel[i] are Daughter1[i], Daughter2[i] and Daughter3[i].
+    Currently only a maximum of 3 daughter vessels are supported.
 
     Args:
 
@@ -94,8 +107,8 @@ def User_Variables(filename="data/user_variables.toml"):
         max_cycle (int) : max number of cardiac cycles.
         ncycle (int) : number of cardiac cycles.
         tol (float) : convergence tolerance.
-
     """
+
     data = toml.load(filename)
 
     dx = data["dx"]
@@ -182,6 +195,37 @@ def setup(
     inletp,
     LV_pres,
 ):
+    """Sets up the network for the solver
+
+    Args:
+        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
+        Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
+        Vessel (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
+        L (dict) : A dictionary containing the element lengths (floats) for each vessel.
+            The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
+        r (dict) : A dictionary containing the element radius (floats) for each vessel.
+            The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
+        dx (float) : Desired maximum dx in cm.
+        dt (float) : Time step in seconds.
+        rho (float) : Blood density.
+        mu (float) : Blood dynamic viscosity.
+        xi (float) : Friction coefficient.
+        max_cycle (int) : max number of cardiac cycles.
+        ncycle (int) : number of cardiac cycles.
+        tol (float) : convergence tolerance.
+        dt_in (float) : The time interval step size.
+        time (float) : The running time at each interval.
+        inflow (float) : The inflow pressure.
+        inletp (float) : The Left Aortic Pressure.
+        LV_pres (float) : The Left Ventricle pressure.
+
+    Returns:
+    """
 
     # Redefines inflow, inletp and LV_pres with uniform time steps
     dt, t, k, inflow, inletp, LV_pres = MCF.temporal_mesh(
@@ -262,7 +306,7 @@ def setup(
     R0 = np.sqrt(A0 / np.pi)
     beta = 4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
 
-    #%% Vectorisation
+    # Vectorisation
     # 1D Blood Flow
     i = [*range(0, nelem, 1)]
     I = np.zeros((4, 1, np.size(i)), int)
@@ -309,7 +353,7 @@ def setup(
     np.reshape(C1, (1, 1, ii))
     np.reshape(C2, (1, 1, ii))
 
-    #%% Boundary and Initial Conditions
+    # Boundary and Initial Conditions
     p0arterys = 80 * 1333.22
     p0veins = 5 * 1333.22
     p0arteryp = 11 * 1333.22
