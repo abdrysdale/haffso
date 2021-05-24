@@ -1,4 +1,4 @@
-Number of segment, First node, Last node, length (cm), initial radius (cm), final radius (cm), resistance
+Number of segment, First node, Last node, length (cm), initial radius (cm), final radius (cm), R1 (dyne*s/cm5), R2 (dyne*s/cm5), compliance (cm5/dyne), vessel name
 1, 0, 1, 7.4413765495, 1.595, 1.2952439865, -1, -1, -1, aortic_arch_I
 2, 1, 2, 4.7351277755, 0.672809, 0.615874, -1, -1, -1, brachiocephalic_trunk
 3, 1, 3, 0.9603836388, 1.2952439865, 1.2565574929, -1, -1, -1, aortic_arch_II
