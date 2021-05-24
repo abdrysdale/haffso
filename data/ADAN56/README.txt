@@ -3,7 +3,7 @@ A benchmark study of numerical schemes for one-dimensional arterial blood flow m
 "Wouter P. Donders, Wouter Huberts, Marie Willemet, Jordi Alastruey"
 Int. J. Numer. Meth. Biomed. Engng. 2015
 
-"Refer to Table I and XI, XII and XII and Figure 10 of the above-cited article."
+"Refer to Table I and XI, XII and XIII and Figure 10 of the above-cited article."
 
 All files are tab or space separated.
 
@@ -11,7 +11,7 @@ Files in this data supplement:
 
 Filename: network.pdf (graphical representation of ADAN56)
 
-Filename: mesh.txt (tabulated mesh file)
+Filename: mesh.csv (comma separated mesh file)
 col 1: number of segment
 col 2: first node of segment
 col 3: last node of segment
@@ -22,6 +22,18 @@ col 7: resistance R1 [dyne*s/cm5] (if applicable)
 col 8: resistance R2 [dyne*s/cm5] (if applicable)
 col 9: compliance [cm5/dyne] (if applicable)
 col 10: vessel (segment) name
+
+Filename: daughters.csv (comma separated daughter file)
+col 1: Segment number
+col 2: Daughter 1 of the segment
+col 3: Daughter 2 (bifurcation) of the segment
+col 4: Daughter 3 (trifurcation) of the segment
+col 5: Vessel name
+
+Filename: mesh.xlsx (xlsx file containing the contents of mesh.csv and daughters.csv)
+sheet 1: mesh.csv
+sheet 2: daughters.csv
+
 
 Filename: inflow.txt (prescribed flow rate at inlet)
 col 1: time [s]
