@@ -21,7 +21,6 @@ from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver_Files
 
-
 # test loading matlab files
 def load_mat_input(matinput_file="data/MatInput.mat"):
     """Loads vessels from a Matlab file.
@@ -41,6 +40,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
 
     That is, the daughters of Vessel[i] are Daughter1[i], Daughter2[i] and Daughter3[i].
     Currently only a maximum of 3 daughter vessels are supported.
+    Daughter1 is read first, so Daughter's 2 and 3 must only be used for bi- and trifurcations respectively.
 
     Args:
 
@@ -274,6 +274,7 @@ def setup(
         rho,
     )
 
+    # Gets the position of the Windkessel models.
     (
         WKvec,
         R1,
@@ -299,10 +300,12 @@ def setup(
         Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal
     )
 
+    # Vectorisation
     A0, L, inode1, nvec, nvecq, upw, dnw = MCF.allelem(
         A0, nelem, La, inode, Qvec, Pvec, upw, dnw
     )
 
+    # Calculates beta and R0
     R0 = np.sqrt(A0 / np.pi)
     beta = 4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
 
@@ -315,10 +318,8 @@ def setup(
     I[:, :, i] = [[nvec[0, 0, i]], [nvec[0, 1, :]], [nvec[0, 0, :]], [nvec[0, 1, :]]]
     J[:, :, i] = [[nvec[0, 0, i]], [nvec[0, 0, :]], [nvec[0, 1, :]], [nvec[0, 1, :]]]
     H[:, :, i] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
-
     # R1 Elements
     Kwk = np.zeros((4, 1, np.max(ilf) + 1))
-
     Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
     Kwk[1, 0, ilb] = -np.divide(1, R1[ilg])
     Kwk[2, 0, ilb] = -np.divide(1, R1[ilg])
@@ -354,6 +355,7 @@ def setup(
     np.reshape(C2, (1, 1, ii))
 
     # Boundary and Initial Conditions
+    # @todo remove hard coding
     p0arterys = 80 * 1333.22
     p0veins = 5 * 1333.22
     p0arteryp = 11 * 1333.22
@@ -695,7 +697,9 @@ def solver(
         sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
 
     end = time.time()
-    logger.info(f"Main solver completed in {end - start:.3f}s, total counts: {cnt}")
+    logger.info(
+        f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
+    )
 
     return sol_ffr[:, 0, pnt], gnode
 
@@ -703,6 +707,24 @@ def solver(
 # main FFR code
 def main():
     """The main FFR code
+
+    For the setup, the following procedures are performed:
+    - Loads in spacial mesh.
+    - Loads in model parameters.
+    - Loads in input parameters (inflow etc.)
+    - Interpolates input parameters to create uniform temporal mesh.
+    - Interpolates spacial mesh to create uniform spacial mesh.
+    - Creates a nodal mesh.
+    - Gets the indexes for the parent and daughter vessels along with junction indexes.
+    - Sets the initial wave speed for each element.
+    - Calculates the flow distribution and (5 elem) Windkessel parameters.
+    - Gets the position of the Windkessel models.
+    - Vectorises area, length, pressure, flow, upwind and downwind arrays.
+    - Calculates radius (from area) and beta.
+    - Vectorises the Windkessel parameters into a single array.
+    - Calculates the Lagrange multipliers.
+    - Sets the initial pressures for arteries and veins.
+    - Sets the initial area and compliance.
 
     Performs the main functions involving the setup of the vasculature and solver parameters,
     followed by performing the ETM solver on the system for flows.
