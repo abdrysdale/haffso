@@ -90,12 +90,13 @@
 <li><p>Follow the above installation instructions.</p></li>
 <li><p>A list of outstanding feature requests and bugs can be found on our GitLab <a class="reference external" href="https://gitlab.com/abdrysdale/ffr-cfd/-/issues">issue tracker</a>.
 Pick an unassigned issue and comment that you are going to do it.
-You’re GitLab personal label will then be assigned to that issue.
+Your GitLab personal label will then be assigned to that issue.
 Feel free to submit new issues too!</p></li>
-<li><p>Create a branch name starting with <code class="docutils literal notranslate"><span class="pre">fix&lt;issue-number&gt;-</span></code> followed a concise, verbose description.
+<li><p>Create a branch name starting with <code class="docutils literal notranslate"><span class="pre">fix&lt;issue-number&gt;-</span></code> followed by a concise, verbose description.
 Branches are created with:
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">checkout</span> <span class="pre">-b</span> <span class="pre">&lt;branch-name&gt;</span></code></p></li>
-<li><p>Fix the problem and ensure that the fix passes all tests (write more tests if you need).</p></li>
+<li><p>Fix the problem and ensure that the fix passes all tests (write more tests if you need).
+For bugs, you should write tests such that the tests fails before the fix and passes after the fix.</p></li>
 <li><p>Push your local topic changes back to GitLab:
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">push</span> <span class="pre">origin</span> <span class="pre">&lt;branch-name&gt;</span></code></p></li>
 <li><p>Submit a pull request for review.
