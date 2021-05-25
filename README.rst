@@ -70,12 +70,13 @@ Contribute
 #. Follow the above installation instructions.
 #. A list of outstanding feature requests and bugs can be found on our GitLab `issue tracker <https://gitlab.com/abdrysdale/ffr-cfd/-/issues>`_.
    Pick an unassigned issue and comment that you are going to do it.
-   You're GitLab personal label will then be assigned to that issue.
+   Your GitLab personal label will then be assigned to that issue.
    Feel free to submit new issues too!
-#. Create a branch name starting with ``fix<issue-number>-`` followed a concise, verbose description.
+#. Create a branch name starting with ``fix<issue-number>-`` followed by a concise, verbose description.
    Branches are created with:
    ``git checkout -b <branch-name>``
 #. Fix the problem and ensure that the fix passes all tests (write more tests if you need).
+   For bugs, you should write tests such that the tests fails before the fix and passes after the fix.
 #. Push your local topic changes back to GitLab:
    ``git push origin <branch-name>``
 #. Submit a pull request for review.
