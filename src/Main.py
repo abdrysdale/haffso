@@ -21,65 +21,6 @@ from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver_Files
 
-# Class for vasculature mesh
-class Vasculature_Mesh:
-    """Vasculature Mesh class
-
-    Args:
-        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
-            Each integer in a column represents the daughter of that particular vessel.
-        Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
-            Each integer in a column represents the daughter of that particular vessel.
-        Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
-            Each integer in a column represents the daughter of that particular vessel.
-        Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
-        Vessel_Indexes (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
-        elem_lengths (dict) : A dictionary containing the element lengths (floats) for each vessel.
-            The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
-        elem_rads (dict) : A dictionary containing the element radius (floats) for each vessel.
-            The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
-        dx (float) : Desired maximum dx in cm.
-        t (float) : The running time at each interval.
-        dt (float) : Time step in seconds.
-        inflow (float) : The inflow pressure.
-        inletp (float) : The Left Aortic Pressure.
-        LV_pres (float) : The Left Ventricle pressure.
-    """
-
-    def __init__(
-        self,
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads,
-        dx,
-        t,
-        dt,
-        inflow,
-        inletp,
-        LV_pres,
-    ):
-        # Spacial mesh
-        self.Daughter1 = Daughter1
-        self.Daughter2 = Daughter2
-        self.Daughter3 = Daughter3
-        self.Length = Length
-        self.Vessel_Indexes = Vessel_Indexes
-        self.elem_lengths = elem_lengths
-        self.elem_rads = elem_rads
-        self.dx = dx
-
-        # Boundary conditions
-        self.t = t
-        self.dt = dt
-        self.inflow = inflow
-        self.inletp = inletp
-        self.LV_pres = LV_pres
-
-
 # Class for model parameters
 class Model_Parameters:
     """Model parameters
@@ -855,7 +796,7 @@ def main():
     )
 
     # Passes arguments in relevant classes for ease of readability.
-    vasc_mesh = Vasculature_Mesh(
+    vasc_mesh = MCF.Vasculature_Mesh(
         Daughter1,
         Daughter2,
         Daughter3,
