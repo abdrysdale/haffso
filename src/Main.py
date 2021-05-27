@@ -14,12 +14,17 @@ import scipy.sparse.linalg
 from loguru import logger
 import toml
 
+# Debugging
+import matplotlib.pyplot as plt
+
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver_Files
+
+UPDATE_PLOTS = False
 
 # Class for model parameters
 class Model_Parameters:
@@ -88,7 +93,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
         Vessel_Indexes (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
         elem_lengths (dict) : A dictionary containing the element lengths (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
-        elem_rads (dict) : A dictionary containing the element radius (floats) for each vessel.
+        elem_rads_dict (dict) : A dictionary containing the element radius (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
     """
 
@@ -110,13 +115,14 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
         "5": mat["l5"],
     }
     elem_lengths = {key: elem_lengths[key] / 10 for key in elem_lengths.keys()}
-    elem_rads = {
+    elem_rads_dict = {
         "1": mat["r1"],
         "2": mat["r2"],
         "3": mat["r3"],
         "4": mat["r4"],
         "5": mat["r5"],
     }
+    elem_rads_dict = {key: elem_rads_dict[key] / 10 for key in elem_rads_dict.keys()}
 
     logger.debug(
         f"{matinput_file} loaded with the following parameters:\n"
@@ -126,7 +132,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
         f"Length:\n{Length}\n"
         f"Vessel_Indexes:\n{Vessel_Indexes}\n"
         f"elem_lengths shape:\t{len(elem_lengths)}\n"
-        f"elem_rads shape:\t{len(elem_rads)}\n"
+        f"elem_rads_dict shape:\t{len(elem_rads_dict)}\n"
     )
 
     return (
@@ -136,7 +142,7 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
         Length,
         Vessel_Indexes,
         elem_lengths,
-        elem_rads,
+        elem_rads_dict,
     )
 
 
@@ -197,13 +203,13 @@ def input_parameters(filename="data/Input_Variables.mat"):
         dt (float) : The time interval step size.
         time (float) : The running time at each interval.
         inflow (float) : The inflow pressure.
-        inletp (float) : The Left Aortic Pressure.
+        LA_pres (float) : The Left Aortic Pressure.
         LV_pres (float) : The Left Ventricle pressure.
     """
 
     mat = scipy.io.loadmat(filename)
 
-    inletp = mat["Aortic_Pressure_L"].squeeze()
+    LA_pres = mat["Aortic_Pressure_L"].squeeze()
     inflow = mat["Flow_LCA"].squeeze()
     LV_pres = mat["LV_Pressure"].squeeze()
     LV_pres = LV_pres * 5 / 6
@@ -216,11 +222,11 @@ def input_parameters(filename="data/Input_Variables.mat"):
         "---Shapes---\n"
         f"time:\t\t{time.shape}\n"
         f"inflow:\t\t{inflow.shape}\n"
-        f"inletp \t\t{inletp.shape}\n"
+        f"LA_pres:\t{LA_pres.shape}\n"
         f"LV_pres:\t{LV_pres.shape}\n"
     )
 
-    return dt, time, inflow, inletp, LV_pres
+    return dt, time, inflow, LA_pres, LV_pres
 
 
 def setup(
@@ -244,12 +250,12 @@ def setup(
     Length = vasc_mesh.Length
     Vessel = vasc_mesh.Vessel_Indexes
     L = vasc_mesh.elem_lengths
-    r = vasc_mesh.elem_rads
+    r = vasc_mesh.elem_rads_dict
     dx = vasc_mesh.dx
     dt = vasc_mesh.dt
     t = vasc_mesh.t
     inflow = vasc_mesh.inflow
-    inletp = vasc_mesh.inletp
+    LA_pres = vasc_mesh.LA_pres
     LV_pres = vasc_mesh.LV_pres
 
     rho = model_params.rho
@@ -259,16 +265,25 @@ def setup(
     ncycle = model_params.ncycle
     tol = model_params.tol
 
-    # Redefines inflow, inletp and LV_pres with uniform time steps
-    dt, t, k, inflow, inletp, LV_pres = MCF.temporal_mesh(
-        dt, t, inflow, inletp, LV_pres
+    # Redefines inflow, LA_pres and LV_pres with uniform time steps
+    dt, t, k, inflow, LA_pres, LV_pres = MCF.temporal_mesh(
+        dt, t, inflow, LA_pres, LV_pres
     )
+
+    # Updates the plots if true
+    if UPDATE_PLOTS:
+        plt.plot(t, LA_pres / 1000, label="Left Aorta")
+        plt.plot(t, LV_pres / 1000, label="Left Ventricle")
+        plt.title("Left Aorta and Ventricle Pressures")
+        plt.ylabel("Pressure (kPa)")
+        plt.xlabel("Time (s)")
+        plt.legend()
+        plt.savefig("figures/L_Heart_pres_FFR.png")
 
     # Gets x and radius with uniform spacial steps.
     xnew, xnewb, rad, rad_all, Vnelem = MCF.spatial_mesh(r, L, dx, Length)
 
     # Gets a nodal mesh.
-    rad_all = np.divide(rad_all, 10)
     (
         A0,
         npnode,
@@ -533,7 +548,7 @@ def setup(
 
 
 def solver(
-    inletp,
+    LA_pres,
     mu,
     rho,
     max_cycle,
@@ -662,7 +677,7 @@ def solver(
 
             # Implement boundary conditions
             P[bc_cor2] = LV_pres[j]
-            P[0] = inletp[j]
+            P[0] = LA_pres[j]
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
             f = np.delete(f_empty, bcw, 0)
 
@@ -782,7 +797,7 @@ def main():
         Length,
         Vessel_Indexes,
         elem_lengths,
-        elem_rads,
+        elem_rads_dict,
     ) = load_mat_input(matinput_file="data/MatInput.mat")
 
     # Loads in solver parameters.
@@ -791,7 +806,7 @@ def main():
     )
 
     # Loads in flow parameters.
-    dt_in, t, inflow, inletp, LV_pres = input_parameters(
+    dt_in, t, inflow, LA_pres, LV_pres = input_parameters(
         filename="data/Input_Variables.mat"
     )
 
@@ -803,12 +818,12 @@ def main():
         Length,
         Vessel_Indexes,
         elem_lengths,
-        elem_rads,
+        elem_rads_dict,
         dx,
         t,
         dt,
         inflow,
-        inletp,
+        LA_pres,
         LV_pres,
     )
     model_params = Model_Parameters(
@@ -870,7 +885,7 @@ def main():
     )
 
     FFR, gnode = solver(
-        inletp,
+        LA_pres,
         mu,
         rho,
         max_cycle,
@@ -948,3 +963,42 @@ if __name__ == "__main__":
         f"Mean FFR in vessel 4:\t{np.mean(ffr4)}\n"
         f"Mean FFR in vessel 5:\t{np.mean(ffr5)}\n"
     )
+
+    if UPDATE_PLOTS:
+        logger.debug("Generating FFR plots...")
+        plt.clf()
+        plt.plot(ffr1)
+        plt.title("Vessel 1 mean pressure")
+        plt.ylabel("Pressure (kPa)")
+        plt.xlabel("Time")
+        plt.savefig("figures/V1_FFR.png")
+
+        plt.clf()
+        plt.plot(ffr2)
+        plt.title("Vessel 2 mean pressure")
+        plt.ylabel("Pressure (kPa)")
+        plt.xlabel("Time")
+        plt.savefig("figures/V2_FFR.png")
+
+        plt.clf()
+        plt.plot(ffr3)
+        plt.title("Vessel 3 mean pressure")
+        plt.ylabel("Pressure (kPa)")
+        plt.xlabel("Time")
+        plt.savefig("figures/V3_FFR.png")
+
+        plt.clf()
+        plt.plot(ffr4)
+        plt.title("Vessel 4 mean pressure")
+        plt.ylabel("Pressure (kPa)")
+        plt.xlabel("Time")
+        plt.savefig("figures/V4_FFR.png")
+
+        plt.clf()
+        plt.plot(ffr5)
+        plt.title("Vessel 5 mean pressure")
+        plt.ylabel("Pressure (kPa)")
+        plt.xlabel("Time")
+        plt.savefig("figures/V5_FFR.png")
+
+        logger.info("Generating FFR plots... Done!")
