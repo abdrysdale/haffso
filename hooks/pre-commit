@@ -3,22 +3,23 @@
 
 SOURCE_DIR="src/"
 TEST_DIR="tests/"
+LINT_FLAGS="-t py38"
 TEST_FLAGS="--no-cov"
 
 echo "Linting code..."
-source_out=$(black --check $SOURCE_DIR 2>&1 | grep 'reformatted\|reformat' - | wc -l)
-test_out=$(black --check $TEST_DIR 2>&1 | grep 'reformatted\|reformat' - | wc -l)
+source_out=$(black --check ${LINT_FLAGS} $SOURCE_DIR 2>&1 | grep 'reformatted\|reformat' - | wc -l)
+test_out=$(black --check ${LINT_FLAGS} $TEST_DIR 2>&1 | grep 'reformatted\|reformat' - | wc -l)
 lint_code=0
 
 if [ $source_out -ne 0 ]
 then
 	lint_code=1
-	black $SOURCE_DIR
+	black ${LINT_FLAGS} $SOURCE_DIR
 fi
 if [ $test_out -ne 0 ]
 then
 	lint_code=$((lint_code + 1))
-	black $TEST_DIR
+	black ${LINT_FLAGS} $TEST_DIR
 fi
 
 
