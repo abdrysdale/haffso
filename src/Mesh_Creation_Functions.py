@@ -10,7 +10,7 @@ from scipy import interpolate
 class Vasculature_Mesh:
     """Vasculature Mesh class
 
-    Args:
+    Attributes:
         Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
             Each integer in a column represents the daughter of that particular vessel.
         Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
@@ -27,7 +27,7 @@ class Vasculature_Mesh:
         t (float) : The running time at each interval.
         dt (float) : Time step in seconds.
         inflow (float) : The inflow pressure.
-        inletp (float) : The Left Aortic Pressure.
+        LA_pres (float) : The Left Aortic Pressure.
         LV_pres (float) : The Left Ventricle pressure.
     """
 
@@ -44,7 +44,7 @@ class Vasculature_Mesh:
         t,
         dt,
         inflow,
-        inletp,
+        LA_pres,
         LV_pres,
     ):
         # Spacial mesh
@@ -54,14 +54,14 @@ class Vasculature_Mesh:
         self.Length = Length
         self.Vessel_Indexes = Vessel_Indexes
         self.elem_lengths = elem_lengths
-        self.elem_rads = elem_rads
+        self.elem_rads_dict = elem_rads
         self.dx = dx
 
         # Boundary conditions
         self.t = t
         self.dt = dt
         self.inflow = inflow
-        self.inletp = inletp
+        self.LA_pres = LA_pres
         self.LV_pres = LV_pres
 
 
@@ -80,7 +80,6 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
         vessel_ttl_length (ndarry) : N by 1D float array of the total lengths of each vessel where N is the number of vessels.
 
     Returns:
-
         x_uniform (ndarry) : A 1D float array of the uniformly spaced spatial mesh.
         position (list) : A list of the uniformly spaced spatial meshes for each vessel.
             Where each item in the list is a 1D float array of the vessel's spacial mesh.
@@ -387,14 +386,14 @@ def Init_Wavespeed(A0, rho, k1=20, k2=-22.5, k3=86.5):
     return c0sq, Z0
 
 
-def temporal_mesh(dt, t, inflow, inletp, LV_pres):
+def temporal_mesh(dt, t, inflow, LA_pres, LV_pres):
     """Creates a time uniform mesh from original data via interpolation
 
     Args:
         dt (float) : Time step (s).
         t (array float) : An array of the incremental total times.
         inflow (array float) : The original inflow pressures.
-        inletp (array float) : The original left aortic pressures.
+        LA_pres (array float) : The original left aortic pressures.
         LV_pres (array float) : The original left ventricle pressures.
 
     Returns:
@@ -402,7 +401,7 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
         t (array float) : The original array of the incremental total times.
         k (list) : Constants (floats) for second order backward difference in time.
         inflow_interpolated (array float) : The interpolated inflow pressures with uniform time steps.
-        inletp_interpolated (array float) : The interpolated left aortic pressures with uniform time steps.
+        LA_pres_interpolated (array float) : The interpolated left aortic pressures with uniform time steps.
         LV_pres_interpolated (array float) : The interpolated left ventricle pressures with uniform time steps.
     """
 
@@ -411,17 +410,17 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
         f"dt:\t\t({type(dt)})\t{dt}\n"
         f"t:\t\t({type(t)})\tshape: {np.shape(t)}\n"
         f"inflow:\t({type(inflow)})\tshape: {np.shape(inflow)}\n"
-        f"inletp:\t({type(inletp)})\tshape: {np.shape(inletp)}\n"
+        f"LA_pres:\t({type(LA_pres)})\tshape: {np.shape(LA_pres)}\n"
         f"LV_pres:\t({type(LV_pres)})\tshape: {np.shape(LV_pres)}\n"
     )
 
     f_inflow = interpolate.PchipInterpolator(t, inflow)
-    f_inletp = interpolate.PchipInterpolator(t, inletp)
+    f_LA_pres = interpolate.PchipInterpolator(t, LA_pres)
     f_lv_press = interpolate.PchipInterpolator(t, LV_pres)
 
     t_new = np.arange(0, t[-1] + dt, dt)
     inflow_interpolated = f_inflow(t_new)
-    inletp_interpolated = f_inletp(t_new)
+    LA_pres_interpolated = f_LA_pres(t_new)
     LV_pres_interpolated = f_lv_press(t_new)
     k = [3 / dt / 2, -2 / dt, 1 / dt / 2]
 
@@ -431,11 +430,11 @@ def temporal_mesh(dt, t, inflow, inletp, LV_pres):
         f"t:\t\t\t({type(t)})\tshape: {np.shape(t)}\n"
         f"k:\t\t\t({type(k)})\t\tshape: {np.shape(k)}\n"
         f"inflow_interpolated:\t({type(inflow_interpolated)})\tshape: {np.shape(inflow_interpolated)}\n"
-        f"inletp_interpolated:\t({type(inletp_interpolated)})\tshape: {np.shape(inletp_interpolated)}\n"
+        f"LA_pres_interpolated:\t({type(LA_pres_interpolated)})\tshape: {np.shape(LA_pres_interpolated)}\n"
         f"LV_pres_interpolated:\t({type(LV_pres_interpolated)})\tshape: {np.shape(LV_pres_interpolated)}\n"
     )
 
-    return dt, t, k, inflow_interpolated, inletp_interpolated, LV_pres_interpolated
+    return dt, t, k, inflow_interpolated, LA_pres_interpolated, LV_pres_interpolated
 
 
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
