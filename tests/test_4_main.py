@@ -17,7 +17,7 @@ from src import Main
 def test_main():
 
     # Percentage tolerance
-    tol = 1e-12
+    tol = 1e-9
 
     # Gets the FFR values
     FFR, gnode = Main.main()
