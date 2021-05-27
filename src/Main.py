@@ -21,6 +21,95 @@ from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver_Files
 
+# Class for vasculature mesh
+class Vasculature_Mesh:
+    """Vasculature Mesh class
+
+    Args:
+        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
+        Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
+        Vessel_Indexes (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
+        elem_lengths (dict) : A dictionary containing the element lengths (floats) for each vessel.
+            The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
+        elem_rads (dict) : A dictionary containing the element radius (floats) for each vessel.
+            The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
+        dx (float) : Desired maximum dx in cm.
+        t (float) : The running time at each interval.
+        dt (float) : Time step in seconds.
+        inflow (float) : The inflow pressure.
+        inletp (float) : The Left Aortic Pressure.
+        LV_pres (float) : The Left Ventricle pressure.
+    """
+
+    def __init__(
+        self,
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        Length,
+        Vessel_Indexes,
+        elem_lengths,
+        elem_rads,
+        dx,
+        t,
+        dt,
+        inflow,
+        inletp,
+        LV_pres,
+    ):
+        # Spacial mesh
+        self.Daughter1 = Daughter1
+        self.Daughter2 = Daughter2
+        self.Daughter3 = Daughter3
+        self.Length = Length
+        self.Vessel_Indexes = Vessel_Indexes
+        self.elem_lengths = elem_lengths
+        self.elem_rads = elem_rads
+        self.dx = dx
+
+        # Boundary conditions
+        self.t = t
+        self.dt = dt
+        self.inflow = inflow
+        self.inletp = inletp
+        self.LV_pres = LV_pres
+
+
+# Class for model parameters
+class Model_Parameters:
+    """Model parameters
+
+    Args:
+        rho (float) : Blood density.
+        mu (float) : Blood dynamic viscosity.
+        xi (float) : Friction coefficient.
+        max_cycle (int) : max number of cardiac cycles.
+        ncycle (int) : number of cardiac cycles.
+        tol (float) : convergence tolerance.
+    """
+
+    def __init__(
+        self,
+        rho,
+        mu,
+        xi,
+        max_cycle,
+        ncycle,
+        tol,
+    ):
+        self.rho = rho
+        self.mu = mu
+        self.xi = xi
+        self.max_cycle = max_cycle
+        self.ncycle = ncycle
+        self.tol = tol
+
+
 # test loading matlab files
 def load_mat_input(matinput_file="data/MatInput.mat"):
     """Loads vessels from a Matlab file.
@@ -55,10 +144,10 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
         Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
             Each integer in a column represents the daughter of that particular vessel.
         Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
-        Vessel (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
-        L (dict) : A dictionary containing the element lengths (floats) for each vessel.
+        Vessel_Indexes (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
+        elem_lengths (dict) : A dictionary containing the element lengths (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
-        r (dict) : A dictionary containing the element radius (floats) for each vessel.
+        elem_rads (dict) : A dictionary containing the element radius (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
     """
 
@@ -70,11 +159,23 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
 
     Length = np.divide(mat["Length"], 10)
 
-    Vessel = mat["Vessel"]
+    Vessel_Indexes = mat["Vessel"]
 
-    L = {"1": mat["l1"], "2": mat["l2"], "3": mat["l3"], "4": mat["l4"], "5": mat["l5"]}
-    L = {key: L[key] / 10 for key in L.keys()}
-    r = {"1": mat["r1"], "2": mat["r2"], "3": mat["r3"], "4": mat["r4"], "5": mat["r5"]}
+    elem_lengths = {
+        "1": mat["l1"],
+        "2": mat["l2"],
+        "3": mat["l3"],
+        "4": mat["l4"],
+        "5": mat["l5"],
+    }
+    elem_lengths = {key: elem_lengths[key] / 10 for key in elem_lengths.keys()}
+    elem_rads = {
+        "1": mat["r1"],
+        "2": mat["r2"],
+        "3": mat["r3"],
+        "4": mat["r4"],
+        "5": mat["r5"],
+    }
 
     logger.debug(
         f"{matinput_file} loaded with the following parameters:\n"
@@ -82,12 +183,20 @@ def load_mat_input(matinput_file="data/MatInput.mat"):
         f"Daughter2:\n{Daughter2}\n"
         f"Daughter3:\n{Daughter3}\n"
         f"Length:\n{Length}\n"
-        f"Vessel:\n{Vessel}\n"
-        f"L shape:\t{len(L)}\n"
-        f"r shape:\t{len(r)}\n"
+        f"Vessel_Indexes:\n{Vessel_Indexes}\n"
+        f"elem_lengths shape:\t{len(elem_lengths)}\n"
+        f"elem_rads shape:\t{len(elem_rads)}\n"
     )
 
-    return Daughter1, Daughter2, Daughter3, Length, Vessel, L, r
+    return (
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        Length,
+        Vessel_Indexes,
+        elem_lengths,
+        elem_rads,
+    )
 
 
 def User_Variables(filename="data/user_variables.toml"):
@@ -174,58 +283,40 @@ def input_parameters(filename="data/Input_Variables.mat"):
 
 
 def setup(
-    Daughter1,
-    Daughter2,
-    Daughter3,
-    Length,
-    Vessel,
-    L,
-    r,
-    dx,
-    dt,
-    rho,
-    mu,
-    xi,
-    max_cycle,
-    ncycle,
-    tol,
-    dt_in,
-    t,
-    inflow,
-    inletp,
-    LV_pres,
+    vasc_mesh,
+    model_params,
 ):
     """Sets up the network for the solver
 
     Args:
-        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
-            Each integer in a column represents the daughter of that particular vessel.
-        Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
-            Each integer in a column represents the daughter of that particular vessel.
-        Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
-            Each integer in a column represents the daughter of that particular vessel.
-        Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
-        Vessel (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
-        L (dict) : A dictionary containing the element lengths (floats) for each vessel.
-            The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
-        r (dict) : A dictionary containing the element radius (floats) for each vessel.
-            The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
-        dx (float) : Desired maximum dx in cm.
-        dt (float) : Time step in seconds.
-        rho (float) : Blood density.
-        mu (float) : Blood dynamic viscosity.
-        xi (float) : Friction coefficient.
-        max_cycle (int) : max number of cardiac cycles.
-        ncycle (int) : number of cardiac cycles.
-        tol (float) : convergence tolerance.
-        dt_in (float) : The time interval step size.
-        time (float) : The running time at each interval.
-        inflow (float) : The inflow pressure.
-        inletp (float) : The Left Aortic Pressure.
-        LV_pres (float) : The Left Ventricle pressure.
+        vasc_mesh (obj) : An object containing vasculature mesh parameters.
+        model_params (obj) : An object containing model parameters.
 
     Returns:
     """
+
+    # Assigns parameters
+    # This is temporary until functions are incorporated into the class
+    Daughter1 = vasc_mesh.Daughter1
+    Daughter2 = vasc_mesh.Daughter2
+    Daughter3 = vasc_mesh.Daughter3
+    Length = vasc_mesh.Length
+    Vessel = vasc_mesh.Vessel_Indexes
+    L = vasc_mesh.elem_lengths
+    r = vasc_mesh.elem_rads
+    dx = vasc_mesh.dx
+    dt = vasc_mesh.dt
+    t = vasc_mesh.t
+    inflow = vasc_mesh.inflow
+    inletp = vasc_mesh.inletp
+    LV_pres = vasc_mesh.LV_pres
+
+    rho = model_params.rho
+    mu = model_params.mu
+    xi = model_params.xi
+    max_cycle = model_params.max_cycle
+    ncycle = model_params.ncycle
+    tol = model_params.tol
 
     # Redefines inflow, inletp and LV_pres with uniform time steps
     dt, t, k, inflow, inletp, LV_pres = MCF.temporal_mesh(
@@ -748,9 +839,9 @@ def main():
         Daughter2,
         Daughter3,
         Length,
-        Vessel,
-        L,
-        r,
+        Vessel_Indexes,
+        elem_lengths,
+        elem_rads,
     ) = load_mat_input(matinput_file="data/MatInput.mat")
 
     # Loads in solver parameters.
@@ -761,6 +852,31 @@ def main():
     # Loads in flow parameters.
     dt_in, t, inflow, inletp, LV_pres = input_parameters(
         filename="data/Input_Variables.mat"
+    )
+
+    # Passes arguments in relevant classes for ease of readability.
+    vasc_mesh = Vasculature_Mesh(
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        Length,
+        Vessel_Indexes,
+        elem_lengths,
+        elem_rads,
+        dx,
+        t,
+        dt,
+        inflow,
+        inletp,
+        LV_pres,
+    )
+    model_params = Model_Parameters(
+        rho,
+        mu,
+        xi,
+        max_cycle,
+        ncycle,
+        tol,
     )
 
     (
@@ -808,26 +924,8 @@ def main():
         Qwkm1,
         Qwk,
     ) = setup(
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel,
-        L,
-        r,
-        dx,
-        dt,
-        rho,
-        mu,
-        xi,
-        max_cycle,
-        ncycle,
-        tol,
-        dt_in,
-        t,
-        inflow,
-        inletp,
-        LV_pres,
+        vasc_mesh,
+        model_params,
     )
 
     FFR, gnode = solver(
