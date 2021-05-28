@@ -1,0 +1,40 @@
+# Model parameters for the ADAN56 network
+
+# Desired maximum spacial step (in centimetres)
+dx = 0.5
+
+# Desired maximum time step (in seconds)
+dt = 0.01 
+
+# Blood density (kg m^-3)
+rho = 1040
+
+# blood, dynamic viscosity
+mu = 0.04
+
+# friction coefficient
+xi = 22
+
+# Velocity profile order
+eta = 2
+
+# Young's modulus (kPa)
+youngs_mod = 225
+
+# Systolic blood pressure (kPa)
+pres_sys = 10
+
+# External pressure (kPa)
+pres_ext = 0
+
+# Outflow pressure (kPa)
+pres_out = 0
+
+# max number of cardiac cycles
+max_cycle = 1
+
+# Number of cardiac cycles
+ncycle = 1
+
+# convergence tolerance
+tol = 0.5
