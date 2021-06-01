@@ -546,5 +546,4 @@ def solver(
     logger.info(
         f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
     )
-
-    return sol_ffr[:, 0, pnt], gnode
+    return sol_Q, sol_P, sol_ffr, gnode

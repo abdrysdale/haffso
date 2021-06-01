@@ -25,7 +25,7 @@ from src import Parameter_Estimations
 from src import Solver_Files
 from src import Solver
 
-UPDATE_PLOTS = False
+UPDATE_PLOTS = True
 
 # main ADAN56 script
 def main():
@@ -181,7 +181,7 @@ def main():
         model_params,
     )
 
-    FFR, gnode = Solver.solver(
+    Q, P, FFR, gnode = Solver.solver(
         LA_pres,
         mu,
         rho,
@@ -233,28 +233,49 @@ def main():
         Qwk,
     )
 
-    return FFR, gnode, vessel_names
+    return Q, P, FFR, gnode, vessel_names
 
 
 if __name__ == "__main__":
 
-    FFR, gnode, vessel_names = main()
+    Q, P, FFR, gnode, vessel_names = main()
 
     # to find the FFR in each vessel can use the following lines of code:
     # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
     # FFR in vessel 2 is FFR[gnode[1,0]:gnode[1,1]]
     # FFR in each vessel follows a similar pattern
 
-    # for the purposes of testing I have hard codded the following to ensure
-    # continuity of FFR across the vessel junction
+    # Updates the ADAN56 plots.
     if UPDATE_PLOTS:
-        logger.debug("Generating FFR plots...")
+        logger.debug("Generating plots...")
         for i in range(gnode.shape[0]):
-            ffr = FFR[gnode[i, 0] : gnode[i, 1]]
+
+            midpoint = gnode[i, 0] + int((gnode[i, 1] - gnode[i, 0]) / 2)
+
+            # FFR
+            ffr = FFR[midpoint, :, 0]
             plt.clf()
             plt.plot(ffr)
-            plt.title(f"{vessel_names[i]} mean pressure")
+            plt.title(f"{vessel_names[i]} FFR")
+            plt.ylabel("FFR")
+            plt.xlabel("Time")
+            plt.savefig(f"figures/ADAN56_FFR_{vessel_names[i]}.png")
+
+            # Flow
+            q = Q[midpoint, :, 0]
+            plt.clf()
+            plt.plot(q)
+            plt.title(f"{vessel_names[i]} Flow")
+            plt.ylabel("Flow (m/s)")
+            plt.xlabel("Time")
+            plt.savefig(f"figures/ADAN56_Q_{vessel_names[i]}.png")
+
+            # Pressure
+            p = P[midpoint, :, 0]
+            plt.clf()
+            plt.plot(p)
+            plt.title(f"{vessel_names[i]} Pressure")
             plt.ylabel("Pressure (kPa)")
             plt.xlabel("Time")
-            plt.savefig(f"figures/{vessel_names[i]}_ADAN56.png")
-        logger.info("Generating FFR plots... Done!")
+            plt.savefig(f"figures/ADAN56_P_{vessel_names[i]}.png")
+        logger.info("Generating plots... Done!")

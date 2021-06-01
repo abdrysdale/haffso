@@ -174,7 +174,7 @@ def main():
         model_params,
     )
 
-    FFR, gnode = Solver.solver(
+    Q, P, FFR, gnode = Solver.solver(
         LA_pres,
         mu,
         rho,
@@ -226,12 +226,15 @@ def main():
         Qwk,
     )
 
-    return FFR, gnode
+    return Q, P, FFR, gnode
 
 
 if __name__ == "__main__":
 
-    FFR, gnode = main()
+    # Gets the main solution
+    Q, P, FFR, gnode = main()
+
+    FFR = FFR[:, 0, 1]
 
     # to find the FFR in each vessel can use the following lines of code:
     # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
