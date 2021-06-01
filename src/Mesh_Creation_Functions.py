@@ -425,14 +425,14 @@ def temporal_mesh(dt, t, inflow, LA_pres, LV_pres):
     logger.debug(
         "temporal_mesh() finished, returning:\n"
         f"dt:\t\t\t({type(dt)})\t\t{dt}\n"
-        f"t:\t\t\t({type(t)})\tshape: {np.shape(t)}\n"
+        f"t_new:\t\t\t({type(t_new)})\tshape: {np.shape(t_new)}\n"
         f"k:\t\t\t({type(k)})\t\tshape: {np.shape(k)}\n"
         f"inflow_interpolated:\t({type(inflow_interpolated)})\tshape: {np.shape(inflow_interpolated)}\n"
         f"LA_pres_interpolated:\t({type(LA_pres_interpolated)})\tshape: {np.shape(LA_pres_interpolated)}\n"
         f"LV_pres_interpolated:\t({type(LV_pres_interpolated)})\tshape: {np.shape(LV_pres_interpolated)}\n"
     )
 
-    return dt, t, k, inflow_interpolated, LA_pres_interpolated, LV_pres_interpolated
+    return dt, t_new, k, inflow_interpolated, LA_pres_interpolated, LV_pres_interpolated
 
 
 def Windkessel_Position(Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal):
@@ -577,6 +577,18 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
         upwind (array int) : An array containing a list from -1 to the number of elements in one row and incremented by 1 in another row.
         downwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.
     """
+
+    logger.debug(
+            "allelem called with variable values (shapes) :\n"
+            f"A0:\t\t{A0.shape}\n"
+            f"no_ttl_elem:\t{no_ttl_elem}\n"
+            f"L:\t\t{L.shape}\n"
+            f"inode:\t\t{inode.shape}\n"
+            f"Qvec:\t\t{Qvec.shape}\n"
+            f"Pvec:\t\t{Pvec.shape}\n"
+            f"upw:\t\t{upw.shape}\n"
+            f"dnw:\t\t{dnw.shape}\n"
+    )
 
     no_ttl_elem = int(no_ttl_elem)
     Le = np.zeros((1, 1, no_ttl_elem), float)
