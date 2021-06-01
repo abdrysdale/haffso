@@ -33,6 +33,7 @@ col 5: Vessel name
 Filename: mesh.xlsx (xlsx file containing the contents of mesh.csv and daughters.csv)
 sheet 1: mesh.csv
 sheet 2: daughters.csv
+sheet 3: inflow.txt
 
 
 Filename: inflow.txt (prescribed flow rate at inlet)
