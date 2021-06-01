@@ -106,9 +106,7 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
     v = el + m
 
     # make node spacing equidistant
-    for i in L:
-
-        t = int(i)
+    for t, i in enumerate(L):
 
         # Converts element wise distance into cumulative distance
         xold = L[i]
@@ -127,7 +125,7 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
         f = interpolate.PchipInterpolator(x, r_array)
         r_uniform = f(x_uniform)
 
-        if t == 1:
+        if t == 0:
             position = [x_uniform]
             rad = [r_uniform]
             rad_all = [*r_uniform]
@@ -618,7 +616,7 @@ def lagrange_multipliers(Pvec, Dau, Par, maxPvec, gnode, gelem, nojunct, nolag):
         gnode (array int) : The start and end nodes for each vessel.
         gelem (array int) : The start and end elements for each vessel.
         njunction (int) : The number of junctions.
-        nlag (int) : The number of Lagrange multipliers?
+        nlag (int) : The number of Lagrange multipliers.
 
     Returns:
         KLM (array int) : A vectorisation parameter.
