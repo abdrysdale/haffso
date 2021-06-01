@@ -116,8 +116,8 @@ def spatial_mesh(r, L, dx, vessel_ttl_length):
         # Assigns x_uniform as uniform spacial mesh
         x_uniform = np.arange(
             0,
-            x[-1] + np.divide(np.divide(x[-1], v[t - 1]), 2),
-            np.divide(x[-1], v[t - 1]),
+            x[-1] + np.divide(np.divide(x[-1], v[t]), 2),
+            np.divide(x[-1], v[t]),
         )
 
         # Gets r at x_uniform points from interpolation
@@ -579,15 +579,15 @@ def allelem(A0, no_ttl_elem, L, inode, Qvec, Pvec, upw, dnw):
     """
 
     logger.debug(
-            "allelem called with variable values (shapes) :\n"
-            f"A0:\t\t{A0.shape}\n"
-            f"no_ttl_elem:\t{no_ttl_elem}\n"
-            f"L:\t\t{L.shape}\n"
-            f"inode:\t\t{inode.shape}\n"
-            f"Qvec:\t\t{Qvec.shape}\n"
-            f"Pvec:\t\t{Pvec.shape}\n"
-            f"upw:\t\t{upw.shape}\n"
-            f"dnw:\t\t{dnw.shape}\n"
+        "allelem called with variable values (shapes) :\n"
+        f"A0:\t\t{A0.shape}\n"
+        f"no_ttl_elem:\t{no_ttl_elem}\n"
+        f"L:\t\t{L.shape}\n"
+        f"inode:\t\t{inode.shape}\n"
+        f"Qvec:\t\t{Qvec.shape}\n"
+        f"Pvec:\t\t{Pvec.shape}\n"
+        f"upw:\t\t{upw.shape}\n"
+        f"dnw:\t\t{dnw.shape}\n"
     )
 
     no_ttl_elem = int(no_ttl_elem)
