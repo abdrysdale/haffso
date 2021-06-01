@@ -68,7 +68,6 @@ def setup(
     dt, t, k, inflow, LA_pres, LV_pres = MCF.temporal_mesh(
         dt, t, inflow, LA_pres, LV_pres
     )
-
     # Updates the plots if true
     if UPDATE_PLOTS:
         plt.plot(t, LA_pres / 1000, label="Left Aorta")
@@ -331,6 +330,7 @@ def setup(
         bc_cor2,
         bc_cor3,
         LV_pres,
+        LA_pres,
         A0,
         p0,
         beta,

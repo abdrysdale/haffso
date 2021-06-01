@@ -156,6 +156,7 @@ def main():
         bc_cor2,
         bc_cor3,
         LV_pres,
+        LA_pres,
         A0,
         p0,
         beta,
