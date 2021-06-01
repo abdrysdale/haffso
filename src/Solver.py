@@ -20,213 +20,12 @@ import matplotlib.pyplot as plt
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
+from src import Load_Inputs
 from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver_Files
 
 UPDATE_PLOTS = False
-
-# Class for model parameters
-class Model_Parameters:
-    """Model parameters
-
-    Args:
-        rho (float) : Blood density.
-        mu (float) : Blood dynamic viscosity.
-        xi (float) : Friction coefficient.
-        max_cycle (int) : max number of cardiac cycles.
-        ncycle (int) : number of cardiac cycles.
-        tol (float) : convergence tolerance.
-    """
-
-    def __init__(
-        self,
-        rho,
-        mu,
-        xi,
-        max_cycle,
-        ncycle,
-        tol,
-    ):
-        self.rho = rho
-        self.mu = mu
-        self.xi = xi
-        self.max_cycle = max_cycle
-        self.ncycle = ncycle
-        self.tol = tol
-
-
-# test loading matlab files
-def load_mat_input(matinput_file="data/MatInput.mat"):
-    """Loads vessels from a Matlab file.
-
-    Loads the vessel connection information, vessel lengths, vessel indexes, element lengths and radii.
-    Consider representing the following structure:
-        - Vessel 1 bifurcates into vessels 2 and 3.
-        - Vessel 2 leads solely into vessel 4.
-        - Vessel 3 trifurcates into vessels 5, 6 and 7.
-        - Vessels 4, 5, and 6 all terminate.
-        - Vessel 7 leads solely into vessel 8.
-    This would be represented by the following:
-        - Vessel    = [1, 2, 3, 4, 5, 6, 7, 8]
-        - Daughter1 = [2, 4, 5, 0, 0, 0, 8, 0]
-        - Daughter2 = [3, 0, 6, 0, 0, 0, 0, 0]
-        - Daughter3 = [0, 0, 7, 0, 0, 0, 0, 0]
-
-    That is, the daughters of Vessel[i] are Daughter1[i], Daughter2[i] and Daughter3[i].
-    Currently only a maximum of 3 daughter vessels are supported.
-    Daughter1 is read first, so Daughter's 2 and 3 must only be used for bi- and trifurcations respectively.
-
-    Args:
-
-        matinput_file (str, optional) : The filename for the matlab file. Defaults to 'data/MatInput.mat'.
-
-    Returns:
-
-        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
-            Each integer in a column represents the daughter of that particular vessel.
-        Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
-            Each integer in a column represents the daughter of that particular vessel.
-        Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
-            Each integer in a column represents the daughter of that particular vessel.
-        Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
-        Vessel_Indexes (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
-        elem_lengths (dict) : A dictionary containing the element lengths (floats) for each vessel.
-            The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
-        elem_rads_dict (dict) : A dictionary containing the element radius (floats) for each vessel.
-            The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
-    """
-
-    mat = scipy.io.loadmat(matinput_file)
-
-    Daughter1 = mat["Daughter1"]
-    Daughter2 = mat["Daughter2"]
-    Daughter3 = mat["Daughter3"]
-
-    Length = np.divide(mat["Length"], 10)
-
-    Vessel_Indexes = mat["Vessel"]
-
-    elem_lengths = {
-        "1": mat["l1"],
-        "2": mat["l2"],
-        "3": mat["l3"],
-        "4": mat["l4"],
-        "5": mat["l5"],
-    }
-    elem_lengths = {key: elem_lengths[key] / 10 for key in elem_lengths.keys()}
-    elem_rads_dict = {
-        "1": mat["r1"],
-        "2": mat["r2"],
-        "3": mat["r3"],
-        "4": mat["r4"],
-        "5": mat["r5"],
-    }
-    elem_rads_dict = {key: elem_rads_dict[key] / 10 for key in elem_rads_dict.keys()}
-
-    logger.debug(
-        f"{matinput_file} loaded with the following parameters:\n"
-        f"Daughter1:\n{Daughter1}\n"
-        f"Daughter2:\n{Daughter2}\n"
-        f"Daughter3:\n{Daughter3}\n"
-        f"Length:\n{Length}\n"
-        f"Vessel_Indexes:\n{Vessel_Indexes}\n"
-        f"elem_lengths shape:\t{len(elem_lengths)}\n"
-        f"elem_rads_dict shape:\t{len(elem_rads_dict)}\n"
-    )
-
-    return (
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-    )
-
-
-def User_Variables(filename="data/user_variables.toml"):
-    """Loads in user variables.
-
-    Loads in general variables related to properties of the solver and blood.
-
-    Args:
-        filename (str, optional) : Relative path to TOML file for user variables.
-
-    Returns:
-        dx (float) : Desired maximum dx in cm.
-        dt (float) : Time step in seconds.
-        rho (float) : Blood density.
-        mu (float) : Blood dynamic viscosity.
-        xi (float) : Friction coefficient.
-        max_cycle (int) : max number of cardiac cycles.
-        ncycle (int) : number of cardiac cycles.
-        tol (float) : convergence tolerance.
-    """
-
-    data = toml.load(filename)
-
-    dx = data["dx"]
-    dt = data["dt"]
-    rho = data["rho"]
-    mu = data["mu"]
-    xi = data["xi"]
-    max_cycle = data["max_cycle"]
-    ncycle = data["ncycle"]
-    tol = data["tol"]
-
-    logger.debug(
-        f"Loaded the following variables from {filename}:\n"
-        f"dx:\t\t{dx}\n"
-        f"dt:\t\t{dt}\n"
-        f"rho:\t\t{rho}\n"
-        f"mu:\t\t{mu}\n"
-        f"xi:\t\t{xi}\n"
-        f"max_cycle:\t{max_cycle}\n"
-        f"ncycle:\t\t{ncycle}\n"
-        f"tol:\t\t{tol}\n"
-    )
-
-    return dx, dt, rho, mu, xi, max_cycle, ncycle, tol
-
-
-def input_parameters(filename="data/Input_Variables.mat"):
-    """Loads input parameters from a matlab file.
-
-    Loads in dt, total time at each interval, inflow pressures, left aortic pressures, left ventricle pressure.
-
-    Args:
-        filename (str, optional) : Path to the input variables matlab file.
-
-    Returns:
-        dt (float) : The time interval step size.
-        time (float) : The running time at each interval.
-        inflow (float) : The inflow pressure.
-        LA_pres (float) : The Left Aortic Pressure.
-        LV_pres (float) : The Left Ventricle pressure.
-    """
-
-    mat = scipy.io.loadmat(filename)
-
-    LA_pres = mat["Aortic_Pressure_L"].squeeze()
-    inflow = mat["Flow_LCA"].squeeze()
-    LV_pres = mat["LV_Pressure"].squeeze()
-    LV_pres = LV_pres * 5 / 6
-    time = mat["t"].squeeze()
-    dt = mat["dt"].squeeze()
-
-    logger.debug(
-        f"Loaded the following input parameters from {filename}\n"
-        f"dt:\t\t{dt}\n"
-        "---Shapes---\n"
-        f"time:\t\t{time.shape}\n"
-        f"inflow:\t\t{inflow.shape}\n"
-        f"LA_pres:\t{LA_pres.shape}\n"
-        f"LV_pres:\t{LV_pres.shape}\n"
-    )
-
-    return dt, time, inflow, LA_pres, LV_pres
 
 
 def setup(
@@ -798,15 +597,27 @@ def main():
         Vessel_Indexes,
         elem_lengths,
         elem_rads_dict,
-    ) = load_mat_input(matinput_file="data/MatInput.mat")
+    ) = Load_Inputs.Load_FFR_mat_mesh(filename="data/MatInput.mat")
 
     # Loads in solver parameters.
-    dx, dt, rho, mu, xi, max_cycle, ncycle, tol = User_Variables(
-        filename="data/user_variables.toml"
-    )
+    (
+        dx,
+        dt,
+        rho,
+        mu,
+        xi,
+        _,
+        _,
+        _,
+        _,
+        _,
+        max_cycle,
+        ncycle,
+        tol,
+    ) = Load_Inputs.Load_Model_Params_From_TOML(filename="data/user_variables.toml")
 
     # Loads in flow parameters.
-    dt_in, t, inflow, LA_pres, LV_pres = input_parameters(
+    dt_in, t, inflow, LA_pres, LV_pres = Load_Inputs.Load_FFR_inflow_params(
         filename="data/Input_Variables.mat"
     )
 
@@ -826,7 +637,7 @@ def main():
         LA_pres,
         LV_pres,
     )
-    model_params = Model_Parameters(
+    model_params = Load_Inputs.Model_Parameters(
         rho,
         mu,
         xi,

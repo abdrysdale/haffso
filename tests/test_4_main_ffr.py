@@ -11,7 +11,7 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Main
+from src import Main_FFR
 
 
 def test_main():
@@ -20,7 +20,7 @@ def test_main():
     tol = 1e-9
 
     # Gets the FFR values
-    FFR, gnode = Main.main()
+    FFR, gnode = Main_FFR.main()
     ffr_mean = np.array(
         (
             np.mean(FFR[gnode[0, 0] : gnode[0, 1]]),
@@ -54,10 +54,11 @@ def test_main():
     )
 
     percentage_diff = 100 * np.abs((ffr_true - ffr_mean) / ffr_true)
-
     assert np.all(percentage_diff < tol)
 
 
 if __name__ == "__main__":
 
+    logger.debug("Testing main FFR code...")
     test_main()
+    logger.info("Main FFR code passed.")
