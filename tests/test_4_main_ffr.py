@@ -20,7 +20,7 @@ def test_main():
     tol = 1e-9
 
     # Gets the FFR values
-    Q, P, FFR, gnode = Main_FFR.main()
+    Q, P, FFR, t, gnode = Main_FFR.main()
     FFR = FFR[:, 0, 1]
     ffr_mean = np.array(
         (

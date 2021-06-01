@@ -174,7 +174,7 @@ def main():
         model_params,
     )
 
-    Q, P, FFR, gnode = Solver.solver(
+    Q, P, FFR, t, gnode = Solver.solver(
         LA_pres,
         mu,
         rho,
@@ -226,13 +226,13 @@ def main():
         Qwk,
     )
 
-    return Q, P, FFR, gnode
+    return Q, P, FFR, t, gnode
 
 
 if __name__ == "__main__":
 
     # Gets the main solution
-    Q, P, FFR, gnode = main()
+    Q, P, FFR, t, gnode = main()
 
     FFR = FFR[:, 0, 1]
 

@@ -181,7 +181,7 @@ def main():
         model_params,
     )
 
-    Q, P, FFR, gnode = Solver.solver(
+    Q, P, FFR, t, gnode = Solver.solver(
         LA_pres,
         mu,
         rho,
@@ -238,7 +238,7 @@ def main():
 
 if __name__ == "__main__":
 
-    Q, P, FFR, gnode, vessel_names = main()
+    Q, P, FFR, t, gnode, vessel_names = main()
 
     # to find the FFR in each vessel can use the following lines of code:
     # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
@@ -255,7 +255,7 @@ if __name__ == "__main__":
             # FFR
             ffr = FFR[midpoint, :, 0]
             plt.clf()
-            plt.plot(ffr)
+            plt.plot(ffr, t)
             plt.title(f"{vessel_names[i]} FFR")
             plt.ylabel("FFR")
             plt.xlabel("Time")
@@ -264,7 +264,7 @@ if __name__ == "__main__":
             # Flow
             q = Q[midpoint, :, 0]
             plt.clf()
-            plt.plot(q)
+            plt.plot(q, t)
             plt.title(f"{vessel_names[i]} Flow")
             plt.ylabel("Flow (m/s)")
             plt.xlabel("Time")
@@ -273,7 +273,7 @@ if __name__ == "__main__":
             # Pressure
             p = P[midpoint, :, 0]
             plt.clf()
-            plt.plot(p)
+            plt.plot(p, t)
             plt.title(f"{vessel_names[i]} Pressure")
             plt.ylabel("Pressure (kPa)")
             plt.xlabel("Time")
