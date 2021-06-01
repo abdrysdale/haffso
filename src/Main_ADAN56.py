@@ -1,0 +1,781 @@
+#! /usr/bin/env python
+"""Main ETM code"""
+
+# Python imports
+import os
+import sys
+import time
+
+# Module imports
+import numpy as np
+import pandas as pd
+import scipy.sparse
+import scipy.sparse.linalg
+from loguru import logger
+
+# Debugging
+import matplotlib.pyplot as plt
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import Load_Inputs
+from src import Mesh_Creation_Functions as MCF
+from src import Parameter_Estimations
+from src import Solver_Files
+
+UPDATE_PLOTS = False
+
+
+def setup(
+    vasc_mesh,
+    model_params,
+):
+    """Sets up the network for the solver
+
+    Args:
+        vasc_mesh (obj) : An object containing vasculature mesh parameters.
+        model_params (obj) : An object containing model parameters.
+
+    Returns:
+    """
+
+    # Assigns parameters
+    # This is temporary until functions are incorporated into the class
+    Daughter1 = vasc_mesh.Daughter1
+    Daughter2 = vasc_mesh.Daughter2
+    Daughter3 = vasc_mesh.Daughter3
+    Length = vasc_mesh.Length
+    Vessel = vasc_mesh.Vessel_Indexes
+    L = vasc_mesh.elem_lengths
+    r = vasc_mesh.elem_rads_dict
+    dx = vasc_mesh.dx
+    dt = vasc_mesh.dt
+    t = vasc_mesh.t
+    inflow = vasc_mesh.inflow
+    LA_pres = vasc_mesh.LA_pres
+    LV_pres = vasc_mesh.LV_pres
+
+    rho = model_params.rho
+    mu = model_params.mu
+    xi = model_params.xi
+    max_cycle = model_params.max_cycle
+    ncycle = model_params.ncycle
+    tol = model_params.tol
+
+    # Redefines inflow, LA_pres and LV_pres with uniform time steps
+    dt, t, k, inflow, LA_pres, LV_pres = MCF.temporal_mesh(
+        dt, t, inflow, LA_pres, LV_pres
+    )
+
+    # Updates the plots if true
+    if UPDATE_PLOTS:
+        plt.plot(t, LA_pres / 1000, label="Left Aorta")
+        plt.plot(t, LV_pres / 1000, label="Left Ventricle")
+        plt.title("Left Aorta and Ventricle Pressures")
+        plt.ylabel("Pressure (kPa)")
+        plt.xlabel("Time (s)")
+        plt.legend()
+        plt.savefig("figures/L_Heart_pres_FFR.png")
+
+    # Gets x and radius with uniform spacial steps.
+    xnew, xnewb, rad, rad_all, Vnelem = MCF.spatial_mesh(r, L, dx, Length)
+
+    # Gets a nodal mesh.
+    (
+        A0,
+        npnode,
+        nqnode,
+        nelem,
+        La,
+        gnode,
+        gelem,
+        Pvec,
+        upw,
+        dnw,
+        inode,
+        Qvec,
+    ) = MCF.nodal_mesh(Vessel, Vnelem, rad_all, Length, Daughter1, Daughter2, Daughter3)
+
+    # Gets the indexes for the parent and daughter vessels along with junction indexes
+    Par, Dau, nlag, njunction = MCF.N_Lagrange(Daughter1, Daughter2, Daughter3, Vessel)
+    artc = range(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
+
+    # Sets the initial wave speed for each element.
+    c0sq, Z0 = MCF.Init_Wavespeed(A0, rho)
+
+    # Gets the flow distribution parameters.
+    ratio, Terminal, VB, R1, R2, R3, C1, C2 = Parameter_Estimations.flow_distribution(
+        Par,
+        Dau,
+        gnode,
+        A0,
+        Vessel,
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        njunction,
+        inflow,
+        rho,
+    )
+
+    # Gets the position of the Windkessel models.
+    (
+        WKvec,
+        R1,
+        R2,
+        R3,
+        C1,
+        C2,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        Iwk,
+        Jwk,
+        Hwk,
+        ila,
+        ilb,
+        ilc,
+        ild,
+        ile,
+        ilf,
+        ilg,
+        IP,
+    ) = MCF.Windkessel_Position(
+        Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal
+    )
+
+    # Vectorisation
+    A0, L, inode1, nvec, nvecq, upw, dnw = MCF.allelem(
+        A0, nelem, La, inode, Qvec, Pvec, upw, dnw
+    )
+
+    # Calculates beta and R0
+    R0 = np.sqrt(A0 / np.pi)
+    beta = 4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
+
+    # Vectorisation
+    # 1D Blood Flow
+    i = [*range(0, nelem, 1)]
+    I = np.zeros((4, 1, np.size(i)), int)
+    J = np.zeros((4, 1, np.size(i)), int)
+    H = np.zeros((2, 1, np.size(i)), int)
+    I[:, :, i] = [[nvec[0, 0, i]], [nvec[0, 1, :]], [nvec[0, 0, :]], [nvec[0, 1, :]]]
+    J[:, :, i] = [[nvec[0, 0, i]], [nvec[0, 0, :]], [nvec[0, 1, :]], [nvec[0, 1, :]]]
+    H[:, :, i] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
+    # R1 Elements
+    Kwk = np.zeros((4, 1, np.max(ilf) + 1))
+    Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
+    Kwk[1, 0, ilb] = -np.divide(1, R1[ilg])
+    Kwk[2, 0, ilb] = -np.divide(1, R1[ilg])
+    Kwk[3, 0, ilb] = np.divide(1, R1[ilg])
+    # R2 Elements
+    Kwk[0, 0, ilc] = np.divide(1, R2[ilg])
+    Kwk[1, 0, ilc] = -np.divide(1, R2[ilg])
+    Kwk[2, 0, ilc] = -np.divide(1, R2[ilg])
+    Kwk[3, 0, ilc] = np.divide(1, R2[ilg])
+    # R3 Elements
+    Kwk[0, 0, ild] = np.divide(1, R3[ilg])
+    Kwk[1, 0, ild] = -np.divide(1, R3[ilg])
+    Kwk[2, 0, ild] = -np.divide(1, R3[ilg])
+    Kwk[3, 0, ild] = np.divide(1, R3[ilg])
+    # C1 Elements
+    Kwk[0, 0, ile] = np.multiply(k[0], C1[ilg])
+    Kwk[1, 0, ile] = -np.multiply(k[0], C1[ilg])
+    Kwk[2, 0, ile] = -np.multiply(k[0], C1[ilg])
+    Kwk[3, 0, ile] = np.multiply(k[0], C1[ilg])
+    # C2 Elements
+    Kwk[0, 0, ilf] = np.multiply(k[0], C2[ilg])
+    Kwk[1, 0, ilf] = -np.multiply(k[0], C2[ilg])
+    Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
+    Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
+
+    KLM, ILM, JLM, HLM, fLMvecq, fLMveca = MCF.lagrange_multipliers(
+        Pvec, Dau, Par, int(np.max(Hwk)), gnode, gelem, njunction, nlag
+    )
+    JLM = np.subtract(JLM, 1)
+
+    ii = np.size(ilg)
+    np.reshape(C1, (1, 1, ii))
+    np.reshape(C2, (1, 1, ii))
+
+    # Boundary and Initial Conditions
+    # @todo remove hard coding
+    p0arterys = 80 * 1333.22
+    p0veins = 5 * 1333.22
+    p0arteryp = 11 * 1333.22
+    p0veinp = 10 * 1333.22
+    p0hepven = 8.5 * 1333.22
+
+    bcw = np.sort(
+        np.concatenate(([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten()))
+    )
+
+    pn = np.array(range(0, np.max(WKvec) + nlag + 1))
+    pn = np.delete(pn, bcw, 0)
+
+    pp = np.zeros((np.shape(IP)[0], 2), int)
+
+    for j in range(0, np.size(R1)):
+        K = np.array(
+            [
+                [1 / R1[j], -1 / R1[j], 0, 0],
+                [-1 / R1[j], 1 / R1[j] + 1 / R2[j], -1 / R2[j], 0],
+                [0, -1 / R2[j], 1 / R2[j] + 1 / R3[j], -1 / R3[j]],
+                [0, 0, -1 / R3[j], 1 / R3[j]],
+            ]
+        )
+        f = np.array([[0], [0], [0], [0]])
+        f = f - np.matmul(K[:, [0, 3]], [[p0arterys], [p0veins]])
+        f = np.delete(f, [0, 3], 0)
+        K = np.delete(K, [0, 3], 0)
+        K = np.delete(K, [0, 3], 1)
+        pp1 = np.linalg.solve(K, f)
+        pp[j, 0] = pp1[0]
+        pp[j, 1] = pp1[1]
+
+    #%% Initialisation
+    P = p0arterys * np.zeros((np.max(ILM) + 1, 1))
+    P[artc] = p0arterys
+    P[bc_cor1.flatten()] = 0
+    P[bc_cor2.flatten()] = 0
+    P[bc_cor3.flatten()] = p0veins
+    P[IP, 0] = pp
+    p0 = P
+    p_icycle = P
+    pext = p0 * 0
+
+    P = P
+    Pm1 = P
+    Pm2 = P
+
+    Q = np.zeros((int(Qvec[-1]) + 1, 1))
+    Qm1 = Q
+    Qm2 = Q
+    qext = np.zeros((np.max(ILM) + 1, 1))
+
+    Qwk = np.zeros((np.size(WKvec, 2) * 2, 1))
+    Qwkm1 = Qwk
+    Qwkm2 = Qwkm1
+
+    #%% inital Area and Compliance
+    A = (
+        np.add(
+            np.multiply(
+                A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
+            ),
+            np.sqrt(A0),
+        )
+        ** 2
+    )
+    Ca = np.divide(
+        np.multiply(
+            np.multiply(A0, 2),
+            np.add(
+                np.multiply(
+                    A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
+                ),
+                np.sqrt(A0),
+            ),
+        ),
+        beta,
+    )
+    Alm = A.flatten("F")
+
+    #%% flatten indices
+    I = I.flatten("F")
+    J = J.flatten("F")
+    H = H.flatten("F")
+    Kwk = Kwk.flatten("F")
+    Iwk = Iwk.flatten("F")
+    Jwk = Jwk.flatten("F")
+    Hwk = Hwk.flatten("F")
+
+    all_I = np.concatenate((I, Iwk, ILM, JLM))
+    all_J = np.concatenate((J, Jwk, JLM, ILM))
+    all_H = np.concatenate((H, Hwk, HLM))
+
+    # all_Hb=all_H*0+1
+    gnode = np.subtract(gnode, 1)
+
+    return (
+        L,
+        Q,
+        t,
+        P,
+        all_H,
+        all_I,
+        all_J,
+        bcw,
+        Pm1,
+        Pm2,
+        Qm1,
+        Qm2,
+        A,
+        Ca,
+        nvec,
+        k,
+        C1,
+        C2,
+        WKvec,
+        ile,
+        ilf,
+        ilg,
+        fLMvecq,
+        Alm,
+        Kwk,
+        KLM,
+        inflow,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        LV_pres,
+        A0,
+        p0,
+        beta,
+        gnode,
+        nvecq,
+        upw,
+        dnw,
+        qext,
+        pn,
+        i,
+        Qwkm1,
+        Qwk,
+    )
+
+
+def solver(
+    LA_pres,
+    mu,
+    rho,
+    max_cycle,
+    tol,
+    ncycle,
+    L,
+    Q,
+    t,
+    P,
+    all_H,
+    all_I,
+    all_J,
+    bcw,
+    Pm1,
+    Pm2,
+    Qm1,
+    Qm2,
+    A,
+    Ca,
+    nvec,
+    k,
+    C1,
+    C2,
+    WKvec,
+    ile,
+    ilf,
+    ilg,
+    fLMvecq,
+    Alm,
+    Kwk,
+    KLM,
+    inflow,
+    bc_cor1,
+    bc_cor2,
+    bc_cor3,
+    LV_pres,
+    A0,
+    p0,
+    beta,
+    gnode,
+    nvecq,
+    upw,
+    dnw,
+    qext,
+    pn,
+    i,
+    Qwkm1,
+    Qwk,
+):
+
+    # %% Start code for time loop
+    eps = 2
+    cnt = -1
+
+    sol_Q = np.zeros((np.size(Q), np.size(t), ncycle))
+    sol_P = np.zeros((np.size(P), np.size(t), ncycle))
+    sol_ffr = np.zeros((np.size(P), 1, ncycle))
+
+    # Takes the sparse matrix creation outside of the main loop
+    f_zeros = np.zeros(np.size(all_H))
+    K_zeros = np.zeros(np.size(all_I))
+    K_empty = scipy.sparse.csc_matrix((K_zeros, (all_I, all_J)))
+    f_empty = scipy.sparse.csc_matrix((f_zeros, (all_H, f_zeros.astype(int))))
+    f_zeros = f_zeros.astype(int)
+
+    # Used for summing unique values in sparse matrix assignment
+    all_IJ_1D = all_I * np.size(all_I) + all_J
+    all_IJ_1D = pd.factorize(all_IJ_1D, sort=True)[0]
+    all_IJ_unique = np.unique(np.array([all_I, all_J]), axis=1)
+    all_H_unique = np.unique(all_H)
+    all_H_zeros = np.zeros(np.size(all_H_unique), dtype=int)
+
+    # Removes bcw mask outside of main loop
+    bcw_mask = np.ones(K_empty.shape[0], dtype=bool)
+    bcw_mask[bcw] = False
+
+    start = time.time()
+    while eps > tol and cnt < max_cycle:
+        cnt = cnt + 1
+
+        for j in range(0, np.size(t)):
+            if cnt == 0 and j == 0:
+                Pm1[bcw] = P[bcw]
+                Pm2[bcw] = P[bcw]
+
+            dqdx = (Qm1.flatten()[nvecq] ** 2) / (A)
+            dqdx = (dqdx[0, 1, :] - dqdx[0, 0, :]) / L[0, 0, :]
+
+            Ke, fe, Keb, feb = Solver_Files.Stiffness_Matrix(
+                L,
+                Qm1.flatten()[nvecq],
+                Qm2.flatten()[nvecq],
+                Pm1.flatten()[nvec],
+                Pm2.flatten()[nvec],
+                A,
+                Ca,
+                nvec,
+                dqdx.flatten("F")[upw],
+                cnt,
+                rho,
+                mu,
+                k,
+            )
+
+            fewk = Solver_Files.Windkessel_Model(
+                C1, C2, Pm1.flatten()[WKvec], Pm2.flatten()[WKvec], ile, ilf, ilg, k
+            )
+
+            feLM = (
+                -rho / 2 * Q.flatten()[fLMvecq[:, 0]] ** 2 / Alm[fLMvecq[:, 0]] ** 2
+                + rho / 2 * Q.flatten()[fLMvecq[:, 1]] ** 2 / Alm[fLMvecq[:, 1]] ** 2
+            ) * 0
+
+            all_K = np.concatenate((Ke, Kwk, KLM, KLM))
+            all_f = np.concatenate((fe, fewk, feLM))
+
+            # Updates sparse matrix rather than creating a new one with each loop
+            all_K = np.bincount(all_IJ_1D, weights=all_K)
+            all_f = np.bincount(all_H, weights=all_f)
+            K_empty[all_IJ_unique[0, :], all_IJ_unique[1, :]] = all_K
+            f_empty[all_H_unique, all_H_zeros] = all_f
+
+            # External Flows
+            try:
+                qext[0] = inflow[j]
+            except:
+                print(j, inflow.shape)
+                raise ValueError
+            f_empty = f_empty + qext
+
+            # Implement boundary conditions
+            P[bc_cor2] = LV_pres[j]
+            P[0] = LA_pres[j]
+            f_empty = f_empty - K_empty[:, bcw] * P[bcw]
+            f = np.delete(f_empty, bcw, 0)
+
+            # K = Solver_Files.Arrange(K_empty, bcw)
+            K = K_empty[bcw_mask][:, bcw_mask]
+
+            # Solve the system
+            pp1 = scipy.sparse.linalg.spsolve(K, f)
+            # pp1=np.linalg.solve(K,f)
+            P[pn, 0] = pp1.data
+
+            Pnode = P.flatten()[nvec]
+
+            # Q.flatten()[nvecq]=[Keb[0,0,i]*Pnode[0,0,i]+Keb[2,0,i]*Pnode[0,1,i]-feb[1,0,i],-(Keb[1,0,i]*Pnode[0,0,i]+Keb[3,0,i]*Pnode[0,1,i]-feb[1,0,i])]
+
+            Q[nvecq[:, 0, :].flatten("F"), 0] = (
+                Keb[0, 0, i] * Pnode[0, 0, i]
+                + Keb[2, 0, i] * Pnode[0, 1, i]
+                - feb[0, 0, i]
+            )
+            Q[nvecq[:, 1, :].flatten("F"), 0] = -(
+                Keb[1, 0, i] * Pnode[0, 0, i]
+                + Keb[3, 0, i] * Pnode[0, 1, i]
+                - feb[1, 0, i]
+            )
+
+            pnt = np.mod(cnt, ncycle - 1)
+
+            A = (
+                np.add(
+                    np.multiply(
+                        A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
+                    ),
+                    np.sqrt(A0),
+                )
+                ** 2
+            )
+            Ca = np.divide(
+                np.multiply(
+                    np.multiply(A0, 2),
+                    np.add(
+                        np.multiply(
+                            A0,
+                            np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta),
+                        ),
+                        np.sqrt(A0),
+                    ),
+                ),
+                beta,
+            )
+            Alm = A.flatten("F")
+
+            # Update old solutions
+            Pm2 = Pm1
+            Pm1 = P
+            Qm2 = Qm1
+            Qm1 = Q
+            Qwkm2 = Qwkm1
+            Qwkm1 = Qwk
+
+            sol_Q[:, j, pnt] = Q.flatten()
+            sol_P[:, j, pnt] = P.flatten()
+
+        sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
+
+    end = time.time()
+    logger.info(
+        f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
+    )
+
+    return sol_ffr[:, 0, pnt], gnode
+
+
+# main FFR code
+def main():
+    """The main FFR code
+
+    For the setup, the following procedures are performed:
+    - Loads in spacial mesh.
+    - Loads in model parameters.
+    - Loads in input parameters (inflow etc.)
+    - Interpolates input parameters to create uniform temporal mesh.
+    - Interpolates spacial mesh to create uniform spacial mesh.
+    - Creates a nodal mesh.
+    - Gets the indexes for the parent and daughter vessels along with junction indexes.
+    - Sets the initial wave speed for each element.
+    - Calculates the flow distribution and (5 elem) Windkessel parameters.
+    - Gets the position of the Windkessel models.
+    - Vectorises area, length, pressure, flow, upwind and downwind arrays.
+    - Calculates radius (from area) and beta.
+    - Vectorises the Windkessel parameters into a single array.
+    - Calculates the Lagrange multipliers.
+    - Sets the initial pressures for arteries and veins.
+    - Sets the initial area and compliance.
+
+    Performs the main functions involving the setup of the vasculature and solver parameters,
+    followed by performing the ETM solver on the system for flows.
+
+    Returns:
+
+        FFR (ndarry) : A 1D array containing the FFR values at each node.
+        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+
+
+    Todo:
+        * @todo Use a config dictionary to pass network parameters. @tl
+        * @todo Condense solver arrays @tl @eh
+        * @todo Description of input parameters for different networks.
+    """
+
+    # Loads in solver parameters.
+    (
+        dx,
+        dt,
+        rho,
+        mu,
+        xi,
+        eta,
+        youngs_mod,
+        pres_sys,
+        pres_ext,
+        pres_out,
+        max_cycle,
+        ncycle,
+        tol,
+    ) = Load_Inputs.Load_Model_Params_From_TOML(
+        filename="data/ADAN56/model_parameters.toml"
+    )
+
+    # Loads in vessel structure and element lengths and radii.
+    (
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        Length,
+        Vessel_Indexes,
+        elem_lengths,
+        elem_rads_dict,
+        vessel_names,
+    ) = Load_Inputs.Load_Mesh_From_excel(
+        filename="data/ADAN56/mesh.xlsx", dx=dx, load_names=True
+    )
+
+    # Loads in flow parameters.
+    t, inflow, LA_pres, LV_pres = Load_Inputs.Load_Inflow_Params(
+        filename="data/Input_Variables.mat"
+    )
+
+    # Passes arguments in relevant classes for ease of readability.
+    vasc_mesh = MCF.Vasculature_Mesh(
+        Daughter1,
+        Daughter2,
+        Daughter3,
+        Length,
+        Vessel_Indexes,
+        elem_lengths,
+        elem_rads_dict,
+        dx,
+        t,
+        dt,
+        inflow,
+        LA_pres,
+        LV_pres,
+    )
+    model_params = Load_Inputs.Model_Parameters(
+        rho,
+        mu,
+        xi,
+        max_cycle,
+        ncycle,
+        tol,
+    )
+
+    (
+        L,
+        Q,
+        t,
+        P,
+        all_H,
+        all_I,
+        all_J,
+        bcw,
+        Pm1,
+        Pm2,
+        Qm1,
+        Qm2,
+        A,
+        Ca,
+        nvec,
+        k,
+        C1,
+        C2,
+        WKvec,
+        ile,
+        ilf,
+        ilg,
+        fLMvecq,
+        Alm,
+        Kwk,
+        KLM,
+        inflow,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        LV_pres,
+        A0,
+        p0,
+        beta,
+        gnode,
+        nvecq,
+        upw,
+        dnw,
+        qext,
+        pn,
+        i,
+        Qwkm1,
+        Qwk,
+    ) = setup(
+        vasc_mesh,
+        model_params,
+    )
+
+    FFR, gnode = solver(
+        LA_pres,
+        mu,
+        rho,
+        max_cycle,
+        tol,
+        ncycle,
+        L,
+        Q,
+        t,
+        P,
+        all_H,
+        all_I,
+        all_J,
+        bcw,
+        Pm1,
+        Pm2,
+        Qm1,
+        Qm2,
+        A,
+        Ca,
+        nvec,
+        k,
+        C1,
+        C2,
+        WKvec,
+        ile,
+        ilf,
+        ilg,
+        fLMvecq,
+        Alm,
+        Kwk,
+        KLM,
+        inflow,
+        bc_cor1,
+        bc_cor2,
+        bc_cor3,
+        LV_pres,
+        A0,
+        p0,
+        beta,
+        gnode,
+        nvecq,
+        upw,
+        dnw,
+        qext,
+        pn,
+        i,
+        Qwkm1,
+        Qwk,
+    )
+
+    return FFR, gnode, vessel_names
+
+
+if __name__ == "__main__":
+
+    FFR, gnode, vessel_names = main()
+
+    # to find the FFR in each vessel can use the following lines of code:
+    # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
+    # FFR in vessel 2 is FFR[gnode[1,0]:gnode[1,1]]
+    # FFR in each vessel follows a similar pattern
+
+    # for the purposes of testing I have hard codded the following to ensure
+    # continuity of FFR across the vessel junction
+    if UPDATE_PLOTS:
+        logger.debug("Generating FFR plots...")
+        for i in range(gnode.shape[0]):
+            ffr = FFR[gnode[i, 0] : gnode[i, 1]]
+            plt.clf()
+            plt.plot(ffr)
+            plt.title(f"{vessel_names[i]} mean pressure")
+            plt.ylabel("Pressure (kPa)")
+            plt.xlabel("Time")
+            plt.savefig(f"figures/{vessel_names[i]}_ADAN56.png")
+        logger.info("Generating FFR plots... Done!")
