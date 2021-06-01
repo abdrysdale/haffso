@@ -1,7 +1,7 @@
 [tool.poetry]
-name = "ffr_cfd"
+name = "1D Haemodynamic Solver"
 version = "0.1.0"
-description = "FFR CFD Solver"
+description = "1D haemodynamic solver using the enhanced trapezium method"
 authors = ["Alex <adrysdale@protonmail.com>"]
 license = "AGPL-3.0-or-later"
 
