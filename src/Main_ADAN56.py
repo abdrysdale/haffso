@@ -246,6 +246,7 @@ if __name__ == "__main__":
     # FFR in each vessel follows a similar pattern
 
     # Updates the ADAN56 plots.
+    fig_dir = "figures/ADAN56/"
     if UPDATE_PLOTS:
         logger.debug("Generating plots...")
         for i in range(gnode.shape[0]):
@@ -259,7 +260,7 @@ if __name__ == "__main__":
             plt.title(f"{vessel_names[i]} FFR")
             plt.ylabel("FFR")
             plt.xlabel("Position")
-            plt.savefig(f"figures/ADAN56_FFR_{vessel_names[i]}.png")
+            plt.savefig(f"{fig_dir}/ADAN56_FFR_{vessel_names[i]}.png")
 
             # Flow
             q = Q[midpoint, :, 0]
@@ -268,7 +269,7 @@ if __name__ == "__main__":
             plt.title(f"{vessel_names[i]} Flow")
             plt.ylabel("Flow (m/s)")
             plt.xlabel("Time")
-            plt.savefig(f"figures/ADAN56_Q_{vessel_names[i]}.png")
+            plt.savefig(f"{fig_dir}/ADAN56_Q_{vessel_names[i]}.png")
 
             # Pressure
             p = P[midpoint, :, 0]
@@ -277,5 +278,5 @@ if __name__ == "__main__":
             plt.title(f"{vessel_names[i]} Pressure")
             plt.ylabel("Pressure (kPa)")
             plt.xlabel("Time")
-            plt.savefig(f"figures/ADAN56_P_{vessel_names[i]}.png")
+            plt.savefig(f"{fig_dir}/ADAN56_P_{vessel_names[i]}.png")
         logger.info("Generating plots... Done!")
