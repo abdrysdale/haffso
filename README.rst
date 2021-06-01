@@ -1,5 +1,5 @@
 ========================
-Fractional Flow Research
+1D Haemodynamic Solver
 ========================
 
 ------------
@@ -10,7 +10,7 @@ This project is the Python implementation of the 1D haemodynamic solver using th
 
 This project exists to provide a fast and efficient 1D haemodynamic solver to solve for network flows.
 
-For now, the project is only applied to a simple 5 vessel vascular network, however it will shortly be applied to much larger networks.
+For now, the project is only applied to a simple 5 vessel vascular network and the ADAN56, however it will shortly be applied to a closed loop model.
 
 ------------
 Installation
