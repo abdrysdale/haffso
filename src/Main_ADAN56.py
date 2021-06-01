@@ -233,7 +233,7 @@ def main():
         Qwk,
     )
 
-    return Q, P, FFR, gnode, vessel_names
+    return Q, P, FFR, t, gnode, vessel_names
 
 
 if __name__ == "__main__":
@@ -253,18 +253,18 @@ if __name__ == "__main__":
             midpoint = gnode[i, 0] + int((gnode[i, 1] - gnode[i, 0]) / 2)
 
             # FFR
-            ffr = FFR[midpoint, :, 0]
+            ffr = FFR[gnode[i, 0] : gnode[i, 1], 0, 0]
             plt.clf()
-            plt.plot(ffr, t)
+            plt.plot(ffr)
             plt.title(f"{vessel_names[i]} FFR")
             plt.ylabel("FFR")
-            plt.xlabel("Time")
+            plt.xlabel("Position")
             plt.savefig(f"figures/ADAN56_FFR_{vessel_names[i]}.png")
 
             # Flow
             q = Q[midpoint, :, 0]
             plt.clf()
-            plt.plot(q, t)
+            plt.plot(t, q / 1e3)
             plt.title(f"{vessel_names[i]} Flow")
             plt.ylabel("Flow (m/s)")
             plt.xlabel("Time")
@@ -273,7 +273,7 @@ if __name__ == "__main__":
             # Pressure
             p = P[midpoint, :, 0]
             plt.clf()
-            plt.plot(p, t)
+            plt.plot(t, p / 1e3)
             plt.title(f"{vessel_names[i]} Pressure")
             plt.ylabel("Pressure (kPa)")
             plt.xlabel("Time")
