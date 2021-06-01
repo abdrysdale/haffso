@@ -93,7 +93,6 @@ def flow_distribution(
 
         # Gets the radius (to the power of 2.27) at the node junction for the daughters.
         for j1 in range(0, np.size(daughters)):
-
             b = (
                 np.sqrt(np.divide(A0[int(gnode[int(Daus[j1]) - 1, 0]) - 1], np.pi))
                 ** murray_law_const
