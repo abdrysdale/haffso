@@ -321,33 +321,20 @@ def Load_Inflow_Params(filename="data/ADAN56/mesh.xlsx"):
     Returns:
         time (float) : The running time at each interval.
         inflow (float) : The inflow pressure.
-        LA_pres (float) : The Left Aortic Pressure.
-        LV_pres (float) : The Left Ventricle pressure.
     """
 
-    # Currently gets the LA, LV pressure from a matlab file!
-    mat = scipy.io.loadmat("data/Input_Variables.mat")
+    data = pd.read_excel(filename, sheet_name=2)
 
-    LA_pres = mat["Aortic_Pressure_L"].squeeze()
-    LV_pres = mat["LV_Pressure"].squeeze()
-    LV_pres = LV_pres * 5 / 6
-
-    inflow = mat["Flow_LCA"].squeeze()
-    time = mat["t"].squeeze()
+    time = data["Time (s)"].to_numpy()
+    inflow = data["Flow rate (m/s)"].to_numpy()
 
     logger.debug(
         f"Loaded the following input parameters from {filename}\n"
         "---Shapes---\n"
         f"time:\t\t{time.shape}\n"
         f"inflow:\t\t{inflow.shape}\n"
-        f"LA_pres:\t{LA_pres.shape}\n"
-        f"LV_pres:\t{LV_pres.shape}\n"
     )
-    logger.warning(
-        "Currently, LA_pres and LV_pres are loaded from an FFR matlab file!\n"
-    )
-
-    return time, inflow, LA_pres, LV_pres
+    return time, inflow
 
 
 # Loading matlab files
