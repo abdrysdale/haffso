@@ -1,0 +1,68 @@
+#! /usr/bin/env python
+
+# Python imports
+import os
+import sys
+
+# Module imports
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from loguru import logger
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import Main_ADAN56
+
+
+def test_main():
+
+    # Percentage tolerance
+    tol = 1e-9
+
+    # Gets the Q, P and FFR values
+    Q, P, FFR, t, gnode, vessel_names = Main_ADAN56.main()
+
+    # Reads in the Boileau ADAN56 DCG data
+    DCG_P_data = pd.read_csv("data/ADAN56/NumData/DCG_P.csv")
+    P_time = DCG_P_data["Time"]
+
+    DCG_vessel_names = (
+        "AorticArchI",
+        "ThoAortaIII",
+        "AbdomAortaV",
+        "RightCCA",
+        "RightRenal",
+        "RightCommonIliac",
+        "RightICA",
+        "RightRadial",
+        "RightInternalIliac",
+        "RightPOstInteross",
+        "RightFemoralII",
+        "RightAntTibial",
+    )
+    vessel_indexes = np.array((0, 35, 54, 4, 51, 55, 15, 9, 58, 36, 61, 63))
+
+    logger.debug("Plotting graphs...")
+    for i in range(len(DCG_vessel_names)):
+        midpoint = int(gnode[i, 1] / 2 + gnode[i, 0] / 2)
+        plt.plot(P_time, DCG_P_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
+        plt.plot(t, P[midpoint, :, 0] / 1e3, label="ETM")
+        plt.title(f"Pressure in {DCG_vessel_names[i]}")
+        plt.xlabel("Time (s)")
+        plt.ylabel("Pressure (kPa)")
+        plt.legend()
+        plt.savefig(f"figures/ADAN56/ADAN56_P_vs_DCG_{DCG_vessel_names[i]}.png")
+        plt.clf()
+    logger.info("Graphs for plotted to aid debugging.")
+
+    logger.critical("Main_ADAN56 Test is not finished!")
+    assert False
+
+
+if __name__ == "__main__":
+
+    logger.debug("Testing main ADAN56 code...")
+    test_main()
+    logger.info("Main ADAN56 code passed.")
