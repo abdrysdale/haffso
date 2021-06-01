@@ -212,7 +212,7 @@ def Load_Mesh_From_excel(filename="data/ADAN56/mesh.xlsx", dx=0.5, load_names=Tr
 
     # Loads the vessel names
     if load_names:
-        vessel_names = data["Vessel name"]
+        vessel_names = data["Vessel name"].to_numpy()
         np.delete(vessel_names, vessels_to_delete)
 
         return (
