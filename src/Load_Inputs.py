@@ -9,7 +9,7 @@ import toml
 from loguru import logger
 
 # Class for model
-class Model:
+class Load_Inputs:
     """Model parameters
 
     Args:
@@ -49,7 +49,7 @@ class Model:
             Each integer in a column represents the daughter of that particular vessel.
         Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
         Vessel_Indexes (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
-        elem_lengths (dict) : A dictionary containing the element lengths (floats) for each vessel.
+        elem_lengths_dict (dict) : A dictionary containing the element lengths (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
         elem_rads_dict (dict) : A dictionary containing the element radius (floats) for each vessel.
             The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
@@ -225,10 +225,10 @@ class Model:
         # Calculates the element lengths and radius
         no_vessel_elems = np.ceil(Length / dx).astype(int)
         vessel_dx = Length / no_vessel_elems
-        elem_lengths = {}
+        elem_lengths_dict = {}
         elem_rads_dict = {}
         for i, vessel in enumerate(Vessel_Indexes):
-            elem_lengths[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
+            elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
             elem_rads_dict[vessel] = np.linspace(
                 rads_init[i],
                 rads_fin[i],
@@ -253,10 +253,10 @@ class Model:
                 else:
                     index = index[0][0]
 
-                elem_lengths[index] = np.concatenate(
+                elem_lengths_dict[index] = np.concatenate(
                     (
-                        elem_lengths[i],
-                        elem_lengths[index],
+                        elem_lengths_dict[i],
+                        elem_lengths_dict[index],
                     )
                 )
                 elem_rads_dict[index] = np.concatenate(
@@ -281,7 +281,7 @@ class Model:
         Daughter3 = np.delete(Daughter3, vessels_to_delete)
         Length = np.delete(Length, vessels_to_delete)
         for i in vessels_to_delete:
-            del elem_lengths[i]
+            del elem_lengths_dict[i]
             del elem_rads_dict[i]
 
         # Re-indexes vessels from 1 to number of vessels
@@ -299,7 +299,7 @@ class Model:
             or Daughter2.shape != Vessel_Indexes.shape
             or Daughter3.shape != Vessel_Indexes.shape
             or Length.shape != Vessel_Indexes.shape
-            or len(elem_lengths) != Vessel_Indexes.shape[0]
+            or len(elem_lengths_dict) != Vessel_Indexes.shape[0]
             or len(elem_rads_dict) != Vessel_Indexes.shape[0]
         ):
             logger.critical(
@@ -319,7 +319,7 @@ class Model:
         self.Daughter3 = Daughter3
         self.Length = Length
         self.Vessel_Indexes = Vessel_Indexes
-        self.elem_lengths = elem_lengths
+        self.elem_lengths_dict = elem_lengths_dict
         self.elem_rads_dict = elem_rads_dict
         self.vessel_names = vessel_names
 
@@ -330,7 +330,7 @@ class Model:
             f"Daughter3 shape:\n{Daughter3.shape}\n"
             f"Length shape:\n{Length.shape}\n"
             f"Vessel_Indexes shape:\n{Vessel_Indexes.shape}\n"
-            f"elem_lengths shape:\t{len(elem_lengths)}\n"
+            f"elem_lengths_dict shape:\t{len(elem_lengths_dict)}\n"
             f"elem_rads_dict shape:\t{len(elem_rads_dict)}\n"
         )
 
@@ -420,14 +420,16 @@ class Model:
 
         Vessel_Indexes = mat["Vessel"]
 
-        elem_lengths = {
+        elem_lengths_dict = {
             "1": mat["l1"],
             "2": mat["l2"],
             "3": mat["l3"],
             "4": mat["l4"],
             "5": mat["l5"],
         }
-        elem_lengths = {key: elem_lengths[key] / 10 for key in elem_lengths.keys()}
+        elem_lengths_dict = {
+            key: elem_lengths_dict[key] / 10 for key in elem_lengths_dict.keys()
+        }
         elem_rads_dict = {
             "1": mat["r1"],
             "2": mat["r2"],
@@ -446,7 +448,7 @@ class Model:
             f"Daughter3:\n{Daughter3}\n"
             f"Length:\n{Length}\n"
             f"Vessel_Indexes:\n{Vessel_Indexes}\n"
-            f"elem_lengths shape:\t{len(elem_lengths)}\n"
+            f"elem_lengths_dict shape:\t{len(elem_lengths_dict)}\n"
             f"elem_rads_dict shape:\t{len(elem_rads_dict)}\n"
         )
 
@@ -456,7 +458,7 @@ class Model:
         self.Daughter3 = Daughter3
         self.Length = Length
         self.Vessel_Indexes = Vessel_Indexes
-        self.elem_lengths = elem_lengths
+        self.elem_lengths_dict = elem_lengths_dict
         self.elem_rads_dict = elem_rads_dict
 
     # Loads in inflow parameters for FFR
