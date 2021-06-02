@@ -832,13 +832,13 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     logger.error(
                         f"Excepted np.size(no_p) to be 1, instead got {np.size(no_p)}"
                     )
-                    raise Exception("Size of no_p must be 1.")
+                    raise ValueError
 
             else:
                 logger.error(
                     f"Expected np.size(no_c) to be 2, instead got {np.size(no_c)}"
                 )
-                raise Exception("Size of no_c must be 2.")
+                raise ValueError
 
         KLM = np.array(KLM).flatten()
         ILM = np.array(ILM).flatten()
