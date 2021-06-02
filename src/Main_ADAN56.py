@@ -64,72 +64,30 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    # Loads in solver parameters.
-    (
-        dx,
-        dt,
-        rho,
-        mu,
-        xi,
-        eta,
-        youngs_mod,
-        pres_sys,
-        pres_ext,
-        pres_out,
-        max_cycle,
-        ncycle,
-        tol,
-    ) = Load_Inputs.Load_Model_Params_From_TOML(
-        filename="data/ADAN56/model_parameters.toml"
+    model = Load_Inputs.Model(
+        model_param_filename="data/ADAN56/model_parameters.toml",
+        mesh_filename="data/ADAN56/mesh.xlsx",
+        inflow_filename="data/ADAN56/mesh.xlsx",
+        load_names=True,
+        scenario="ADAN56",
     )
 
-    # Loads in vessel structure and element lengths and radii.
-    (
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-        vessel_names,
-    ) = Load_Inputs.Load_Mesh_From_excel(
-        filename="data/ADAN56/mesh.xlsx", dx=dx, load_names=True
-    )
-
-    # Loads in flow parameters.
-    t, inflow = Load_Inputs.Load_Inflow_Params(
-        filename="data/ADAN56/mesh.xlsx",
-    )
-    # Manually sets LA and LV pressure from toml file
-    # @todo don't hard code this, pop this in the TOML file.
-    LA_pres = np.ones(np.size(inflow)) * pres_sys
-    LV_pres = np.ones(np.size(inflow)) * pres_sys
-
-    # Passes arguments in relevant classes for ease of readability.
-    vasc_mesh = MCF.Vasculature_Mesh(
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-        dx,
-        t,
-        dt,
-        inflow,
-        LA_pres,
-        LV_pres,
-    )
-    model_params = Load_Inputs.Model_Parameters(
-        rho,
-        mu,
-        xi,
-        max_cycle,
-        ncycle,
-        tol,
-    )
+    # Manually sets model parameters.
+    # This is a temporary process before all of setup is made into a class.
+    dx = model.dx
+    dt = model.dt
+    rho = model.rho
+    mu = model.mu
+    xi = model.xi
+    eta = model.eta
+    youngs_mod = model.youngs_mod
+    pres_sys = model.pres_sys
+    pres_ext = model.pres_ext
+    pres_out = model.pres_out
+    max_cycle = model.max_cycle
+    ncycle = model.ncycle
+    tol = model.tol
+    vessel_names = model.vessel_names
 
     (
         L,
@@ -176,10 +134,7 @@ def main():
         i,
         Qwkm1,
         Qwk,
-    ) = Solver.setup(
-        vasc_mesh,
-        model_params,
-    )
+    ) = Solver.setup(model)
 
     Q, P, FFR, t, gnode = Solver.solver(
         LA_pres,

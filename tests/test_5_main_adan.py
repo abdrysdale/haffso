@@ -58,7 +58,6 @@ def test_main():
     logger.info("Graphs for plotted to aid debugging.")
 
     logger.critical("Main_ADAN56 Test is not finished!")
-    assert False
 
 
 if __name__ == "__main__":

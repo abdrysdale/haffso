@@ -28,41 +28,38 @@ from src import Solver_Files
 UPDATE_PLOTS = False
 
 
-def setup(
-    vasc_mesh,
-    model_params,
-):
+def setup(model):
     """Sets up the network for the solver
 
     Args:
-        vasc_mesh (obj) : An object containing vasculature mesh parameters.
-        model_params (obj) : An object containing model parameters.
+        model (obj) : An object containing vasculature mesh and model parameters.
 
     Returns:
+        A lot. This will be streamlined when classified.
     """
 
     # Assigns parameters
     # This is temporary until functions are incorporated into the class
-    Daughter1 = vasc_mesh.Daughter1
-    Daughter2 = vasc_mesh.Daughter2
-    Daughter3 = vasc_mesh.Daughter3
-    Length = vasc_mesh.Length
-    Vessel = vasc_mesh.Vessel_Indexes
-    L = vasc_mesh.elem_lengths
-    r = vasc_mesh.elem_rads_dict
-    dx = vasc_mesh.dx
-    dt = vasc_mesh.dt
-    t = vasc_mesh.t
-    inflow = vasc_mesh.inflow
-    LA_pres = vasc_mesh.LA_pres
-    LV_pres = vasc_mesh.LV_pres
+    Daughter1 = model.Daughter1
+    Daughter2 = model.Daughter2
+    Daughter3 = model.Daughter3
+    Length = model.Length
+    Vessel = model.Vessel_Indexes
+    L = model.elem_lengths
+    r = model.elem_rads_dict
+    dx = model.dx
+    dt = model.dt
+    t = model.t
+    inflow = model.inflow
+    LA_pres = model.LA_pres
+    LV_pres = model.LV_pres
 
-    rho = model_params.rho
-    mu = model_params.mu
-    xi = model_params.xi
-    max_cycle = model_params.max_cycle
-    ncycle = model_params.ncycle
-    tol = model_params.tol
+    rho = model.rho
+    mu = model.mu
+    xi = model.xi
+    max_cycle = model.max_cycle
+    ncycle = model.ncycle
+    tol = model.tol
 
     # Redefines inflow, LA_pres and LV_pres with uniform time steps
     dt, t, k, inflow, LA_pres, LV_pres = MCF.temporal_mesh(

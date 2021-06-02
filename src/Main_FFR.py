@@ -66,63 +66,29 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    # Loads in vessel structure and element lengths and radii.
-    (
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-    ) = Load_Inputs.Load_FFR_mat_mesh(filename="data/MatInput.mat")
-
-    # Loads in solver parameters.
-    (
-        dx,
-        dt,
-        rho,
-        mu,
-        xi,
-        _,
-        _,
-        _,
-        _,
-        _,
-        max_cycle,
-        ncycle,
-        tol,
-    ) = Load_Inputs.Load_Model_Params_From_TOML(filename="data/user_variables.toml")
-
-    # Loads in flow parameters.
-    dt_in, t, inflow, LA_pres, LV_pres = Load_Inputs.Load_FFR_inflow_params(
-        filename="data/Input_Variables.mat"
+    model = Load_Inputs.Model(
+        model_param_filename="data/user_variables.toml",
+        mesh_filename="data/MatInput.mat",
+        inflow_filename="data/Input_Variables.mat",
+        load_names=False,
+        scenario="FFR",
     )
 
-    # Passes arguments in relevant classes for ease of readability.
-    vasc_mesh = MCF.Vasculature_Mesh(
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-        dx,
-        t,
-        dt,
-        inflow,
-        LA_pres,
-        LV_pres,
-    )
-    model_params = Load_Inputs.Model_Parameters(
-        rho,
-        mu,
-        xi,
-        max_cycle,
-        ncycle,
-        tol,
-    )
+    # Manually sets model parameters.
+    # This is a temporary process before all of setup is made into a class.
+    dx = model.dx
+    dt = model.dt
+    rho = model.rho
+    mu = model.mu
+    xi = model.xi
+    eta = model.eta
+    youngs_mod = model.youngs_mod
+    pres_sys = model.pres_sys
+    pres_ext = model.pres_ext
+    pres_out = model.pres_out
+    max_cycle = model.max_cycle
+    ncycle = model.ncycle
+    tol = model.tol
 
     (
         L,
@@ -170,8 +136,7 @@ def main():
         Qwkm1,
         Qwk,
     ) = Solver.setup(
-        vasc_mesh,
-        model_params,
+        model,
     )
 
     Q, P, FFR, t, gnode = Solver.solver(
