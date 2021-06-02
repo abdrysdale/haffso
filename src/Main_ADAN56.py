@@ -22,7 +22,6 @@ sys.path.append(BASE_PATH)
 from src import Load_Inputs
 from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
-from src import Solver_Files
 from src import Solver
 
 UPDATE_PLOTS = True
@@ -64,129 +63,18 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    model = Load_Inputs.Model(
+    vasc_mesh = MCF.Vasculature_Mesh(
         model_param_filename="data/ADAN56/model_parameters.toml",
         mesh_filename="data/ADAN56/mesh.xlsx",
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",
     )
+    vessel_names = vasc_mesh.vessel_names
 
-    # Manually sets model parameters.
-    # This is a temporary process before all of setup is made into a class.
-    dx = model.dx
-    dt = model.dt
-    rho = model.rho
-    mu = model.mu
-    xi = model.xi
-    eta = model.eta
-    youngs_mod = model.youngs_mod
-    pres_sys = model.pres_sys
-    pres_ext = model.pres_ext
-    pres_out = model.pres_out
-    max_cycle = model.max_cycle
-    ncycle = model.ncycle
-    tol = model.tol
-    vessel_names = model.vessel_names
+    vasc_mesh.setup()
 
-    (
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        LA_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    ) = Solver.setup(model)
-
-    Q, P, FFR, t, gnode = Solver.solver(
-        LA_pres,
-        mu,
-        rho,
-        max_cycle,
-        tol,
-        ncycle,
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    )
+    Q, P, FFR, t, gnode = Solver.solver(vasc_mesh)
 
     return Q, P, FFR, t, gnode, vessel_names
 
@@ -201,9 +89,9 @@ if __name__ == "__main__":
     # FFR in each vessel follows a similar pattern
 
     # Updates the ADAN56 plots.
-    fig_dir = "figures/ADAN56/"
     if UPDATE_PLOTS:
         logger.debug("Generating plots...")
+        fig_dir = "figures/ADAN56/"
         for i in range(gnode.shape[0]):
 
             midpoint = gnode[i, 0] + int((gnode[i, 1] - gnode[i, 0]) / 2)

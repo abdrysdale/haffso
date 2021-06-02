@@ -23,7 +23,6 @@ sys.path.append(BASE_PATH)
 from src import Load_Inputs
 from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
-from src import Solver_Files
 from src import Solver
 
 UPDATE_PLOTS = False
@@ -66,7 +65,7 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    model = Load_Inputs.Model(
+    vasc_mesh = MCF.Vasculature_Mesh(
         model_param_filename="data/user_variables.toml",
         mesh_filename="data/MatInput.mat",
         inflow_filename="data/Input_Variables.mat",
@@ -74,122 +73,9 @@ def main():
         scenario="FFR",
     )
 
-    # Manually sets model parameters.
-    # This is a temporary process before all of setup is made into a class.
-    dx = model.dx
-    dt = model.dt
-    rho = model.rho
-    mu = model.mu
-    xi = model.xi
-    eta = model.eta
-    youngs_mod = model.youngs_mod
-    pres_sys = model.pres_sys
-    pres_ext = model.pres_ext
-    pres_out = model.pres_out
-    max_cycle = model.max_cycle
-    ncycle = model.ncycle
-    tol = model.tol
+    vasc_mesh.setup()
 
-    (
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        LA_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    ) = Solver.setup(
-        model,
-    )
-
-    Q, P, FFR, t, gnode = Solver.solver(
-        LA_pres,
-        mu,
-        rho,
-        max_cycle,
-        tol,
-        ncycle,
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    )
+    Q, P, FFR, t, gnode = Solver.solver(vasc_mesh)
 
     return Q, P, FFR, t, gnode
 
