@@ -1,10 +1,10 @@
 # Model parameters for the ADAN56 network
 
 # Desired maximum spacial step (in cm)
-dx = 0.5
+dx = 1
 
 # Desired maximum time step (in s)
-dt = 5e-3  	# Should be 0.5e-3 but getting stability issues...
+dt = 1e-3
 
 # Blood density (kg m^-3)
 rho = 1040
@@ -21,13 +21,13 @@ eta = 2
 # Young's modulus (kPa)
 youngs_mod = 225
 
-# Systolic blood pressure (kPa)
-pres_sys = 10
+# Systolic blood pressure (Pa)
+pres_sys = 10e3
 
-# External pressure (kPa)
+# External pressure (Pa)
 pres_ext = 0
 
-# Outflow pressure (kPa)
+# Outflow pressure (Pa)
 pres_out = 0
 
 # max number of cardiac cycles
