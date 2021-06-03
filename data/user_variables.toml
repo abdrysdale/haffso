@@ -1,10 +1,10 @@
 # User variables for the main FFR code.
 
 # desired maximum dx (in centimetres)
-dx = 0.01
+dx = 1e-2
 
 # time step (in seconds)
-dt = 0.001 
+dt = 10e-3 
 
 # blood, density
 rho = 1.06
