@@ -1,16 +1,16 @@
 # Model parameters for the ADAN56 network
 
-# Desired maximum spacial step (in centimetres)
+# Desired maximum spacial step (in cm)
 dx = 0.5
 
-# Desired maximum time step (in seconds)
-dt = 0.01 
+# Desired maximum time step (in s)
+dt = 5e-3  	# Should be 0.5e-3 but getting stability issues...
 
 # Blood density (kg m^-3)
 rho = 1040
 
-# blood, dynamic viscosity
-mu = 0.04
+# blood, dynamic viscosity (Pa s)
+mu = 40e-3
 
 # friction coefficient
 xi = 22
