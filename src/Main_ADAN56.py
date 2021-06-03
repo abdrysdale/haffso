@@ -108,7 +108,7 @@ if __name__ == "__main__":
             # Flow
             q = Q[midpoint, :, 0]
             plt.clf()
-            plt.plot(t, q / 1e3)
+            plt.plot(t, q)
             plt.title(f"{vessel_names[i]} Flow")
             plt.ylabel("Flow (m/s)")
             plt.xlabel("Time")
@@ -117,7 +117,7 @@ if __name__ == "__main__":
             # Pressure
             p = P[midpoint, :, 0]
             plt.clf()
-            plt.plot(t, p / 1e3)
+            plt.plot(t, p)
             plt.title(f"{vessel_names[i]} Pressure")
             plt.ylabel("Pressure (kPa)")
             plt.xlabel("Time")

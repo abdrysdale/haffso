@@ -354,7 +354,6 @@ def solver(vasc_mesh):
 
             # Solve the system
             pp1 = scipy.sparse.linalg.spsolve(K, f)
-            # pp1=np.linalg.solve(K,f)
             P[pn, 0] = pp1.data
 
             Pnode = P.flatten()[nvec]
@@ -412,6 +411,9 @@ def solver(vasc_mesh):
         sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
 
     end = time.time()
+
+    sol_P = sol_P / 1e3  # Converts from Pa to kPa
+
     logger.info(
         f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
     )

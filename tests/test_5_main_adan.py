@@ -27,6 +27,8 @@ def test_main():
     # Reads in the Boileau ADAN56 DCG data
     DCG_P_data = pd.read_csv("data/ADAN56/NumData/DCG_P.csv")
     P_time = DCG_P_data["Time"]
+    DCG_Q_data = pd.read_csv("data/ADAN56/NumData/DCG_Q.csv")
+    Q_time = DCG_Q_data["Time"]
 
     DCG_vessel_names = (
         "AorticArchI",
@@ -46,15 +48,29 @@ def test_main():
 
     logger.debug("Plotting graphs...")
     for i in range(len(DCG_vessel_names)):
+
         midpoint = int(gnode[i, 1] / 2 + gnode[i, 0] / 2)
+
+        # Pressure
         plt.plot(P_time, DCG_P_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
-        plt.plot(t, P[midpoint, :, 0] / 1e3, label="ETM")
-        plt.title(f"Pressure in {DCG_vessel_names[i]}")
+        plt.plot(t, P[midpoint, :, 0], label="ETM")
+        plt.title(f"Pressure at {DCG_vessel_names[i]} midpoint")
         plt.xlabel("Time (s)")
         plt.ylabel("Pressure (kPa)")
         plt.legend()
-        plt.savefig(f"figures/ADAN56/ADAN56_P_vs_DCG_{DCG_vessel_names[i]}.png")
+        plt.savefig(f"figures/ADAN56/ADAN56_vsDCG_P_{DCG_vessel_names[i]}.png")
         plt.clf()
+
+        # Flow
+        plt.plot(Q_time, DCG_Q_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
+        plt.plot(t, Q[midpoint, :, 0], label="ETM")
+        plt.title(f"Flow at {DCG_vessel_names[i]} midpoint")
+        plt.xlabel("Time (s)")
+        plt.ylabel("Flow (m/s)")
+        plt.legend()
+        plt.savefig(f"figures/ADAN56/ADAN56_vsDCG_Q_{DCG_vessel_names[i]}.png")
+        plt.clf()
+
     logger.info("Graphs for plotted to aid debugging.")
 
     logger.critical("Main_ADAN56 Test is not finished!")
