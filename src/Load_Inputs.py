@@ -441,6 +441,15 @@ class Load_Inputs:
             key: elem_rads_dict[key] / 10 for key in elem_rads_dict.keys()
         }
 
+        # Updates internal parameters
+        self.Daughter1 = Daughter1
+        self.Daughter2 = Daughter2
+        self.Daughter3 = Daughter3
+        self.Length = Length
+        self.Vessel_Indexes = Vessel_Indexes
+        self.elem_lengths_dict = elem_lengths_dict
+        self.elem_rads_dict = elem_rads_dict
+
         logger.debug(
             f"{filename} loaded with the following parameters:\n"
             f"Daughter1:\n{Daughter1}\n"
@@ -452,14 +461,7 @@ class Load_Inputs:
             f"elem_rads_dict shape:\t{len(elem_rads_dict)}\n"
         )
 
-        # Updates internal parameters
-        self.Daughter1 = Daughter1
-        self.Daughter2 = Daughter2
-        self.Daughter3 = Daughter3
-        self.Length = Length
-        self.Vessel_Indexes = Vessel_Indexes
-        self.elem_lengths_dict = elem_lengths_dict
-        self.elem_rads_dict = elem_rads_dict
+        return True
 
     # Loads in inflow parameters for FFR
     def Load_FFR_inflow_params(self, filename="data/Input_Variables.mat"):
