@@ -25,7 +25,7 @@ from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver
 
-UPDATE_PLOTS = False
+UPDATE_PLOTS = True
 
 # main FFR code
 def main():
@@ -77,13 +77,13 @@ def main():
 
     Q, P, FFR, t, gnode = Solver.solver(vasc_mesh)
 
-    return Q, P, FFR, t, gnode
+    return Q, P, FFR, t, gnode, vasc_mesh
 
 
 if __name__ == "__main__":
 
     # Gets the main solution
-    Q, P, FFR, t, gnode = main()
+    Q, P, FFR, t, gnode, vasc_mesh = main()
 
     FFR = FFR[:, 0, 1]
 
@@ -92,57 +92,46 @@ if __name__ == "__main__":
     # FFR in vessel 2 is FFR[gnode[1,0]:gnode[1,1]]
     # FFR in each vessel follows a similar pattern
 
-    # for the purposes of testing I have hard codded the following to ensure
-    # continuity of FFR across the vessel junction
-    ffr1 = FFR[gnode[0, 0] : gnode[0, 1]]
-    ffr2 = FFR[gnode[1, 0] : gnode[1, 1]]
-    ffr3 = FFR[gnode[2, 0] : gnode[2, 1]]
-    ffr4 = FFR[gnode[3, 0] : gnode[3, 1]]
-    ffr5 = FFR[gnode[4, 0] : gnode[4, 1]]
-    logger.info(
-        "FFR completed!\n"
-        f"Mean FFR in vessel 1:\t{np.mean(ffr1)}\n"
-        f"Mean FFR in vessel 2:\t{np.mean(ffr2)}\n"
-        f"Mean FFR in vessel 3:\t{np.mean(ffr3)}\n"
-        f"Mean FFR in vessel 4:\t{np.mean(ffr4)}\n"
-        f"Mean FFR in vessel 5:\t{np.mean(ffr5)}\n"
-    )
-
     if UPDATE_PLOTS:
+        fig_dir = "figures/FFR/"
         logger.debug("Generating FFR plots...")
-        plt.clf()
-        plt.plot(ffr1)
-        plt.title("Vessel 1 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V1_FFR.png")
+        for i in range(gnode.shape[0]):
+            midpoint = gnode[i, 0] + int((gnode[i, 1] - gnode[i, 0]) / 2)
 
-        plt.clf()
-        plt.plot(ffr2)
-        plt.title("Vessel 2 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V2_FFR.png")
+            # FFR
+            ffr = FFR[gnode[i, 0] : gnode[i, 1]]
+            plt.clf()
+            plt.plot(ffr)
+            plt.title(f"Vessel {i+1} FFR")
+            plt.ylabel("FFR")
+            plt.savefig(f"{fig_dir}/FFR_V{i+1}.png")
 
-        plt.clf()
-        plt.plot(ffr3)
-        plt.title("Vessel 3 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V3_FFR.png")
+            # Pressure
+            p = P[midpoint, :, 0]
+            plt.clf()
+            plt.plot(t, p)
+            plt.title(f"Vessel {i+1} Midpoint Pressure")
+            plt.ylabel("Pressure (kPa)")
+            plt.xlabel("Time (s)")
+            plt.savefig(f"{fig_dir}/P_V{i+1}.png")
 
-        plt.clf()
-        plt.plot(ffr4)
-        plt.title("Vessel 4 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V4_FFR.png")
+            # Flow
+            q = Q[midpoint, :, 0]
+            plt.clf()
+            plt.plot(t, q)
+            plt.title(f"Vessel {i+1} Midpoint Flow")
+            plt.ylabel("Flow (m/s)")
+            plt.xlabel("Time (s)")
+            plt.savefig(f"{fig_dir}/Q_V{i+1}.png")
 
+        # Plots the LA and LV pressures
         plt.clf()
-        plt.plot(ffr5)
-        plt.title("Vessel 5 mean pressure")
+        plt.plot(t, vasc_mesh.LA_pres / 1e3, label="Left Atrium")
+        plt.plot(t, vasc_mesh.LV_pres / 1e3, label="Left Ventricle")
+        plt.title(f"Pressure of Left Heart Chambers")
         plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V5_FFR.png")
+        plt.xlabel("Time (s)")
+        plt.legend()
+        plt.savefig(f"{fig_dir}/L_Heart_Pres.png")
 
         logger.info("Generating FFR plots... Done!")
