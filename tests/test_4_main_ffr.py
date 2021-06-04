@@ -20,7 +20,7 @@ def test_main():
     tol = 1e-9
 
     # Gets the FFR values
-    Q, P, FFR, t, gnode = Main_FFR.main()
+    Q, P, FFR, t, gnode, vasc_mesh = Main_FFR.main()
     FFR = FFR[:, 0, 1]
     ffr_mean = np.array(
         (
@@ -33,7 +33,7 @@ def test_main():
     )
 
     # Hard coded initial FFR values
-    ffr_true = np.array(
+    ffr_init = np.array(
         (
             0.7876722380431093,
             0.7453506556726628,
@@ -54,7 +54,7 @@ def test_main():
         )
     )
 
-    percentage_diff = 100 * np.abs((ffr_true - ffr_mean) / ffr_true)
+    percentage_diff = 100 * np.abs((ffr_init - ffr_mean) / ffr_init)
     assert np.all(percentage_diff < tol)
 
 
