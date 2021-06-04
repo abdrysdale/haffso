@@ -293,6 +293,9 @@ def solver(vasc_mesh):
     bcw_mask = np.ones(K_empty.shape[0], dtype=bool)
     bcw_mask[bcw] = False
 
+    # Removes scipy solver function out of the main loop
+    spsolve = scipy.sparse.linalg.spsolve
+
     start = time.time()
     while eps > tol and cnt < max_cycle:
         cnt = cnt + 1
@@ -353,7 +356,7 @@ def solver(vasc_mesh):
             K = K_empty[bcw_mask][:, bcw_mask]
 
             # Solve the system
-            pp1 = scipy.sparse.linalg.spsolve(K, f)
+            pp1 = spsolve(K, f)
             P[pn, 0] = pp1.data
 
             Pnode = P.flatten()[nvec]
