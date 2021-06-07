@@ -1191,8 +1191,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"global_nodes:\t{global_nodes.shape}\n"
         )
 
+        # Assigns pressure boundary conditions
         artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
-        P = p0arterys * np.zeros((np.max(ILM) + 1, 1))
+        P = np.zeros((np.max(ILM) + 1, 1))
         P[artc] = p0arterys
         P[bc_cor1.flatten()] = 0
         P[bc_cor2.flatten()] = 0
@@ -1201,8 +1202,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         p0 = P
         p_icycle = P
         pext = p0 * 0
-
-        P = P
         Pm1 = P
         Pm2 = P
 
@@ -1215,7 +1214,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Qwkm1 = Qwk
         Qwkm2 = Qwkm1
 
-        #%% inital Area and Compliance
+        # Inital Area and Compliance
         A = (
             np.add(
                 np.multiply(
