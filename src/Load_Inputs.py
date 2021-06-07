@@ -274,7 +274,7 @@ class Load_Inputs:
         old2new_index_dict = {0: 0}
         for i, vessel in enumerate(Vessel_Indexes):
             old2new_index_dict[vessel] = i + 1
-        Vessel_Indexes = np.arange(np.size(Vessel_Indexes))
+        Vessel_Indexes = np.arange(1, np.size(Vessel_Indexes) + 1)
         for i in range(np.size(Daughter1)):
             Daughter1[i] = old2new_index_dict[Daughter1[i]]
             Daughter2[i] = old2new_index_dict[Daughter2[i]]
