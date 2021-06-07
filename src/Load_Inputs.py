@@ -107,50 +107,36 @@ class Load_Inputs:
 
         data = toml.load(filename)
 
-        dx = data["dx"]
-        dt = data["dt"]
-        rho = data["rho"]
-        mu = data["mu"]
-        xi = data["xi"]
-        eta = data["eta"]
-        youngs_mod = data["youngs_mod"]
-        pres_sys = data["pres_sys"]
-        pres_ext = data["pres_ext"]
-        pres_out = data["pres_out"]
-        max_cycle = data["max_cycle"]
-        ncycle = data["ncycle"]
-        tol = data["tol"]
-
         # Updates internal variables
-        self.dx = dx
-        self.dt = dt
-        self.rho = rho
-        self.mu = mu
-        self.xi = xi
-        self.eta = eta
-        self.youngs_mod = youngs_mod
-        self.pres_sys = pres_sys
-        self.pres_ext = pres_ext
-        self.pres_out = pres_out
-        self.max_cycle = max_cycle
-        self.ncycle = ncycle
-        self.tol = tol
+        self.dx = data["dx"]
+        self.dt = data["dt"]
+        self.rho = data["rho"]
+        self.mu = data["mu"]
+        self.xi = data["xi"]
+        self.eta = data["eta"]
+        self.youngs_mod = data["youngs_mod"]
+        self.pres_sys = data["pres_sys"]
+        self.pres_ext = data["pres_ext"]
+        self.pres_out = data["pres_out"]
+        self.max_cycle = data["max_cycle"]
+        self.ncycle = data["ncycle"]
+        self.tol = data["tol"]
 
         logger.debug(
             f"Loaded the following variables from {filename}:\n"
-            f"dx:\t\t{dx}\n"
-            f"dt:\t\t{dt}\n"
-            f"rho:\t\t{rho}\n"
-            f"mu:\t\t{mu}\n"
-            f"xi:\t\t{xi}\n"
-            f"eta:\t\t{eta}\n"
-            f"youngs_mod:\t{youngs_mod}\n"
-            f"pres_sys:\t{pres_sys}\n"
-            f"pres_ext:\t{pres_ext}\n"
-            f"pres_out:\t{pres_out}\n"
-            f"max_cycle:\t{max_cycle}\n"
-            f"ncycle:\t\t{ncycle}\n"
-            f"tol:\t\t{tol}\n"
+            f"dx:\t\t{self.dx}\n"
+            f"dt:\t\t{self.dt}\n"
+            f"rho:\t\t{self.rho}\n"
+            f"mu:\t\t{self.mu}\n"
+            f"xi:\t\t{self.xi}\n"
+            f"eta:\t\t{self.eta}\n"
+            f"youngs_mod:\t{self.youngs_mod}\n"
+            f"pres_sys:\t{self.pres_sys}\n"
+            f"pres_ext:\t{self.pres_ext}\n"
+            f"pres_out:\t{self.pres_out}\n"
+            f"max_cycle:\t{self.max_cycle}\n"
+            f"ncycle:\t\t{self.ncycle}\n"
+            f"tol:\t\t{self.tol}\n"
         )
 
         return True
@@ -484,6 +470,10 @@ class Load_Inputs:
         LV_pres = LV_pres * 5 / 6
         t = mat["t"].squeeze()
         dt = mat["dt"].squeeze()
+
+        # Converts from Barye to Pa
+        # LA_pres = LA_pres * 0.1
+        # LV_pres = LV_pres * 0.1
 
         self.dt = dt
         self.t = t
