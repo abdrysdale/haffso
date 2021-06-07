@@ -31,7 +31,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         pres_sys (float) : Systolic pressure (kPa).
         pres_ext (float) : External pressure (kPa).
         pres_out (float) : Outflow pressure (kPa).
-        # Loads in input parameters from Vascular_Mesh object.
         max_cycle (int) : max number of cardiac cycles.
         ncycle (int) : number of cardiac cycles.
         tol (float) : convergence tolerance.
@@ -212,8 +211,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             # Assigns x_uniform as uniform spacial mesh
             x_uniform = np.arange(
                 0,
-                x[-1] + np.divide(np.divide(x[-1], v[t]), 2),
-                np.divide(x[-1], v[t]),
+                x[-1] + x[-1] / (2 * v[t]),
+                x[-1] / v[t],
             )
 
             # Gets r at x_uniform points from interpolation
