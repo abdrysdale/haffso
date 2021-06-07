@@ -601,24 +601,26 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"global_nodes:\t{global_nodes}\n"
             f"global_elems:\t{global_elems}\n"
             f"VB:\t{VB}\n"
-            f"Pvec:\t{Pvec}\n"
+            f"Pvec:\t{type(Pvec), Pvec.shape}\n"
             f"Terminal:\t{Terminal}\n"
         )
 
+        # Gets the indexes of the vessels that are attached and not attached to a Windkessel model
         VB_attached = Terminal == 1
         VB_notattached = Terminal == 0
         size_att = np.count_nonzero(VB_attached)
 
-        res = [i for i, val in enumerate(VB_attached) if val]
+        # Gets the indexes of the attached vessels
+        res = np.argwhere(VB_attached == True).squeeze()
 
+        # Gets the position of the Windkessel models
         ap = int(max(Pvec) + 1)
         mp = 0
         WKvec = np.zeros((1, 2, (size_att) * 5), int)
-        boundary_condition_cor1 = np.zeros((1, 1, (size_att)), int)
-        boundary_condition_cor2 = np.zeros((1, 1, (size_att)), int)
-        boundary_condition_cor3 = np.zeros((1, 1, (size_att)), int)
-        IP = np.zeros(((size_att), 2), int)
-
+        boundary_condition_cor1 = np.zeros((1, 1, size_att), int)
+        boundary_condition_cor2 = np.zeros((1, 1, size_att), int)
+        boundary_condition_cor3 = np.zeros((1, 1, size_att), int)
+        IP = np.zeros((size_att, 2), int)
         for i in range(0, (size_att)):
             WKvec[0, :, mp] = [global_nodes[res[i], 1] - 1, ap]
             WKvec[0, :, mp + 1] = [ap, ap + 2]
@@ -633,18 +635,18 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             ap = ap + 5
             mp = mp + 5
 
-        ila = [*range(0, np.size(WKvec, 2), 1)]
-        ilb = [*range(0, np.size(WKvec, 2), 5)]
-        ilc = [*range(1, np.size(WKvec, 2), 5)]
-        ild = [*range(2, np.size(WKvec, 2), 5)]
-        ile = [*range(3, np.size(WKvec, 2), 5)]
-        ilf = [*range(4, np.size(WKvec, 2), 5)]
-        ilg = [*range(0, int(np.size(WKvec, 2) / 5), 1)]
+        # Gets indexes for Windkessel parameters
+        ila = np.arange(0, WKvec.shape[2], 1)
+        ilb = np.arange(0, WKvec.shape[2], 5)
+        ilc = np.arange(1, WKvec.shape[2], 5)
+        ild = np.arange(2, WKvec.shape[2], 5)
+        ile = np.arange(3, WKvec.shape[2], 5)
+        ilf = np.arange(4, WKvec.shape[2], 5)
+        ilg = np.arange(0, size_att, 1)
 
-        Iwk = np.zeros((4, 1, np.size(ila)), int)
-        Jwk = np.zeros((4, 1, np.size(ila)), int)
-        Hwk = np.zeros((2, 1, np.size(ila)), int)
-
+        Iwk = np.zeros((4, 1, WKvec.shape[2]), int)
+        Jwk = np.zeros((4, 1, WKvec.shape[2]), int)
+        Hwk = np.zeros((2, 1, WKvec.shape[2]), int)
         Iwk[:, :, ila] = [
             [WKvec[0, 0, ila]],
             [WKvec[0, 1, ila]],
