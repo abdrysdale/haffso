@@ -8,10 +8,10 @@ This module contains a single function (flow_distribution) that calculates the W
 import numpy as np
 from scipy import interpolate
 import scipy.io
-
+from loguru import logger
 
 # Global variables
-mmHg_TO_PASCAL = 1333.22  # @todo shouldn't this be 133.32239?
+mmHg_TO_BARYE = 1333.22
 
 
 def flow_distribution(
@@ -59,19 +59,22 @@ def flow_distribution(
         ratio (array float) : Ratio of the junction radii.
         Terminal (array int) : Index of the terminal vessels.
         VB (array int) : Index of the terminal vessels.
-        R1 (array float) : Artery resistance.
-        R2 (array float) : Capillary resistance.
-        R3 (array float) : Vein resistance.
-        C1 (array float) : Artery compliance.
-        C2 (array float) : Vein compliance.
+        R1 (array float) : Arterial characteristic impedance.
+            This minimises wave reflections at 0D-1D interfaces from arteries to vascular beds.
+        R2 (array float) : Total vascular bed resistance from arterial to venous side
+        R3 (array float) : Venous characteristic impedance.
+            This minimises wave reflections at 0D-1D interfaces from vascular beds to veins.
+        C1 (array float) : Compliance of the vascular bed on the arterial side (arterioles and capillaries).
+        C2 (array float) : Compliance of the vascular bed on the venous side (venous capillaries and venules).
     """
 
-    Terminal = np.zeros([np.size(v), 1]).squeeze()
+    no_vessels = np.size(v)
+    Terminal = np.zeros(no_vessels)
     term_pos = (Daughter1 + Daughter2 + Daughter3 == 0).squeeze()
     Terminal[term_pos] = 1
     VB = Terminal
 
-    ratio = np.zeros([np.size(v), 1]).squeeze()
+    ratio = np.zeros(no_vessels)
     ratio[0] = 1
 
     for j in range(0, no_junct):
@@ -103,44 +106,63 @@ def flow_distribution(
             )
             Ad.append(b)
 
+        # Finds the ratio between the parent and daughter vessel radii
+        # using Murray's law.
         for j1 in range(0, np.size(daughters)):
             ratio[int(Daus[j1] - 1)] = ratio[int(parents) - 1] * (Ad[j1]) / np.sum(Ad)
 
-    meanQ = np.mean(inflow)
     # Mean blood pressure in Pa taken a weighted average of 1/3 sys and 2/3 dia
+    meanQ = np.mean(inflow)
     R = (
-        mmHg_TO_PASCAL
+        mmHg_TO_BARYE
         * (
             (systolic_pressure + 2 * diastolic_pressure) / 3
             - vascular_bed_resistance_estimate
         )
         / meanQ
     )
-    Rv = (vascular_bed_resistance_estimate / meanQ) * mmHg_TO_PASCAL
+    Rv = (vascular_bed_resistance_estimate / meanQ) * mmHg_TO_BARYE
 
+    # Total resistance
     RT = np.divide((R + Rv), ratio[Terminal == 1])
+
+    # Venous impedance
     R3 = np.divide(Rv, ratio[Terminal == 1])
+
+    # Vessel Radii and beta
     R0 = np.sqrt(A0[global_nodes[Terminal == 1, 1] - 1] / np.pi)
-    beta = (
-        4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
-    )  # @todo what are these numbers?
+    beta = 4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
+
+    # Arterial impedance
     R1 = (
         rho
         * np.sqrt(2 / 3 / rho * ((2e7 * np.exp(-22.53 * R0) + 8.65e5)))
         / A0[global_nodes[Terminal == 1, 1] - 1]
     )
-    R1[R1 > (RT * 0.8)] = (
-        RT[R1 > (RT * 0.8)] * 0.8
-    )  # If characteristic impedance is not realistic.
+
+    # If characteristic impedance is not realistic.
+    if np.any(R1 > RT * 0.8):
+        R1[R1 > (RT * 0.8)] = RT[R1 > (RT * 0.8)] * 0.8
+        logger.warning(
+            "Characteristic impedance are not realistic.\n"
+            "Reduced unrealistic resistances by 20%.\n"
+        )
+
+    # Total vascular bed resistance from arterial to venous side.
     R2 = RT - R1
+
     mea = (
         systolic_pressure + 2 * diastolic_pressure
     ) / 3 - vascular_bed_resistance_estimate
     tot = (systolic_pressure + 2 * diastolic_pressure) / 3
     Per1 = vascular_bed_resistance_estimate / tot
     Per2 = mea / tot
+
+    # Scales R3 and R2
     R3 = R2 * Per1
     R2 = R2 * Per2
+
+    # Compliances
     C1 = 1.3 / R2 / 100  # 1.3 is an estimation of RC constant. 100 is for units.
     C2 = 1.3 / R2 * 20 / 100
 
