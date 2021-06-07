@@ -16,6 +16,9 @@ sys.path.append(BASE_PATH)
 from src import Load_Inputs
 from src import Parameter_Estimations
 
+# Gloabl variables
+mmHg_TO_BARYE = 1333.22
+
 # Class for vasculature mesh
 class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     """Vasculature Mesh class
@@ -735,21 +738,23 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         )
 
         no_ttl_elem = int(no_ttl_elem)
+
+        # Vectorises variables into 3D.
+        # @todo implement this in a more numpy way.
         Le = np.zeros((1, 1, no_ttl_elem), float)
         inode1 = np.zeros((1, 1, no_ttl_elem), int)
         upwind = np.zeros((1, 2, no_ttl_elem), int)
         downwind = np.zeros((1, 2, no_ttl_elem), int)
         Qvec1 = np.zeros((1, 2, no_ttl_elem), int)
         Avec1 = np.zeros((1, 2, no_ttl_elem), int)
-
-        k = [0, 1]
+        k = np.array([0, 1])
         for i in range(0, no_ttl_elem):
             Le[0, 0, i] = L[i]
             inode1[0, 0, i] = inode[i] - 1
             upwind[0, :, i] = [upw[inode[i]] - 1, upw[inode[i]]]
             downwind[0, :, i] = [dnw[inode[i]] - 1, dnw[inode[i]]]
             Qvec1[0, :, i] = k
-            k = np.add(k, 2)
+            k += 2
 
         P1 = Pvec[inode1]
         P2 = Pvec[inode1] + 1
@@ -765,123 +770,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.nvecq = Qvec1
         self.upw = upwind
         self.dnw = downwind
-
-    def lagrange_multipliers(self):
-        """Calculates the Lagrange multipliers of the system.
-
-        Args:
-
-        Returns:
-        Todo:
-            * @todo Update parameter descriptions. @tl @eh
-
-        """
-
-        # Assigns internal variables
-        Pvec = self.Pvec
-        Dau = self.Daughters
-        Par = self.Parents
-        maxPvec = int(np.max(self.Hwk))
-        global_nodes = self.global_nodes
-        global_elems = self.global_elems
-        nojunct = self.no_junct
-        nolag = self.no_lagrange_mult
-
-        logger.debug(
-            "Lagrange multipliers called with arguments:\n"
-            f"Pvec:\t{Pvec.shape}\n"
-            f"Dau:\t{Dau.shape}\n"
-            f"Par:\t{Par.shape}\n"
-            f"maxPvec:\t{maxPvec}\n"
-            f"global_nodes:\t{global_nodes.shape}\n"
-            f"global_elems:\t{global_elems.shape}\n"
-            f"nojunct:\t{nojunct}\n"
-            f"nolag:\t{nolag}\n"
-        )
-
-        d = Dau[:, 0] > 0
-        Dau = Dau[d, :]
-        p = Par[:, 0] > 0
-        Par = Par[p, :]
-        j = 0
-        k = maxPvec + 1
-        l = 0
-        KLM = []
-        ILM = []
-        JLM = []
-        HLM = []
-        FLMvecq = []
-        FLMvecp = []
-        Dau = np.array(Dau, int)
-        Par = np.array(Par, int)
-
-        for i in range(0, nojunct):
-            no_c = [n for n, val in enumerate(Dau[i, :]) if val]
-
-            if np.size(no_c) == 2:
-                no_p = [m for m, val in enumerate(Par[i, :]) if val]
-
-                if np.size(no_p) == 1:
-                    d = global_elems[Dau[i, [0, 1]] - 1, 0]
-                    par = global_elems[Par[i, 0] - 1, 1]
-                    idx = [
-                        global_nodes[Par[i, 0] - 1, 1],
-                        global_nodes[Dau[i, 0] - 1, 0],
-                        global_nodes[Dau[i, 1] - 1, 0],
-                    ]
-                    idy = [par * 2, d[0] * 2 - 1, d[1] * 2 - 1]
-
-                    KLM.append([1, -1, 1, -1])
-                    ILM.append([k, k, k + 1, k + 1])
-                    JLM.append([idx[0], idx[1], idx[0], idx[2]])
-
-                    HLM.append([k, k + 1])
-                    FLMvecq.append([idy[0], idy[1]])
-                    FLMvecq.append([idy[0], idy[2]])
-
-                    FLMvecp.append([idx[0], idx[1]])
-                    FLMvecp.append([idx[0], idx[2]])
-
-                    j = j + 4
-                    k = k + 2
-                    l = l + 2
-                else:
-                    logger.error(
-                        f"Excepted np.size(no_p) to be 1, instead got {np.size(no_p)}"
-                    )
-                    raise ValueError
-
-            else:
-                logger.error(
-                    f"Expected np.size(no_c) to be 2, instead got {np.size(no_c)}"
-                )
-                raise ValueError
-
-        KLM = np.array(KLM).flatten()
-        ILM = np.array(ILM).flatten()
-        JLM = np.array(JLM).flatten() - 1
-        HLM = np.array(HLM).flatten()
-        FLMvecq = np.array(FLMvecq)
-        FLMvecp = np.array(FLMvecp)
-
-        # Updates internal variables
-        self.KLM = KLM
-        self.ILM = ILM
-        self.JLM = JLM
-        self.HLM = HLM
-        self.fLMvecq = FLMvecq
-        self.fLMvecp = FLMvecp
-
-        logger.info(
-            "Lagrange multipliers finished, returning:\n"
-            f"KLM:\t{KLM.shape}\n"
-            f"ILM:\t{ILM.shape}\n"
-            f"JLM:\t{JLM.shape}\n"
-            f"HLM:\t{HLM.shape}\n"
-            f"FLMvecq:\t{FLMvecq.shape}\n"
-            f"FLMvecp:\t{FLMvecp.shape}\n"
-        )
-        return True
 
     # Vectorises the variables for the solver
     def vectorise_wk(self):
@@ -953,6 +841,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             [nvec[0, 1, :]],
         ]
         H[:, :, i] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
+
         # R1 Elements
         Kwk = np.zeros((4, 1, np.max(ilf) + 1))
         Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
@@ -999,9 +888,148 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def lagrange_multipliers(self):
+        """Calculates the Lagrange multipliers of the system.
+
+        Args:
+
+        Returns:
+        Todo:
+            * @todo Update parameter descriptions. @tl @eh
+
+        """
+
+        # Assigns internal variables
+        Pvec = self.Pvec
+        Dau = self.Daughters
+        Par = self.Parents
+        maxPvec = int(np.max(self.Hwk))
+        global_nodes = self.global_nodes
+        global_elems = self.global_elems
+        nojunct = self.no_junct
+        nolag = self.no_lagrange_mult
+
+        logger.debug(
+            "Lagrange multipliers called with arguments:\n"
+            f"Pvec:\t{Pvec.shape}\n"
+            f"Dau:\t{Dau.shape}\n"
+            f"Par:\t{Par.shape}\n"
+            f"maxPvec:\t{maxPvec}\n"
+            f"global_nodes:\t{global_nodes.shape}\n"
+            f"global_elems:\t{global_elems.shape}\n"
+            f"nojunct:\t{nojunct}\n"
+            f"nolag:\t{nolag}\n"
+        )
+
+        # Ensures that the daughter and parent areas don't contain empty entries.
+        d = Dau[:, 0] > 0
+        Dau = Dau[d, :]
+        p = Par[:, 0] > 0
+        Par = Par[p, :]
+        Dau = np.array(Dau, int)
+        Par = np.array(Par, int)
+
+        j = 0
+        k = maxPvec + 1
+        l = 0
+        KLM = []
+        ILM = []
+        JLM = []
+        HLM = []
+        FLMvecq = []
+        FLMvecp = []
+
+        for i in range(0, nojunct):
+            no_c = [n for n, val in enumerate(Dau[i, :]) if val]
+
+            if np.size(no_c) == 2:
+                no_p = [m for m, val in enumerate(Par[i, :]) if val]
+
+                if np.size(no_p) == 1:
+                    d = global_elems[Dau[i, :2] - 1, 0]
+                    par = global_elems[Par[i, 0] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
+                    ]
+                    idy = [par * 2, d[0] * 2 - 1, d[1] * 2 - 1]
+
+                    KLM.append([1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1])
+                    JLM.append([idx[0], idx[1], idx[0], idx[2]])
+
+                    HLM.append([k, k + 1])
+                    FLMvecq.append([idy[0], idy[1]])
+                    FLMvecq.append([idy[0], idy[2]])
+
+                    FLMvecp.append([idx[0], idx[1]])
+                    FLMvecp.append([idx[0], idx[2]])
+
+                    j = j + 4
+                    k = k + 2
+                    l = l + 2
+                else:
+                    logger.error(
+                        f"Excepted np.size(no_p) to be 1, instead got {np.size(no_p)}"
+                    )
+                    raise ValueError
+
+            else:
+                logger.error(
+                    f"Expected np.size(no_c) to be 2, instead got {np.size(no_c)}"
+                )
+                raise ValueError
+
+        KLM = np.array(KLM).flatten()
+        ILM = np.array(ILM).flatten()
+        JLM = np.array(JLM).flatten() - 1
+        HLM = np.array(HLM).flatten()
+        FLMvecq = np.array(FLMvecq)
+        FLMvecp = np.array(FLMvecp)
+
+        # Updates internal variables
+        self.KLM = KLM
+        self.ILM = ILM
+        self.JLM = JLM
+        self.HLM = HLM
+        self.fLMvecq = FLMvecq
+        self.fLMvecp = FLMvecp
+
+        logger.info(
+            "Lagrange multipliers finished, returning:\n"
+            f"KLM:\t{KLM.shape}\n"
+            f"ILM:\t{ILM.shape}\n"
+            f"JLM:\t{JLM.shape}\n"
+            f"HLM:\t{HLM.shape}\n"
+            f"FLMvecq:\t{FLMvecq.shape}\n"
+            f"FLMvecp:\t{FLMvecp.shape}\n"
+        )
+        return True
+
     # Sets up the boundary conditions
-    def boundary_conditions(self):
+    def boundary_conditions(
+        self,
+        p0arterys=80,
+        p0veins=5,
+        p0arteryp=11,
+        p0veinp=10,
+        p0hepven=8.5,
+    ):
         """Sets up the boundary conditions
+
+        Args:
+
+            p0arterys (float) : Initial pressure of the arteries in mmHg.
+                Defaults to 80.
+            p0veins (float) : Initial pressure of the veins in mmHg.
+                Defaults to 5.
+            p0arteryp (float) : Initial pressure of the pulmonary arteries in mmHg.
+                Defaults to 11.
+            p0veinp (float) : Initial pressure of the pulmonary veins in mmHg.
+                Defaults to 10.
+            p0hepven (float) : Initial pressure of the hepatic veins in mmHg.
+                Defaults to 8.5.
 
         Returns:
 
@@ -1037,12 +1065,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"IP:\t{IP.shape}\n"
         )
 
-        # @todo remove hard coding
-        p0arterys = 80 * 1333.22
-        p0veins = 5 * 1333.22
-        p0arteryp = 11 * 1333.22
-        p0veinp = 10 * 1333.22
-        p0hepven = 8.5 * 1333.22
+        # Converts the initial pressure to Barye (1 Ba = 0.1 Pa)
+        p0arterys = p0arterys * mmHg_TO_BARYE
+        p0veins = p0veins * mmHg_TO_BARYE
+        p0arteryp = p0arteryp * mmHg_TO_BARYE
+        p0veinp = p0veinp * mmHg_TO_BARYE
+        p0hepven = p0hepven * mmHg_TO_BARYE
 
         bcw = np.sort(
             np.concatenate(
