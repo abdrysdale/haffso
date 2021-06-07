@@ -72,8 +72,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.
         Parents (array int) : The parent vessel indexes.
         Daughters (array int) : The daughter vessel indexes.
-        nlag (int) : Number of Lagrange multipliers.
-        njunction (int) : The number of junctions.
+        no_lagrange_mult (int) : Number of Lagrange multipliers.
+        no_junct (int) : The number of junctions.
         c0sq (array float) : Reference wave speed squared.
         Z0 (array float) : Characteristic impedance at rest state (P - P0 - P_ext).
         KLM (array int) : A vectorisation parameter.
@@ -435,34 +435,41 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"vessel_indexes:\t\t{vessel_indexes}\n"
         )
 
-        nlag = 0
+        # Gets an array containing only the parent vessels
         d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
         da = d > 0
         da = da[:, 0] + da[:, 1] + da[:, 2]
-        TP = np.zeros(da.shape[0])
-
-        for i in range(0, da.shape[0]):
-            if da[i] == True:
-                TP[i] = i + 1
-        TP = TP[TP > 0]
+        TP = np.arange(1, da.shape[0] + 1)[da == True]
         Parents = vessel_indexes[da]
-        Daught = d[da, :]
-        Junct, Indices = np.unique(Daught, axis=0, return_index=True)
-        njunction = Junct.shape[0]
-        ch = np.array([1, 1, 1], int)
-        Par = np.zeros(Junct.shape)
-        Dau = np.zeros(Junct.shape)
 
-        for i in range(0, njunction):
-            Par[i, 0] = TP[Indices[i]]
-            Dau[i, :] = Junct[i, :]
-            nlag = nlag + np.sum(ch[Dau[i, :] > 0])
+        # Gets an array containing only the daughter vessels
+        Daught = d[da, :]
+
+        # Gets the position of the junctions and the corresponding daughters
+        Dau, Indices = np.unique(Daught, axis=0, return_index=True)
+        no_junct = Dau.shape[0]
+
+        # Gets the position of the junction parents
+        Par = np.zeros(Dau.shape)
+        Par[:, 0] = TP[Indices]
+
+        # Gets the number of Lagrange multipliers
+        no_lagrange_mult = np.sum(Dau > 0)
 
         # Updates internal variables
         self.Parents = Par
         self.Daughters = Dau
-        self.nlag = nlag
-        self.njunction = njunction
+        self.no_lagrange_mult = no_lagrange_mult
+        self.no_junct = no_junct
+
+        # Logs
+        logger.debug(
+            "N_Lagrange finished, updating variables:\n"
+            f"Parents:\t{Par}\n"
+            f"Daughters:\t{Dau}\n"
+            f"no_lagrange_mult:\t{no_lagrange_mult}\n"
+            f"no_junct:\t{no_junct}\n"
+        )
 
         return True
 
@@ -545,7 +552,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             self.Daughter1,
             self.Daughter2,
             self.Daughter3,
-            self.njunction,
+            self.no_junct,
             self.inflow,
             self.rho,
         )
@@ -775,8 +782,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         maxPvec = int(np.max(self.Hwk))
         global_nodes = self.global_nodes
         global_elems = self.global_elems
-        nojunct = self.njunction
-        nolag = self.nlag
+        nojunct = self.no_junct
+        nolag = self.no_lagrange_mult
 
         logger.debug(
             "Lagrange multipliers called with arguments:\n"
@@ -1010,7 +1017,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         C1 = self.C1
         C2 = self.C2
         WKvec = self.WKvec
-        nlag = self.nlag
+        no_lagrange_mult = self.no_lagrange_mult
         IP = self.IP
 
         logger.debug(
@@ -1024,7 +1031,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"C1:\t{C1.shape}\n"
             f"C2:\t{C2.shape}\n"
             f"WKvec:\t{WKvec.shape}\n"
-            f"nlag:\t{nlag.shape}\n"
+            f"no_lagrange_mult:\t{no_lagrange_mult.shape}\n"
             f"IP:\t{IP.shape}\n"
         )
 
@@ -1040,7 +1047,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 ([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten())
             )
         )
-        pn = np.arange(np.max(WKvec) + nlag + 1)
+        pn = np.arange(np.max(WKvec) + no_lagrange_mult + 1)
         pn = np.delete(pn, bcw, 0)
 
         pp = np.zeros((np.shape(IP)[0], 2), int)

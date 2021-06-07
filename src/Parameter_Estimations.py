@@ -23,7 +23,7 @@ def flow_distribution(
     Daughter1,
     Daughter2,
     Daughter3,
-    njunction,
+    no_junct,
     inflow,
     rho,
     murray_law_const=2.27,
@@ -42,7 +42,7 @@ def flow_distribution(
         Daughter1 (array int) : The daughter vessels of vessel 1.
         Daughter2 (array int) : The daughter vessels of vessel 2.
         Daughter3 (array int) : The daughter vessels of vessel 3.
-        njunction (int) : The number of junctions.
+        no_junct (int) : The number of junctions.
         inflow (array float) : The inflow pressures for each element..
         rho (float) : Blood density.
         murray_law_const (float, optional) : The power ratio between parent and daughter flow.
@@ -74,7 +74,7 @@ def flow_distribution(
     ratio = np.zeros([np.size(v), 1]).squeeze()
     ratio[0] = 1
 
-    for j in range(0, njunction):
+    for j in range(0, no_junct):
         Pars = Par[j, :]
         Daus = Dau[j, :]
 

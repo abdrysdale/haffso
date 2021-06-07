@@ -6,8 +6,8 @@ dx = 1
 # Desired maximum time step (in s)
 dt = 1e-3
 
-# Blood density (kg m^-3)
-rho = 1040
+# Blood density (g cm^-3)
+rho = 1.040
 
 # blood, dynamic viscosity (Pa s)
 mu = 40e-3

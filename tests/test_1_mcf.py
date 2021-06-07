@@ -200,8 +200,8 @@ def test_N_Lagrange():
     vasc_mesh.N_Lagrange()
     parent_vessel_indexes = vasc_mesh.Parents
     daughter_vessel_indexes = vasc_mesh.Daughters
-    no_lag_mult = vasc_mesh.nlag
-    no_junctions = vasc_mesh.njunction
+    no_lag_mult = vasc_mesh.no_lagrange_mult
+    no_junctions = vasc_mesh.no_junct
 
     # Tests daughter vessel indexes
     daughter_vessel_indexes_true = np.zeros((no_junctions, 3))
@@ -497,8 +497,8 @@ def test_lagrange_multipliers():
     vasc_mesh.Hwk = pres_max
     vasc_mesh.global_nodes = beg_end_nodes
     vasc_mesh.global_elems = beg_end_elem
-    vasc_mesh.njunction = no_junctions
-    vasc_mesh.nlag = no_lag_mult
+    vasc_mesh.no_junct = no_junctions
+    vasc_mesh.no_lagrange_mult = no_lag_mult
 
     # Gets the results
     vasc_mesh.lagrange_multipliers()

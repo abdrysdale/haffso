@@ -6,10 +6,10 @@ dx = 1e-2
 # time step (in seconds)
 dt = 1e-3 
 
-# blood, density
+# Blood density (g cm^-3)
 rho = 1.06
 
-# blood, dynamic viscosity
+# Blood dynamic viscosity
 mu = 0.04
 
 # friction coefficient

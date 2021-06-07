@@ -45,7 +45,7 @@ def main():
     - Vectorises area, length, pressure, flow, upwind and downwind arrays.
     - Calculates radius (from area) and beta.
     - Vectorises the Windkessel parameters into a single array.
-    - Calculates the elem_dxgrange multipliers.
+    - Calculates the Lagrange multipliers.
     - Sets the initial pressures for arteries and veins.
     - Sets the initial area and compliance.
 
