@@ -17,7 +17,7 @@ mmHg_TO_PASCAL = 1333.22  # @todo shouldn't this be 133.32239?
 def flow_distribution(
     Par,
     Dau,
-    gnode,
+    global_nodes,
     A0,
     v,
     Daughter1,
@@ -36,7 +36,7 @@ def flow_distribution(
     Args:
         Par (array int) : The parent vessel indexes.
         Dau (array int) : The daughter vessel indexes.
-        gnode (array int) : The start and end nodes for each vessel.
+        global_nodes (array int) : The start and end nodes for each vessel.
         A0 (array float) : The vessel radius at each element.
         v (array int) : The vessel indexes.
         Daughter1 (array int) : The daughter vessels of vessel 1.
@@ -86,7 +86,9 @@ def flow_distribution(
         # Gets the radius (to the power of 2.27) at the node junction for the parents.
         for j1 in range(0, np.size(parents)):
             a = (
-                np.sqrt(np.divide(A0[int(gnode[int(Pars[j1]) - 1, 1]) - 1], np.pi))
+                np.sqrt(
+                    np.divide(A0[int(global_nodes[int(Pars[j1]) - 1, 1]) - 1], np.pi)
+                )
                 ** murray_law_const
             )
             Ap.append(a)
@@ -94,7 +96,9 @@ def flow_distribution(
         # Gets the radius (to the power of 2.27) at the node junction for the daughters.
         for j1 in range(0, np.size(daughters)):
             b = (
-                np.sqrt(np.divide(A0[int(gnode[int(Daus[j1]) - 1, 0]) - 1], np.pi))
+                np.sqrt(
+                    np.divide(A0[int(global_nodes[int(Daus[j1]) - 1, 0]) - 1], np.pi)
+                )
                 ** murray_law_const
             )
             Ad.append(b)
@@ -116,14 +120,14 @@ def flow_distribution(
 
     RT = np.divide((R + Rv), ratio[Terminal == 1])
     R3 = np.divide(Rv, ratio[Terminal == 1])
-    R0 = np.sqrt(A0[gnode[Terminal == 1, 1] - 1] / np.pi)
+    R0 = np.sqrt(A0[global_nodes[Terminal == 1, 1] - 1] / np.pi)
     beta = (
         4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
     )  # @todo what are these numbers?
     R1 = (
         rho
         * np.sqrt(2 / 3 / rho * ((2e7 * np.exp(-22.53 * R0) + 8.65e5)))
-        / A0[gnode[Terminal == 1, 1] - 1]
+        / A0[global_nodes[Terminal == 1, 1] - 1]
     )
     R1[R1 > (RT * 0.8)] = (
         RT[R1 > (RT * 0.8)] * 0.8

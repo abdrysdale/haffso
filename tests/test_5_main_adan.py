@@ -22,7 +22,7 @@ def test_main():
     tol = 1e-9
 
     # Gets the Q, P and FFR values
-    Q, P, FFR, t, gnode, vessel_names = Main_ADAN56.main()
+    Q, P, FFR, t, global_nodes, vessel_names = Main_ADAN56.main()
 
     # Reads in the Boileau ADAN56 DCG data
     DCG_P_data = pd.read_csv("data/ADAN56/NumData/DCG_P.csv")
@@ -49,7 +49,7 @@ def test_main():
     logger.debug("Plotting graphs...")
     for i in range(len(DCG_vessel_names)):
 
-        midpoint = int(gnode[i, 1] / 2 + gnode[i, 0] / 2)
+        midpoint = int(global_nodes[i, 1] / 2 + global_nodes[i, 0] / 2)
 
         # Pressure
         plt.plot(P_time, DCG_P_data[DCG_vessel_names[i]].to_numpy(), label="DCG")

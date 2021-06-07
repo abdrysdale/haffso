@@ -20,15 +20,15 @@ def test_main():
     tol = 1e-9
 
     # Gets the FFR values
-    Q, P, FFR, t, gnode, vasc_mesh = Main_FFR.main()
+    Q, P, FFR, t, global_nodes, vasc_mesh = Main_FFR.main()
     FFR = FFR[:, 0, 1]
     ffr_mean = np.array(
         (
-            np.mean(FFR[gnode[0, 0] : gnode[0, 1]]),
-            np.mean(FFR[gnode[1, 0] : gnode[1, 1]]),
-            np.mean(FFR[gnode[2, 0] : gnode[2, 1]]),
-            np.mean(FFR[gnode[3, 0] : gnode[3, 1]]),
-            np.mean(FFR[gnode[4, 0] : gnode[4, 1]]),
+            np.mean(FFR[global_nodes[0, 0] : global_nodes[0, 1]]),
+            np.mean(FFR[global_nodes[1, 0] : global_nodes[1, 1]]),
+            np.mean(FFR[global_nodes[2, 0] : global_nodes[2, 1]]),
+            np.mean(FFR[global_nodes[3, 0] : global_nodes[3, 1]]),
+            np.mean(FFR[global_nodes[4, 0] : global_nodes[4, 1]]),
         )
     )
 

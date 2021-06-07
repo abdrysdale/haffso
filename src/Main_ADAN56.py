@@ -54,7 +54,7 @@ def main():
     Returns:
 
         FFR (ndarry) : A 1D array containing the FFR values at each node.
-        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+        global_nodes (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
 
 
     Todo:
@@ -74,30 +74,32 @@ def main():
 
     vasc_mesh.setup()
 
-    Q, P, FFR, t, gnode = Solver.solver(vasc_mesh)
+    Q, P, FFR, t, global_nodes = Solver.solver(vasc_mesh)
 
-    return Q, P, FFR, t, gnode, vessel_names
+    return Q, P, FFR, t, global_nodes, vessel_names
 
 
 if __name__ == "__main__":
 
-    Q, P, FFR, t, gnode, vessel_names = main()
+    Q, P, FFR, t, global_nodes, vessel_names = main()
 
     # to find the FFR in each vessel can use the following lines of code:
-    # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
-    # FFR in vessel 2 is FFR[gnode[1,0]:gnode[1,1]]
+    # FFR in vessel 1 is FFR[global_nodes[0,0]:global_nodes[0,1]]
+    # FFR in vessel 2 is FFR[global_nodes[1,0]:global_nodes[1,1]]
     # FFR in each vessel follows a similar pattern
 
     # Updates the ADAN56 plots.
     if UPDATE_PLOTS:
         logger.debug("Generating plots...")
         fig_dir = "figures/ADAN56/"
-        for i in range(gnode.shape[0]):
+        for i in range(global_nodes.shape[0]):
 
-            midpoint = gnode[i, 0] + int((gnode[i, 1] - gnode[i, 0]) / 2)
+            midpoint = global_nodes[i, 0] + int(
+                (global_nodes[i, 1] - global_nodes[i, 0]) / 2
+            )
 
             # FFR
-            ffr = FFR[gnode[i, 0] : gnode[i, 1], 0, 0]
+            ffr = FFR[global_nodes[i, 0] : global_nodes[i, 1], 0, 0]
             plt.clf()
             plt.plot(ffr)
             plt.title(f"{vessel_names[i]} FFR")

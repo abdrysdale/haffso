@@ -117,12 +117,12 @@ def test_nodal_mesh():
     # Gets the vessel node mesh values
     vasc_mesh.nodal_mesh()
     vsl_area = vasc_mesh.A0
-    no_pres_nodes = vasc_mesh.npnode
-    no_flow_nodes = vasc_mesh.nqnode
+    no_pres_nodes = vasc_mesh.no_pres_node
+    no_flow_nodes = vasc_mesh.no_flow_node
     no_ttl_elem = vasc_mesh.no_ttl_elem
     elem_lengths = vasc_mesh.La
-    beg_end_nodes = vasc_mesh.gnode
-    beg_end_elem = vasc_mesh.gelem
+    beg_end_nodes = vasc_mesh.global_nodes
+    beg_end_elem = vasc_mesh.global_elems
     pres_vec = vasc_mesh.Pvec
     upwind = vasc_mesh.upw
     downwind = vasc_mesh.dnw
@@ -253,25 +253,25 @@ def test_Windkessel_Position():
     vessel_indexes = np.array([1, 2, 3, 4, 5])
     no_vessels = np.size(vessel_indexes)
     elems_per_vessel = 10
-    gnode = np.zeros((no_vessels, 2), dtype=np.intc)
-    gnode[:, 0] = np.arange(1, no_vessels * elems_per_vessel, elems_per_vessel)
-    gnode[:, 1] = np.arange(
+    global_nodes = np.zeros((no_vessels, 2), dtype=np.intc)
+    global_nodes[:, 0] = np.arange(1, no_vessels * elems_per_vessel, elems_per_vessel)
+    global_nodes[:, 1] = np.arange(
         elems_per_vessel, elems_per_vessel * no_vessels + 1, elems_per_vessel
     )
 
-    gelem = np.copy(gnode)
-    gelem[:, 0] -= np.arange(0, no_vessels)
-    gelem[:, 1] -= np.arange(1, no_vessels + 1)
+    global_elems = np.copy(global_nodes)
+    global_elems[:, 0] -= np.arange(0, no_vessels)
+    global_elems[:, 1] -= np.arange(1, no_vessels + 1)
 
     vessel_terminals = np.array([0, 0, 1, 1, 1])
 
-    pres_vec = np.arange(0, gelem[-1, 1])
+    pres_vec = np.arange(0, global_elems[-1, 1])
 
     # Sets up the vascular mesh
     vasc_mesh = mcf.Vasculature_Mesh()
     vasc_mesh.Vessel_Indexes = vessel_indexes
-    vasc_mesh.gnode = gnode
-    vasc_mesh.gelem = gelem
+    vasc_mesh.global_nodes = global_nodes
+    vasc_mesh.global_elems = global_elems
     vasc_mesh.Terminal = vessel_terminals
     vasc_mesh.Pvec = pres_vec
     vasc_mesh.VB = vessel_terminals
@@ -301,7 +301,7 @@ def test_Windkessel_Position():
     WKvec_true = np.zeros((1, 2, 5 * size_att), dtype=np.intc)
 
     wkvec_r0 = np.zeros((size_att, 5))
-    wkvec_r0[:, 0] = gnode[np.nonzero(vessel_terminals), 1] - 1
+    wkvec_r0[:, 0] = global_nodes[np.nonzero(vessel_terminals), 1] - 1
     wkvec_r0 = wkvec_r0 + [0, ap_init, ap_init + 2, ap_init, ap_init + 2]
     wkvec_r0[:, 1:] = wkvec_r0[:, 1:] + np.arange(0, size_att)[..., None] * 5
 
@@ -495,8 +495,8 @@ def test_lagrange_multipliers():
     vasc_mesh.Daughters = daughter_vessel_indexes
     vasc_mesh.Parents = parent_vessel_indexes
     vasc_mesh.Hwk = pres_max
-    vasc_mesh.gnode = beg_end_nodes
-    vasc_mesh.gelem = beg_end_elem
+    vasc_mesh.global_nodes = beg_end_nodes
+    vasc_mesh.global_elems = beg_end_elem
     vasc_mesh.njunction = no_junctions
     vasc_mesh.nlag = no_lag_mult
 

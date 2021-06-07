@@ -45,7 +45,7 @@ def main():
     - Vectorises area, length, pressure, flow, upwind and downwind arrays.
     - Calculates radius (from area) and beta.
     - Vectorises the Windkessel parameters into a single array.
-    - Calculates the Lagrange multipliers.
+    - Calculates the elem_dxgrange multipliers.
     - Sets the initial pressures for arteries and veins.
     - Sets the initial area and compliance.
 
@@ -55,7 +55,7 @@ def main():
     Returns:
 
         FFR (ndarry) : A 1D array containing the FFR values at each node.
-        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+        global_nodes (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
 
 
     Todo:
@@ -75,31 +75,33 @@ def main():
 
     vasc_mesh.setup()
 
-    Q, P, FFR, t, gnode = Solver.solver(vasc_mesh)
+    Q, P, FFR, t, global_nodes = Solver.solver(vasc_mesh)
 
-    return Q, P, FFR, t, gnode, vasc_mesh
+    return Q, P, FFR, t, global_nodes, vasc_mesh
 
 
 if __name__ == "__main__":
 
     # Gets the main solution
-    Q, P, FFR, t, gnode, vasc_mesh = main()
+    Q, P, FFR, t, global_nodes, vasc_mesh = main()
 
     FFR = FFR[:, 0, 1]
 
     # to find the FFR in each vessel can use the following lines of code:
-    # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
-    # FFR in vessel 2 is FFR[gnode[1,0]:gnode[1,1]]
+    # FFR in vessel 1 is FFR[global_nodes[0,0]:global_nodes[0,1]]
+    # FFR in vessel 2 is FFR[global_nodes[1,0]:global_nodes[1,1]]
     # FFR in each vessel follows a similar pattern
 
     if UPDATE_PLOTS:
         fig_dir = "figures/FFR/"
         logger.debug("Generating FFR plots...")
-        for i in range(gnode.shape[0]):
-            midpoint = gnode[i, 0] + int((gnode[i, 1] - gnode[i, 0]) / 2)
+        for i in range(global_nodes.shape[0]):
+            midpoint = global_nodes[i, 0] + int(
+                (global_nodes[i, 1] - global_nodes[i, 0]) / 2
+            )
 
             # FFR
-            ffr = FFR[gnode[i, 0] : gnode[i, 1]]
+            ffr = FFR[global_nodes[i, 0] : global_nodes[i, 1]]
             plt.clf()
             plt.plot(ffr)
             plt.title(f"Vessel {i+1} FFR")

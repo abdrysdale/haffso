@@ -59,12 +59,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         rad_all (list float) : A list of all the radii.
         no_v_elem (list int) : The number of spacial steps in each vessel.
         A0 (array float) : The vessel area at each element.
-        npnode (array float) : The number of total elements plus the number of vessels.
-        nqnode (array float) : Twice the number of total elements. Number of flow nodes.
+        no_pres_node (array float) : The number of total elements plus the number of vessels.
+        no_flow_node (array float) : Twice the number of total elements. Number of flow nodes.
         no_ttl_elem (int) : The number of total elements in of the vessels.
         La (array float) : The element lengths of all the vessels.
-        gnode (array int) : The start and end nodes for each vessel.
-        gelem (array int) : The start and end elements for each vessel.
+        global_nodes (array int) : The start and end nodes for each vessel.
+        global_elems (array int) : The start and end elements for each vessel.
         Pvec (array int) : A list from zero to the total number of elements.
         upw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction elements.
         dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
@@ -280,107 +280,116 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         )
         no_vessels = np.size(Vessel)
         no_ttl_elem = int(np.sum(no_v_elem))
-        npnode = int(no_ttl_elem + no_vessels)
-        nqnode = int(np.multiply(2, no_ttl_elem))
+        no_pres_node = int(no_ttl_elem + no_vessels)
+        no_flow_node = int(np.multiply(2, no_ttl_elem))
 
         # Vessel area
         A = np.multiply(np.pi, np.square(r))
 
         # Gets the spacial step for each vessel
-        Length = np.divide(L, no_v_elem)
+        Length = L / no_v_elem
 
-        # Gets the start and end element (and node) index for each vessel
-        gnode = np.zeros([no_vessels, 2], dtype=np.intc)
-        gelem = np.zeros([no_vessels, 2], dtype=np.intc)
+        # Gets the global start and end element (and node) index for each vessel
+        global_nodes = np.zeros([no_vessels, 2], dtype=np.intc)
+        global_elems = np.zeros([no_vessels, 2], dtype=np.intc)
         k = 0
         j = 0
-        Vnodes = np.add(no_v_elem, 1)
+        Vnodes = no_v_elem + 1
         for i in range(0, no_vessels):
-            gnode[i, 0] = k + 1
-            gnode[i, 1] = k + Vnodes[i]
-            gelem[i, 0] = j + 1
-            gelem[i, 1] = j + no_v_elem[i]
+            global_nodes[i, 0] = k + 1
+            global_nodes[i, 1] = k + Vnodes[i]
+            global_elems[i, 0] = j + 1
+            global_elems[i, 1] = j + no_v_elem[i]
             k = k + Vnodes[i]
             j = j + no_v_elem[i]
         # # Gets the start and end element for each vessel
-        # gelem[:, 1] = np.cumsum(no_v_elem) - 1
-        # gelem[1:, 0] = np.cumsum(no_v_elem)[:-1]
+        # global_elems[:, 1] = np.cumsum(no_v_elem) - 1
+        # global_elems[1:, 0] = np.cumsum(no_v_elem)[:-1]
 
         # # Gets the start and end nodes for each vessel
-        # gnode[:, 1] = np.cumsum(no_v_elem + 1)
-        # gnode[:, 0] = gnode[:, 1] - no_v_elem.T
-        # gnode = gnode - 1
+        # global_nodes[:, 1] = np.cumsum(no_v_elem + 1)
+        # global_nodes[:, 0] = global_nodes[:, 1] - no_v_elem.T
+        # global_nodes = global_nodes - 1
 
-        # Pvec = np.arange(npnode)
+        # Pvec = np.arange(no_pres_node)
         # Pvec = np.array(Pvec, ndmin=2).T
-        Pvec = np.zeros([npnode, 1])
-        upw = np.zeros([npnode, 1])
-        dnw = np.zeros([npnode, 1])
-        Qvec = np.arange(0, nqnode).T
+        Pvec = np.zeros([no_pres_node, 1])
+        upw = np.zeros([no_pres_node, 1])
+        dnw = np.zeros([no_pres_node, 1])
+        Qvec = np.arange(0, no_flow_node).T
 
         # Initialise vector for first vessel
-        nodes = np.arange(gnode[0, 0] - 1, gnode[0, 1])
-        nel = np.arange(gelem[0, 0] - 1, gelem[0, 1])
+        nodes = np.arange(global_nodes[0, 0] - 1, global_nodes[0, 1])
+        nel = np.arange(global_elems[0, 0] - 1, global_elems[0, 1])
         d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
 
         # Creates the upw and dnw arrays @todo implement this in a more numpy/python way.
-        for V in range(1, np.size(Vessel) + 1):
+        for V in range(1, no_vessels + 1):
+
+            # Find the parents to the current vessel
             a = Daughter1 == V
             b = Daughter2 == V
             c = Daughter3 == V
             e = np.asarray(a) | np.asarray(b) | np.asarray(c)
             Parent = np.array(e).squeeze().T
+            s = d[Parent]
 
-            s = d[
-                Parent,
-            ]
-
+            # Creates the upwind and downwind arrays
+            # First case @todo no need for this, can remove if statement and redo this bit
             if Parent.any() == False and V == 1:
-                Pvec[gnode[0, 0] - 1 : gnode[0, 1], 0] = nodes
+                Pvec[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = nodes
                 nel1 = list(nel)
                 nel1.insert(0, nel[0])
                 nel2 = list(nel)
                 nel2.append(nel[-1])
-                upw[gnode[0, 0] - 1 : gnode[0, 1], 0] = np.array(nel1)
-                dnw[gnode[0, 0] - 1 : gnode[0, 1], 0] = np.array(nel2)
+                upw[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = np.array(nel1)
+                dnw[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = np.array(nel2)
+            # @todo numpy/python-ify this bit.
             else:
                 nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V - 1]))
-                Pvec[gnode[V - 1, 0] - 1 : gnode[V - 1, 1], 0] = nodes
+                Pvec[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = nodes
                 nel = range(int(nel[-1] + 1), int(nel[-1] + Vnodes[V - 1]))
                 nel1 = list(nel)
                 nel1.insert(0, nel[0])
                 nel2 = list(nel)
                 nel2.append(nel[-1])
-                upw[gnode[V - 1, 0] - 1 : gnode[V - 1, 1], 0] = np.array(nel1)
-                dnw[gnode[V - 1, 0] - 1 : gnode[V - 1, 1], 0] = np.array(nel2)
+                upw[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = np.array(
+                    nel1
+                )
+                dnw[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = np.array(
+                    nel2
+                )
 
         # Finds first pressure node of each element
         # Creates an ordered list of elements, skipping the junctions
         inode = np.zeros([int(no_ttl_elem), 1])
         p = 1
-        for o in range(0, int(no_ttl_elem)):
-            inode[o] = p
+        for i in range(0, int(no_ttl_elem)):
+            inode[i] = p
             p = p + 1
-            if any(gelem[:, 1] - 1 == o):
+            if any(global_elems[:, 1] - 1 == i):
                 p = p + 1
 
+        # Element spatial steps
         La = np.zeros([int(no_ttl_elem), 1])
         for i in range(0, no_vessels):
-            La[gelem[i, 0] - 1 : gelem[i, 1], 0] = Length[i]
+            La[global_elems[i, 0] - 1 : global_elems[i, 1], 0] = Length[i]
 
+        # Converts indexing variables to integers
         inode = inode.astype(int)
-        gnode = gnode.astype(int)
-        gelem = gelem.astype(int)
+        global_nodes = global_nodes.astype(int)
+        global_elems = global_elems.astype(int)
         upw = upw.astype(int)
         dnw = dnw.astype(int)
 
+        # Updates internal variables
         self.A0 = A
-        self.npnode = npnode
-        self.nqnode = nqnode
+        self.no_pres_node = no_pres_node
+        self.no_flow_node = no_flow_node
         self.no_ttl_elem = no_ttl_elem
         self.La = La
-        self.gnode = gnode
-        self.gelem = gelem
+        self.global_nodes = global_nodes
+        self.global_elems = global_elems
         self.Pvec = Pvec
         self.upw = upw
         self.dnw = dnw
@@ -390,12 +399,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         logger.debug(
             "nodal_mesh() finished, returning:\n"
             f"A:\t({type(A)})\tshape {np.shape(A)}\n"
-            f"npnode:\t({type(npnode)})\t\tvalue {npnode}\n"
-            f"nqnode:\t({type(nqnode)})\t\tvalue {nqnode}\n"
+            f"no_pres_node:\t({type(no_pres_node)})\t\tvalue {no_pres_node}\n"
+            f"no_flow_node:\t({type(no_flow_node)})\t\tvalue {no_flow_node}\n"
             f"no_ttl_elem:\t({type(no_ttl_elem)})\tvalue {no_ttl_elem}\n"
             f"La:\t({type(La)})\tshape {np.shape(La)}\n"
-            f"gnode:\t({type(gnode)})\tshape {np.shape(gnode)}\n"
-            f"gelem:\t({type(gelem)})\tshape {np.shape(gelem)}\n"
+            f"global_nodes:\t({type(global_nodes)})\tshape {np.shape(global_nodes)}\n"
+            f"global_elems:\t({type(global_elems)})\tshape {np.shape(global_elems)}\n"
             f"Pvec:\t({type(Pvec)})\tshape {np.shape(Pvec)}\n"
             f"upw:\t({type(upw)})\tshape {np.shape(upw)}\n"
             f"dnw:\t({type(dnw)})\tshape {np.shape(dnw)}\n"
@@ -530,7 +539,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         ) = Parameter_Estimations.flow_distribution(
             self.Parents,
             self.Daughters,
-            self.gnode,
+            self.global_nodes,
             self.A0,
             self.Vessel_Indexes,
             self.Daughter1,
@@ -573,8 +582,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Assigns internal variables
         Vessel = self.Vessel_Indexes
-        gnode = self.gnode
-        gelem = self.gelem
+        global_nodes = self.global_nodes
+        global_elems = self.global_elems
         VB = self.VB
         Pvec = self.Pvec
         Terminal = self.Terminal
@@ -582,8 +591,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         logger.debug(
             "Windkessel_Position called with arguments:\n"
             f"Vessel:\t{Vessel}\n"
-            f"gnode:\t{gnode}\n"
-            f"gelem:\t{gelem}\n"
+            f"global_nodes:\t{global_nodes}\n"
+            f"global_elems:\t{global_elems}\n"
             f"VB:\t{VB}\n"
             f"Pvec:\t{Pvec}\n"
             f"Terminal:\t{Terminal}\n"
@@ -604,7 +613,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         IP = np.zeros(((size_att), 2), int)
 
         for i in range(0, (size_att)):
-            WKvec[0, :, mp] = [gnode[res[i], 1] - 1, ap]
+            WKvec[0, :, mp] = [global_nodes[res[i], 1] - 1, ap]
             WKvec[0, :, mp + 1] = [ap, ap + 2]
             WKvec[0, :, mp + 2] = [ap + 2, ap + 4]
             WKvec[0, :, mp + 3] = [ap, ap + 1]
@@ -764,8 +773,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Dau = self.Daughters
         Par = self.Parents
         maxPvec = int(np.max(self.Hwk))
-        gnode = self.gnode
-        gelem = self.gelem
+        global_nodes = self.global_nodes
+        global_elems = self.global_elems
         nojunct = self.njunction
         nolag = self.nlag
 
@@ -775,8 +784,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"Dau:\t{Dau.shape}\n"
             f"Par:\t{Par.shape}\n"
             f"maxPvec:\t{maxPvec}\n"
-            f"gnode:\t{gnode.shape}\n"
-            f"gelem:\t{gelem.shape}\n"
+            f"global_nodes:\t{global_nodes.shape}\n"
+            f"global_elems:\t{global_elems.shape}\n"
             f"nojunct:\t{nojunct}\n"
             f"nolag:\t{nolag}\n"
         )
@@ -804,12 +813,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 no_p = [m for m, val in enumerate(Par[i, :]) if val]
 
                 if np.size(no_p) == 1:
-                    d = gelem[Dau[i, [0, 1]] - 1, 0]
-                    par = gelem[Par[i, 0] - 1, 1]
+                    d = global_elems[Dau[i, [0, 1]] - 1, 0]
+                    par = global_elems[Par[i, 0] - 1, 1]
                     idx = [
-                        gnode[Par[i, 0] - 1, 1],
-                        gnode[Dau[i, 0] - 1, 0],
-                        gnode[Dau[i, 1] - 1, 0],
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
                     ]
                     idy = [par * 2, d[0] * 2 - 1, d[1] * 2 - 1]
 
@@ -1115,7 +1124,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Jwk = self.Jwk
         Hwk = self.Hwk
         Kwk = self.Kwk
-        gnode = self.gnode
+        global_nodes = self.global_nodes
 
         logger.debug(
             "Initialising with arguments:\n"
@@ -1142,10 +1151,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"Jwk:\t{Jwk.shape}\n"
             f"Hwk:\t{Hwk.shape}\n"
             f"Kwk:\t{Kwk.shape}\n"
-            f"gnode:\t{gnode.shape}\n"
+            f"global_nodes:\t{global_nodes.shape}\n"
         )
 
-        artc = np.arange(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
+        artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
         P = p0arterys * np.zeros((np.max(ILM) + 1, 1))
         P[artc] = p0arterys
         P[bc_cor1.flatten()] = 0
@@ -1207,7 +1216,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         all_H = np.concatenate((H, Hwk, HLM))
 
         # all_Hb=all_H*0+1
-        gnode = np.subtract(gnode, 1)
+        global_nodes = np.subtract(global_nodes, 1)
 
         # Updates internal variables
         self.P = P
@@ -1236,7 +1245,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.all_I = all_I
         self.all_J = all_J
         self.all_H = all_H
-        self.gnode = gnode
+        self.global_nodes = global_nodes
 
     # Sets up the mesh
     def setup(self):

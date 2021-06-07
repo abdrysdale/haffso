@@ -257,7 +257,7 @@ def solver(vasc_mesh):
     A0 = vasc_mesh.A0
     p0 = vasc_mesh.p0
     beta = vasc_mesh.beta
-    gnode = vasc_mesh.gnode
+    global_nodes = vasc_mesh.global_nodes
     nvecq = vasc_mesh.nvecq
     upw = vasc_mesh.upw
     dnw = vasc_mesh.dnw
@@ -420,4 +420,4 @@ def solver(vasc_mesh):
     logger.info(
         f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
     )
-    return sol_Q, sol_P, sol_ffr, t, gnode
+    return sol_Q, sol_P, sol_ffr, t, global_nodes
