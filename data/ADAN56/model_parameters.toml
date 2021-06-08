@@ -18,16 +18,16 @@ xi = 22
 # Velocity profile order
 eta = 2
 
-# Young's modulus (kPa)
-youngs_mod = 225
+# Young's modulus (Ba)
+youngs_mod = 225e4
 
-# Systolic blood pressure (Pa)
-pres_sys = 10e3
+# Systolic blood pressure (Ba)
+pres_sys = 10e4
 
-# External pressure (Pa)
+# External pressure (Ba)
 pres_ext = 0
 
-# Outflow pressure (Pa)
+# Outflow pressure (Ba)
 pres_out = 0
 
 # max number of cardiac cycles
