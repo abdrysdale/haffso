@@ -39,8 +39,17 @@ b = -22.53
 c = 8.65e5
 d = 0
 
+# Initial arterial and venous pressure (Ba)
+p0_arterys=106657.6
+p0_veins=6666.1
+
 ### The below parameters are not needed for FFR! ###
 eta = 0
+
+# in mmHg
+p0_arteryp=0
+p0_veinp=10
+p0_hepven=8.5
 pres_sys = 0
 pres_ext = 0
 pres_out = 0

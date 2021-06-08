@@ -16,9 +16,6 @@ sys.path.append(BASE_PATH)
 from src import Load_Inputs
 from src import Parameter_Estimations
 
-# Gloabl variables
-mmHg_TO_BARYE = 1333.22
-
 # Class for vasculature mesh
 class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     """Vasculature Mesh class
@@ -1027,26 +1024,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     # Sets up the boundary conditions
     def boundary_conditions(
         self,
-        p0arterys=80,
-        p0veins=5,
-        p0arteryp=11,
-        p0veinp=10,
-        p0hepven=8.5,
     ):
         """Sets up the boundary conditions
 
         Args:
-
-            p0arterys (float) : Initial pressure of the arteries in mmHg.
-                Defaults to 80.
-            p0veins (float) : Initial pressure of the veins in mmHg.
-                Defaults to 5.
-            p0arteryp (float) : Initial pressure of the pulmonary arteries in mmHg.
-                Defaults to 11.
-            p0veinp (float) : Initial pressure of the pulmonary veins in mmHg.
-                Defaults to 10.
-            p0hepven (float) : Initial pressure of the hepatic veins in mmHg.
-                Defaults to 8.5.
 
         Returns:
 
@@ -1058,6 +1039,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         bc_cor1 = self.boundary_condition_cor1
         bc_cor2 = self.boundary_condition_cor2
         bc_cor3 = self.boundary_condition_cor3
+        p0arterys = self.p0_arterys
+        p0veins = self.p0_veins
         R1 = self.R1
         R2 = self.R2
         R3 = self.R3
@@ -1081,13 +1064,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"no_lagrange_mult:\t{no_lagrange_mult.shape}\n"
             f"IP:\t{IP.shape}\n"
         )
-
-        # Converts the initial pressure to Barye (1 Ba = 0.1 Pa)
-        p0arterys = p0arterys * mmHg_TO_BARYE
-        p0veins = p0veins * mmHg_TO_BARYE
-        p0arteryp = p0arteryp * mmHg_TO_BARYE
-        p0veinp = p0veinp * mmHg_TO_BARYE
-        p0hepven = p0hepven * mmHg_TO_BARYE
 
         bcw = np.sort(
             np.concatenate(
@@ -1118,11 +1094,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             pp[j, 1] = pp1[1]
 
         # Updates internal variables
-        self.p0arterys = p0arterys
-        self.p0veins = p0veins
-        self.p0arteryp = p0arteryp
-        self.p0veinp = p0veinp
-        self.p0hepven = p0hepven
         self.bcw = bcw
         self.pn = pn
         self.pp = pp
@@ -1131,11 +1102,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         logger.info(
             "boundary_conditions finished, updating...:\n"
-            f"p0arterys:\t{p0arterys}\n"
-            f"p0veins:\t{p0veins}\n"
-            f"p0arteryp:\t{p0arteryp}\n"
-            f"p0veinp:\t{p0veinp}\n"
-            f"p0hepven:\t{p0hepven}\n"
             f"bcw:\t{bcw.shape}\n"
             f"pn:\t{pn.shape}\n"
             f"pp:\t{pp.shape}\n"
@@ -1160,8 +1126,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         KLM = self.KLM
         HLM = self.HLM
         IP = self.IP
-        p0arterys = self.p0arterys
-        p0veins = self.p0veins
+        p0arterys = self.p0_arterys
+        p0veins = self.p0_veins
         bc_cor1 = self.boundary_condition_cor1
         bc_cor2 = self.boundary_condition_cor2
         bc_cor3 = self.boundary_condition_cor3
@@ -1222,11 +1188,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Pm1 = P
         Pm2 = P
 
+        # Assigns flow boundary conditions
         Q = np.zeros((int(Qvec[-1]) + 1, 1))
         Qm1 = Q
         Qm2 = Q
         qext = np.zeros((np.max(ILM) + 1, 1))
-
         Qwk = np.zeros((np.size(WKvec, 2) * 2, 1))
         Qwkm1 = Qwk
         Qwkm2 = Qwkm1

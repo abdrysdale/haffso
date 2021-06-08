@@ -57,6 +57,11 @@ class Load_Inputs:
         inflow (float) : The inflow rate.
         LA_pres (float) : The Left Aortic Pressure.
         LV_pres (float) : The Left Ventricle pressure.
+        p0arterys (float) : Initial pressure of the arteries in Ba.
+        p0veins (float) : Initial pressure of the veins in Ba.
+        p0arteryp (float) : Initial pressure of the pulmonary arteries in Ba.
+        p0veinp (float) : Initial pressure of the pulmonary veins in Ba.
+        p0hepven (float) : Initial pressure of the hepatic veins in Ba.
     """
 
     def __init__(
@@ -122,6 +127,8 @@ class Load_Inputs:
         self.pres_sys = data["pres_sys"]
         self.pres_ext = data["pres_ext"]
         self.pres_out = data["pres_out"]
+        self.p0_arterys = data["p0_arterys"]
+        self.p0_veins = data["p0_veins"]
         self.max_cycle = data["max_cycle"]
         self.ncycle = data["ncycle"]
         self.tol = data["tol"]
