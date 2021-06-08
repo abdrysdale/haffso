@@ -128,8 +128,8 @@ if __name__ == "__main__":
 
         # Plots the LA and LV pressures
         plt.clf()
-        plt.plot(t, vasc_mesh.LA_pres / 1e3, label="Left Atrium")
-        plt.plot(t, vasc_mesh.LV_pres / 1e3, label="Left Ventricle")
+        plt.plot(t, vasc_mesh.LA_pres / 1e4, label="Left Atrium")
+        plt.plot(t, vasc_mesh.LV_pres / 1e4, label="Left Ventricle")
         plt.title(f"Pressure of Left Heart Chambers")
         plt.ylabel("Pressure (kPa)")
         plt.xlabel("Time (s)")
