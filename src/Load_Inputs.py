@@ -342,7 +342,7 @@ class Load_Inputs:
         # Reads in inflow data from excel sheet
         data = pd.read_excel(filename, sheet_name=2)
         t = data["Time (s)"].to_numpy()
-        inflow = data["Flow rate (m/s)"].to_numpy()
+        inflow = data["Flow rate (ml/s)"].to_numpy()
 
         # Updates internal variables
         self.t = t
