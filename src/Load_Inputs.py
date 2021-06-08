@@ -349,9 +349,10 @@ class Load_Inputs:
         self.inflow = inflow
 
         # Sets left aortic and Left ventricle pressure
+        # Currently LV_pres and LA_pres are used as the inlet and outlet pressure respectively.
         try:
-            self.LA_pres = np.ones(np.size(inflow)) * self.pres_sys
-            self.LV_pres = np.ones(np.size(inflow)) * self.pres_ext
+            self.LA_pres = np.ones(np.size(inflow)) * self.pres_ext
+            self.LV_pres = np.ones(np.size(inflow)) * self.pres_sys
         except:
             logger.critical(
                 "pres_sys is not defined.\n"
