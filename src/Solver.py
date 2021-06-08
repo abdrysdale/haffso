@@ -415,7 +415,7 @@ def solver(vasc_mesh):
 
     end = time.time()
 
-    sol_P = sol_P / 1e3  # Converts from Pa to kPa
+    sol_P = sol_P / 1e4  # Converts from Ba to kPa
 
     logger.info(
         f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
