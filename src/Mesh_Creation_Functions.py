@@ -53,7 +53,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         inflow (float) : The inflow rate.
         LA_pres (float) : The Left Aortic Pressure.
         LV_pres (float) : The Left Ventricle pressure.
-        k (list) : Constants (floats) for second order backward difference in time.
+        k (ndarray) : Constants (floats) for second order backward difference in time.
         x_uniform (ndarry) : A 1D float array of the uniformly spaced spatial mesh.
         position (list) : A list of the uniformly spaced spatial meshes for each vessel.
             Where each item in the list is a 1D float array of the vessel's spacial mesh.
@@ -134,7 +134,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         inflow_interpolated = f_inflow(t_new)
         LA_pres_interpolated = f_LA_pres(t_new)
         LV_pres_interpolated = f_lv_press(t_new)
-        k = [3 / dt / 2, -2 / dt, 1 / dt / 2]
+        k = np.array([3 / (2 * dt), -2 / dt, 1 / (2 * dt)])
 
         # Updates internal parameters
         self.dt = dt
