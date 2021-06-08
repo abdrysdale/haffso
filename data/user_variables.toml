@@ -24,9 +24,23 @@ ncycle = 3
 # convergence tolerance
 tol = 0.5
 
+
+### These parameters are used to use an alternative function for beta.
+# I know that a 1Ba arterial elastic modulus is silly but please leave it alone.
+# Unless, of course, that you have read and re-written relevant parts of the code.
+# Elastic modulus (Ba)
+youngs_mod = 1
+
+# Wall thickness parameters:
+# h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
+# where h(x) is the wall thickness and R0 is the vessel radius
+a = 2e7
+b = -22.53
+c = 8.65e5
+d = 0
+
 ### The below parameters are not needed for FFR! ###
 eta = 0
-youngs_mod = 0
 pres_sys = 0
 pres_ext = 0
 pres_out = 0

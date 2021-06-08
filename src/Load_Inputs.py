@@ -115,6 +115,10 @@ class Load_Inputs:
         self.xi = data["xi"]
         self.eta = data["eta"]
         self.youngs_mod = data["youngs_mod"]
+        self.wall_const_a = data["a"]
+        self.wall_const_b = data["b"]
+        self.wall_const_c = data["c"]
+        self.wall_const_d = data["d"]
         self.pres_sys = data["pres_sys"]
         self.pres_ext = data["pres_ext"]
         self.pres_out = data["pres_out"]
@@ -347,7 +351,7 @@ class Load_Inputs:
         # Sets left aortic and Left ventricle pressure
         try:
             self.LA_pres = np.ones(np.size(inflow)) * self.pres_sys
-            self.LV_pres = np.ones(np.size(inflow)) * self.pres_sys
+            self.LV_pres = np.ones(np.size(inflow)) * self.pres_ext
         except:
             logger.critical(
                 "pres_sys is not defined.\n"

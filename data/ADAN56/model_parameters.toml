@@ -21,6 +21,15 @@ eta = 2
 # Young's modulus (Ba)
 youngs_mod = 225e4
 
+# Wall thickness parameters:
+# h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
+# where h(x) is the wall thickness and R0 is the vessel radius
+a = 0.2802
+b = -5.053
+c = 0.1324
+d = -0.1114
+
+
 # Systolic blood pressure (Ba)
 pres_sys = 10e4
 

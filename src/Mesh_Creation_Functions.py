@@ -558,6 +558,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             self.no_junct,
             self.inflow,
             self.rho,
+            E=self.youngs_mod,
+            wall_const_a=self.wall_const_a,
+            wall_const_b=self.wall_const_b,
+            wall_const_c=self.wall_const_c,
+            wall_const_d=self.wall_const_d,
         )
 
         return True
@@ -786,6 +791,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         no_ttl_elem = self.no_ttl_elem
         nvec = self.nvec
         k = self.k
+        E = self.youngs_mod
+        a = self.wall_const_a
+        b = self.wall_const_b
+        c = self.wall_const_c
+        d = self.wall_const_d
         R1 = self.R1
         R2 = self.R2
         R3 = self.R3
@@ -821,7 +831,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Calculates beta and R0
         R0 = np.sqrt(A0 / np.pi)
-        beta = 4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
+        beta = Parameter_Estimations.calc_beta(
+            R0,
+            E=E,
+            a=a,
+            b=b,
+            c=c,
+            d=d,
+        )
 
         # 1D Blood Flow
         i = np.arange(no_ttl_elem)

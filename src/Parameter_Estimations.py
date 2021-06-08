@@ -14,6 +14,39 @@ from loguru import logger
 mmHg_TO_BARYE = 1333.22
 
 
+def calc_beta(R0, E=225e4, a=0.2802, b=-5.053, c=0.1324, d=-0.1114):
+    """beta term that accounts for the material properties of the arterial wall
+
+    beta = (4/3) * sqrt(pi) * E * h
+
+    where,
+
+    h = R0 * (a * exp(b * R0) + c * exp(d * R0))
+
+    Args:
+        R0 (float) : Radius (cm).
+        E (float, optional) : Elastic modulus (Ba).
+            Defaults to 225e4.
+        a (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to 0.2802
+        b (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to -5.053.
+        c (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to 0.1324.
+        d (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to - 0.1114.
+
+    Returns:
+
+        beta (float) : beta term that accounts for material properties of the arterial wall.
+
+    """
+
+    h = R0 * (a * np.exp(b * R0) + c * np.exp(d * R0))
+
+    return (4 / 3) * np.sqrt(np.pi) * E * h
+
+
 def flow_distribution(
     Par,
     Dau,
@@ -26,6 +59,11 @@ def flow_distribution(
     no_junct,
     inflow,
     rho,
+    E=225e4,
+    wall_const_a=0.2802,
+    wall_const_b=-5.053,
+    wall_const_c=0.1324,
+    wall_const_d=-0.1114,
     murray_law_const=2.27,
     systolic_pressure=120.0,
     diastolic_pressure=80.0,
@@ -45,6 +83,16 @@ def flow_distribution(
         no_junct (int) : The number of junctions.
         inflow (array float) : The inflow pressures for each element..
         rho (float) : Blood density.
+        E (float, optional) : Young's modulus of arterial wall in Ba.
+            Defaults to 225e4.
+        a (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to 0.2802
+        b (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to -5.053.
+        c (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to 0.1324.
+        d (float, optional) : Constant in determining wall thickness from radius.
+            Defaults to - 0.1114.
         murray_law_const (float, optional) : The power ratio between parent and daughter flow.
             Taken from Murray's law. Default is 2.27
         systolic_pressure (float, optional) : Healthy systolic blood pressure in mmHg.
@@ -131,7 +179,14 @@ def flow_distribution(
 
     # Vessel Radii and beta
     R0 = np.sqrt(A0[global_nodes[Terminal == 1, 1] - 1] / np.pi)
-    beta = 4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
+    beta = calc_beta(
+        R0,
+        E=E,
+        a=2e7 / E,
+        b=-22.53,
+        c=8.65e5 / E,
+        d=0,
+    )
 
     # Arterial impedance
     R1 = (
