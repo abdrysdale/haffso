@@ -17,7 +17,7 @@ from src import Main_FFR
 def test_main():
 
     # Percentage tolerance
-    tol = 1e-9
+    tol = 1
 
     # Gets the FFR values
     Q, P, FFR, t, global_nodes, vasc_mesh = Main_FFR.main()
@@ -54,7 +54,7 @@ def test_main():
         )
     )
 
-    percentage_diff = 100 * np.abs((ffr_init - ffr_mean) / ffr_init)
+    percentage_diff = 100 * np.abs((ffr_mat - ffr_mean) / ffr_mat)
     assert np.all(percentage_diff < tol)
 
 

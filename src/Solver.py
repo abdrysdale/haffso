@@ -217,7 +217,7 @@ def Windkessel_Model(Ca, Cv, P1, P2, ile, ilf, ilg, k):
 def solver(vasc_mesh):
 
     # Loads in input parameters from Vascular_Mesh object.
-    LA_pres = vasc_mesh.LA_pres
+    inlet_pres = vasc_mesh.inlet_pres
     mu = vasc_mesh.mu
     rho = vasc_mesh.rho
     max_cycle = vasc_mesh.max_cycle
@@ -253,7 +253,7 @@ def solver(vasc_mesh):
     bc_cor1 = vasc_mesh.boundary_condition_cor1
     bc_cor2 = vasc_mesh.boundary_condition_cor2
     bc_cor3 = vasc_mesh.boundary_condition_cor3
-    LV_pres = vasc_mesh.LV_pres
+    outlet_pres = vasc_mesh.outlet_pres
     A0 = vasc_mesh.A0
     p0 = vasc_mesh.p0
     beta = vasc_mesh.beta
@@ -347,8 +347,8 @@ def solver(vasc_mesh):
             f_empty = f_empty + qext
 
             # Implement boundary conditions
-            P[bc_cor2] = LV_pres[j]
-            P[0] = LA_pres[j]
+            P[bc_cor2] = outlet_pres[j]
+            P[0] = inlet_pres[j]
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
             f = np.delete(f_empty, bcw, 0)
 

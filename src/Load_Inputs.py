@@ -55,8 +55,8 @@ class Load_Inputs:
             The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
         t (float) : The running time at each interval.
         inflow (float) : The inflow rate.
-        LA_pres (float) : The Left Aortic Pressure.
-        LV_pres (float) : The Left Ventricle pressure.
+        inlet_pres (float) : The Left Aortic Pressure.
+        outlet_pres (float) : The Left Ventricle pressure.
         p0arterys (float) : Initial pressure of the arteries in Ba.
         p0veins (float) : Initial pressure of the veins in Ba.
         p0arteryp (float) : Initial pressure of the pulmonary arteries in Ba.
@@ -356,10 +356,10 @@ class Load_Inputs:
         self.inflow = inflow
 
         # Sets left aortic and Left ventricle pressure
-        # Currently LV_pres and LA_pres are used as the inlet and outlet pressure respectively.
+        # Currently outlet_pres and inlet_pres are used as the inlet and outlet pressure respectively.
         try:
-            self.LA_pres = np.ones(np.size(inflow)) * self.pres_ext
-            self.LV_pres = np.ones(np.size(inflow)) * self.pres_sys
+            self.inlet_pres = np.ones(np.size(inflow)) * self.pres_ext
+            self.outlet_pres = np.ones(np.size(inflow)) * self.pres_sys
         except:
             logger.critical(
                 "pres_sys is not defined.\n"
@@ -476,22 +476,18 @@ class Load_Inputs:
 
         mat = scipy.io.loadmat(filename)
 
-        LA_pres = mat["Aortic_Pressure_L"].squeeze()
+        inlet_pres = mat["Aortic_Pressure_L"].squeeze()
         inflow = mat["Flow_LCA"].squeeze()
-        LV_pres = mat["LV_Pressure"].squeeze()
-        LV_pres = LV_pres * 5 / 6
+        outlet_pres = mat["LV_Pressure"].squeeze()
+        outlet_pres = outlet_pres * 5 / 6
         t = mat["t"].squeeze()
         dt = mat["dt"].squeeze()
-
-        # Converts from Barye to Pa
-        # LA_pres = LA_pres * 0.1
-        # LV_pres = LV_pres * 0.1
 
         self.dt = dt
         self.t = t
         self.inflow = inflow
-        self.LA_pres = LA_pres
-        self.LV_pres = LV_pres
+        self.inlet_pres = inlet_pres
+        self.outlet_pres = outlet_pres
 
         logger.debug(
             f"Loaded the following input parameters from {filename}\n"
@@ -499,8 +495,8 @@ class Load_Inputs:
             "---Shapes---\n"
             f"t:\t\t{t.shape}\n"
             f"inflow:\t\t{inflow.shape}\n"
-            f"LA_pres:\t{LA_pres.shape}\n"
-            f"LV_pres:\t{LV_pres.shape}\n"
+            f"inlet_pres:\t{inlet_pres.shape}\n"
+            f"outlet_pres:\t{outlet_pres.shape}\n"
         )
 
         return True

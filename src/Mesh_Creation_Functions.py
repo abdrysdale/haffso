@@ -48,8 +48,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
         t (float) : The running time at each interval.
         inflow (float) : The inflow rate.
-        LA_pres (float) : The Left Aortic Pressure.
-        LV_pres (float) : The Left Ventricle pressure.
+        inlet_pres (float) : The Left Aortic Pressure.
+        outlet_pres (float) : The Left Ventricle pressure.
         k (ndarray) : Constants (floats) for second order backward difference in time.
         x_uniform (ndarry) : A 1D float array of the uniformly spaced spatial mesh.
         position (list) : A list of the uniformly spaced spatial meshes for each vessel.
@@ -111,26 +111,26 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         dt = self.dt
         t = self.t
         inflow = self.inflow
-        LA_pres = self.LA_pres
-        LV_pres = self.LV_pres
+        inlet_pres = self.inlet_pres
+        outlet_pres = self.outlet_pres
 
         logger.debug(
             "temporal_mesh() called with arguments:\n"
             f"dt:\t\t({type(dt)})\t{dt}\n"
             f"t:\t\t({type(t)})\tshape: {np.shape(t)}\n"
             f"inflow:\t({type(inflow)})\tshape: {np.shape(inflow)}\n"
-            f"LA_pres:\t({type(LA_pres)})\tshape: {np.shape(LA_pres)}\n"
-            f"LV_pres:\t({type(LV_pres)})\tshape: {np.shape(LV_pres)}\n"
+            f"inlet_pres:\t({type(inlet_pres)})\tshape: {np.shape(inlet_pres)}\n"
+            f"outlet_pres:\t({type(outlet_pres)})\tshape: {np.shape(outlet_pres)}\n"
         )
 
         f_inflow = interpolate.PchipInterpolator(t, inflow)
-        f_LA_pres = interpolate.PchipInterpolator(t, LA_pres)
-        f_lv_press = interpolate.PchipInterpolator(t, LV_pres)
+        f_inlet_pres = interpolate.PchipInterpolator(t, inlet_pres)
+        f_lv_press = interpolate.PchipInterpolator(t, outlet_pres)
 
         t_new = np.arange(0, t[-1] + dt, dt)
         inflow_interpolated = f_inflow(t_new)
-        LA_pres_interpolated = f_LA_pres(t_new)
-        LV_pres_interpolated = f_lv_press(t_new)
+        inlet_pres_interpolated = f_inlet_pres(t_new)
+        outlet_pres_interpolated = f_lv_press(t_new)
         k = np.array([3 / (2 * dt), -2 / dt, 1 / (2 * dt)])
 
         # Updates internal parameters
@@ -138,8 +138,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.t = t_new
         self.k = k
         self.inflow = inflow_interpolated
-        self.LA_pres = LA_pres_interpolated
-        self.LV_pres = LV_pres_interpolated
+        self.inlet_pres = inlet_pres_interpolated
+        self.outlet_pres = outlet_pres_interpolated
 
         logger.debug(
             "temporal_mesh() finished, returning:\n"
@@ -147,8 +147,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"t:\t\t\t({type(t_new)})\tshape: {np.shape(t_new)}\n"
             f"k:\t\t\t({type(k)})\t\tshape: {np.shape(k)}\n"
             f"inflow:\t({type(inflow_interpolated)})\tshape: {np.shape(inflow_interpolated)}\n"
-            f"LA_pres:\t({type(LA_pres_interpolated)})\tshape: {np.shape(LA_pres_interpolated)}\n"
-            f"LV_pres:\t({type(LV_pres_interpolated)})\tshape: {np.shape(LV_pres_interpolated)}\n"
+            f"inlet_pres:\t({type(inlet_pres_interpolated)})\tshape: {np.shape(inlet_pres_interpolated)}\n"
+            f"outlet_pres:\t({type(outlet_pres_interpolated)})\tshape: {np.shape(outlet_pres_interpolated)}\n"
         )
 
         return True
@@ -1274,7 +1274,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             bool : True if successful. False otherwise.
         """
 
-        # Redefines inflow, LA_pres and LV_pres with uniform time steps
+        # Redefines inflow, inlet_pres and outlet_pres with uniform time steps
         self.temporal_mesh()
 
         # Gets x and radius with uniform spacial steps.

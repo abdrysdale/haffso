@@ -62,16 +62,16 @@ def test_temporal_mesh():
     steps = 100
     t = np.cumsum(np.random.rand(steps))
     inflow = t
-    LA_pres = t
-    LV_pres = t
+    inlet_pres = t
+    outlet_pres = t
 
     # Sets the object variables
     vasc_mesh = mcf.Vasculature_Mesh()
     vasc_mesh.dt = dt
     vasc_mesh.t = t
     vasc_mesh.inflow = inflow
-    vasc_mesh.LA_pres = LA_pres
-    vasc_mesh.LV_pres = LV_pres
+    vasc_mesh.inlet_pres = inlet_pres
+    vasc_mesh.outlet_pres = outlet_pres
 
     # Updates the variables
     vasc_mesh.temporal_mesh()
@@ -79,13 +79,13 @@ def test_temporal_mesh():
     t = vasc_mesh.t
     k = vasc_mesh.k
     inflow_interpolated = vasc_mesh.inflow
-    LA_pres_interpolated = vasc_mesh.LA_pres
-    LV_pres_interpolated = vasc_mesh.LV_pres
+    inlet_pres_interpolated = vasc_mesh.inlet_pres
+    outlet_pres_interpolated = vasc_mesh.outlet_pres
 
     # Tests outcomes
     assert np.all(inflow_interpolated == np.arange(0, t[-1] + dt, dt))
-    assert np.all(LA_pres_interpolated == np.arange(0, t[-1] + dt, dt))
-    assert np.all(LV_pres_interpolated == np.arange(0, t[-1] + dt, dt))
+    assert np.all(inlet_pres_interpolated == np.arange(0, t[-1] + dt, dt))
+    assert np.all(outlet_pres_interpolated == np.arange(0, t[-1] + dt, dt))
 
 
 def test_nodal_mesh():
