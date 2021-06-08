@@ -1,1 +1,177 @@
-
+- Added a CHANGELOG
+- Fixed inlet and outlet pressure error for ADAN56 implementation
+- Clarified inlet and outlet pressure conditions
+- Inlet and outlet pressure now defined from TOML file
+- Changed k (2nd order backward time difference constants) to a numpy array
+- Correct flow units to ml/s
+- Converted heart chamber pressure graph from Ba to kPa.
+- Ventricle and Atrium boundary conditions applied correctly.
+- Added a function for calculating beta.
+- Converted output from Ba to kPa.
+- Changed units of Pressure from Pa to Ba
+- Added comments to initialise() in setup.
+- Minor changes to improve readability.
+- Rewrote some parts of Windkessel_Position and added comments for readability.
+- Added comments and renamed variables for readability.
+- Added comments and re-wrote N_Lagrange for increased readability.
+- Vessel_Indexes starts at 1 (rather than 0).
+- Updated test coverage.
+- Renamed variables and made nodal_mesh easier to read.
+- Rewrote spacial mesh x array for ease of reading.
+- Streamlined load model parameters from TOML function.
+- Tested 2d vs 3d speed and changed testing names.
+- Moved sparse linear algebra solver outside of main loop for increased speed.
+- Streamlined plotting process.
+- Changed FFR dt to 1ms
+- Changed output of pressure to kPa (from Pa).
+- Swapped logging and variable assignment order.
+- Changed dt and dx to scientific notation.
+- Updated parameters values to those used by Carson.
+- Removed unusually high flows at time t=10s from DCG_Q.csv
+- Updated ADAN56 model parameters (and descriptions)
+- Changed Exception to ValueError
+- Refractored Setup into a Vasculature_Mesh class.
+- Changed variable name to elem_lengths_dict and changed class name to Load_Inputs.
+- Moved Solver_Files function into Solver file. Solver() takes object as input.
+- Refractored Load_Inputs into a model class.
+- Output graphs to a separate figure subdirectory.
+- Added a test file for the Main ADAN56 calling script. Not working!
+- Updated DCG NumData to be in csv format. Removed leading space on sheet 2 in mesh.xlsx
+- Removed incorrect time dependence of FFR plot.
+- Converted vessel names to array to fix delete problem.
+- Added time output from Solver().
+- Solver() outputs full FFR solution along with P and Q solutions.
+- Added a line to delete the names of the vessels that have been removed.
+- Stripped legacy main and __init__ sections from Solver.py file.
+- Removed leading space on vessel names.
+- Added LA_pres as on output from the setup function.
+- Removed LV_pres and LA_pres output from Load_Inputs function.
+- Reflected name and ADAN56 status update in README.
+- Updated project name.
+- Updated libraries and coverage.
+- Added Main_ADAN56 calling script.
+- Fixed header for ADAN56 mesh excel sheet.
+- Split into Main separate files for readability and flow.
+- Removed white space.
+- Fixed unnoticed spacial mesh error.
+- Updated FFR user variables to contain all necessary variables (prevents writing a separate function to read in FFR variables).
+- Updated coverage.
+- Added inflow.txt to mesh excel file.
+- Added logging for allelem and updated temporal_interpolation to output correct (interpolated) time.
+- Added enumeration for better handling of indexing in spacial mesh.
+- Added ADAN56 model parameters file.
+- Fixed blank spaces leading some headers and added empty sheet for inflow data.
+- Lowered main test tolerance to prevent "overfitting" to MATLAB results.
+- Changed inletp to LA_pres.
+- Changed some parameter names and added plotting functions.
+- Updated gitignore to ignore figures directory.
+- Moved vasculature mesh class into Mesh Creation Functions file.
+- Updated coverage.
+- Added python version to pre-commit hook.
+- Added classes to handle vascular mesh and model parameters.
+- Updated documentation to include setup information.
+- Added setup description.
+- Fixed typing errors.
+- Added daughter connectivity of segments and an xlsx file.
+- Changed mesh.txt to a csv file and added headers.
+- Added ADAN56 data from boileau2015benchmark paper.
+- Added partial docstring for setup function.
+- Renamed licence file.
+- Added variable information in docstrings and linting.
+- Split main function into setup, solver and main().
+- Updated coverage.
+- Added docstring information and rebuilt docs.
+- Removed vague README sections.
+- Added function todos and update documentation.
+- Added licence section in README.
+- Updated documentation to include updated README
+- Added contributing instructions.
+- Remove poetry update and install hook.
+- Added a shell hook that updates and install poetry dependencies.
+- Updated documents to included general overview, installation instructions and more.
+- Added requirements.txt
+- Added GNU-GPL v3 licence.
+- Added docstrings for Windkessel_Model()
+- Disabled coverage report in pre-commit hook.
+- Took creating bcw mask of K outside of main loop.
+- Added code explanation (outdated but still helpful) provided by J Carson.
+- Updated code coverage.
+- Set profiler to only display top 10 most consuming results.
+- Removed redundant indices in Arrange()
+- Hard coded MATLAB mean FFR values.
+- Added toy testing file for sparse bringing sparse matrix outside of the main loop.
+- Added pandas to poetry.
+- Updated nix shell to include pandas libraries.
+- Took sparse matrix initialisation out of main loop.
+- Changed Stiffness_Matrix to a more numpy like implementation.
+- Added timing to Stiffness_Matrix testing function.
+- Added main loop timing and tidied up scipy imports.
+- Rewrote Arrange to avoid sparse -> numpy -> sparse matrix conversion.
+- Merge branch 'profiling' into refractor Tests at a good level, read to start optimisation.
+- Added arrange function test.
+- Added winkessel model test.
+- Added docstrings and logs for stiffness matrix function.
+- Added tests for solver files.
+- Added a solver files test script. No tests as of yet.
+- Added more information to docstrings.
+- Added doc string descriptions.
+- Added more accurate doc strings for Main file.
+- Added basic unfinished documentation
+- Added test coverage.
+- Added complete testing to Windkessel_Position function.
+- Added full testing for Lagrange_Multiplier function.
+- Added setup of parameters to lagrange_multipliers test (not complete).
+- Updated test for parent and daughter vessel indexes, added incomplete Lagrange multiplier test.
+- Changed variable definitions in allelem() docstring
+- Added full testing to nodal_mesh() and added testing to allelem()
+- Added description for WKvec
+- Added tests for Windkessel_Position function.
+- Added correct logic for daughter vessel in tests.
+- Added testing for parameter estimation functions.
+- Added shebang and import comments.
+- Added poetry shell hook to shell.nix
+- Added tests for temporal_mesh().
+- Added tests for Init_Wavespeed()
+- Updated tests for N_Lagrange().
+- Updated tests for nodal_mesh()
+- Updated main tests to allow for tolerance.
+- Fixed indexing bug. Now (properly) back to being 1 indexed.
+- Reverted nodal_mesh() back to 1 indexing.
+- Added initial N_Lagrange tests.
+- Added argument descriptions.
+- Added hard coded values as default function parameters.
+- Added testing to mesh creation functions. Not functional due to current inconsistent indexing.
+- Partially refractored  node_mesh function. Updated tests.
+- Removed legacy Wales2 binary.
+- Added testing for spacial_mesh_function. Corrected L unit in load_mat_input() fn.
+- Updated logging.
+- Updated logger output.
+- Added testing.
+- Updated variable description and module layout.
+- Removed untitled file. Seemed to be for testing.
+- Updated shell and dependencies. Updated Lagrange function descriptions.
+- Added profiler script.
+- Minor change to output messages.
+- Added docstring to allelem
+- Updated docstrings and changed dN to DaughterN.
+- Commented and docstringed the flow_parameters function.
+- Updated equation (in comments) in the Init_Wavespeed() function.
+- Removed artc.
+- Removed artc as not used in function.
+- Added docstrings and reflowed Init_Wavespeed function.
+- Added docstrings and minor reworking to N_Lagrange function.
+- Rewritten nodal mesh function with docstring.
+- Added comment on spacial mesh function.
+- Added docstrings and restructured spacial and temporal mesh functions.
+- Reformatted, logged and added docstrings to input_parameters.
+- Reformatted, logged and added docstrings to user_variables.
+- Reformatted, added logging and added docstrings for load_mat_input.
+- Code lint.
+- Changed imports to see where functions are coming from.
+- Moved imports to the top of the file and added shebang.
+- Put Call_Main.py script in Main.py
+- Restructed directory. Only runs from within src directory.
+- Added .gitignore
+- Pinned nix package version and added .envrc for direnv use.
+- Added poetry for revision control.
+- Added initial files.
