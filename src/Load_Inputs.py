@@ -396,7 +396,7 @@ class Load_Inputs:
     def Load_Windkessel(
         self,
         filename="data/ADAN56/mesh.xlsx",
-        sheet=1,
+        sheet=0,
         no_elemements=3,
         R1_header="R1 (dyne*s/cm5)",
         R2_header="R2 (dyne*s/cm5)",
@@ -453,13 +453,15 @@ class Load_Inputs:
         R1 = data[R1_header].to_numpy()
         self.R1 = R1[R1 > 0]
         R2 = data[R2_header].to_numpy()
-        self.R1 = R1[R1 > 0]
+        self.R2 = R2[R2 > 0]
         C1 = data[C1_header].to_numpy()
         self.C1 = C1[C1 > 0]
 
         # Reads additional values if necessary
+        # For 3 element, sets R3 to be very high and C3 to be very low.
         if no_elemements == 3:
-            pass
+            self.R3 = 1e16 * np.ones(self.R1.shape)
+            self.C2 = 0 * np.ones(self.R1.shape)
         elif no_elemements == 5:
             R3 = data[R3_header].to_numpy()
             self.R3 = R3[R3 > 0]

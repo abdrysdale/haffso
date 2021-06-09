@@ -267,7 +267,7 @@ def solver(vasc_mesh):
     Qwkm1 = vasc_mesh.Qwkm1
     Qwk = vasc_mesh.Qwk
 
-    # %% Start code for time loop
+    # Start code for time loop
     eps = 2
     cnt = -1
 

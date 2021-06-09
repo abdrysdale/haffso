@@ -92,13 +92,17 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",
+        windkessel_model=5,
+        load_wk_values=False,
     ):
         super().__init__(
-            model_param_filename,
-            mesh_filename,
-            inflow_filename,
-            load_names,
-            scenario,
+            model_param_filename=model_param_filename,
+            mesh_filename=mesh_filename,
+            inflow_filename=inflow_filename,
+            load_names=load_names,
+            scenario=scenario,
+            windkessel_model=windkessel_model,
+            load_wk_values=load_wk_values,
         )
 
     def temporal_mesh(self):
@@ -624,7 +628,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         VB_notattached = Terminal == 0
         size_att = np.count_nonzero(VB_attached)
 
-        # Gets the indexes of the attached vessels
+        # Gets the indexes of the vessels attached to Windkessel models
         res = np.argwhere(VB_attached == True).squeeze()
 
         # Gets the position of the Windkessel models
