@@ -88,7 +88,7 @@ class Load_Inputs:
         self.wk_model = windkessel_model
         self.load_wk = load_wk_values
         if load_wk_values:
-            self.Load_Windkessel()
+            self.Load_Windkessel(no_elemements=windkessel_model)
 
         if scenario == "ADAN56":
             # Loads in mesh parameters
@@ -409,7 +409,8 @@ class Load_Inputs:
         Args:
             filename (str, optional) : Path to Excel containing the Windkessel Parameters.
                 Defaults to "data/ADAN56/mesh.xlsx".
-            sheet (int, optional) : The sheet number of the excel file.
+            sheet (int, optional) : The sheet name of the excel file.
+                This can also be a string.
                 Defaults to 1.
             no_elemements (int, optional) The number of elements in the Windkessel model.
                 Currently only 3-element and 5-element are supported.
@@ -426,6 +427,51 @@ class Load_Inputs:
                 Defaults to "Compliance 2(cm5/dyne)".
 
         """
+
+        logger.debug(
+            f"Loading a {no_elemements} Windkessel model from {filename} (sheet {sheet})\n"
+            "Headers are:\n"
+            f"R1_header:\t{R1_header}\n"
+            f"R2_header:\t{R2_header}\n"
+            f"R3_header:\t{R3_header}\n"
+            f"C1_header:\t{C1_header}\n"
+            f"C2_header:\t{C2_header}\n"
+        )
+
+        # Checks the model type
+        if no_elemements != self.wk_model:
+            logger.warning(
+                f"Loading a {no_elemements} Windkessel model which is different to the initially specified value of a {self.wk_model} element model.\n"
+                f"Updating the object Windkessel model type to be a {no_elemements} model.\n"
+                "Not really an issue, but just keeping you in the loop.\n"
+            )
+            self.wk_model = no_elemements
+
+        # Reads in the Windkessel values
+        data = pd.read_excel(filename, sheet_name=sheet)
+
+        R1 = data[R1_header].to_numpy()
+        self.R1 = R1[R1 > 0]
+        R2 = data[R2_header].to_numpy()
+        self.R1 = R1[R1 > 0]
+        C1 = data[C1_header].to_numpy()
+        self.C1 = C1[C1 > 0]
+
+        # Reads additional values if necessary
+        if no_elemements == 3:
+            pass
+        elif no_elemements == 5:
+            R3 = data[R3_header].to_numpy()
+            self.R3 = R3[R3 > 0]
+            C2 = data[C2_header].to_numpy()
+            self.C2 = C2[C2 > 0]
+        else:
+            logger.critical(
+                f"A {no_elemements} element Windkessel model has not been implemented yet!\n"
+            )
+            raise NotImplemented
+
+        return True
 
     # Loading matlab files
     def Load_FFR_mat_mesh(self, filename="data/MatInput.mat"):

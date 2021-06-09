@@ -538,11 +538,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             self.ratio,
             self.Terminal,
             self.VB,
-            self.R1,
-            self.R2,
-            self.R3,
-            self.C1,
-            self.C2,
+            R1,
+            R2,
+            R3,
+            C1,
+            C2,
         ) = Parameter_Estimations.flow_distribution(
             self.Parents,
             self.Daughters,
@@ -561,6 +561,15 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             wall_const_c=self.wall_const_c,
             wall_const_d=self.wall_const_d,
         )
+
+        # Updated internal resistance values if not set to load Windkessel values from file.
+        # Otherwise just leaves them as they are.
+        if self.load_wk == False:
+            self.R1 = R1
+            self.R2 = R2
+            self.R3 = R3
+            self.C1 = C1
+            self.C2 = C2
 
         return True
 
