@@ -26,6 +26,11 @@ class Load_Inputs:
         scenario (str, optional) : Currently either 'ADAN56' or 'FFR'. Defaults to 'ADAN56'.
             If an unrecognised scenario is passed the user is expected to set up there own scenario.
             This is done by manually calling methods, assigning model variables and writing input files.
+        windkessel_model (int, optional) : The type of Windkessel model to implement.
+            Currently only 3- and 5-element Windkessel models are supported.
+            Defaults to 5.
+        Load_wk_values (bool, optional) : Whether to load the in the Windkessel values from an excel sheet.
+            Defaults to False.
 
     Attributes:
         dx (float) : Desired maximum dx (cm).
@@ -62,6 +67,8 @@ class Load_Inputs:
         p0arteryp (float) : Initial pressure of the pulmonary arteries in Ba.
         p0veinp (float) : Initial pressure of the pulmonary veins in Ba.
         p0hepven (float) : Initial pressure of the hepatic veins in Ba.
+        wk_model (int) : Windkessel model type.
+        load_wk (bool) : Whether to read in Windkessel values from an excel sheet.
     """
 
     def __init__(
@@ -71,9 +78,17 @@ class Load_Inputs:
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",
+        windkessel_model=5,
+        load_wk_values=False,
     ):
         # Loads in model parameters
         self.Load_Model_Params_From_TOML(filename=model_param_filename)
+
+        # Sets the Windkessel Parameters
+        self.wk_model = windkessel_model
+        self.load_wk = load_wk_values
+        if load_wk_values:
+            self.Load_Windkessel()
 
         if scenario == "ADAN56":
             # Loads in mesh parameters
@@ -376,6 +391,41 @@ class Load_Inputs:
         )
 
         return True
+
+    # Loads in Windkessel parameters
+    def Load_Windkessel(
+        self,
+        filename="data/ADAN56/mesh.xlsx",
+        sheet=1,
+        no_elemements=3,
+        R1_header="R1 (dyne*s/cm5)",
+        R2_header="R2 (dyne*s/cm5)",
+        R3_header="R3 (dyne*s/cm5)",
+        C1_header="Compliance (cm5/dyne)",
+        C2_header="Compliance 2(cm5/dyne)",
+    ):
+        """Loads in the Windkessel resistances and compliance(s).
+
+        Args:
+            filename (str, optional) : Path to Excel containing the Windkessel Parameters.
+                Defaults to "data/ADAN56/mesh.xlsx".
+            sheet (int, optional) : The sheet number of the excel file.
+                Defaults to 1.
+            no_elemements (int, optional) The number of elements in the Windkessel model.
+                Currently only 3-element and 5-element are supported.
+                Defaults to 3.
+            R1_header (str, optional) : The header for the arterial characteristic impedance.
+                Defaults to "R1 (dyne*s/cm5)".
+            R2_header (str, optional) : The header for the arterial to venous vascular bed resistance.
+                Defaults to "R2 (dyne*s/cm5)".
+            R3_header (str, optional) : The header for the vascular bed to veins impedance.
+                Defaults to "R3 (dyne*s/cm5)".
+            C1_header (str, optional) : The header for the arterial side vascular bed compliance.
+                Defaults to "Compliance (cm5/dyne)".
+            C2_header (str, optional) : The header for the venous side vascular bed compliance.
+                Defaults to "Compliance 2(cm5/dyne)".
+
+        """
 
     # Loading matlab files
     def Load_FFR_mat_mesh(self, filename="data/MatInput.mat"):
