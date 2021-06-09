@@ -85,13 +85,13 @@ def flow_distribution(
         rho (float) : Blood density.
         E (float, optional) : Young's modulus of arterial wall in Ba.
             Defaults to 225e4.
-        a (float, optional) : Constant in determining wall thickness from radius.
+        wall_const_a (float, optional) : Constant in determining wall thickness from radius.
             Defaults to 0.2802
-        b (float, optional) : Constant in determining wall thickness from radius.
+        wall_const_b (float, optional) : Constant in determining wall thickness from radius.
             Defaults to -5.053.
-        c (float, optional) : Constant in determining wall thickness from radius.
+        wall_const_c (float, optional) : Constant in determining wall thickness from radius.
             Defaults to 0.1324.
-        d (float, optional) : Constant in determining wall thickness from radius.
+        wall_const_d (float, optional) : Constant in determining wall thickness from radius.
             Defaults to - 0.1114.
         murray_law_const (float, optional) : The power ratio between parent and daughter flow.
             Taken from Murray's law. Default is 2.27
