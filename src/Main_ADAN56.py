@@ -24,7 +24,7 @@ from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver
 
-UPDATE_PLOTS = True
+UPDATE_PLOTS = False
 
 # main ADAN56 script
 def main():
@@ -65,7 +65,7 @@ def main():
 
     vasc_mesh = MCF.Vasculature_Mesh(
         model_param_filename="data/ADAN56/model_parameters.toml",
-        mesh_filename="data/ADAN56/mesh.xlsx",
+        mesh_filename="data/ADAN56/Adan56.xls",
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",
@@ -85,12 +85,12 @@ if __name__ == "__main__":
 
     Q, P, FFR, t, global_nodes, vessel_names = main()
 
+    cycle = 0
+
     # to find the FFR in each vessel can use the following lines of code:
     # FFR in vessel 1 is FFR[global_nodes[0,0]:global_nodes[0,1]]
     # FFR in vessel 2 is FFR[global_nodes[1,0]:global_nodes[1,1]]
-    # FFR in each vessel follows a similar pattern
-
-    # Updates the ADAN56 plots.
+    # FFR in each vessel follows a similar pattern # Updates the ADAN56 plots.
     if UPDATE_PLOTS:
         logger.debug("Generating plots...")
         fig_dir = "figures/ADAN56/"
@@ -101,7 +101,7 @@ if __name__ == "__main__":
             )
 
             # FFR
-            ffr = FFR[global_nodes[i, 0] : global_nodes[i, 1], 0, 0]
+            ffr = FFR[global_nodes[i, 0] : global_nodes[i, 1], 0, cycle]
             plt.clf()
             plt.plot(ffr)
             plt.title(f"{vessel_names[i]} FFR")
@@ -110,7 +110,7 @@ if __name__ == "__main__":
             plt.savefig(f"{fig_dir}/ADAN56_FFR_{vessel_names[i]}.png")
 
             # Flow
-            q = Q[midpoint, :, 0]
+            q = Q[midpoint, :, cycle]
             plt.clf()
             plt.plot(t, q)
             plt.title(f"{vessel_names[i]} Flow")
@@ -119,7 +119,7 @@ if __name__ == "__main__":
             plt.savefig(f"{fig_dir}/ADAN56_Q_{vessel_names[i]}.png")
 
             # Pressure
-            p = P[midpoint, :, 0]
+            p = P[midpoint, :, cycle]
             plt.clf()
             plt.plot(t, p)
             plt.title(f"{vessel_names[i]} Pressure")
