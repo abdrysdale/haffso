@@ -88,7 +88,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     def __init__(
         self,
         model_param_filename="data/ADAN56/model_parameters.toml",
-        mesh_filename="data/ADAN56/mesh.xlsx",
+        mesh_filename="data/ADAN56/Adan56.xls",
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",

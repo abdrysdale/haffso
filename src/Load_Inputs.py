@@ -88,7 +88,13 @@ class Load_Inputs:
         self.wk_model = windkessel_model
         self.load_wk = load_wk_values
         if load_wk_values:
-            self.Load_Windkessel(no_elemements=windkessel_model)
+            self.Load_Windkessel(
+                filename="data/ADAN56/Adan56.xls",
+                no_elemements=windkessel_model,
+                R1_header="Z",
+                R2_header="R",
+                C1_header="C",
+            )
 
         if scenario == "ADAN56":
             # Loads in mesh parameters
@@ -97,7 +103,7 @@ class Load_Inputs:
             )
 
             # Loads in inflow parameters (for ADAN inflow is excepted in sheet 3 of the mesh excel sheet).
-            self.Load_Inflow_Params(filename=mesh_filename)
+            self.Load_Inflow_Params(filename=inflow_filename)
 
         elif scenario == "FFR":
             # Loads in mesh parameters
@@ -203,8 +209,10 @@ class Load_Inputs:
             bool : True if successful. False otherwise.
         """
 
+        logger.debug(f"Reading mesh from {filename}.\n")
+
         # Gets the vessel connection structure
-        data = pd.read_excel(filename, sheet_name=1)
+        data = pd.read_excel(filename, sheet_name=0)
         Daughter1_str = data["Daughter 1"].to_numpy(dtype=str)
         Daughter2_str = data["Daughter 2"].to_numpy(dtype=str)
         Daughter3_str = data["Daughter 3"].to_numpy(dtype=str)
@@ -360,6 +368,8 @@ class Load_Inputs:
         Returns:
             bool
         """
+
+        logger.debug(f"Reading in inflow parameters from {filename}.\n")
 
         # Reads in inflow data from excel sheet
         data = pd.read_excel(filename, sheet_name=2)
