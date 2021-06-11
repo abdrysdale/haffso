@@ -256,6 +256,7 @@ def solver(vasc_mesh):
     outlet_pres = vasc_mesh.outlet_pres
     A0 = vasc_mesh.A0
     p0 = vasc_mesh.p0
+    pext = vasc_mesh.pext
     beta = vasc_mesh.beta
     global_nodes = vasc_mesh.global_nodes
     nvecq = vasc_mesh.nvecq
@@ -355,7 +356,11 @@ def solver(vasc_mesh):
 
             # Solve the system
             pp1 = spsolve(K, f)
+            print(np.mean(pp1.data))
             P[pn, 0] = pp1.data
+            print(np.mean(P[pn, 0]))
+
+            print("---")
 
             Pnode = P.flatten()[nvec]
 
@@ -374,28 +379,9 @@ def solver(vasc_mesh):
 
             # pnt = np.mod(cnt, ncycle - 1)
 
-            A = (
-                np.add(
-                    np.multiply(
-                        A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
-                    ),
-                    np.sqrt(A0),
-                )
-                ** 2
-            )
-            Ca = np.divide(
-                np.multiply(
-                    np.multiply(A0, 2),
-                    np.add(
-                        np.multiply(
-                            A0,
-                            np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta),
-                        ),
-                        np.sqrt(A0),
-                    ),
-                ),
-                beta,
-            )
+            # Updates area and compliance
+            A = (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)) ** 2
+            Ca = 2 * A0 * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0)/beta) / (beta ** 2)
             Alm = A.flatten("F")
 
             # Update old solutions
