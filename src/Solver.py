@@ -269,7 +269,7 @@ def solver(vasc_mesh):
 
     # Start code for time loop
     eps = 2
-    cnt = -1
+    cnt = 0
 
     sol_Q = np.zeros((np.size(Q), np.size(t), ncycle))
     sol_P = np.zeros((np.size(P), np.size(t), ncycle))
@@ -297,9 +297,7 @@ def solver(vasc_mesh):
     spsolve = scipy.sparse.linalg.spsolve
 
     start = time.time()
-    while eps > tol and cnt < max_cycle:
-        cnt = cnt + 1
-
+    for cnt in range(max_cycle):
         for j in range(0, np.size(t)):
             if cnt == 0 and j == 0:
                 Pm1[bcw] = P[bcw]
@@ -374,7 +372,7 @@ def solver(vasc_mesh):
                 - feb[1, 0, i]
             )
 
-            pnt = np.mod(cnt, ncycle - 1)
+            # pnt = np.mod(cnt, ncycle - 1)
 
             A = (
                 np.add(
@@ -408,16 +406,19 @@ def solver(vasc_mesh):
             Qwkm2 = Qwkm1
             Qwkm1 = Qwk
 
-            sol_Q[:, j, pnt] = Q.flatten()
-            sol_P[:, j, pnt] = P.flatten()
+            sol_Q[:, j, cnt] = Q.flatten()
+            sol_P[:, j, cnt] = P.flatten()
 
-        sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
+        sol_ffr[:, 0, cnt] = np.mean(sol_P[:, :, cnt], 1) / np.mean(sol_P[0, :, cnt], 0)
 
     end = time.time()
 
     sol_P = sol_P / 1e4  # Converts from Ba to kPa
 
     logger.info(
-        f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
+        f"Main solver completed in {end - start:.3f}s.\n"
+        f"Total time steps: {np.size(t)}\n"
+        f"Total cycles: {max_cycle}\n"
+        f"Time per cycle: {(end - start)/max_cycle:.3f}s\n"
     )
     return sol_Q, sol_P, sol_ffr, t, global_nodes
