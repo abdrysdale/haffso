@@ -242,18 +242,21 @@ class Load_Inputs:
             if index != "0":
                 Daughter3[i] = vessel_str2int_dict[index]
 
-        # Calculates the element lengths and radius
+        # Calculates the element lengths and area
         no_vessel_elems = np.ceil(Length / dx).astype(int)
         vessel_dx = Length / no_vessel_elems
         elem_lengths_dict = {}
-        elem_rads_dict = {}
+        elem_area_dict = {}
+        area_init = (rads_init ** 2) * np.pi
+        area_fin = (rads_fin ** 2) * np.pi
         for i, vessel in enumerate(Vessel_Indexes):
             elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
-            elem_rads_dict[vessel] = np.linspace(
-                rads_init[i],
-                rads_fin[i],
-                num=no_vessel_elems[i] + 1,
-                endpoint=True,
+            elem_area_dict[vessel], step = np.linspace(
+                area_init[i],
+                area_fin[i],
+                num=no_vessel_elems[i]+1,
+                endpoint=False,
+                retstep=True,
             )
 
         # Concatenates vessels with a single daughter into one vessel
@@ -279,10 +282,10 @@ class Load_Inputs:
                         elem_lengths_dict[index],
                     )
                 )
-                elem_rads_dict[index] = np.concatenate(
+                elem_area_dict[index] = np.concatenate(
                     (
-                        elem_rads_dict[i],
-                        elem_rads_dict[index][1:],
+                        elem_area_dict[i],
+                        elem_area_dict[index][1:],
                     )
                 )
 
@@ -302,7 +305,7 @@ class Load_Inputs:
         Length = np.delete(Length, vessels_to_delete)
         for i in vessels_to_delete:
             del elem_lengths_dict[i]
-            del elem_rads_dict[i]
+            del elem_area_dict[i]
 
         # Re-indexes vessels from 1 to number of vessels
         old2new_index_dict = {0: 0}
@@ -320,7 +323,7 @@ class Load_Inputs:
             or Daughter3.shape != Vessel_Indexes.shape
             or Length.shape != Vessel_Indexes.shape
             or len(elem_lengths_dict) != Vessel_Indexes.shape[0]
-            or len(elem_rads_dict) != Vessel_Indexes.shape[0]
+            or len(elem_area_dict) != Vessel_Indexes.shape[0]
         ):
             logger.critical(
                 "All outputs should have the same length.\n"
@@ -340,7 +343,7 @@ class Load_Inputs:
         self.Length = Length
         self.Vessel_Indexes = Vessel_Indexes
         self.elem_lengths_dict = elem_lengths_dict
-        self.elem_rads_dict = elem_rads_dict
+        self.elem_area_dict = elem_area_dict
         self.vessel_names = vessel_names
 
         logger.debug(
@@ -351,7 +354,7 @@ class Load_Inputs:
             f"Length shape:\n{Length.shape}\n"
             f"Vessel_Indexes shape:\n{Vessel_Indexes.shape}\n"
             f"elem_lengths_dict shape:\t{len(elem_lengths_dict)}\n"
-            f"elem_rads_dict shape:\t{len(elem_rads_dict)}\n"
+            f"elem_area_dict shape:\t{len(elem_area_dict)}\n"
         )
 
         return True
@@ -547,6 +550,10 @@ class Load_Inputs:
             key: elem_rads_dict[key] / 10 for key in elem_rads_dict.keys()
         }
 
+        elem_area_dict = {
+            key: np.pi * (elem_rads_dict[key] ** 2) for key in elem_rads_dict.keys()
+        }
+
         # Updates internal parameters
         self.Daughter1 = Daughter1
         self.Daughter2 = Daughter2
@@ -555,6 +562,7 @@ class Load_Inputs:
         self.Vessel_Indexes = Vessel_Indexes
         self.elem_lengths_dict = elem_lengths_dict
         self.elem_rads_dict = elem_rads_dict
+        self.elem_area_dict = elem_area_dict
 
         logger.debug(
             f"{filename} loaded with the following parameters:\n"

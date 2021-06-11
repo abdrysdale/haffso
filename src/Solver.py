@@ -356,11 +356,7 @@ def solver(vasc_mesh):
 
             # Solve the system
             pp1 = spsolve(K, f)
-            print(np.mean(pp1.data))
             P[pn, 0] = pp1.data
-            print(np.mean(P[pn, 0]))
-
-            print("---")
 
             Pnode = P.flatten()[nvec]
 

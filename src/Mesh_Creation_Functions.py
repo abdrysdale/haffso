@@ -185,14 +185,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         """
 
         # Assigns internal variables
-        r = self.elem_rads_dict
+        a = self.elem_area_dict
         L = self.elem_lengths_dict
         dx = self.dx
         vessel_ttl_length = self.Length
 
         logger.debug(
             "spatial_mesh called with arguments:\n"
-            f"r ({type(r)}), size:\t {len(r)}\n"
+            f"a ({type(a)}), size:\t {len(a)}\n"
             f"L ({type(L)}), size:\t {len(L)}\n"
             f"dx:\t {dx}\n"
             f"vessel_ttl_length:\t {vessel_ttl_length}\n"
@@ -213,39 +213,41 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             x[1:] = np.cumsum(xold)
 
             # Assigns x_uniform as uniform spacial mesh
-            x_uniform = np.arange(
-                0,
-                x[-1] + x[-1] / (2 * v[t]),
-                x[-1] / v[t],
+            x_uniform = np.linspace(
+                x[0],
+                x[-1]  + x[1],
+                num=int(v[t])+1,
+                endpoint=True,
             )
 
-            # Gets r at x_uniform points from interpolation
-            r_array = np.asarray(r[i]).squeeze()
-            f = interpolate.PchipInterpolator(x, r_array)
-            r_uniform = f(x_uniform)
+            # Gets a at x_uniform points from interpolation
+            a_array = np.asarray(a[i]).squeeze()
+            f = interpolate.PchipInterpolator(x, a_array)
+            a_uniform = f(x_uniform)
 
             if t == 0:
                 position = [x_uniform]
-                rad = [r_uniform]
-                rad_all = [*r_uniform]
+                area = [a_uniform]
+                area_all = [*a_uniform]
             else:
                 position.append(x_uniform)
-                rad.append(r_uniform)
-                rad_all.extend(r_uniform)
+                area.append(a_uniform)
+                area_all.extend(a_uniform)
 
         # Updates internal variables
+        area_all = np.array(area_all)
         self.x_uniform = x_uniform
         self.position = position
-        self.rad = rad
-        self.rad_all = rad_all
+        self.area_dict = area
+        self.A0 = area_all
         self.no_v_elem = v
 
         logger.debug(
             "spatial_mesh() finished, returning arguments:\n"
             f"x_uniform \t({type(x_uniform)}), \tsize: {np.shape(x_uniform)}\n"
             f"position \t({type(position)}), \t\tsize: {np.shape(position)}\n"
-            f"rad \t\t({type(rad)}), \t\tsize: {np.shape(rad)}\n"
-            f"rad_all \t({type(rad)}), \t\tsize: {np.shape(rad_all)}\n"
+            f"area \t\t({type(area)}), \t\tsize: {np.shape(area)}\n"
+            f"area_all \t({type(area_all)}), \t\tsize: {np.shape(area_all)}\n"
             f"v \t\t({type(v)}), \tsize: {np.shape(v)}\n"
         )
 
@@ -266,7 +268,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Assigns internal variables
         Vessel = self.Vessel_Indexes
         no_v_elem = self.no_v_elem
-        r = self.rad_all
         L = self.Length
         Daughter1 = self.Daughter1
         Daughter2 = self.Daughter2
@@ -276,7 +277,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             "nodal_mesh() called with arguments:\n"
             f"Vessel\t({type(Vessel)})\t{Vessel}\n"
             f"no_v_elem\t({type(no_v_elem)})\t{no_v_elem}\n"
-            f"r\t({type(r)})\tsize: {len(r)}\n"
             f"L\t({type(L)})\t{L}\n"
             f"Daughter1\t({type(Daughter1)})\t{Daughter1}\n"
             f"Daughter2\t({type(Daughter2)})\t{Daughter2}\n"
@@ -286,9 +286,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         no_ttl_elem = int(np.sum(no_v_elem))
         no_pres_node = int(no_ttl_elem + no_vessels)
         no_flow_node = int(np.multiply(2, no_ttl_elem))
-
-        # Vessel area
-        A = np.multiply(np.pi, np.square(r))
 
         # Gets the spacial step for each vessel
         Length = L / no_v_elem
@@ -387,7 +384,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         dnw = dnw.astype(int)
 
         # Updates internal variables
-        self.A0 = A
         self.no_pres_node = no_pres_node
         self.no_flow_node = no_flow_node
         self.no_ttl_elem = no_ttl_elem
@@ -402,7 +398,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         logger.debug(
             "nodal_mesh() finished, returning:\n"
-            f"A:\t({type(A)})\tshape {np.shape(A)}\n"
             f"no_pres_node:\t({type(no_pres_node)})\t\tvalue {no_pres_node}\n"
             f"no_flow_node:\t({type(no_flow_node)})\t\tvalue {no_flow_node}\n"
             f"no_ttl_elem:\t({type(no_ttl_elem)})\tvalue {no_ttl_elem}\n"
@@ -1211,27 +1206,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Qwkm2 = Qwkm1
 
         # Inital Area and Compliance
-        A = (
-            np.add(
-                np.multiply(
-                    A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
-                ),
-                np.sqrt(A0),
-            )
-            ** 2
-        )
-        Ca = np.divide(
-            np.multiply(
-                np.multiply(A0, 2),
-                np.add(
-                    np.multiply(
-                        A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
-                    ),
-                    np.sqrt(A0),
-                ),
-            ),
-            beta,
-        )
+        A = (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)) ** 2
+        Ca = 2 * A0 * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0)/beta) / (beta ** 2)
         Alm = A.flatten("F")
 
         # Flatten indices
