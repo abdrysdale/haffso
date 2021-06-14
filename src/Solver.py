@@ -75,17 +75,17 @@ def Stiffness_Matrix(
     if log:
         logger.debug(
             "Stiffness_Matrix called with the following parameters:\n"
-            "Variable\tType\t\t\tShape\n"
-            f"L:\t{type(L)},\t{L.shape}\n"
-            f"Qm1:\t{type(Qm1)},\t{Qm1.shape}\n"
-            f"Qm2:\t{type(Qm2)},\t{Qm2.shape}\n"
-            f"Pm1:\t{type(Pm1)},\t{Pm1.shape}\n"
-            f"Pm2:\t{type(Pm2)},\t{Pm2.shape}\n"
-            f"A:\t{type(A)},\t{A.shape}\n"
-            f"Ca:\t{type(Ca)},\t{Ca.shape}\n"
-            f"nvec:\t{type(nvec)},\t{nvec.shape}\n"
-            f"dqndx:\t{type(dqndx)},\t{dqndx.shape}\n"
-            "\n--//--\t\t--//--\t\t\tValue\n"
+            "Variable\tMean\t\t\tShape\n"
+            f"L:\t{np.mean(L)},\t{L.shape}\n"
+            f"Qm1:\t{np.mean(Qm1)},\t{Qm1.shape}\n"
+            f"Qm2:\t{np.mean(Qm2)},\t{Qm2.shape}\n"
+            f"Pm1:\t{np.mean(Pm1)},\t{Pm1.shape}\n"
+            f"Pm2:\t{np.mean(Pm2)},\t{Pm2.shape}\n"
+            f"A:\t{np.mean(A)},\t{A.shape}\n"
+            f"Ca:\t{np.mean(Ca)},\t{Ca.shape}\n"
+            f"nvec:\t{np.mean(nvec)},\t{nvec.shape}\n"
+            f"dqndx:\t{np.mean(dqndx)},\t{dqndx.shape}\n"
+            "\n--//--\t\tType\t\t\tValue\n"
             f"cnt:\t{type(cnt)},\t\t\t{cnt}\n"
             f"rho:\t{type(rho)},\t\t{rho}\n"
             f"mu:\t{type(mu)},\t\t{mu}\n"
@@ -158,22 +158,22 @@ def Stiffness_Matrix(
     if log:
         logger.debug(
             "Stiffness_Matrix returning the following parameters:\n"
-            "Variable\tType\t\t\tShape\n"
-            f"Keb:\t{type(Keb)},\t{Keb.shape}\n"
-            f"feb:\t{type(feb)},\t{feb.shape}\n"
-            f"Ke:\t{type(Ke)},\t{Ke.shape}\n"
-            f"fe:\t{type(fe)},\t{fe.shape}\n"
+            "Variable\tMean\t\t\tShape\n"
+            f"Keb:\t{np.mean(Keb)},\t{Keb.shape}\n"
+            f"feb:\t{np.mean(feb)},\t{feb.shape}\n"
+            f"Ke:\t{np.mean(Ke)},\t{Ke.shape}\n"
+            f"fe:\t{np.mean(fe)},\t{fe.shape}\n"
         )
     return Keb, feb, Ke, fe
 
 
 # Windkessel Model
-def Windkessel_Model(Ca, Cv, P1, P2, ile, ilf, ilg, k):
+def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
     """@todo add a function description.
 
     Args:
-        Ca @todo add a variable description.
-        Cv @todo add a variable description.
+        C1 @todo add a variable description.
+        C2 @todo add a variable description.
         P1 @todo add a variable description.
         P2 @todo add a variable description.
         ile @todo add a variable description.
@@ -189,26 +189,43 @@ def Windkessel_Model(Ca, Cv, P1, P2, ile, ilf, ilg, k):
         * @todo add variable descriptions.
     """
 
-    fe = np.zeros((1, 2, np.shape(P1)[2]))
+    # Case for the 5 element model
+    if element == 5:
+        fe = np.zeros((1, 2, np.shape(P1)[2]))
+        fe1 = C1[ilg] * (-k[1] * P1[0, 0, ile] - k[2] * P2[0, 0, ile]) - C1[ilg] * (
+            -k[1] * P1[0, 1, ile] - k[2] * P2[0, 1, ile]
+        )
+        fe2 = -C1[ilg] * (-k[1] * P1[0, 0, ile] - k[2] * P2[0, 0, ile]) + C1[ilg] * (
+            -k[1] * P1[0, 1, ile] - k[2] * P2[0, 1, ile]
+        )
+        fe3 = C2[ilg] * (-k[1] * P1[0, 0, ilf] - k[2] * P2[0, 0, ilf]) - C2[ilg] * (
+            -k[1] * P1[0, 1, ilf] - k[2] * P2[0, 1, ilf]
+        )
+        fe4 = -C2[ilg] * (-k[1] * P1[0, 0, ilf] - k[2] * P2[0, 0, ilf]) + C2[ilg] * (
+            -k[1] * P1[0, 1, ilf] - k[2] * P2[0, 1, ilf]
+        )
+        fe[0, 0, ile] = fe1
+        fe[0, 1, ile] = fe2
+        fe[0, 0, ilf] = fe3
+        fe[0, 1, ilf] = fe4
+        fet = fe.flatten("F")
 
-    fe1 = Ca[ilg] * (-k[1] * P1[0, 0, ile] - k[2] * P2[0, 0, ile]) - Ca[ilg] * (
-        -k[1] * P1[0, 1, ile] - k[2] * P2[0, 1, ile]
-    )
-    fe2 = -Ca[ilg] * (-k[1] * P1[0, 0, ile] - k[2] * P2[0, 0, ile]) + Ca[ilg] * (
-        -k[1] * P1[0, 1, ile] - k[2] * P2[0, 1, ile]
-    )
-    fe3 = Cv[ilg] * (-k[1] * P1[0, 0, ilf] - k[2] * P2[0, 0, ilf]) - Cv[ilg] * (
-        -k[1] * P1[0, 1, ilf] - k[2] * P2[0, 1, ilf]
-    )
-    fe4 = -Cv[ilg] * (-k[1] * P1[0, 0, ilf] - k[2] * P2[0, 0, ilf]) + Cv[ilg] * (
-        -k[1] * P1[0, 1, ilf] - k[2] * P2[0, 1, ilf]
-    )
-    fe[0, 0, ile] = fe1
-    fe[0, 1, ile] = fe2
-    fe[0, 0, ilf] = fe3
-    fe[0, 1, ilf] = fe4
+    # Case for the 3 element model
+    elif element == 3:
 
-    fet = fe.flatten("F")
+        fet = np.zeros((2 * P1.shape[2]))
+        fet[ile] = C1[ilg] * (
+            k[1] * (P1[0, 0, ilf] - P1[0, 0, ile])
+            + k[2] * (P2[0, 0, ilf] - P2[0, 0, ile])
+        )
+        fet[ile + P1.shape[2]] = C1[ilg] * (
+            k[1] * (P1[0, 0, ile] - P1[0, 0, ilf])
+            + k[2] * (P2[0, 0, ile] - P2[0, 0, ilf])
+        )
+
+    else:
+        logger.critical(f"A {element} element model hasn't been implemented yet.")
+        raise NotImplementedError
 
     return fet
 
@@ -321,10 +338,7 @@ def solver(vasc_mesh):
                 rho,
                 mu,
                 k,
-            )
-
-            fewk = Windkessel_Model(
-                C1, C2, Pm1.flatten()[WKvec], Pm2.flatten()[WKvec], ile, ilf, ilg, k
+                log=False,
             )
 
             feLM = (
@@ -332,7 +346,11 @@ def solver(vasc_mesh):
                 + rho / 2 * Q.flatten()[fLMvecq[:, 1]] ** 2 / Alm[fLMvecq[:, 1]] ** 2
             ) * 0
 
-            all_K = np.concatenate((Ke, Kwk, KLM, KLM))
+            Kewk, fewk = Windkessel_Model(
+                C1, C2, Pm1.flatten()[WKvec], Pm2.flatten()[WKvec], k
+            )
+
+            all_K = np.concatenate((Ke, Kewk, KLM, KLM))
             all_f = np.concatenate((fe, fewk, feLM))
 
             # Updates sparse matrix rather than creating a new one with each loop
@@ -376,8 +394,15 @@ def solver(vasc_mesh):
             # pnt = np.mod(cnt, ncycle - 1)
 
             # Updates area and compliance
-            A = (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)) ** 2
-            Ca = 2 * A0 * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0)/beta) / (beta ** 2)
+            A = (
+                A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)
+            ) ** 2
+            Ca = (
+                2
+                * A0
+                * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
+                / (beta ** 2)
+            )
             Alm = A.flatten("F")
 
             # Update old solutions
