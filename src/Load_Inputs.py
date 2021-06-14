@@ -254,68 +254,10 @@ class Load_Inputs:
             elem_area_dict[vessel], step = np.linspace(
                 area_init[i],
                 area_fin[i],
-                num=no_vessel_elems[i]+1,
+                num=no_vessel_elems[i] + 1,
                 endpoint=False,
                 retstep=True,
             )
-
-        # Concatenates vessels with a single daughter into one vessel
-        vessels_to_delete = []
-        for i, vessel in enumerate(Vessel_Indexes):
-            if Daughter1[i] != 0 and Daughter2[i] == 0 and Daughter3[i] == 0:
-                vessels_to_delete.append(i)
-
-                # Gets the index of the vessel that is the daughter of the current vessel
-                index = np.where(Vessel_Indexes == Daughter1[i])
-                if np.size(index) != 1:
-                    logger.critical(
-                        f"Vessels {index} all have the same name.\n"
-                        "Please change this and try again.\n"
-                    )
-                    raise ValueError
-                else:
-                    index = index[0][0]
-
-                elem_lengths_dict[index] = np.concatenate(
-                    (
-                        elem_lengths_dict[i],
-                        elem_lengths_dict[index],
-                    )
-                )
-                elem_area_dict[index] = np.concatenate(
-                    (
-                        elem_area_dict[i],
-                        elem_area_dict[index][1:],
-                    )
-                )
-
-                Length[index] = Length[i] + Length[index]
-
-                # Updates Daughters to point to the new daughter
-                # We're concatenating parents with a single daughter into their daughter
-                # So we need to update any other parents that pointed to the old daughter
-                # to instead point to the new daughter.
-                for daughter in (Daughter1, Daughter2, Daughter3):
-                    daughter[np.where(daughter == vessel)] = Vessel_Indexes[index]
-
-        Vessel_Indexes = np.delete(Vessel_Indexes, vessels_to_delete)
-        Daughter1 = np.delete(Daughter1, vessels_to_delete)
-        Daughter2 = np.delete(Daughter2, vessels_to_delete)
-        Daughter3 = np.delete(Daughter3, vessels_to_delete)
-        Length = np.delete(Length, vessels_to_delete)
-        for i in vessels_to_delete:
-            del elem_lengths_dict[i]
-            del elem_area_dict[i]
-
-        # Re-indexes vessels from 1 to number of vessels
-        old2new_index_dict = {0: 0}
-        for i, vessel in enumerate(Vessel_Indexes):
-            old2new_index_dict[vessel] = i + 1
-        Vessel_Indexes = np.arange(1, np.size(Vessel_Indexes) + 1)
-        for i in range(np.size(Daughter1)):
-            Daughter1[i] = old2new_index_dict[Daughter1[i]]
-            Daughter2[i] = old2new_index_dict[Daughter2[i]]
-            Daughter3[i] = old2new_index_dict[Daughter3[i]]
 
         if (
             Daughter1.shape != Vessel_Indexes.shape
@@ -334,7 +276,6 @@ class Load_Inputs:
         # Loads the vessel names
         if load_names:
             vessel_names = data["Vessel name"].to_numpy()
-            np.delete(vessel_names, vessels_to_delete)
 
         # Updates internal values
         self.Daughter1 = Daughter1
