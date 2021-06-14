@@ -215,8 +215,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             # Assigns x_uniform as uniform spacial mesh
             x_uniform = np.linspace(
                 x[0],
-                x[-1]  + x[1],
-                num=int(v[t])+1,
+                x[-1] + x[1],
+                num=int(v[t]) + 1,
                 endpoint=True,
             )
 
@@ -250,7 +250,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"area_all \t({type(area_all)}), \t\tsize: {np.shape(area_all)}\n"
             f"v \t\t({type(v)}), \tsize: {np.shape(v)}\n"
         )
-
         return True
 
     # Creates a nodal mesh
@@ -962,12 +961,48 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         FLMvecp = []
 
         for i in range(0, nojunct):
-            no_c = [n for n, val in enumerate(Dau[i, :]) if val]
 
-            if np.size(no_c) == 2:
-                no_p = [m for m, val in enumerate(Par[i, :]) if val]
+            no_c = np.size([n for n, val in enumerate(Dau[i, :]) if val])
+            no_p = np.size([m for m, val in enumerate(Par[i, :]) if val])
 
-                if np.size(no_p) == 1:
+            # For 1 Daughter
+            if no_c == 1:
+
+                # For 1 Parent
+                if no_p == 1:
+
+                    d = global_elems[Dau[i, 0] - 1, 0]
+                    par = global_elems[Par[i, 0] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                    ]
+                    idy = [par * 2, d * 2 - 1]
+
+                    KLM.append([1, -1])
+                    ILM.append([k, k])
+                    JLM.append([idx[0], idx[1]])
+
+                    HLM.append([k])
+                    FLMvecq.append([idy[0], idy[1]])
+                    FLMvecp.append([idx[0], idx[1]])
+                    j = j + 2
+                    k = k + 1
+                    l = l + 1
+
+                # For 2 and 3 Parents
+                else:
+                    logger.critical(
+                        f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
+                    )
+                    raise NotImplementedError
+
+            # For 2 Daughters
+            elif no_c == 2:
+
+                # For 1 parent
+                if no_p == 1:
+
                     d = global_elems[Dau[i, :2] - 1, 0]
                     par = global_elems[Par[i, 0] - 1, 1]
                     idx = [
@@ -991,18 +1026,23 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     j = j + 4
                     k = k + 2
                     l = l + 2
+
                 else:
-                    logger.error(
-                        f"Excepted np.size(no_p) to be 1, instead got {np.size(no_p)}"
+                    logger.critical(
+                        f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
                     )
-                    raise ValueError
-
+                    raise NotImplementedError
             else:
-                logger.error(
-                    f"Expected np.size(no_c) to be 2, instead got {np.size(no_c)}"
+                logger.critical(
+                    f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
                 )
-                raise ValueError
+                raise NotImplementedError
 
+        # Unravels lists and converts to a numpy array
+        KLM = [val for sublist in KLM for val in sublist]
+        ILM = [val for sublist in ILM for val in sublist]
+        JLM = [val for sublist in JLM for val in sublist]
+        HLM = [val for sublist in HLM for val in sublist]
         KLM = np.array(KLM).flatten()
         ILM = np.array(ILM).flatten()
         JLM = np.array(JLM).flatten() - 1
@@ -1207,7 +1247,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Inital Area and Compliance
         A = (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)) ** 2
-        Ca = 2 * A0 * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0)/beta) / (beta ** 2)
+        Ca = (
+            2
+            * A0
+            * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
+            / (beta ** 2)
+        )
         Alm = A.flatten("F")
 
         # Flatten indices
