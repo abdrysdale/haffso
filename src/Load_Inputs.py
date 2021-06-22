@@ -26,7 +26,7 @@ class Load_Inputs:
         scenario (str, optional) : Currently either 'ADAN56' or 'FFR'. Defaults to 'ADAN56'.
             If an unrecognised scenario is passed the user is expected to set up there own scenario.
             This is done by manually calling methods, assigning model variables and writing input files.
-        windkessel_model (int, optional) : The type of Windkessel model to implement.
+        wk_model (int, optional) : The type of Windkessel model to implement.
             Currently only 3- and 5-element Windkessel models are supported.
             Defaults to 5.
         Load_wk_values (bool, optional) : Whether to load the in the Windkessel values from an excel sheet.
@@ -78,19 +78,19 @@ class Load_Inputs:
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",
-        windkessel_model=5,
+        wk_model=5,
         load_wk_values=False,
     ):
         # Loads in model parameters
         self.Load_Model_Params_From_TOML(filename=model_param_filename)
 
         # Sets the Windkessel Parameters
-        self.wk_model = windkessel_model
+        self.wk_model = wk_model
         self.load_wk = load_wk_values
         if load_wk_values:
             self.Load_Windkessel(
                 filename="data/ADAN56/Adan56.xls",
-                no_elemements=windkessel_model,
+                no_elemements=wk_model,
                 R1_header="Z",
                 R2_header="R",
                 C1_header="C",
