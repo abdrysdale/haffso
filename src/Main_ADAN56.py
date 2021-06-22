@@ -69,7 +69,7 @@ def main():
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",
-        windkessel_model=3,
+        wk_model=3,
         load_wk_values=True,
     )
     vessel_names = vasc_mesh.vessel_names

@@ -92,7 +92,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         inflow_filename="data/ADAN56/mesh.xlsx",
         load_names=True,
         scenario="ADAN56",
-        windkessel_model=5,
+        wk_model=5,
         load_wk_values=False,
     ):
         super().__init__(
@@ -101,7 +101,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             inflow_filename=inflow_filename,
             load_names=load_names,
             scenario=scenario,
-            windkessel_model=windkessel_model,
+            wk_model=wk_model,
             load_wk_values=load_wk_values,
         )
 
@@ -646,6 +646,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     [ap + 2, ap + 3],  # C2
                 ]
             )
+            boundary_cond_array = np.array([ap + 1, ap + 3, ap + 4])
         elif wk_elem == 3:
             WK_global_indexes = np.array(
                 [
@@ -654,8 +655,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     [ap, ap + 1],  # C1
                 ]
             )
-        else:
+            boundary_cond_array = np.array([ap + 1, ap + 2, ap + 2])
 
+        else:
             logger.critical(
                 f"A {wk_elem} element Windkessel model has not been implemented yet."
             )
@@ -664,14 +666,15 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         for i in range(0, (size_att)):
             WK_global_indexes[0, 0] = global_nodes[res[i], 1] - 1
             WKvec[0, :, WKvec_indexes] = WK_global_indexes
-            boundary_condition_cor1[0, :, i] = [ap + 1]
-            boundary_condition_cor2[0, :, i] = [ap + 3]
-            boundary_condition_cor3[0, :, i] = [ap + 4]
+            boundary_condition_cor1[0, :, i] = boundary_cond_array[0]
+            boundary_condition_cor2[0, :, i] = boundary_cond_array[1]
+            boundary_condition_cor3[0, :, i] = boundary_cond_array[2]
             IP[i, 0] = ap
             IP[i, 1] = ap + 2
             ap = ap + wk_elem
             WKvec_indexes += wk_elem
             WK_global_indexes += wk_elem
+            boundary_cond_array += wk_elem
 
         # Gets indexes for Windkessel parameters
         ila = np.arange(0, WKvec.shape[2], 1)
@@ -890,7 +893,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         H[:, :, i] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
 
         # R1 Elements
-        Kwk = np.zeros((4, 1, np.max(ilf) + 1))
+        Kwk = np.zeros((4, 1, np.max(ila) + 1))
         Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
         Kwk[1, 0, ilb] = -np.divide(1, R1[ilg])
         Kwk[2, 0, ilb] = -np.divide(1, R1[ilg])
@@ -900,21 +903,37 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Kwk[1, 0, ilc] = -np.divide(1, R2[ilg])
         Kwk[2, 0, ilc] = -np.divide(1, R2[ilg])
         Kwk[3, 0, ilc] = np.divide(1, R2[ilg])
-        # R3 Elements
-        Kwk[0, 0, ild] = np.divide(1, R3[ilg])
-        Kwk[1, 0, ild] = -np.divide(1, R3[ilg])
-        Kwk[2, 0, ild] = -np.divide(1, R3[ilg])
-        Kwk[3, 0, ild] = np.divide(1, R3[ilg])
-        # C1 Elements
-        Kwk[0, 0, ile] = np.multiply(k[0], C1[ilg])
-        Kwk[1, 0, ile] = -np.multiply(k[0], C1[ilg])
-        Kwk[2, 0, ile] = -np.multiply(k[0], C1[ilg])
-        Kwk[3, 0, ile] = np.multiply(k[0], C1[ilg])
-        # C2 Elements
-        Kwk[0, 0, ilf] = np.multiply(k[0], C2[ilg])
-        Kwk[1, 0, ilf] = -np.multiply(k[0], C2[ilg])
-        Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
-        Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
+
+        if self.wk_model == 5:
+            # R3 Elements
+            Kwk[0, 0, ild] = np.divide(1, R3[ilg])
+            Kwk[1, 0, ild] = -np.divide(1, R3[ilg])
+            Kwk[2, 0, ild] = -np.divide(1, R3[ilg])
+            Kwk[3, 0, ild] = np.divide(1, R3[ilg])
+            # C1 Elements
+            Kwk[0, 0, ile] = np.multiply(k[0], C1[ilg])
+            Kwk[1, 0, ile] = -np.multiply(k[0], C1[ilg])
+            Kwk[2, 0, ile] = -np.multiply(k[0], C1[ilg])
+            Kwk[3, 0, ile] = np.multiply(k[0], C1[ilg])
+            # C2 Elements
+            Kwk[0, 0, ilf] = np.multiply(k[0], C2[ilg])
+            Kwk[1, 0, ilf] = -np.multiply(k[0], C2[ilg])
+            Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
+            Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
+
+        elif self.wk_model == 3:
+            # C1 Elements
+            Kwk[0, 0, ild] = np.multiply(k[0], C1[ilg])
+            Kwk[1, 0, ild] = -np.multiply(k[0], C1[ilg])
+            Kwk[2, 0, ild] = -np.multiply(k[0], C1[ilg])
+            Kwk[3, 0, ild] = np.multiply(k[0], C1[ilg])
+
+        else:
+            logger.critical(
+                f"A {self.wk_model} element model hasn't been implemented yet.\n"
+            )
+            raise NotImplementedError
+
 
         # Updates internal values
         self.beta = beta
@@ -1121,6 +1140,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         C1 = self.C1
         C2 = self.C2
         WKvec = self.WKvec
+        wk_elem = self.wk_model
         no_lagrange_mult = self.no_lagrange_mult
         IP = self.IP
 
@@ -1139,11 +1159,25 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             f"IP:\t{IP.shape}\n"
         )
 
-        bcw = np.sort(
-            np.concatenate(
-                ([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten())
+        if wk_elem == 5:
+            bcw = np.sort(
+                np.concatenate(
+                    ([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten())
+                )
             )
-        )
+        elif wk_elem == 3:
+            bcw = np.sort(
+                np.concatenate(
+                    ([0], bc_cor1.flatten(), bc_cor2.flatten())
+                )
+            )
+        else:
+            logger.critical(
+                    f"A {wk_elem} element Windkessel model hasn't been implemented yet.\n"
+                    "Also, something should have failed by now. What gives?!\n"
+            )
+            raise NotImplementedError
+
         pn = np.arange(np.max(WKvec) + no_lagrange_mult + 1)
         pn = np.delete(pn, bcw, 0)
 
@@ -1158,14 +1192,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     [0, 0, -1 / R3[j], 1 / R3[j]],
                 ]
             )
-            f = np.zeros((4, 1))
-            f = f - np.matmul(K[:, [0, 3]], [[p0arterys], [p0veins]])
-            f = np.delete(f, [0, 3], 0)
-            K = np.delete(K, [0, 3], 0)
-            K = np.delete(K, [0, 3], 1)
-            pp1 = np.linalg.solve(K, f)
-            pp[j, 0] = pp1[0]
-            pp[j, 1] = pp1[1]
+        f = np.zeros((4, 1))
+        f = f - np.matmul(K[:, [0, 3]], [[p0arterys], [p0veins]])
+        f = np.delete(f, [0, 3], 0)
+        K = np.delete(K, [0, 3], 0)
+        K = np.delete(K, [0, 3], 1)
+        pp1 = np.linalg.solve(K, f)
+        pp[j, 0] = pp1[0]
+        pp[j, 1] = pp1[1]
 
         # Updates internal variables
         self.bcw = bcw
@@ -1208,6 +1242,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         pp = self.pp
         Qvec = self.Qvec
         WKvec = self.WKvec
+        wk_model = self.wk_model
         A0 = self.A0
         beta = self.beta
         nvec = self.nvec
@@ -1251,11 +1286,13 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Assigns pressure boundary conditions
         artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
         P = np.zeros((np.max(ILM) + 1, 1))
+        P[:np.max(WKvec)] = p0arterys
         P[artc] = p0arterys
         P[bc_cor1.flatten()] = 0
         P[bc_cor2.flatten()] = 0
         P[bc_cor3.flatten()] = p0veins
-        P[IP, 0] = pp
+        if wk_model == 5:
+            P[IP, 0] = pp
         p0 = P
         p_icycle = P
         pext = p0 * 0
