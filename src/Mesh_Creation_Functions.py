@@ -606,6 +606,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         VB = self.VB
         Pvec = self.Pvec
         Terminal = self.Terminal
+        wk_elem = self.wk_model
 
         logger.debug(
             "Windkessel_Position called with arguments:\n"
@@ -628,32 +629,57 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Gets the position of the Windkessel models
         ap = int(max(Pvec) + 1)
         mp = 0
-        WKvec = np.zeros((1, 2, (size_att) * 5), int)
         boundary_condition_cor1 = np.zeros((1, 1, size_att), int)
         boundary_condition_cor2 = np.zeros((1, 1, size_att), int)
         boundary_condition_cor3 = np.zeros((1, 1, size_att), int)
         IP = np.zeros((size_att, 2), int)
+
+        WKvec = np.zeros((1, 2, (size_att) * wk_elem), int)
+        WKvec_indexes = np.arange(wk_elem)
+        if wk_elem == 5:
+            WK_global_indexes = np.array(
+                [
+                    [0, ap],  # R1
+                    [ap, ap + 2],  # R2
+                    [ap + 2, ap + 1],  # R3
+                    [ap, ap + 1],  # C1
+                    [ap + 2, ap + 3],  # C2
+                ]
+            )
+        elif wk_elem == 3:
+            WK_global_indexes = np.array(
+                [
+                    [0, ap],  # R1
+                    [ap, ap + 2],  # R2
+                    [ap, ap + 1],  # C1
+                ]
+            )
+        else:
+
+            logger.critical(
+                f"A {wk_elem} element Windkessel model has not been implemented yet."
+            )
+            raise NotImplementedError
+
         for i in range(0, (size_att)):
-            WKvec[0, :, mp] = [global_nodes[res[i], 1] - 1, ap]
-            WKvec[0, :, mp + 1] = [ap, ap + 2]
-            WKvec[0, :, mp + 2] = [ap + 2, ap + 4]
-            WKvec[0, :, mp + 3] = [ap, ap + 1]
-            WKvec[0, :, mp + 4] = [ap + 2, ap + 3]
+            WK_global_indexes[0, 0] = global_nodes[res[i], 1] - 1
+            WKvec[0, :, WKvec_indexes] = WK_global_indexes
             boundary_condition_cor1[0, :, i] = [ap + 1]
             boundary_condition_cor2[0, :, i] = [ap + 3]
             boundary_condition_cor3[0, :, i] = [ap + 4]
             IP[i, 0] = ap
             IP[i, 1] = ap + 2
-            ap = ap + 5
-            mp = mp + 5
+            ap = ap + wk_elem
+            WKvec_indexes += wk_elem
+            WK_global_indexes += wk_elem
 
         # Gets indexes for Windkessel parameters
         ila = np.arange(0, WKvec.shape[2], 1)
-        ilb = np.arange(0, WKvec.shape[2], 5)
-        ilc = np.arange(1, WKvec.shape[2], 5)
-        ild = np.arange(2, WKvec.shape[2], 5)
-        ile = np.arange(3, WKvec.shape[2], 5)
-        ilf = np.arange(4, WKvec.shape[2], 5)
+        ilb = np.arange(0, WKvec.shape[2], wk_elem)
+        ilc = np.arange(1, WKvec.shape[2], wk_elem)
+        ild = np.arange(2, WKvec.shape[2], wk_elem)
+        ile = np.arange(3, WKvec.shape[2], wk_elem)
+        ilf = np.arange(4, WKvec.shape[2], wk_elem)
         ilg = np.arange(0, size_att, 1)
 
         Iwk = np.zeros((4, 1, WKvec.shape[2]), int)

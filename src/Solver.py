@@ -213,15 +213,17 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
     # Case for the 3 element model
     elif element == 3:
 
-        fet = np.zeros((2 * P1.shape[2]))
-        fet[ile] = C1[ilg] * (
-            k[1] * (P1[0, 0, ilf] - P1[0, 0, ile])
-            + k[2] * (P2[0, 0, ilf] - P2[0, 0, ile])
+        fet = np.zeros((1, 2, P1.shape[2]))
+        fet[0, 0, ile] = C1[ilg] * (
+            k[1] * (P1[0, 1, ile] - P1[0, 0, ile])
+            + k[2] * (P2[0, 1, ile] - P2[0, 0, ile])
         )
-        fet[ile + P1.shape[2]] = C1[ilg] * (
-            k[1] * (P1[0, 0, ile] - P1[0, 0, ilf])
-            + k[2] * (P2[0, 0, ile] - P2[0, 0, ilf])
+        fet[0, 1, ile] = C1[ilg] * (
+            k[1] * (P1[0, 0, ile] - P1[0, 1, ile])
+            + k[2] * (P2[0, 0, ile] - P2[0, 1, ile])
         )
+
+        fet = fet.flatten("F")
 
     else:
         logger.critical(f"A {element} element model hasn't been implemented yet.")
@@ -259,7 +261,7 @@ def solver(vasc_mesh):
     C1 = vasc_mesh.C1
     C2 = vasc_mesh.C2
     WKvec = vasc_mesh.WKvec
-    ile = vasc_mesh.ile
+    ile = vasc_mesh.ild
     ilf = vasc_mesh.ilf
     ilg = vasc_mesh.ilg
     fLMvecq = vasc_mesh.fLMvecq
@@ -341,16 +343,19 @@ def solver(vasc_mesh):
                 log=False,
             )
 
+            if j == 0:
+                fLMvecq -= 1
             feLM = (
                 -rho / 2 * Q.flatten()[fLMvecq[:, 0]] ** 2 / Alm[fLMvecq[:, 0]] ** 2
                 + rho / 2 * Q.flatten()[fLMvecq[:, 1]] ** 2 / Alm[fLMvecq[:, 1]] ** 2
-            ) * 0
-
-            Kewk, fewk = Windkessel_Model(
-                C1, C2, Pm1.flatten()[WKvec], Pm2.flatten()[WKvec], k
             )
 
-            all_K = np.concatenate((Ke, Kewk, KLM, KLM))
+            fewk = Windkessel_Model(
+                C1, C2, Pm1.flatten()[WKvec], Pm2.flatten()[WKvec], ile, ilf, ilg, k, 
+                element=vasc_mesh.wk_model,
+            )
+
+            all_K = np.concatenate((Ke, Kwk, KLM, KLM))
             all_f = np.concatenate((fe, fewk, feLM))
 
             # Updates sparse matrix rather than creating a new one with each loop
@@ -364,6 +369,7 @@ def solver(vasc_mesh):
             f_empty = f_empty + qext
 
             # Implement boundary conditions
+            P[bc_cor1] = outlet_pres[j]
             P[bc_cor2] = outlet_pres[j]
             P[0] = inlet_pres[j]
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
