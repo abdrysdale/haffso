@@ -14,7 +14,7 @@ from scipy import sparse
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
-from src import Solver as solver
+from src import Solver
 
 # Tests stiffness matrix
 def test_Stiffnex_Matrix():
@@ -49,7 +49,7 @@ def test_Stiffnex_Matrix():
 
         # Gets values from Stiffness_Matrix function
         stiff_start = time.time()
-        Keb, feb, Ke, fe = solver.Stiffness_Matrix(
+        Keb, feb, Ke, fe = Solver.Stiffness_Matrix(
             lengths,
             flow_1,
             flow_2,
@@ -150,6 +150,23 @@ def test_Stiffnex_Matrix():
 
 def test_Windkessel_Model():
 
+    # Tests 3 element
+    C1 = np.array([3.1287e-6])
+    C2 = np.array([0])
+    P1 = np.array([10e4, 10e4, 0, 0]).flatten()
+    P2 = P1
+    k = np.array([300, -400, 100])
+
+    WKvec = np.array([[[0, 1, 1], [1, 3, 2]]])
+    ile = np.arange(2, WKvec.shape[2], 3)
+
+    fet = Solver.Windkessel_Model(C1, C2, P1[WKvec], P2[WKvec], ile, 0, 0, k)
+    f_val = 93.861
+    true_fet = np.array([0, 0, 0, 0, f_val, -f_val])
+
+    assert np.all(fet - f_val < 1e-9)
+
+    # Tests 5 element
     no_elements = 20
     tol = 1e-12
     ile = np.arange(3, no_elements, 5)
@@ -163,7 +180,7 @@ def test_Windkessel_Model():
 
     k = [1, 2, 3]
 
-    fet = solver.Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k)
+    fet = Solver.Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k)
 
     true_fe = np.zeros((1, 2, no_elements))
     true_fe[0, :, ile] = (
