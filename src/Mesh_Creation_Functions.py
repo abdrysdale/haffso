@@ -634,7 +634,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         boundary_condition_cor3 = np.zeros((1, 1, size_att), int)
         IP = np.zeros((size_att, 2), int)
 
-        WKvec = np.zeros((1, 2, (size_att) * wk_elem), int)
+        WKvec = np.zeros((1, 2, size_att * wk_elem), int)
         WKvec_indexes = np.arange(wk_elem)
         if wk_elem == 5:
             WK_global_indexes = np.array(
@@ -1168,7 +1168,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         elif wk_elem == 3:
             bcw = np.sort(
                 np.concatenate(
-                    ([0], bc_cor1.flatten(), bc_cor2.flatten())
+                    (bc_cor1.flatten(), bc_cor2.flatten())
                 )
             )
         else:
