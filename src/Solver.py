@@ -27,6 +27,27 @@ from src import Load_Inputs
 from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 
+# Slow windkessel model just to get stuff to work
+def slow_windkessel(C, R, Z, P1, P2, k):
+
+    Ce = np.zeros((4,4))
+    Ce[1,1] = C
+    Ce[3,2] = C
+    Ce[1,2] = - C
+    Ce[3,1] = - C
+
+    Re = np.array([
+                    [ 1/Z, -1/Z, 0, 0],
+                    [-1/Z, 1/Z + 1/R,0, -1/R],
+                    [0, -1/R, 0, 1/R],
+                    [0, 0, 0, 0],
+                ])
+
+    Ke = k[0] * Ce + Re
+    fe = np.matmul(Ce, -k[1] * P1 - k[2] * P2)
+
+    return Ke, fe
+
 # Stiffness Matrix
 def Stiffness_Matrix(
     L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, log=False
@@ -260,6 +281,8 @@ def solver(vasc_mesh):
     k = vasc_mesh.k
     C1 = vasc_mesh.C1
     C2 = vasc_mesh.C2
+    R1 = vasc_mesh.R1
+    R2 = vasc_mesh.R2
     WKvec = vasc_mesh.WKvec
     ile = vasc_mesh.ild
     ilf = vasc_mesh.ilf
@@ -320,8 +343,8 @@ def solver(vasc_mesh):
     for cnt in range(max_cycle):
         for j in range(0, np.size(t)):
             if cnt == 0 and j == 0:
-                Pm1[bcw] = P[bcw]
-                Pm2[bcw] = P[bcw]
+                Pm1[bcw] = np.copy(P[bcw])
+                Pm2[bcw] = np.copy(P[bcw])
 
             dqdx = (Qm1.flatten()[nvecq] ** 2) / (A)
             dqdx = (dqdx[0, 1, :] - dqdx[0, 0, :]) / L[0, 0, :]
@@ -355,6 +378,9 @@ def solver(vasc_mesh):
                 element=vasc_mesh.wk_model,
             )
 
+            Kwk = np.zeros(Kwk.shape)
+            fewk = np.zeros(fewk.shape)
+
             all_K = np.concatenate((Ke, Kwk, KLM, KLM))
             all_f = np.concatenate((fe, fewk, feLM))
 
@@ -364,19 +390,38 @@ def solver(vasc_mesh):
             K_empty[all_IJ_unique[0, :], all_IJ_unique[1, :]] = all_K
             f_empty[all_H_unique, all_H_zeros] = all_f
 
-            # External Flows
-            qext[0] = inflow[j]
-            f_empty = f_empty + qext
+            for iel in range(int(WKvec.shape[2]/3)):
+                idx = np.array([
+                                WKvec[0, 0, 3*iel], 
+                                WKvec[0, 1, 3*iel],
+                                WKvec[0, 1, 3*iel] + 1,
+                                WKvec[0, 1, 3*iel] + 2,
+                            ])
+                Ke1, fe1 = slow_windkessel(
+                                C1[iel],
+                                R2[iel],
+                                R1[iel],
+                                Pm1[idx],
+                                Pm2[idx],
+                                k,
+                            )
+                for kel, x in enumerate(idx):
+                    K_empty[x, idx] = K_empty[x, idx] + Ke1[kel, :]
+                f_empty[idx] = f_empty[idx] + fe1
 
             # Implement boundary conditions
-            P[bc_cor1] = outlet_pres[j]
-            P[bc_cor2] = outlet_pres[j]
-            P[0] = inlet_pres[j]
+            #P[bc_cor1] = outlet_pres[j]
+            #P[bc_cor2] = outlet_pres[j]
+            #P[0] = inlet_pres[j]
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
             f = np.delete(f_empty, bcw, 0)
 
             # K = Arrange(K_empty, bcw)
             K = K_empty[bcw_mask][:, bcw_mask]
+
+            # External Flows
+            qext[0] = inflow[j]
+            f_empty = f_empty + qext
 
             # Solve the system
             pp1 = spsolve(K, f)
@@ -412,10 +457,10 @@ def solver(vasc_mesh):
             Alm = A.flatten("F")
 
             # Update old solutions
-            Pm2 = Pm1
-            Pm1 = P
-            Qm2 = Qm1
-            Qm1 = Q
+            Pm2 = np.copy(Pm1)
+            Pm1 = np.copy(P)
+            Qm2 = np.copy(Qm1)
+            Qm1 = np.copy(Q)
             Qwkm2 = Qwkm1
             Qwkm1 = Qwk
 
