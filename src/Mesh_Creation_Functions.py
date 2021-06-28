@@ -1293,11 +1293,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         P[bc_cor3.flatten()] = p0veins
         if wk_model == 5:
             P[IP, 0] = pp
-        p0 = P
-        p_icycle = P
+        p0 = np.copy(P)
+        p_icycle = np.copy(P)
         pext = p0 * 0
-        Pm1 = P
-        Pm2 = P
+        Pm1 = np.copy(P)
+        Pm2 = np.copy(P)
 
         # Assigns flow boundary conditions
         Q = np.zeros((int(Qvec[-1]) + 1, 1))
