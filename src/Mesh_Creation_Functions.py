@@ -1301,12 +1301,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Assigns flow boundary conditions
         Q = np.zeros((int(Qvec[-1]) + 1, 1))
-        Qm1 = Q
-        Qm2 = Q
+        Qm1 = np.copy(Q)
+        Qm2 = np.copy(Q)
         qext = np.zeros((np.max(ILM) + 1, 1))
         Qwk = np.zeros((np.size(WKvec, 2) * 2, 1))
-        Qwkm1 = Qwk
-        Qwkm2 = Qwkm1
+        Qwkm1 = np.copy(Qwk)
+        Qwkm2 = np.copy(Qwkm1)
 
         # Inital Area and Compliance
         A = (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)) ** 2
