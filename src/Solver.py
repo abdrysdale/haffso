@@ -124,7 +124,7 @@ def Stiffness_Matrix(
     else:
         Gamma = np.zeros((1, 2, no_elements))
 
-    dtaudx = -22 * mu * Qm1 * np.pi / (A ** 2)
+    dtaudx = -8 * mu * Qm1 * np.pi / (A ** 2)
 
     Fe = np.zeros((1, 4, no_elements))
     Fe[0, :2, :] = k[0] * Ca * L / 2
