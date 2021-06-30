@@ -224,7 +224,15 @@ class Load_Inputs:
         rads_init = data["Initial radius (cm)"].to_numpy()
         rads_fin = data["Final radius (cm)"].to_numpy()
 
+        # Converts the vessel indexes into  integers.
         if Vessel_Indexes_str.dtype.type is np.string_:
+            # Special case for strings to allow names such as
+            # "7a", "Aortic_Arch_I", etc to still be used as indexes.
+            # Essentially, iterates through each string name and assigns
+            # it at number from 1 to the total number of vessels.
+            # I should write some documentation explaining how to format
+            # the excel spread sheet.
+            # @TODO: Write documentation  on formatting of the excel doc.
 
             logger.debug(
                     "Vessel indexes detected as string.\n"
@@ -249,12 +257,8 @@ class Load_Inputs:
                 if index != "0":
                     Daughter3[i] = vessel_str2int_dict[index]
 
-        elif Vessel_Indexes_str.dtype.type is not np.int_:
+        else:
 
-            logger.debug(
-                    "Converting Vessel indexes from " 
-                    f"{Vessel_Indexes_str.dtype.type} to integer.\n"
-                    )
             Vessel_Indexes = Vessel_Indexes_str.astype(np.int_)
             Daughter1 = Daughter1_str.astype(np.int_)
             Daughter2 = Daughter2_str.astype(np.int_)
@@ -273,7 +277,7 @@ class Load_Inputs:
         for i, vessel in enumerate(Vessel_Indexes):
             elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
 
-            # Use the step as a checking feature or used elsewhere
+            # @TODO: Use step as a checking feature or used elsewhere
             elem_area_dict[vessel], step = np.linspace(
                 area_init[i],
                 area_fin[i],
