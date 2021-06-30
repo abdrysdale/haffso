@@ -32,9 +32,9 @@ def slow_windkessel(C, R, Z, P1, P2, k):
 
     Ce = np.zeros((4,4))
     Ce[1,1] = C
-    Ce[3,2] = C
     Ce[1,2] = - C
     Ce[3,1] = - C
+    Ce[3,2] = C
 
     Re = np.array([
                     [ 1/Z, -1/Z, 0, 0],
@@ -415,13 +415,10 @@ def solver(vasc_mesh):
             #P[0] = inlet_pres[j]
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
             f = np.delete(f_empty, bcw, 0)
-
-            # K = Arrange(K_empty, bcw)
             K = K_empty[bcw_mask][:, bcw_mask]
 
             # External Flows
-            qext[0] = inflow[j]
-            f_empty = f_empty + qext
+            f[0] += inflow[j]
 
             # Solve the system
             pp1 = spsolve(K, f)
