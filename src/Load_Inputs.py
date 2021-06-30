@@ -213,34 +213,55 @@ class Load_Inputs:
 
         # Gets the vessel connection structure
         data = pd.read_excel(filename, sheet_name=0)
-        Daughter1_str = data["Daughter 1"].to_numpy(dtype=str)
-        Daughter2_str = data["Daughter 2"].to_numpy(dtype=str)
-        Daughter3_str = data["Daughter 3"].to_numpy(dtype=str)
+        Daughter1_str = data["Daughter 1"].to_numpy()
+        Daughter2_str = data["Daughter 2"].to_numpy()
+        Daughter3_str = data["Daughter 3"].to_numpy()
 
         # Gets the indexes, lengths, initial radius and final radius
         data = pd.read_excel(filename, sheet_name=0)
         Length = data["Length (cm)"].to_numpy()
-        Vessel_Indexes_str = data["Vessel"].to_numpy(dtype=str)
+        Vessel_Indexes_str = data["Vessel"].to_numpy()
         rads_init = data["Initial radius (cm)"].to_numpy()
         rads_fin = data["Final radius (cm)"].to_numpy()
 
-        # Converts the vessel indexes to int
-        vessel_str2int_dict = {}
-        Vessel_Indexes = np.arange(np.size(Vessel_Indexes_str)) + 1
-        for i, index in enumerate(Vessel_Indexes_str):
-            vessel_str2int_dict[index] = Vessel_Indexes[i]
-        Daughter1 = np.zeros(np.size(Daughter1_str), dtype=int)
-        for i, index in enumerate(Daughter1_str):
-            if index != "0":
-                Daughter1[i] = vessel_str2int_dict[index]
-        Daughter2 = np.zeros(np.size(Daughter2_str), dtype=int)
-        for i, index in enumerate(Daughter2_str):
-            if index != "0":
-                Daughter2[i] = vessel_str2int_dict[index]
-        Daughter3 = np.zeros(np.size(Daughter3_str), dtype=int)
-        for i, index in enumerate(Daughter3_str):
-            if index != "0":
-                Daughter3[i] = vessel_str2int_dict[index]
+        if Vessel_Indexes_str.dtype.type is np.string_:
+
+            logger.debug(
+                    "Vessel indexes detected as string.\n"
+                    "Re-indexing to convert to integer.\n"
+            )
+
+            # Converts the vessel indexes to int
+            vessel_str2int_dict = {}
+            Vessel_Indexes = np.arange(np.size(Vessel_Indexes_str)) + 1
+            for i, index in enumerate(Vessel_Indexes_str):
+                vessel_str2int_dict[index] = Vessel_Indexes[i]
+            Daughter1 = np.zeros(np.size(Daughter1_str), dtype=int)
+            for i, index in enumerate(Daughter1_str):
+                if index != "0":
+                    Daughter1[i] = vessel_str2int_dict[index]
+            Daughter2 = np.zeros(np.size(Daughter2_str), dtype=int)
+            for i, index in enumerate(Daughter2_str):
+                if index != "0":
+                    Daughter2[i] = vessel_str2int_dict[index]
+            Daughter3 = np.zeros(np.size(Daughter3_str), dtype=int)
+            for i, index in enumerate(Daughter3_str):
+                if index != "0":
+                    Daughter3[i] = vessel_str2int_dict[index]
+
+        elif Vessel_Indexes_str.dtype.type is not np.int_:
+
+            logger.debug(
+                    "Converting Vessel indexes from " 
+                    f"{Vessel_Indexes_str.dtype.type} to integer.\n"
+                    )
+            Vessel_Indexes = Vessel_Indexes_str.astype(np.int_)
+            Daughter1 = Daughter1_str.astype(np.int_)
+            Daughter2 = Daughter2_str.astype(np.int_)
+            Daughter3 = Daughter3_str.astype(np.int_)
+
+
+        logger.info("Vessel indexes successfully loaded.\n")
 
         # Calculates the element lengths and area
         no_vessel_elems = np.ceil(Length / dx).astype(int)
@@ -251,6 +272,8 @@ class Load_Inputs:
         area_fin = (rads_fin ** 2) * np.pi
         for i, vessel in enumerate(Vessel_Indexes):
             elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
+
+            # Use the step as a checking feature or used elsewhere
             elem_area_dict[vessel], step = np.linspace(
                 area_init[i],
                 area_fin[i],
