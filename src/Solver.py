@@ -234,16 +234,18 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
     # Case for the 3 element model
     elif element == 3:
 
+        # Calculates the f vector for the Windkessel elements
+        # This is a vectorised implementation of the slow_windkessel()
+        # function.
         fet = np.zeros((1, 2, P1.shape[2]))
-        fet[0, 0, ile] = C1[ilg] * (
-            k[1] * (P1[0, 1, ile] - P1[0, 0, ile])
-            + k[2] * (P2[0, 1, ile] - P2[0, 0, ile])
-        )
-        fet[0, 1, ile] = C1[ilg] * (
-            k[1] * (P1[0, 0, ile] - P1[0, 1, ile])
-            + k[2] * (P2[0, 0, ile] - P2[0, 1, ile])
-        )
-
+        fet[0, 0, ile] = (
+                            C1[ilg]
+                                * (
+                                    - k[1] * ( P1[0, 0, ile] - P1[0, 1, ile])
+                                    - k[2] * ( P2[0, 0, ile] - P2[0, 1, ile])
+                                )
+                        )
+        fet[0, 1, ile] = - fet[0, 0, ile]
         fet = fet.flatten("F")
 
     else:
@@ -389,9 +391,6 @@ def solver(vasc_mesh):
                 element=vasc_mesh.wk_model,
             )
 
-            Kwk = np.zeros(Kwk.shape)
-            fewk = np.zeros(fewk.shape)
-
             all_K = np.concatenate((Ke, Kwk, KLM, KLM))
             all_f = np.concatenate((fe, fewk, feLM))
 
@@ -400,25 +399,6 @@ def solver(vasc_mesh):
             all_f = np.bincount(all_H, weights=all_f)
             K_empty[all_IJ_unique[0, :], all_IJ_unique[1, :]] = all_K
             f_empty[all_H_unique, all_H_zeros] = all_f
-
-            for iel in range(int(WKvec.shape[2]/3)):
-                idx = np.array([
-                                WKvec[0, 0, 3*iel], 
-                                WKvec[0, 1, 3*iel],
-                                WKvec[0, 1, 3*iel] + 1,
-                                WKvec[0, 1, 3*iel] + 2,
-                            ])
-                Ke1, fe1 = slow_windkessel(
-                                C1[iel],
-                                R2[iel],
-                                R1[iel],
-                                Pm1[idx],
-                                Pm2[idx],
-                                k,
-                            )
-                for kel, x in enumerate(idx):
-                    K_empty[x, idx] = K_empty[x, idx] + Ke1[kel, :]
-                f_empty[idx] = f_empty[idx] + fe1
 
             # Implement boundary conditions
             #P[bc_cor1] = outlet_pres[j]
