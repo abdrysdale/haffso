@@ -30,23 +30,26 @@ from src import Parameter_Estimations
 # Slow windkessel model just to get stuff to work
 def slow_windkessel(C, R, Z, P1, P2, k):
 
-    Ce = np.zeros((4,4))
-    Ce[1,1] = C
-    Ce[1,2] = - C
-    Ce[3,1] = - C
-    Ce[3,2] = C
+    Ce = np.zeros((4, 4))
+    Ce[1, 1] = C
+    Ce[1, 2] = -C
+    Ce[3, 1] = -C
+    Ce[3, 2] = C
 
-    Re = np.array([
-                    [ 1/Z, -1/Z, 0, 0],
-                    [-1/Z, 1/Z + 1/R,0, -1/R],
-                    [0, -1/R, 0, 1/R],
-                    [0, 0, 0, 0],
-                ])
+    Re = np.array(
+        [
+            [1 / Z, -1 / Z, 0, 0],
+            [-1 / Z, 1 / Z + 1 / R, 0, -1 / R],
+            [0, -1 / R, 0, 1 / R],
+            [0, 0, 0, 0],
+        ]
+    )
 
     Ke = k[0] * Ce + Re
     fe = np.matmul(Ce, -k[1] * P1 - k[2] * P2)
 
     return Ke, fe
+
 
 # Stiffness Matrix
 def Stiffness_Matrix(
@@ -238,14 +241,11 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
         # This is a vectorised implementation of the slow_windkessel()
         # function.
         fet = np.zeros((1, 2, P1.shape[2]))
-        fet[0, 0, ile] = (
-                            C1[ilg]
-                                * (
-                                    - k[1] * ( P1[0, 0, ile] - P1[0, 1, ile])
-                                    - k[2] * ( P2[0, 0, ile] - P2[0, 1, ile])
-                                )
-                        )
-        fet[0, 1, ile] = - fet[0, 0, ile]
+        fet[0, 0, ile] = C1[ilg] * (
+            -k[1] * (P1[0, 0, ile] - P1[0, 1, ile])
+            - k[2] * (P2[0, 0, ile] - P2[0, 1, ile])
+        )
+        fet[0, 1, ile] = -fet[0, 0, ile]
         fet = fet.flatten("F")
 
     else:
@@ -344,8 +344,8 @@ def solver(vasc_mesh):
 
     # Sets up a progress bar
     pbar = tqdm(
-            total=(max_cycle*t.size),
-            desc="Solving system",
+        total=(max_cycle * t.size),
+        desc="Solving system",
     )
 
     start = time.time()
@@ -387,7 +387,14 @@ def solver(vasc_mesh):
             )
 
             fewk = Windkessel_Model(
-                C1, C2, Pm1.flatten()[WKvec], Pm2.flatten()[WKvec], ile, ilf, ilg, k, 
+                C1,
+                C2,
+                Pm1.flatten()[WKvec],
+                Pm2.flatten()[WKvec],
+                ile,
+                ilf,
+                ilg,
+                k,
                 element=vasc_mesh.wk_model,
             )
 
@@ -401,9 +408,9 @@ def solver(vasc_mesh):
             f_empty[all_H_unique, all_H_zeros] = all_f
 
             # Implement boundary conditions
-            #P[bc_cor1] = outlet_pres[j]
-            #P[bc_cor2] = outlet_pres[j]
-            #P[0] = inlet_pres[j]
+            # P[bc_cor1] = outlet_pres[j]
+            # P[bc_cor2] = outlet_pres[j]
+            # P[0] = inlet_pres[j]
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
             f = np.delete(f_empty, bcw, 0)
             K = K_empty[bcw_mask][:, bcw_mask]
@@ -464,13 +471,13 @@ def solver(vasc_mesh):
     pbar.close()
 
     # Converts from Ba to kPa
-    sol_P = sol_P / 1e4  
+    sol_P = sol_P / 1e4
 
     # Flattens all time axis into one axis.
     all_Q = sol_Q.reshape(sol_Q.shape[0], sol_Q.shape[1] * ncycle, order="F")
     all_P = sol_P.reshape(sol_P.shape[0], sol_P.shape[1] * ncycle, order="F")
     all_ffr = sol_ffr.reshape(sol_ffr.shape[0], sol_ffr.shape[1] * ncycle, order="F")
-    all_t = np.zeros((t.size, ncycle)) + t[:,None]
+    all_t = np.zeros((t.size, ncycle)) + t[:, None]
     all_t += np.arange(ncycle) * t[-1]
     all_t = all_t.reshape(ncycle * t.size, order="F")
 

@@ -235,8 +235,8 @@ class Load_Inputs:
             # @TODO: Write documentation  on formatting of the excel doc.
 
             logger.debug(
-                    "Vessel indexes detected as string.\n"
-                    "Re-indexing to convert to integer.\n"
+                "Vessel indexes detected as string.\n"
+                "Re-indexing to convert to integer.\n"
             )
 
             # Converts the vessel indexes to int
@@ -263,7 +263,6 @@ class Load_Inputs:
             Daughter1 = Daughter1_str.astype(np.int_)
             Daughter2 = Daughter2_str.astype(np.int_)
             Daughter3 = Daughter3_str.astype(np.int_)
-
 
         logger.info("Vessel indexes successfully loaded.\n")
 

@@ -934,7 +934,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             )
             raise NotImplementedError
 
-
         # Updates internal values
         self.beta = beta
         self.R0 = R0
@@ -1166,15 +1165,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 )
             )
         elif wk_elem == 3:
-            bcw = np.sort(
-                np.concatenate(
-                    (bc_cor1.flatten(), bc_cor2.flatten())
-                )
-            )
+            bcw = np.sort(np.concatenate((bc_cor1.flatten(), bc_cor2.flatten())))
         else:
             logger.critical(
-                    f"A {wk_elem} element Windkessel model hasn't been implemented yet.\n"
-                    "Also, something should have failed by now. What gives?!\n"
+                f"A {wk_elem} element Windkessel model hasn't been implemented yet.\n"
+                "Also, something should have failed by now. What gives?!\n"
             )
             raise NotImplementedError
 
@@ -1286,7 +1281,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Assigns pressure boundary conditions
         artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
         P = np.zeros((np.max(ILM) + 1, 1))
-        P[:np.max(WKvec)] = p0arterys
+        P[: np.max(WKvec)] = p0arterys
         P[artc] = p0arterys
         P[bc_cor1.flatten()] = 0
         P[bc_cor2.flatten()] = 0
