@@ -15,7 +15,7 @@ import pandas as pd
 import scipy.sparse
 import scipy.sparse.linalg
 from loguru import logger
-import toml
+from tqdm import tqdm
 
 # Debugging
 import matplotlib.pyplot as plt
@@ -266,6 +266,7 @@ def solver(vasc_mesh):
     L = vasc_mesh.elem_lengths
     Q = vasc_mesh.Q
     t = vasc_mesh.t
+    dt = vasc_mesh.dt
     P = vasc_mesh.P
     all_H = vasc_mesh.all_H
     all_I = vasc_mesh.all_I
@@ -339,12 +340,24 @@ def solver(vasc_mesh):
     # Removes scipy solver function out of the main loop
     spsolve = scipy.sparse.linalg.spsolve
 
+    # Sets up a progress bar
+    pbar = tqdm(
+            total=(max_cycle*t.size),
+            desc="Solving system",
+    )
+
     start = time.time()
     for cnt in range(max_cycle):
+
+        # Allows overwriting of initial cycles after the solver is stable.
+        pnt = cnt % ncycle
+
+        # Iterates over each time step calculating the pressures.
         for j in range(0, np.size(t)):
             if cnt == 0 and j == 0:
                 Pm1[bcw] = np.copy(P[bcw])
                 Pm2[bcw] = np.copy(P[bcw])
+                fLMvecq -= 1
 
             dqdx = (Qm1.flatten()[nvecq] ** 2) / (A)
             dqdx = (dqdx[0, 1, :] - dqdx[0, 0, :]) / L[0, 0, :]
@@ -366,8 +379,6 @@ def solver(vasc_mesh):
                 log=False,
             )
 
-            if j == 0:
-                fLMvecq -= 1
             feLM = (
                 -rho / 2 * Q.flatten()[fLMvecq[:, 0]] ** 2 / Alm[fLMvecq[:, 0]] ** 2
                 + rho / 2 * Q.flatten()[fLMvecq[:, 1]] ** 2 / Alm[fLMvecq[:, 1]] ** 2
@@ -439,8 +450,6 @@ def solver(vasc_mesh):
                 - feb[1, 0, i]
             )
 
-            # pnt = np.mod(cnt, ncycle - 1)
-
             # Updates area and compliance
             A = (
                 A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)
@@ -461,19 +470,34 @@ def solver(vasc_mesh):
             Qwkm2 = Qwkm1
             Qwkm1 = Qwk
 
-            sol_Q[:, j, cnt] = Q.flatten()
-            sol_P[:, j, cnt] = P.flatten()
+            sol_Q[:, j, pnt] = Q.flatten()
+            sol_P[:, j, pnt] = P.flatten()
 
-        sol_ffr[:, 0, cnt] = np.mean(sol_P[:, :, cnt], 1) / np.mean(sol_P[0, :, cnt], 0)
+            # Updates the progress bar
+            pbar.update(1)
+
+        sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
 
     end = time.time()
 
-    sol_P = sol_P / 1e4  # Converts from Ba to kPa
+    # Closes the progress bar
+    pbar.close()
+
+    # Converts from Ba to kPa
+    sol_P = sol_P / 1e4  
+
+    # Flattens all time axis into one axis.
+    all_Q = sol_Q.reshape(sol_Q.shape[0], sol_Q.shape[1] * ncycle, order="F")
+    all_P = sol_P.reshape(sol_P.shape[0], sol_P.shape[1] * ncycle, order="F")
+    all_ffr = sol_ffr.reshape(sol_ffr.shape[0], sol_ffr.shape[1] * ncycle, order="F")
+    all_t = np.zeros((t.size, ncycle)) + t[:,None]
+    all_t += np.arange(ncycle) * t[-1]
+    all_t = all_t.reshape(ncycle * t.size, order="F")
 
     logger.info(
         f"Main solver completed in {end - start:.3f}s.\n"
         f"Total time steps: {np.size(t)}\n"
-        f"Total cycles: {max_cycle}\n"
+        f"Total cycles: {max_cycle}/{ncycle}\n"
         f"Time per cycle: {(end - start)/max_cycle:.3f}s\n"
     )
-    return sol_Q, sol_P, sol_ffr, t, global_nodes
+    return all_Q, all_P, all_ffr, all_t, global_nodes

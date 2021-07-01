@@ -53,7 +53,7 @@ def test_main():
 
         # Pressure
         plt.plot(P_time, DCG_P_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
-        plt.plot(t, P[midpoint, :, 0], label="ETM")
+        plt.plot(t, P[midpoint, :], label="ETM")
         plt.title(f"Pressure at {DCG_vessel_names[i]} midpoint")
         plt.xlabel("Time (s)")
         plt.ylabel("Pressure (kPa)")
@@ -63,7 +63,7 @@ def test_main():
 
         # Flow
         plt.plot(Q_time, DCG_Q_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
-        plt.plot(t, Q[midpoint, :, 0], label="ETM")
+        plt.plot(t, Q[midpoint, :], label="ETM")
         plt.title(f"Flow at {DCG_vessel_names[i]} midpoint")
         plt.xlabel("Time (s)")
         plt.ylabel("Flow (m/s)")

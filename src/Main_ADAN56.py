@@ -11,10 +11,9 @@ import numpy as np
 import pandas as pd
 import scipy.sparse
 import scipy.sparse.linalg
-from loguru import logger
-
-# Debugging
 import matplotlib.pyplot as plt
+from loguru import logger
+from tqdm import tqdm
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +23,7 @@ from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver
 
-UPDATE_PLOTS = False
+UPDATE_PLOTS = True
 
 # main ADAN56 script
 def main():
@@ -94,14 +93,14 @@ if __name__ == "__main__":
     if UPDATE_PLOTS:
         logger.debug("Generating plots...")
         fig_dir = "figures/ADAN56/"
-        for i in range(global_nodes.shape[0]):
+        for i in tqdm(range(global_nodes.shape[0])):
 
             midpoint = global_nodes[i, 0] + int(
                 (global_nodes[i, 1] - global_nodes[i, 0]) / 2
             )
 
             # FFR
-            ffr = FFR[global_nodes[i, 0] : global_nodes[i, 1], 0, cycle]
+            ffr = FFR[global_nodes[i, 0] : global_nodes[i, 1], 0]
             plt.clf()
             plt.plot(ffr)
             plt.title(f"{vessel_names[i]} FFR")
@@ -110,7 +109,7 @@ if __name__ == "__main__":
             plt.savefig(f"{fig_dir}/ADAN56_FFR_{vessel_names[i]}.png")
 
             # Flow
-            q = Q[midpoint, :, cycle]
+            q = Q[midpoint, :]
             plt.clf()
             plt.plot(t, q)
             plt.title(f"{vessel_names[i]} Flow")
@@ -119,7 +118,7 @@ if __name__ == "__main__":
             plt.savefig(f"{fig_dir}/ADAN56_Q_{vessel_names[i]}.png")
 
             # Pressure
-            p = P[midpoint, :, cycle]
+            p = P[midpoint, :]
             plt.clf()
             plt.plot(t, p)
             plt.title(f"{vessel_names[i]} Pressure")
