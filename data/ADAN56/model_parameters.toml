@@ -42,7 +42,10 @@ pres_out = 0
 p0_arterys=10e4
 p0_veins=0
 
-# max number of cardiac cycles
+# Maximum number of cardiac cycles
+# This allows overwriting of the first N cycles
+# Where N = max_cycle - nycle.
+# This is to avoid potential stability issues with the first few cycles.
 max_cycle = 1
 
 # Number of cardiac cycles
