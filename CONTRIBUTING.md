@@ -8,14 +8,21 @@
    - Pick an unassigned issue and comment that you are going to do it.
    - Your GitLab personal label will then be assigned to that issue.
    - Feel free to submit new issues too!
-5. Create a branch name starting with ``fix<issue-number>-`` followed by a concise, verbose description.
-   - Branches are created with:
-   ``git checkout -b <branch-name>``
+5. Create a concise and verbose branch name for the feature/fix/enhancement etc. 
+	- It may be helpful to use the below table for branch naming where `<desc>` is a concise description of the goal with *ideally* the issue number:
+	| Issue Label | Suggested Branch Name |
+	|:--- | :---|
+	| `bug` 	| `fix/<desc>`	|
+	| `doc` 	| `doc/<desc>` 	|
+	| `enhancement` | `enchance/<desc>`	|
+	| `feature`	| `feature/<desc>` 	|
+    - Branches are created with:
+     ``git checkout -b <branch-name>``
 6. Fix the problem and ensure that the fix passes all tests (write more tests if you need).
-   - For bugs, you should write tests such that the tests fails before the fix and passes after the fix.
+   	- For bugs, you should write tests such that the tests fails before the fix and passes after the fix.
 7. Push your local topic changes back to GitLab:
    ``git push origin <branch-name>``
 8. Submit a pull request for review.
-   - This is done by switching to the branch name on GitLab and then click *Create merge request*.
+   	- This is done by switching to the branch name on GitLab and then click *Create merge request*.
     - Add a comment about your branch.
 9. If anything doesn't work or seems unclear, please contact me!

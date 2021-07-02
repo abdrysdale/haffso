@@ -64,7 +64,7 @@ Usage
 Contribute
 ----------
 
-See '<CONTRIBUTING.md>'_ for information on how to contribute.
+See `<CONTRIBUTING.md>`_ for information on how to contribute.
 
 -------
 Support
