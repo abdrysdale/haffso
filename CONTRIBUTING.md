@@ -1,0 +1,21 @@
+# Contributing
+
+1. Fork on GitLab.
+2. Clone your fork locally locally with:
+    ``git clone git@gitlab.com:<your-username>/ffr-cfd.git``
+3. Follow the installation instructions outlined in the README.
+4. A list of outstanding feature requests and bugs can be found on our GitLab `issue tracker <https://gitlab.com/abdrysdale/ffr-cfd/-/issues>`_.
+   - Pick an unassigned issue and comment that you are going to do it.
+   - Your GitLab personal label will then be assigned to that issue.
+   - Feel free to submit new issues too!
+5. Create a branch name starting with ``fix<issue-number>-`` followed by a concise, verbose description.
+   - Branches are created with:
+   ``git checkout -b <branch-name>``
+6. Fix the problem and ensure that the fix passes all tests (write more tests if you need).
+   - For bugs, you should write tests such that the tests fails before the fix and passes after the fix.
+7. Push your local topic changes back to GitLab:
+   ``git push origin <branch-name>``
+8. Submit a pull request for review.
+   - This is done by switching to the branch name on GitLab and then click *Create merge request*.
+    - Add a comment about your branch.
+9. If anything doesn't work or seems unclear, please contact me!
