@@ -3,8 +3,8 @@
 1. Fork on GitLab.
 2. Clone your fork locally locally with:
     ``git clone git@gitlab.com:<your-username>/ffr-cfd.git``
-3. Follow the installation instructions outlined in the README.
-4. A list of outstanding feature requests and bugs can be found on our GitLab `issue tracker <https://gitlab.com/abdrysdale/ffr-cfd/-/issues>`_.
+3. Follow the installation instructions outlined in the [README](README.rst).
+4. A list of outstanding feature requests and bugs can be found on our GitLab [issue tracker](https://gitlab.com/abdrysdale/ffr-cfd/-/issues>).
    - Pick an unassigned issue and comment that you are going to do it.
    - Your GitLab personal label will then be assigned to that issue.
    - Feel free to submit new issues too!
