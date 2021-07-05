@@ -193,24 +193,23 @@ def Stiffness_Matrix(
 
 # Windkessel Model
 def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
-    """@todo add a function description.
+    """ Returns the fe vector for the Windkessel elements.
 
     Args:
-        C1 @todo add a variable description.
-        C2 @todo add a variable description.
-        P1 @todo add a variable description.
-        P2 @todo add a variable description.
-        ile @todo add a variable description.
-        ilf @todo add a variable description.
-        ilg @todo add a variable description.
+        C1 (ndarry) : The arterial compliance.
+        C2 (ndarry) : The venous system compliance.
+        P1 (ndarry) : The pressures for the current time step.
+        P2 (ndarry) : The pressures for the previous time step.
+        ile (ndarry) : Global indexes for the arterial compliance Windkessel elements.
+        ilf (ndarry) : Global indexes for the venous compliance Windkessel elements.
+        ilg (ndarry) : Indexes of compliance elements to be used in calculation.
         k (list) : Constants (floats) for second order backward difference in time.
+        element (int, optional) : The number of elements to use in the Windkessel model. 
+            Current options are 3" or 5". Defaults to 5.
 
     Returns:
-        fet @todo add a variable description.
+        fet (ndarry) : fe vector for Windkessel elements.
 
-    Todo:
-        * @todo add a function description.
-        * @todo add variable descriptions.
     """
 
     # Case for the 5 element model
@@ -238,8 +237,6 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
     elif element == 3:
 
         # Calculates the f vector for the Windkessel elements
-        # This is a vectorised implementation of the slow_windkessel()
-        # function.
         fet = np.zeros((1, 2, P1.shape[2]))
         fet[0, 0, ile] = C1[ilg] * (
             -k[1] * (P1[0, 0, ile] - P1[0, 1, ile])

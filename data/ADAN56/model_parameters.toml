@@ -46,10 +46,10 @@ p0_veins=0
 # This allows overwriting of the first N cycles
 # Where N = max_cycle - nycle.
 # This is to avoid potential stability issues with the first few cycles.
-max_cycle = 1
+max_cycle = 10
 
 # Number of cardiac cycles
-ncycle = 1
+ncycle = 10
 
 # convergence tolerance
 tol = 1e-8
