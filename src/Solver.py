@@ -421,8 +421,6 @@ def solver(vasc_mesh):
 
             Pnode = P.flatten()[nvec]
 
-            # Q.flatten()[nvecq]=[Keb[0,0,i]*Pnode[0,0,i]+Keb[2,0,i]*Pnode[0,1,i]-feb[1,0,i],-(Keb[1,0,i]*Pnode[0,0,i]+Keb[3,0,i]*Pnode[0,1,i]-feb[1,0,i])]
-
             Q[nvecq[:, 0, :].flatten("F"), 0] = (
                 Keb[0, 0, i] * Pnode[0, 0, i]
                 + Keb[2, 0, i] * Pnode[0, 1, i]
