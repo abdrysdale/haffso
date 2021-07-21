@@ -16,45 +16,35 @@ For now, the project is only applied to a simple 5 vessel vascular network and t
 Installation
 ------------
 
-Clone this repository::
+* Following the `official documentation <https://docs.docker.com/get-docker/>`_, install docker.
 
-    git clone git@gitlab.com:abdrysdale/ffr-cfd.git
+* Clone this repository and change directory into the repository::
 
-Follow the next set of instructions to enter the development environment.
+    git clone https://gitlab.com/abdrysdale/ffr-cfd.git
 
-^^^^^^^^^^^
-Recommended
-^^^^^^^^^^^
+* Build the docker image::
 
-Use `nix <https://github.com/NixOS/nix>`_ and `poetry <https://github.com/python-poetry/poetry>`_.
+	docker build -t al/alpine-nix .
 
+* Check that the image has been built::
 
-* Install nix by following installation instructions for your particular distribution/operating system.
-* Run ``nix-shell`` in the cloned directory.
-* For the first time only, run ``poetry install`` to install all project dependencies.
+	docker image ls
 
-This is the development environment, enjoy!
+Under the `REPOSITORY` there should be an image named `al/alphine-nix`.
 
-^^^^^^^^^^^^^^^^^^^^^^^^^
-Slightly Less Recommended
-^^^^^^^^^^^^^^^^^^^^^^^^^
+* Enter an interactive shell within the docker container mounting the current directory to the `/app` directory within the container::
 
-Use poetry only.
+	docker run -it -v "$(pwd)":/app al/alpine-nix sh
 
-* Install poetry in the recommended way for your distribution/operating system.
-* Run ``poetry update; poetry install; poetry shell`` to ensure the dependencies are up to date and to enter the shell.
+* From within the docker image, change to the `/app` directory and set up the nix-shell with::
 
-You're now in the development environment but as you didn't use nix I can't guarantee that your system is the same as mine.
+	nix-shell
 
+* The poetry shell should have already been spawned. You should then install the poetry dependencies with::
 
-^^^^^^^^^^^^^^^^^^^^^
-Even Less Recommended
-^^^^^^^^^^^^^^^^^^^^^
+    poetry install
 
-Using pip.
-
-* Ensure pip is installed on your system.
-* Try ``pip install -r requirements.txt`` and hope everything works.
+For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language>`_ or `poetry <https://python-poetry.org/>`_ see their official documentation.
 
 -----
 Usage
