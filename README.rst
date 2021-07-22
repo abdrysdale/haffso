@@ -20,11 +20,11 @@ Installation
 
 * Clone this repository and change directory into the repository::
 
-    git clone https://gitlab.com/abdrysdale/ffr-cfd.git
+        git clone https://gitlab.com/abdrysdale/ffr-cfd.git
 
 * Build the docker image::
 
-	docker build -t al/alpine-nix .
+        docker build -t al/alpine-nix .
 
 * Check that the image has been built::
 
