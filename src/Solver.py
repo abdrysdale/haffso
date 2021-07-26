@@ -193,7 +193,7 @@ def Stiffness_Matrix(
 
 # Windkessel Model
 def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
-    """ Returns the fe vector for the Windkessel elements.
+    """Returns the fe vector for the Windkessel elements.
 
     Args:
         C1 (ndarry) : The arterial compliance.
@@ -204,7 +204,7 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
         ilf (ndarry) : Global indexes for the venous compliance Windkessel elements.
         ilg (ndarry) : Indexes of compliance elements to be used in calculation.
         k (list) : Constants (floats) for second order backward difference in time.
-        element (int, optional) : The number of elements to use in the Windkessel model. 
+        element (int, optional) : The number of elements to use in the Windkessel model.
             Current options are 3" or 5". Defaults to 5.
 
     Returns:
