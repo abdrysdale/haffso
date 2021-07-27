@@ -93,7 +93,6 @@ class network_variables:
                 global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1], :
             ]
             axis = self.x[global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1]]
-
         # Checks if query fixed time or fixed space
         if t_pos != None:
             vessel_pres = vessel_pres[:, t_pos]
@@ -112,6 +111,13 @@ class network_variables:
         self.query_axis = axis
         self.query_pres = vessel_pres
         self.query_flow = vessel_flow
+
+        logger.debug(
+                "Internal variables updated with the following shapes:\n"
+                f"axis:\t{axis.shape}\n"
+                f"pres:\t{vessel_pres.shape}\n"
+                f"flow:\t{vessel_flow.shape}\n"
+        )
 
         return True
 
@@ -200,6 +206,7 @@ def init_variables(
     true_pres = get_true_network_values(
         true_value_filename_pres, true_variable_name_pres
     )
+    true_pres /= 1e4
     true_flow = get_true_network_values(
         true_value_filename_flow, true_variable_name_flow
     )
@@ -261,7 +268,7 @@ def comparison_plot(
     # Pressures
     plt.subplot(1, 2, 1)
     plt.plot(true_x, true_y_pres, label="True")
-    plt.plot(calc_x, calc_y_pres, label="Calculated")
+    plt.plot(calc_x[:calc_y_pres.size], calc_y_pres, label="Calculated")
     plt.title("Pressure")
     plt.xlabel(x_axis_label)
     plt.ylabel("Pressure (kPa)")
@@ -477,20 +484,31 @@ def main():
         vessel_index=vessel_index, t_pos=t_pos, x_pos=x_pos
     )
 
-    # TODO: Handle query in more elegant way
-    # TODO: Add a help function
+    # TODO: Handle query in more elegant way.
+    # TODO: Add a help function.
+    # TODO: Handle assigning None type in a more elagent way.
+    # TODO: Check bounds for t_pos, x_pos and vessel_index.
     while True:
 
-        query = input("Enter your query:")
+        logger.info(f"v={vessel_index}, t={t_pos}, x={x_pos}")
+        query = input("Enter your query: ")
 
         if query == "t":
-            t_pos = int(input("Enter time position:"))
+            t_pos = int(input("Enter time position: "))
+            x_pos = None
             mode = "t"
+            if t_pos < 0:
+                t_pos = None
         elif query == "x":
-            x_pos = int(input("Enter spacial position:"))
+            x_pos = int(input("Enter spacial position: "))
+            t_pos = None
             mode = "x"
+            if x_pos < 0:
+                x_pos = None
         elif query == "v":
-            vessel_index = int(input("Enter vessel index:"))
+            vessel_index = int(input("Enter vessel index: "))
+            if vessel_index < 0:
+                vessel_index = None
         elif query == "i":
             list_vessel_names(true_network.vessel_names)
         elif query == "p":
@@ -509,9 +527,13 @@ def main():
                 true_network.query_flow,
                 calc_network.query_pres,
                 calc_network.query_flow,
+                mode=mode,
             )
         else:
-            logger.error(f"Query {query} not understood." f"Queries must be {queries}.")
+            logger.error(
+                    f"Query {query} not understood.\n" 
+                    f"Queries must be {queries}."
+            )
 
         if query == "t" or query == "x" or query == "v":
             true_network.get_array_from_query(
