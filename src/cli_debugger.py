@@ -16,7 +16,7 @@ from terminaltables import AsciiTable
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-import src
+from src import Main_ADAN56
 
 # Sets use of graphical backend for matplotlib
 matplotlib.use("TKAgg")
@@ -46,6 +46,15 @@ class network_variables:
         self.x = x
         self.global_nodes = global_nodes
         self.vessel_names = vessel_names
+
+        logger.debug(
+            "Object intialised with the following variable shapes:\n"
+            f"Q:\t\t{Q.shape}\n"
+            f"P:\t\t{P.shape}\n"
+            f"t:\t\t{t.shape}\n"
+            f"x:\t\t{x.shape}\n"
+            f"global_nodes:\t{global_nodes.shape}\n"
+        )
 
     # Returns the pressure and flow arrays from the type of query
     def get_array_from_query(self, vessel_index=None, t_pos=None, x_pos=None):
@@ -83,9 +92,7 @@ class network_variables:
             vessel_flow = self.Q[
                 global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1], :
             ]
-            axis = self.x[
-                global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1], :
-            ]
+            axis = self.x[global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1]]
 
         # Checks if query fixed time or fixed space
         if t_pos != None:
@@ -131,6 +138,14 @@ def get_true_network_values(filename, variable_name=""):
     else:
         logger.critical(f"{filetype} isn't supported right now!")
         raise ValueError
+
+    # Flattens time axis for 3D arrays
+    if len(true_value_array.shape) == 3:
+        true_value_array = true_value_array.reshape(
+            true_value_array.shape[0],
+            true_value_array.shape[1] * true_value_array.shape[2],
+            order="F",
+        )
 
     # Returns the loaded array
     logger.debug(f"array loaded with shape {true_value_array.shape}")
@@ -401,7 +416,116 @@ def comparison_metrics(
 
 
 # Lists vessel names
+def list_vessel_names(vessel_names):
+    """Lists the vessel names
 
-# Main loop for one shot queries
+    Args:
+        vessel_indexes (tuple) : A list of the vessel indexes.
+        vessel_names (tuple) : A list of the vessel names.
+
+    Returns:
+        return value (bool) : True if sucessful, False otherwise.
+    """
+
+    # Sets up list for table
+    title = "Vessels"
+    vessel_table = [["Index", "Name"]]
+    for i in range(len(vessel_names)):
+        vessel_table.append([i, vessel_names[i]])
+
+    # Displays result
+    table = AsciiTable(vessel_table, title)
+    print(table.table)
+    print()
+
+    return True
+
 
 # Main loop for interactive querying
+def main():
+
+    # Sets up the main function
+    main_function = Main_ADAN56.main
+
+    # Specifies the filenames for the true vales
+    filename_pres = "tests/benchmarking/matlab_adan56_sol_pres_dx=2.5cm_dt=5ms.mat"
+    filename_flow = "tests/benchmarking/matlab_adan56_sol_flow_dx=2.5cm_dt=5ms.mat"
+    pres_var_name = "sol_outputp"
+    flow_var_name = "sol_outputq"
+
+    # Gets the two network objects
+    true_network, calc_network = init_variables(
+        main_function,
+        filename_pres,
+        filename_flow,
+        true_variable_name_pres=pres_var_name,
+        true_variable_name_flow=flow_var_name,
+    )
+
+    # List of possible queries
+    queries = ["t", "x", "v", "i", "p", "m"]
+
+    # Sets initial variables
+    t_pos = None
+    x_pos = None
+    vessel_index = None
+    mode = "t"
+    true_network.get_array_from_query(
+        vessel_index=vessel_index, t_pos=t_pos, x_pos=x_pos
+    )
+    calc_network.get_array_from_query(
+        vessel_index=vessel_index, t_pos=t_pos, x_pos=x_pos
+    )
+
+    # TODO: Handle query in more elegant way
+    # TODO: Add a help function
+    while True:
+
+        query = input("Enter your query:")
+
+        if query == "t":
+            t_pos = int(input("Enter time position:"))
+            mode = "t"
+        elif query == "x":
+            x_pos = int(input("Enter spacial position:"))
+            mode = "x"
+        elif query == "v":
+            vessel_index = int(input("Enter vessel index:"))
+        elif query == "i":
+            list_vessel_names(true_network.vessel_names)
+        elif query == "p":
+            comparison_plot(
+                true_network.query_axis,
+                true_network.query_pres,
+                true_network.query_flow,
+                calc_network.query_axis,
+                calc_network.query_pres,
+                calc_network.query_flow,
+                mode=mode,
+            )
+        elif query == "m":
+            comparison_metrics(
+                true_network.query_pres,
+                true_network.query_flow,
+                calc_network.query_pres,
+                calc_network.query_flow,
+            )
+        else:
+            logger.error(f"Query {query} not understood." f"Queries must be {queries}.")
+
+        if query == "t" or query == "x" or query == "v":
+            true_network.get_array_from_query(
+                vessel_index=vessel_index,
+                t_pos=t_pos,
+                x_pos=x_pos,
+            )
+            calc_network.get_array_from_query(
+                vessel_index=vessel_index,
+                t_pos=t_pos,
+                x_pos=x_pos,
+            )
+
+
+if __name__ == "__main__":
+
+    main()

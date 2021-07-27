@@ -191,6 +191,13 @@ def test_get_array_from_query():
     assert return_val == True
 
 
+# Tests listing vessel names
+def test_list_vessel_names():
+    vessels = np.random.rand(50)
+    return_value = cli_debugger.list_vessel_names(vessels)
+    assert return_value == True
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing cli_debugger.py ...")
@@ -200,4 +207,5 @@ if __name__ == "__main__":
     test_metrics()
     test_comparison_metrics()
     test_get_array_from_query()
+    test_list_vessel_names()
     logger.info("cli_debugger.py passed! No need to debug the debugger.")
