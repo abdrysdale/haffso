@@ -53,9 +53,34 @@ def test_init_variables():
     )
 
 
+# Tests the comparison plot
+def test_comparison_plot():
+
+    # Sets up initial variables
+    x = np.arange(0, 2 * np.pi, 1e-3)
+    y1_true = np.sin(x)
+    y2_true = np.cos(x)
+    y1_calc = np.cos(x)
+    y2_calc = np.sin(x)
+
+    return_val = cli_debugger.comparison_plot(
+        x,
+        y1_true,
+        y2_true,
+        x,
+        y1_calc,
+        y2_calc,
+        mode=None,
+        show_plot=False,
+    )
+
+    assert return_val == True
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing cli_debugger.py ...")
     test_get_true_network_values()
     test_init_variables()
+    test_comparison_plot()
     logger.info("cli_debugger.py passed! No need to debug the debugger.")

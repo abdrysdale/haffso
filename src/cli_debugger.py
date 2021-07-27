@@ -146,6 +146,7 @@ def comparison_plot(
     calc_y_pres,
     calc_y_flow,
     mode="t",
+    show_plot=True,
 ):
     """Displays a comparison plot of two networks.
 
@@ -160,6 +161,9 @@ def comparison_plot(
             Options are "t" or "x".
             Solely used to determine x-axis labels.
             Defaults to "t".
+        show_plot (bool, optional) : Whether to show the final plot.
+            For debugging purposes only.
+            Defaults to True.
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
@@ -184,15 +188,18 @@ def comparison_plot(
 
     # Flows
     plt.subplot(1, 2, 2)
-    plt.plot(network_vals_true.t, network_vals_true.Q, label="True")
-    plt.plot(network_vals_calc.t, network_vals_calc.Q, label="Calculated")
+    plt.plot(true_x, true_y_flow, label="True")
+    plt.plot(calc_x, calc_y_flow, label="Calculated")
     plt.title("Flow")
     plt.xlabel(x_axis_label)
     plt.ylabel("Flow (m/s)")
     plt.legend()
 
     # Displays plot
-    plt.show()
+    if show_plot:
+        plt.show()
+
+    return True
 
 
 # Calculates some standard metrics
