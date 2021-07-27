@@ -1,0 +1,37 @@
+#! /usr/bin/end python
+
+# Python imports
+import os
+import sys
+
+# Module imports
+import numpy as np
+from loguru import logger
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import cli_debugger
+
+
+def test_get_true_network_values():
+
+    # Specifies the filenames for the true vales
+    filename_pres = "tests/benchmarking/matlab_adan56_sol_pres_dx=2.5cm_dt=5ms.mat"
+    filename_flow = "tests/benchmarking/matlab_adan56_sol_flow_dx=2.5cm_dt=5ms.mat"
+    filename_area = "tests/benchmarking/matlab_adan56_sol_area_dx=2.5cm_dt=5ms.mat"
+    pres_var_name = "sol_outputp"
+    flow_var_name = "sol_outputq"
+    area_var_name = "sol_outputa"
+
+    # Gets the true values
+    pres = cli_debugger.get_true_network_values(filename_pres, pres_var_name)
+    flow = cli_debugger.get_true_network_values(filename_flow, flow_var_name)
+    area = cli_debugger.get_true_network_values(filename_area, area_var_name)
+
+
+if __name__ == "__main__":
+
+    logger.debug("Testing cli_debugger.py ...")
+    test_get_true_network_values()
+    logger.info("cli_debugger.py passed! No need to debug the debugger.")

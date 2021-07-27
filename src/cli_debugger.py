@@ -4,7 +4,6 @@
 # Python imports
 import os
 import sys
-import argparse
 
 # Module imports
 import numpy as np
@@ -49,44 +48,31 @@ class network_variables:
 
 
 # Reads in "true" network values
-def get_true_network_values(filename):
+def get_true_network_values(filename, variable_name=""):
     """Gets the true network values from a file.
 
     Args:
         filename (str) : The filename for the true network values.
+        variable_name (str, optional) : The variable name in the matlab file.
+            Defaults to "".
 
     Returns:
         true_value_array (ndarry) : A 1D numpy array, of the true network values.
     """
 
+    # Gets the filetype
     filetype = filename.split(".")[-1]
 
+    # Checks the filetype and loads the array
     if filetype == "mat":
-        return scipy.io.loadmat(filename_true_values)
-
+        true_value_array = scipy.io.loadmat(filename)[variable_name]
     else:
         logger.critical(f"{filetype} isn't supported right now!")
         raise ValueError
 
-
-# Calculates network values from main script
-def get_network_values(main_function):
-    """Gets the calculated network values.
-
-    Args:
-        main_function (function) : The main function that calculates network pressures etc.
-
-    Returns:
-        flows (ndarray) : The calculated flows accross the network.
-        pressures (ndarray) : The calculated pressures accross the network.
-        time (ndarray) : The time axis for the network.
-        global_nodes (ndarray) : The global start and end nodes for each vessel.
-        vessel_names (ndarray) : The names of the vessels.
-    """
-
-    # Gets the network values from the main file.
-    flows, pressures, FFR, time, global_nodes, vessel_names = main_function()
-    return flows, pressures, FFR, time, global_nodes, vessel_names
+    # Returns the loaded array
+    logger.debug(f"array loaded with shape {true_value_array.shape}")
+    return true_value_array
 
 
 # Initialises variables
@@ -115,7 +101,7 @@ def init_variables(
         time,
         global_nodes,
         vessel_names,
-    ) = get_network_values(main_function)
+    ) = main_function()
 
     # Sets up the network values for the calculated network
     network_vals_calc = network_variables(
@@ -144,22 +130,47 @@ def init_variables(
 
 
 # Creates a comparison plot
-def comparison_plot(network_vals_true, network_vals_calc):
+def comparison_plot(
+    true_x,
+    true_y_pres,
+    true_y_flow,
+    calc_x,
+    calc_y_pres,
+    calc_y_flow,
+    mode="t",
+):
     """Displays a comparison plot of two networks.
 
     Args:
-        network_vals_true (obj) : A network_variables object of the true values.
-        network_vals_calc (obj) : A network_variables object of the calculated values.
+        true_x (ndarray) : 1D array of the true x axis.
+        true_y_pres (ndarray) : 1D array of the true pressure y axis.
+        true_y_flow (ndarray) : 1D array of the true flow y axis.
+        calc_x (ndarray) : 1D array of the calculated x axis.
+        calc_y_pres (ndarray) : 1D array of the calculated pressure y axis.
+        calc_y_flow (ndarray) : 1D array of the calculated flow y axis.
+        mode (char, optional) : Whether the x-axis represents time or space.
+            Options are "t" or "x".
+            Solely used to determine x-axis labels.
+            Defaults to "t".
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
 
+    # Checks the mode for x axis labelling.
+    if mode == "t":
+        x_axis_label = "Time (s)"
+    elif mode == "x":
+        x_axis_label = "Space (cm)"
+    else:
+        logger.error(f"Unsupported mode {mode}. Removing x-axis labels.")
+        x_axis_label = ""
+
     # Pressures
     plt.subplot(1, 2, 1)
-    plt.plot(network_vals_true.t, network_vals_true.P, label="True")
-    plt.plot(network_vals_calc.t, network_vals_calc.P, label="Calculated")
+    plt.plot(true_x, true_y_pres, label="True")
+    plt.plot(calc_x, calc_y_pres, label="Calculated")
     plt.title("Pressure")
-    plt.xlabel("Time (s)")
+    plt.xlabel(x_axis_label)
     plt.ylabel("Pressure (kPa)")
     plt.legend()
 
@@ -168,7 +179,7 @@ def comparison_plot(network_vals_true, network_vals_calc):
     plt.plot(network_vals_true.t, network_vals_true.Q, label="True")
     plt.plot(network_vals_calc.t, network_vals_calc.Q, label="Calculated")
     plt.title("Flow")
-    plt.xlabel("Time (s)")
+    plt.xlabel(x_axis_label)
     plt.ylabel("Flow (m/s)")
     plt.legend()
 
@@ -239,7 +250,9 @@ def comparison_metrics(network_vals_true, network_vals_calc, node_boundaries=[0,
     # Display results
 
 
-# Lists vessel names and indexes along with commands
+# Gets the type of query (time/space etc.)
+
+# Lists vessel names
 
 # Main loop for one shot queries
 
