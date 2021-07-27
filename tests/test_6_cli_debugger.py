@@ -77,10 +77,27 @@ def test_comparison_plot():
     assert return_val == True
 
 
+# Tests for metrics
+def test_metrics():
+
+    # Gets the metrics
+    x = np.zeros(100)
+    metrics_output = cli_debugger.metrics(x)
+
+    # Tests mean, mean 1, mean 2, min, max and stdev
+    assert metrics_output[0] == 0
+    assert metrics_output[1] == 1
+    assert metrics_output[2] == 1
+    assert metrics_output[3] == 0
+    assert metrics_output[4] == 0
+    assert metrics_output[5] == 0
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing cli_debugger.py ...")
     test_get_true_network_values()
     test_init_variables()
     test_comparison_plot()
+    test_metrics()
     logger.info("cli_debugger.py passed! No need to debug the debugger.")

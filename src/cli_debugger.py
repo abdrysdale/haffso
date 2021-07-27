@@ -226,7 +226,7 @@ def metrics(x):
         np.mean(np.exp(x)),
         np.min(x),
         np.max(x),
-        np.stdev(x),
+        np.std(x),
         x.shape,
         x.dtype,
     )
