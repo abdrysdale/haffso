@@ -11,6 +11,7 @@ import scipy.io
 import matplotlib
 import matplotlib.pyplot as plt
 from loguru import logger
+from terminaltables import AsciiTable
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -233,13 +234,18 @@ def metrics(x):
 
 
 # Displays some comparison metrics for the two networks.
-def comparison_metrics(network_vals_true, network_vals_calc, node_boundaries=[0, -1]):
+def comparison_metrics(
+    true_array_pres,
+    true_array_flow,
+    calc_array_pres,
+    calc_array_flow,
+):
     """
     Args:
-        network_vals_true (obj) : A network_variables object of the true values.
-        network_vals_calc (obj) : A network_variables object of the calculated values.
-        node_boundaries (list) : A list of ints of the vessel boundaries.
-            Defaults to [0, -1] (whole network).
+        true_array_pres (ndarray) : The 1D array of true pressure values.
+        true_array_flow (ndarray) : The 1D array of true flow values.
+        calc_array_pres (ndarray) : The 1D array of calculated pressure values.
+        calc_array_flow (ndarray) : The 1D array of calculated flow values.
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
@@ -254,15 +260,79 @@ def comparison_metrics(network_vals_true, network_vals_calc, node_boundaries=[0,
         pres_stdev_true,
         pres_shape_true,
         pres_dtype_true,
-    ) = metrics(network_vals_true.P[node_boundaries[0] : node_boundaries[1]])
-
-    # Calculated presure
+    ) = metrics(true_array_pres)
 
     # True flow
+    (
+        flow_mean_true,
+        flow_lw_mean_true,
+        flow_sw_mean_true,
+        flow_min_true,
+        flow_max_true,
+        flow_stdev_true,
+        flow_shape_true,
+        flow_dtype_true,
+    ) = metrics(true_array_flow)
+
+    # Calculated pressure
+    (
+        pres_mean_calc,
+        pres_lw_mean_calc,
+        pres_sw_mean_calc,
+        pres_min_calc,
+        pres_max_calc,
+        pres_stdev_calc,
+        pres_shape_calc,
+        pres_dtype_calc,
+    ) = metrics(calc_array_pres)
 
     # Calculated flow
+    (
+        flow_mean_calc,
+        flow_lw_mean_calc,
+        flow_sw_mean_calc,
+        flow_min_calc,
+        flow_max_calc,
+        flow_stdev_calc,
+        flow_shape_calc,
+        flow_dtype_calc,
+    ) = metrics(calc_array_flow)
 
-    # Display results
+    # Creates the table list
+    pres_table_data = [
+        ["Metric", "True", "Calculated"],
+        ["Mean", pres_mean_true, pres_mean_calc],
+        ["LW Mean", pres_lw_mean_true, pres_lw_mean_calc],
+        ["SW Mean", pres_sw_mean_true, pres_sw_mean_calc],
+        ["Min", pres_min_true, pres_min_calc],
+        ["Max", pres_max_true, pres_max_calc],
+        ["Stdev", pres_stdev_true, pres_stdev_calc],
+        ["Shape", pres_shape_true, pres_shape_calc],
+        ["Dtype", pres_dtype_true, pres_dtype_calc],
+    ]
+    flow_table_data = [
+        ["Metric", "True", "Calculated"],
+        ["Mean", flow_mean_true, flow_mean_calc],
+        ["LW Mean", flow_lw_mean_true, flow_lw_mean_calc],
+        ["SW Mean", flow_sw_mean_true, flow_sw_mean_calc],
+        ["Min", flow_min_true, flow_min_calc],
+        ["Max", flow_max_true, flow_max_calc],
+        ["Stdev", flow_stdev_true, flow_stdev_calc],
+        ["Shape", flow_shape_true, flow_shape_calc],
+        ["Dtype", flow_dtype_true, flow_dtype_calc],
+    ]
+
+    # Sets up the table object
+    pres_table = AsciiTable(pres_table_data, "Pressure (kPa)")
+    flow_table = AsciiTable(flow_table_data, "Flow (m/s)")
+
+    # Prints the table to the screen
+    print(pres_table.table)
+    print()
+    print(flow_table.table)
+    print()
+
+    return True
 
 
 # Gets the type of query (time/space etc.)

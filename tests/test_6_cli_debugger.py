@@ -93,6 +93,26 @@ def test_metrics():
     assert metrics_output[5] == 0
 
 
+# Tests the comparison plot
+def test_comparison_metrics():
+
+    # Sets up initial variables
+    x = np.arange(0, 2 * np.pi, 1e-3)
+    y1_true = np.sin(x)
+    y2_true = np.cos(x)
+    y1_calc = np.cos(x)
+    y2_calc = np.sin(x)
+
+    return_val = cli_debugger.comparison_metrics(
+        y1_true,
+        y2_true,
+        y1_calc,
+        y2_calc,
+    )
+
+    assert return_val == True
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing cli_debugger.py ...")
@@ -100,4 +120,5 @@ if __name__ == "__main__":
     test_init_variables()
     test_comparison_plot()
     test_metrics()
+    test_comparison_metrics()
     logger.info("cli_debugger.py passed! No need to debug the debugger.")
