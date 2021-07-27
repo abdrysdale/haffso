@@ -12,6 +12,7 @@ from loguru import logger
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import cli_debugger
+from src import Main_ADAN56
 
 
 def test_get_true_network_values():
@@ -30,8 +31,31 @@ def test_get_true_network_values():
     area = cli_debugger.get_true_network_values(filename_area, area_var_name)
 
 
+# Tests the initialisation stage
+def test_init_variables():
+
+    # Sets up the main function
+    main_function = Main_ADAN56.main
+
+    # Specifies the filenames for the true vales
+    filename_pres = "tests/benchmarking/matlab_adan56_sol_pres_dx=2.5cm_dt=5ms.mat"
+    filename_flow = "tests/benchmarking/matlab_adan56_sol_flow_dx=2.5cm_dt=5ms.mat"
+    pres_var_name = "sol_outputp"
+    flow_var_name = "sol_outputq"
+
+    # Gets the two network objects
+    true_network, calc_network = cli_debugger.init_variables(
+        main_function,
+        filename_pres,
+        filename_flow,
+        true_variable_name_pres=pres_var_name,
+        true_variable_name_flow=flow_var_name,
+    )
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing cli_debugger.py ...")
     test_get_true_network_values()
+    test_init_variables()
     logger.info("cli_debugger.py passed! No need to debug the debugger.")

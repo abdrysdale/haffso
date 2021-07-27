@@ -44,8 +44,6 @@ class network_variables:
         self.global_nodes = global_nodes
         self.vessel_names = vessel_names
 
-        return True
-
 
 # Reads in "true" network values
 def get_true_network_values(filename, variable_name=""):
@@ -80,6 +78,8 @@ def init_variables(
     main_function,
     true_value_filename_pres,
     true_value_filename_flow,
+    true_variable_name_pres="",
+    true_variable_name_flow="",
 ):
     """Initialises the true and calculated network variables.
 
@@ -87,6 +87,10 @@ def init_variables(
         main_function (function) : The main function that calculates network pressures etc.
         true_value_filename_pres (str) : The filename for the true network pressure values.
         true_value_filename_flow (str) : The filename for the true network flow values.
+        true_variable_name_pres (str, optional) : The pressure variable name in the matlab file.
+            Defaults to "".
+        true_variable_name_flow (str, optional) : The flow variable name in the matlab file.
+            Defaults to "".
 
     Returns:
         network_vals_true (obj) : A network_variables object of the true values.
@@ -113,8 +117,12 @@ def init_variables(
     )
 
     # Gets the true network values
-    true_pres = get_true_network_values(true_value_filename_pres)
-    true_flow = get_true_network_values(true_value_filename_flow)
+    true_pres = get_true_network_values(
+        true_value_filename_pres, true_variable_name_pres
+    )
+    true_flow = get_true_network_values(
+        true_value_filename_flow, true_variable_name_flow
+    )
 
     # Sets up the network values for the true network
     # TODO: Don't assume a shared time axis and global_nodes
