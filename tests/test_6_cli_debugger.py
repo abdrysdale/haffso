@@ -113,6 +113,84 @@ def test_comparison_metrics():
     assert return_val == True
 
 
+def test_get_array_from_query():
+
+    # Sets up initial variables
+    x = np.arange(0, 2 * np.pi, 1e-3)
+    x = x.reshape(x.size, 1)
+    t = np.arange(0, 4 * np.pi, 1e-3)
+    t = t.reshape(1, t.size)
+
+    Q = x * t
+    P = (x ** 2) * (t ** 2)
+
+    node_pos = np.random.randint(0, x.size)
+    global_nodes = np.array([[0, node_pos], [node_pos + 1, x.size - 1]])
+    vessel_names = np.array(["0", "1"])
+
+    # Creates the network variable object
+    network_var = cli_debugger.network_variables(
+        Q,
+        P,
+        t,
+        x,
+        global_nodes,
+        vessel_names,
+    )
+
+    # Tests vessel 0 at t=0
+    vessel_index = 0
+    t_pos = 0
+    x_pos = None
+    return_val = network_var.get_array_from_query(
+        vessel_index=vessel_index,
+        t_pos=t_pos,
+        x_pos=x_pos,
+    )
+    # Updates variables
+    pres_array = network_var.query_pres
+    flow_array = network_var.query_flow
+    # Performs tests
+    assert np.all(pres_array == P[global_nodes[0, 0] : global_nodes[0, 1], 0])
+    assert np.all(flow_array == Q[global_nodes[0, 0] : global_nodes[0, 1], 0])
+    assert return_val == True
+
+    # Tests vessel 1 at x=0
+    vessel_index = 1
+    t_pos = None
+    x_pos = 0
+    return_val = network_var.get_array_from_query(
+        vessel_index=vessel_index,
+        t_pos=t_pos,
+        x_pos=x_pos,
+    )
+    # Updates variables
+    pres_array = network_var.query_pres
+    flow_array = network_var.query_flow
+    # Performs tests
+    assert np.all(pres_array == P[global_nodes[1, 0], :])
+    assert np.all(flow_array == Q[global_nodes[1, 0], :])
+    assert return_val == True
+
+    # Tests midpoint of whole network
+    vessel_index = None
+    t_pos = None
+    x_pos = None
+    return_val = network_var.get_array_from_query(
+        vessel_index=vessel_index,
+        t_pos=t_pos,
+        x_pos=x_pos,
+    )
+    # Updates variables
+    pres_array = network_var.query_pres
+    flow_array = network_var.query_flow
+    midpoint = int(P.shape[0] / 2)
+    # Performs tests
+    assert np.all(pres_array == P[midpoint, :])
+    assert np.all(flow_array == Q[midpoint, :])
+    assert return_val == True
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing cli_debugger.py ...")
@@ -121,4 +199,5 @@ if __name__ == "__main__":
     test_comparison_plot()
     test_metrics()
     test_comparison_metrics()
+    test_get_array_from_query()
     logger.info("cli_debugger.py passed! No need to debug the debugger.")

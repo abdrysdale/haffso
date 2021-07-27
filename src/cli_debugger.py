@@ -28,7 +28,8 @@ class network_variables:
     Args:
         Q (ndarray) : The calculated flows accross the network.
         P (ndarray) : The calculated pressures accross the network.
-        t(ndarray) : The time axis for the network.
+        t (ndarray) : The time axis for the network.
+        x (ndarray) : The space axis for the network.
         global_nodes (ndarray) : The global start and end nodes for each vessel.
         vessel_names (ndarray) : The names of the vessels.
 
@@ -36,14 +37,76 @@ class network_variables:
         return value (bool) : True if successful, False otherwise.
     """
 
-    def __init__(self, Q, P, t, global_nodes, vessel_names):
+    def __init__(self, Q, P, t, x, global_nodes, vessel_names):
 
         # Assigns the variables to internal properties
         self.Q = Q
         self.P = P
         self.t = t
+        self.x = x
         self.global_nodes = global_nodes
         self.vessel_names = vessel_names
+
+    # Returns the pressure and flow arrays from the type of query
+    def get_array_from_query(self, vessel_index=None, t_pos=None, x_pos=None):
+        """Returns the pressure and flow arrays from the type of query.
+
+        Args:
+            vessel_index (int, optional) : The vessel index for the queried vessel.
+                Defaults to None.
+                If None, then passes the whole network.
+            t_pos (int, optional) : The position in time to query.
+                Defaults to None.
+                If None, then passes the whole time array.
+            x_pos (int, optional) : The position in space to query.
+                Defaults to None.
+                If None and t_pos is None, the passes the whole vessel/network.
+                If None and t_pos is not None, then passes the midpoint of the vessel/network.
+                If both t_pos and x_pos are not None, then space is assumed.
+
+        Returns:
+            return value (bool) : True if sucessful, False otherwise.
+        """
+
+        # Assigns internal variables
+        global_nodes = self.global_nodes
+
+        # Restricts space to a single vessel (or whole network)
+        if vessel_index == None:
+            vessel_pres = self.P
+            vessel_flow = self.Q
+            axis = self.x
+        else:
+            vessel_pres = self.P[
+                global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1], :
+            ]
+            vessel_flow = self.Q[
+                global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1], :
+            ]
+            axis = self.x[
+                global_nodes[vessel_index, 0] : global_nodes[vessel_index, 1], :
+            ]
+
+        # Checks if query fixed time or fixed space
+        if t_pos != None:
+            vessel_pres = vessel_pres[:, t_pos]
+            vessel_flow = vessel_flow[:, t_pos]
+        elif x_pos != None:
+            vessel_pres = vessel_pres[x_pos, :]
+            vessel_flow = vessel_flow[x_pos, :]
+            axis = self.t
+        else:
+            midpoint = int(vessel_pres.shape[0] / 2)
+            vessel_pres = vessel_pres[midpoint, :]
+            vessel_flow = vessel_flow[midpoint, :]
+            axis = self.t
+
+        # Sets up internal variables
+        self.query_axis = axis
+        self.query_pres = vessel_pres
+        self.query_flow = vessel_flow
+
+        return True
 
 
 # Reads in "true" network values
@@ -113,6 +176,7 @@ def init_variables(
         flows,
         pressures,
         time,
+        np.arange(flows.shape[0]),
         global_nodes,
         vessel_names,
     )
@@ -131,6 +195,7 @@ def init_variables(
         true_flow,
         true_pres,
         time,
+        np.arange(true_flow.shape[0]),
         global_nodes,
         vessel_names,
     )
@@ -334,8 +399,6 @@ def comparison_metrics(
 
     return True
 
-
-# Gets the type of query (time/space etc.)
 
 # Lists vessel names
 
