@@ -161,20 +161,30 @@ def get_true_network_values(filename, variable_name=""):
 # Initialises variables
 def init_variables(
     main_function,
-    true_value_filename_pres,
-    true_value_filename_flow,
+    true_value_filename,
     true_variable_name_pres="",
     true_variable_name_flow="",
+    true_variable_name_time="",
+    true_variable_name_space="",
+    true_variable_name_elems="",
+    true_variable_name_nodes="",
 ):
     """Initialises the true and calculated network variables.
 
     Args:
         main_function (function) : The main function that calculates network pressures etc.
-        true_value_filename_pres (str) : The filename for the true network pressure values.
-        true_value_filename_flow (str) : The filename for the true network flow values.
+        true_value_filename (str) : The filename for the true network values.
         true_variable_name_pres (str, optional) : The pressure variable name in the matlab file.
             Defaults to "".
         true_variable_name_flow (str, optional) : The flow variable name in the matlab file.
+            Defaults to "".
+        true_variable_name_time (str, optional) : The time variable name in the matlab file.
+            Defaults to "".
+        true_variable_name_space (str, optional) : The space variable name in the matlab file.
+            Defaults to "".
+        true_variable_name_elems (str, optional) : The element variable name in the matlab file.
+            Defaults to "".
+        true_variable_name_nodes (str, optional) : The nodes variable name in the matlab file.
             Defaults to "".
 
     Returns:
@@ -203,22 +213,22 @@ def init_variables(
     )
 
     # Gets the true network values
-    true_pres = get_true_network_values(
-        true_value_filename_pres, true_variable_name_pres
-    )
+    true_pres = get_true_network_values(true_value_filename, true_variable_name_pres)
     true_pres /= 1e4
-    true_flow = get_true_network_values(
-        true_value_filename_flow, true_variable_name_flow
-    )
+    true_flow = get_true_network_values(true_value_filename, true_variable_name_flow)
+    true_time = get_true_network_values(true_value_filename, true_variable_name_time)
+    true_space = get_true_network_values(true_value_filename, true_variable_name_space)
+    true_nodes = get_true_network_values(true_value_filename, true_variable_name_nodes)
+    true_elems = get_true_network_values(true_value_filename, true_variable_name_elems)
 
     # Sets up the network values for the true network
     # TODO: Don't assume a shared time axis and global_nodes
     network_vals_true = network_variables(
         true_flow,
         true_pres,
-        time,
-        np.arange(true_flow.shape[0]),
-        global_nodes,
+        true_time,
+        true_space,
+        true_nodes,
         vessel_names,
     )
 
@@ -458,14 +468,23 @@ def main():
     filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
     pres_var_name = "sol_outputp"
     flow_var_name = "sol_outputq"
+    time_var_name = "t"
+    space_var_name = "L"
+    nodes_var_name = "gnode"
+    elems_var_name = "gelem"
 
     # Gets the two network objects
+    # TODO: Handle this function in a better manner.
+    # TODO: Export matlab file into hdf5 or csv
     true_network, calc_network = init_variables(
         main_function,
         filename_mat,
-        filename_mat,
         true_variable_name_pres=pres_var_name,
         true_variable_name_flow=flow_var_name,
+        true_variable_name_time=time_var_name,
+        true_variable_name_space=space_var_name,
+        true_variable_name_nodes=nodes_var_name,
+        true_variable_name_elems=elems_var_name,
     )
 
     # List of possible queries

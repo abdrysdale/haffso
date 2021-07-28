@@ -39,14 +39,21 @@ def test_init_variables():
     filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
     pres_var_name = "sol_outputp"
     flow_var_name = "sol_outputq"
+    time_var_name = "t"
+    space_var_name = "L"
+    nodes_var_name = "gnode"
+    elems_var_name = "gelem"
 
     # Gets the two network objects
     true_network, calc_network = cli_debugger.init_variables(
         main_function,
         filename_mat,
-        filename_mat,
         true_variable_name_pres=pres_var_name,
         true_variable_name_flow=flow_var_name,
+        true_variable_name_time=time_var_name,
+        true_variable_name_space=space_var_name,
+        true_variable_name_nodes=nodes_var_name,
+        true_variable_name_elems=elems_var_name,
     )
 
 
