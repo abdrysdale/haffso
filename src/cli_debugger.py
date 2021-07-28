@@ -113,10 +113,10 @@ class network_variables:
         self.query_flow = vessel_flow
 
         logger.debug(
-                "Internal variables updated with the following shapes:\n"
-                f"axis:\t{axis.shape}\n"
-                f"pres:\t{vessel_pres.shape}\n"
-                f"flow:\t{vessel_flow.shape}\n"
+            "Internal variables updated with the following shapes:\n"
+            f"axis:\t{axis.shape}\n"
+            f"pres:\t{vessel_pres.shape}\n"
+            f"flow:\t{vessel_flow.shape}\n"
         )
 
         return True
@@ -268,7 +268,7 @@ def comparison_plot(
     # Pressures
     plt.subplot(1, 2, 1)
     plt.plot(true_x, true_y_pres, label="True")
-    plt.plot(calc_x[:calc_y_pres.size], calc_y_pres, label="Calculated")
+    plt.plot(calc_x[: calc_y_pres.size], calc_y_pres, label="Calculated")
     plt.title("Pressure")
     plt.xlabel(x_axis_label)
     plt.ylabel("Pressure (kPa)")
@@ -455,16 +455,15 @@ def main():
     main_function = Main_ADAN56.main
 
     # Specifies the filenames for the true vales
-    filename_pres = "tests/benchmarking/matlab_adan56_sol_pres_dx=2.5cm_dt=5ms.mat"
-    filename_flow = "tests/benchmarking/matlab_adan56_sol_flow_dx=2.5cm_dt=5ms.mat"
+    filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
     pres_var_name = "sol_outputp"
     flow_var_name = "sol_outputq"
 
     # Gets the two network objects
     true_network, calc_network = init_variables(
         main_function,
-        filename_pres,
-        filename_flow,
+        filename_mat,
+        filename_mat,
         true_variable_name_pres=pres_var_name,
         true_variable_name_flow=flow_var_name,
     )
@@ -531,8 +530,7 @@ def main():
             )
         else:
             logger.error(
-                    f"Query {query} not understood.\n" 
-                    f"Queries must be {queries}."
+                f"Query {query} not understood.\n" f"Queries must be {queries}."
             )
 
         if query == "t" or query == "x" or query == "v":
