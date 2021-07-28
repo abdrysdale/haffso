@@ -29,6 +29,31 @@ def test_get_true_network_values():
     area = cli_debugger.get_true_network_values(filename_mat, area_var_name)
 
 
+def test_repeat_periodic_axis():
+
+    # Test variables
+    periods = 10
+    axis_length = 15
+
+    # Tests a flattened array
+    axis = np.arange(axis_length)
+    new_axis = cli_debugger.repeat_periodic_axis(axis, periods)
+
+    assert new_axis.shape[0] == axis.size * periods
+    assert len(new_axis.shape) == 1
+    assert np.all(new_axis[: axis.size] == axis)
+    assert np.all(new_axis[-axis.size :] == (periods - 1) * (axis[-1] + axis[1]) + axis)
+
+    # Tests an array with a dimensions
+    non_flat_axis = np.arange(axis_length)[..., None]
+    new_axis = cli_debugger.repeat_periodic_axis(non_flat_axis, periods)
+
+    assert new_axis.shape[0] == axis.size * periods
+    assert len(new_axis.shape) == 1
+    assert np.all(new_axis[: axis.size] == axis)
+    assert np.all(new_axis[-axis.size :] == (periods - 1) * (axis[-1] + axis[1]) + axis)
+
+
 # Tests the initialisation stage
 def test_init_variables():
 
@@ -206,6 +231,7 @@ if __name__ == "__main__":
 
     logger.debug("Testing cli_debugger.py ...")
     test_get_true_network_values()
+    test_repeat_periodic_axis()
     test_init_variables()
     test_comparison_plot()
     test_metrics()

@@ -158,6 +158,41 @@ def get_true_network_values(filename, variable_name=""):
     return true_value_array
 
 
+# Repeats periodics axis
+def repeat_periodic_axis(axis, periods, final_step=None):
+    """Repeats an axis over a number of periods
+
+    Say a time axis is used to represent a single heart beat.
+    This function would extend that time axis to be used over multiple heart beats.
+
+    Args:
+        axis (ndarray) : A periodic axis.
+        periods (int) : The number of periods to repeat the axis for.
+        final_step (float, optional) : The step size between the last element of period N and the first element of period N + 1.
+            If None, calculates this step size as the difference between 1st and 2nd element.
+            Defaults to None.
+
+    Returns:
+        new_axis (ndarray) : The axis repeated over a number of periods.
+
+    """
+
+    # Flattens the axis
+    axis = axis.flatten()
+
+    # Gets step size
+    if final_step == None:
+        final_step = axis[1] - axis[0]
+
+    # Gets repeated axis
+    new_axis = np.zeros((axis.size, periods))  # Initialises axis
+    new_axis += axis[:, None]  # Copies the original axis into each row
+    new_axis += np.arange(periods)[None, :] * axis[-1]  # Makes each row a period apart
+    new_axis += np.arange(periods)[None, :] * final_step  # Adds the final_step size
+
+    return new_axis.flatten("F")  # Flattens and returns the result
+
+
 # Initialises variables
 def init_variables(
     main_function,
@@ -214,12 +249,15 @@ def init_variables(
 
     # Gets the true network values
     true_pres = get_true_network_values(true_value_filename, true_variable_name_pres)
-    true_pres /= 1e4
     true_flow = get_true_network_values(true_value_filename, true_variable_name_flow)
     true_time = get_true_network_values(true_value_filename, true_variable_name_time)
     true_space = get_true_network_values(true_value_filename, true_variable_name_space)
     true_nodes = get_true_network_values(true_value_filename, true_variable_name_nodes)
     true_elems = get_true_network_values(true_value_filename, true_variable_name_elems)
+
+    # Performs fixes to values and axis
+    true_pres /= 1e4  # Convert from Ba to kPa
+    true_time = repeat_periodic_axis(true_time, int(true_pres.size / true_time.size))
 
     # Sets up the network values for the true network
     # TODO: Don't assume a shared time axis and global_nodes
