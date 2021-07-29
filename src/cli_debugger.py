@@ -268,7 +268,7 @@ def init_variables(
     # Performs fixes to values and axis
     true_pres /= 1e4  # Convert from Ba to kPa
     true_time = repeat_periodic_axis(
-        true_time, int(true_pres.shape[1] / true_time.size)
+        true_time, int(true_pres.shape[1] / true_time.size), final_step=0
     )
 
     # Sets up the network values for the true network
@@ -294,6 +294,7 @@ def comparison_plot(
     calc_y_pres,
     calc_y_flow,
     mode="t",
+    title="",
     show_plot=True,
 ):
     """Displays a comparison plot of two networks.
@@ -309,6 +310,8 @@ def comparison_plot(
             Options are "t" or "x".
             Solely used to determine x-axis labels.
             Defaults to "t".
+        title (str, optional) : Title of the plot.
+            Defaults to "".
         show_plot (bool, optional) : Whether to show the final plot.
             For debugging purposes only.
             Defaults to True.
