@@ -1,10 +1,10 @@
 # Model parameters for the ADAN56 network
 
 # Desired maximum spacial step (in cm)
-dx = 0.5
+dx = 2.5
 
 # Desired maximum time step (in s)
-dt = 0.5e-3
+dt = 5e-3
 
 # Blood density (g cm^-3)
 rho = 1.040
