@@ -575,6 +575,7 @@ def main():
             mode = "x"
             if t_pos < 0:
                 t_pos = None
+                mode = "t"
         elif query == "x":
             x_pos = int(input("Enter spacial position: "))
             t_pos = None

@@ -22,7 +22,7 @@ def test_main():
     tol = 1e-9
 
     # Gets the Q, P and FFR values
-    Q, P, FFR, t, global_nodes, vessel_names = Main_ADAN56.main()
+    Q, P, FFR, t, global_nodes, global_elems, vessel_names = Main_ADAN56.main()
 
     # Reads in the Boileau ADAN56 DCG data
     DCG_P_data = pd.read_csv("data/ADAN56/NumData/DCG_P.csv")
@@ -49,11 +49,12 @@ def test_main():
     logger.debug("Plotting graphs...")
     for i in range(len(DCG_vessel_names)):
 
-        midpoint = int(global_nodes[i, 1] / 2 + global_nodes[i, 0] / 2)
+        midpoint_p = int(global_nodes[vessel_indexes[i], 1] / 2 + global_nodes[vessel_indexes[i], 0] / 2)
+        midpoint_q = int(global_elems[vessel_indexes[i], 1] / 2 + global_elems[vessel_indexes[i], 0] / 2)
 
         # Pressure
         plt.plot(P_time, DCG_P_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
-        plt.plot(t, P[midpoint, :], label="ETM")
+        plt.plot(t, P[midpoint_p, :], label="ETM")
         plt.title(f"Pressure at {DCG_vessel_names[i]} midpoint")
         plt.xlabel("Time (s)")
         plt.ylabel("Pressure (kPa)")
@@ -63,7 +64,7 @@ def test_main():
 
         # Flow
         plt.plot(Q_time, DCG_Q_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
-        plt.plot(t, Q[midpoint, :], label="ETM")
+        plt.plot(t, Q[midpoint_q, :], label="ETM")
         plt.title(f"Flow at {DCG_vessel_names[i]} midpoint")
         plt.xlabel("Time (s)")
         plt.ylabel("Flow (m/s)")
