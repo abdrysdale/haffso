@@ -44,7 +44,7 @@ def test_main():
         "RightFemoralII",
         "RightAntTibial",
     )
-    vessel_indexes = np.array((0, 35, 54, 4, 51, 55, 15, 9, 58, 36, 61, 63))
+    vessel_indexes = np.array((0, 35, 54, 4, 51, 55, 15, 9, 58, 13, 61, 63))
 
     logger.debug("Plotting graphs...")
     for i in range(len(DCG_vessel_names)):
