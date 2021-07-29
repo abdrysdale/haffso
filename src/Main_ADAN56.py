@@ -75,9 +75,9 @@ def main():
 
     vasc_mesh.setup()
 
-    Q, P, FFR, t, global_nodes = Solver.solver(vasc_mesh)
+    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
 
-    return Q, P, FFR, t, global_nodes, vessel_names
+    return Q, P, FFR, t, global_nodes, global_elems, vessel_names
 
 
 if __name__ == "__main__":

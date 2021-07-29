@@ -301,6 +301,7 @@ def solver(vasc_mesh):
     pext = vasc_mesh.pext
     beta = vasc_mesh.beta
     global_nodes = vasc_mesh.global_nodes
+    global_elems = vasc_mesh.global_elems
     nvecq = vasc_mesh.nvecq
     upw = vasc_mesh.upw
     dnw = vasc_mesh.dnw
@@ -482,4 +483,13 @@ def solver(vasc_mesh):
         f"Total cycles: {max_cycle}/{ncycle}\n"
         f"Time per cycle: {(end - start)/max_cycle:.3f}s\n"
     )
-    return all_Q, all_P, all_ffr, all_t, global_nodes
+
+    logger.debug(
+        "Return variables the following variables (shapes):\n"
+        f"all_Q:\t\t{all_Q.shape}\n"
+        f"all_P:\t\t{all_P.shape}\n"
+        f"all_ffr:\t{all_ffr.shape}\n"
+        f"all_t:\t\t{all_t.shape}\n"
+        f"global_nodes:\t{global_nodes.shape}\n"
+    )
+    return all_Q, all_P, all_ffr, all_t, global_nodes, global_elems

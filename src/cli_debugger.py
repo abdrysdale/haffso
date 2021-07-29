@@ -243,6 +243,7 @@ def init_variables(
         FFR,
         time,
         global_nodes,
+        global_elems,
         vessel_names,
     ) = main_function()
 
@@ -512,7 +513,7 @@ def list_vessel_names(vessel_names):
 
 # Main loop for interactive querying
 def main():
-    """ Main loop for interactive querying
+    """Main loop for interactive querying
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -575,6 +576,7 @@ def main():
             mode = "x"
             if t_pos < 0:
                 t_pos = None
+                mode = "t"
         elif query == "x":
             x_pos = int(input("Enter spacial position: "))
             t_pos = None
@@ -623,7 +625,6 @@ def main():
                 t_pos=t_pos,
                 x_pos=x_pos,
             )
-            
 
     return True
 
