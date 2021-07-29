@@ -22,6 +22,7 @@ from src import Load_Inputs
 from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 from src import Solver
+from src import cli_debugger
 
 UPDATE_PLOTS = True
 
@@ -92,6 +93,42 @@ if __name__ == "__main__":
         logger.debug("Generating plots...")
         fig_dir = "figures/ADAN56/"
 
+        # Specifies the filenames for the true vales
+        filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
+        pres_var_name = "sol_outputp"
+        flow_var_name = "sol_outputq"
+        time_var_name = "t"
+        nodes_var_name = "gnode"
+        elems_var_name = "gelem"
+
+        # Loads the matlab files
+        mat_output = scipy.io.loadmat(filename_mat)
+        mat_nodes = mat_output[nodes_var_name]
+        mat_elems = mat_output[elems_var_name]
+        mat_pres = mat_output[pres_var_name]
+        mat_flow = mat_output[flow_var_name]
+        mat_time = mat_output[time_var_name]
+
+        # Extends time for all cardiac cycles
+        mat_time = cli_debugger.repeat_periodic_axis(
+            mat_time,
+            mat_flow.shape[2],
+            final_step=0,
+        )
+
+        # Reshapes pressure and flow into 2D arrays
+        mat_pres = mat_pres.reshape(
+            mat_pres.shape[0],
+            mat_pres.shape[1] * mat_pres.shape[2],
+            order="F",
+        )
+        mat_pres /= 1e4
+        mat_flow = mat_flow.reshape(
+            mat_flow.shape[0],
+            mat_flow.shape[1] * mat_flow.shape[2],
+            order="F",
+        )
+
         # Plots vs MATLAB ADAN56 script
         for i in tqdm(range(global_nodes.shape[0])):
 
@@ -102,19 +139,23 @@ if __name__ == "__main__":
             # Flow
             q = Q[midpoint, :]
             plt.clf()
-            plt.plot(t, q)
+            plt.plot(t, q, label="python")
+            plt.plot(mat_time, mat_flow[midpoint, :], label="MATLAB")
             plt.title(f"{vessel_names[i]} Flow")
-            plt.ylabel("Flow (m/s)")
-            plt.xlabel("Time")
+            plt.ylabel("Flow (cm/s)")
+            plt.xlabel("Time (s)")
+            plt.legend()
             plt.savefig(f"{fig_dir}/ADAN56_Q_{vessel_names[i]}.png")
 
             # Pressure
             p = P[midpoint, :]
             plt.clf()
-            plt.plot(t, p)
+            plt.plot(t, p, label="python")
+            plt.plot(mat_time, mat_pres[midpoint, :], label="MATLAB")
             plt.title(f"{vessel_names[i]} Pressure")
             plt.ylabel("Pressure (kPa)")
-            plt.xlabel("Time")
+            plt.xlabel("Time (s)")
+            plt.legend()
             plt.savefig(f"{fig_dir}/ADAN56_P_{vessel_names[i]}.png")
 
         # Reads in the Boileau ADAN56 DCG data
