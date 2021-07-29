@@ -485,12 +485,11 @@ def solver(vasc_mesh):
     )
 
     logger.debug(
-            "Return variables the following variables (shapes):\n"
-            f"all_Q:\t\t{all_Q.shape}\n"
-            f"all_P:\t\t{all_P.shape}\n"
-            f"all_ffr:\t{all_ffr.shape}\n"
-            f"all_t:\t\t{all_t.shape}\n"
-            f"global_nodes:\t{global_nodes.shape}\n"
-
+        "Return variables the following variables (shapes):\n"
+        f"all_Q:\t\t{all_Q.shape}\n"
+        f"all_P:\t\t{all_P.shape}\n"
+        f"all_ffr:\t{all_ffr.shape}\n"
+        f"all_t:\t\t{all_t.shape}\n"
+        f"global_nodes:\t{global_nodes.shape}\n"
     )
     return all_Q, all_P, all_ffr, all_t, global_nodes, global_elems

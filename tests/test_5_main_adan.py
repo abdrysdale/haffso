@@ -49,8 +49,14 @@ def test_main():
     logger.debug("Plotting graphs...")
     for i in range(len(DCG_vessel_names)):
 
-        midpoint_p = int(global_nodes[vessel_indexes[i], 1] / 2 + global_nodes[vessel_indexes[i], 0] / 2)
-        midpoint_q = int(global_elems[vessel_indexes[i], 1] / 2 + global_elems[vessel_indexes[i], 0] / 2)
+        midpoint_p = int(
+            global_nodes[vessel_indexes[i], 1] / 2
+            + global_nodes[vessel_indexes[i], 0] / 2
+        )
+        midpoint_q = int(
+            global_elems[vessel_indexes[i], 1] / 2
+            + global_elems[vessel_indexes[i], 0] / 2
+        )
 
         # Pressure
         plt.plot(P_time, DCG_P_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
