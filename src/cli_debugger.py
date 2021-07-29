@@ -512,6 +512,12 @@ def list_vessel_names(vessel_names):
 
 # Main loop for interactive querying
 def main():
+    """ Main loop for interactive querying
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+
+    """
 
     # Sets up the main function
     main_function = Main_ADAN56.main
@@ -540,7 +546,7 @@ def main():
     )
 
     # List of possible queries
-    queries = ["t", "x", "v", "i", "p", "m"]
+    queries = ["t", "x", "v", "i", "p", "m", "q"]
 
     # Sets initial variables
     t_pos = None
@@ -599,6 +605,8 @@ def main():
                 calc_network.query_flow,
                 mode=mode,
             )
+        elif query == "q":
+            break
         else:
             logger.error(
                 f"Query {query} not understood.\n" f"Queries must be {queries}."
@@ -615,6 +623,9 @@ def main():
                 t_pos=t_pos,
                 x_pos=x_pos,
             )
+            
+
+    return True
 
 
 if __name__ == "__main__":
