@@ -21,12 +21,10 @@ def test_get_true_network_values():
     filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
     pres_var_name = "sol_outputp"
     flow_var_name = "sol_outputq"
-    area_var_name = "sol_outputa"
 
     # Gets the true values
     pres = cli_debugger.get_true_network_values(filename_mat, pres_var_name)
     flow = cli_debugger.get_true_network_values(filename_mat, flow_var_name)
-    area = cli_debugger.get_true_network_values(filename_mat, area_var_name)
 
 
 def test_repeat_periodic_axis():
