@@ -257,7 +257,9 @@ def init_variables(
 
     # Performs fixes to values and axis
     true_pres /= 1e4  # Convert from Ba to kPa
-    true_time = repeat_periodic_axis(true_time, int(true_pres.size / true_time.size))
+    true_time = repeat_periodic_axis(
+        true_time, int(true_pres.shape[1] / true_time.size)
+    )
 
     # Sets up the network values for the true network
     # TODO: Don't assume a shared time axis and global_nodes
@@ -305,17 +307,20 @@ def comparison_plot(
     """
 
     # Checks the mode for x axis labelling.
+    # TODO: Fix x axis
     if mode == "t":
         x_axis_label = "Time (s)"
     elif mode == "x":
         x_axis_label = "Space (cm)"
+        true_x = np.arange(true_y_flow.size)
+        calc_x = np.arange(calc_y_flow.size)
     else:
         logger.error(f"Unsupported mode {mode}. Removing x-axis labels.")
         x_axis_label = ""
 
     # Pressures
     plt.subplot(1, 2, 1)
-    plt.plot(true_x, true_y_pres, label="True")
+    plt.plot(true_x[: true_y_pres.size], true_y_pres, label="True")
     plt.plot(calc_x[: calc_y_pres.size], calc_y_pres, label="Calculated")
     plt.title("Pressure")
     plt.xlabel(x_axis_label)
@@ -546,19 +551,19 @@ def main():
     # TODO: Check bounds for t_pos, x_pos and vessel_index.
     while True:
 
-        logger.info(f"v={vessel_index}, t={t_pos}, x={x_pos}")
+        logger.info(f"v={vessel_index}, t={t_pos}, x={x_pos}, mode={mode}")
         query = input("Enter your query: ")
 
         if query == "t":
             t_pos = int(input("Enter time position: "))
             x_pos = None
-            mode = "t"
+            mode = "x"
             if t_pos < 0:
                 t_pos = None
         elif query == "x":
             x_pos = int(input("Enter spacial position: "))
             t_pos = None
-            mode = "x"
+            mode = "t"
             if x_pos < 0:
                 x_pos = None
         elif query == "v":
