@@ -33,8 +33,17 @@ class network_variables:
         global_nodes (ndarray) : The global start and end nodes for each vessel.
         vessel_names (ndarray) : The names of the vessels.
 
-    Returns:
-        return value (bool) : True if successful, False otherwise.
+    Attributes:
+        Q (ndarray) : The calculated flows accross the network.
+        P (ndarray) : The calculated pressures accross the network.
+        t (ndarray) : The time axis for the network.
+        x (ndarray) : The space axis for the network.
+        global_nodes (ndarray) : The global start and end nodes for each vessel.
+        vessel_names (ndarray) : The names of the vessels.
+        query_axis (ndarray) : The resulting axis from a given query.
+        query_pres (ndarray) : The resulting presure array from a given query.
+        query_flow (ndarray) : The resulting flow array from a given query.
+
     """
 
     def __init__(self, Q, P, t, x, global_nodes, vessel_names):
