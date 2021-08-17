@@ -88,9 +88,15 @@ def test_temporal_mesh():
     outlet_pres_interpolated = vasc_mesh.outlet_pres
 
     # Tests outcomes
-    assert np.all(inflow_interpolated == np.arange(0, t[-1] + dt, dt))
-    assert np.all(inlet_pres_interpolated == np.arange(0, t[-1] + dt, dt))
-    assert np.all(outlet_pres_interpolated == np.arange(0, t[-1] + dt, dt))
+    inflow_true = np.linspace(
+            0,
+            t[-1],
+            num=int((t[-1] + dt)/dt),
+            endpoint=True,
+    )
+    assert np.all(inflow_interpolated == inflow_true)
+    assert np.all(inlet_pres_interpolated == inflow_true)
+    assert np.all(outlet_pres_interpolated == inflow_true)
 
 
 def test_nodal_mesh():
