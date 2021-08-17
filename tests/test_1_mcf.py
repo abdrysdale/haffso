@@ -105,12 +105,12 @@ def test_nodal_mesh():
     no_vessel_elem_array = np.ones(np.size(vessel_indexes), dtype=np.intc) * 10
     radii_array = np.random.rand(np.sum(no_vessel_elem_array) + np.size(vessel_indexes))
     vessel_lengths = np.ones(np.size(vessel_indexes)) * no_vessel_elem_array
-    daughters_v1 = np.array([2, 3, 0, 0, 0])
-    daughters_v2 = np.array([0, 0, 0, 0, 0])
-    daughters_v3 = np.array([4, 5, 0, 0, 0])
+    daughters_v1 = np.array([2, 0, 4, 0, 0])
+    daughters_v2 = np.array([3, 0, 5, 0, 0])
+    daughters_v3 = np.array([0, 0, 0, 0, 0])
 
     # Sets up vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh()
+    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
     vasc_mesh.Vessel_Indexes = vessel_indexes
     vasc_mesh.no_v_elem = no_vessel_elem_array
     vasc_mesh.rad_all = radii_array
@@ -121,7 +121,6 @@ def test_nodal_mesh():
 
     # Gets the vessel node mesh values
     vasc_mesh.nodal_mesh()
-    vsl_area = vasc_mesh.A0
     no_pres_nodes = vasc_mesh.no_pres_node
     no_flow_nodes = vasc_mesh.no_flow_node
     no_ttl_elem = vasc_mesh.no_ttl_elem
@@ -135,7 +134,6 @@ def test_nodal_mesh():
     flow_vec = vasc_mesh.Qvec
 
     # Checks all the shape values
-    assert np.all(vsl_area == np.pi * (radii_array ** 2))
     assert no_ttl_elem == np.sum(no_vessel_elem_array)
     assert np.all(no_pres_nodes == no_ttl_elem + np.size(vessel_indexes))
     assert np.all(no_flow_nodes == no_ttl_elem * 2)
@@ -273,13 +271,14 @@ def test_Windkessel_Position():
     pres_vec = np.arange(0, global_elems[-1, 1])
 
     # Sets up the vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh()
+    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
     vasc_mesh.Vessel_Indexes = vessel_indexes
     vasc_mesh.global_nodes = global_nodes
     vasc_mesh.global_elems = global_elems
     vasc_mesh.Terminal = vessel_terminals
     vasc_mesh.Pvec = pres_vec
     vasc_mesh.VB = vessel_terminals
+    vasc_mesh.wk_model = 5
 
     # Gets the Windkessel postion
     vasc_mesh.Windkessel_Position()

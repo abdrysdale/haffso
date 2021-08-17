@@ -652,7 +652,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 [
                     [0, ap],  # R1
                     [ap, ap + 2],  # R2
-                    [ap + 2, ap + 1],  # R3
+                    [ap + 2, ap + 4],  # R3
                     [ap, ap + 1],  # C1
                     [ap + 2, ap + 3],  # C2
                 ]
