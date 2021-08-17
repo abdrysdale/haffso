@@ -1,0 +1,1414 @@
+#! /usr/bin/env python
+
+# Python imports
+import os
+import sys
+
+# Module imports
+import numpy as np
+from loguru import logger
+import scipy.io
+from scipy import interpolate
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import Load_Inputs
+from src import Parameter_Estimations
+
+# Class for vasculature mesh
+class Vasculature_Mesh(Load_Inputs.Load_Inputs):
+    """Vasculature Mesh class
+
+    Args:
+        load_params (bool, optional) : Whether to load inputs or manually set all values.
+            Defaults to True.
+
+    Attributes:
+        dx (float) : Desired maximum dx (cm).
+        dt (float) : Time step (s).
+        rho (float) : Blood density (kg m^(-3)).
+        mu (float) : Blood dynamic viscosity (Pa s).
+        xi (float) : Friction coefficient.
+        eta (int) : Velocity profile.
+        youngs_mod (float) : Young's modulus (kPa).
+        pres_sys (float) : Systolic pressure (kPa).
+        pres_ext (float) : External pressure (kPa).
+        pres_out (float) : Outflow pressure (kPa).
+        max_cycle (int) : max number of cardiac cycles.
+        ncycle (int) : number of cardiac cycles.
+        tol (float) : convergence tolerance.
+        Daughter1 (ndarray) : A 1D array of integers containing the daughter vessels.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter2 (ndarray) : A 1D array of integers containing any bifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
+        Daughter3 (ndarray) : A 1D array of integers containing any trifurcations.
+            Each integer in a column represents the daughter of that particular vessel.
+        Length (ndarray) : An N by 1D array of the total length of each vessel, where N is the number of vessels.
+        Vessel_Indexes (ndarry) : An N by 1D array of the vessel indexes, where N is the number of vessels.
+        elem_lengths_dict (dict) : A dictionary containing the element lengths (floats) for each vessel.
+            The dictionary has the format "VESSEL INDEX" : "VESSEL LENGTHS", where "VESSEL LENGTHS" is an ndarry of element lengths.
+        elem_rads_dict (dict) : A dictionary containing the element radius (floats) for each vessel.
+            The dictionary has the format "VESSEL INDEX" : "VESSEL RADII", where "VESSEL RADII" is an ndarry of element radii.
+        t (float) : The running time at each interval.
+        inflow (float) : The inflow rate.
+        inlet_pres (float) : The Left Aortic Pressure.
+        outlet_pres (float) : The Left Ventricle pressure.
+        k (ndarray) : Constants (floats) for second order backward difference in time.
+        x_uniform (ndarry) : A 1D float array of the uniformly spaced spatial mesh.
+        position (list) : A list of the uniformly spaced spatial meshes for each vessel.
+            Where each item in the list is a 1D float array of the vessel's spacial mesh.
+        rad (list) : A list of the interpolated radii at each point in position.
+            Where each item in the list is a 1D float array of the vessel's radii.
+        rad_all (list float) : A list of all the radii.
+        no_v_elem (list int) : The number of spacial steps in each vessel.
+        A0 (array float) : The vessel area at each element.
+        no_pres_node (array float) : The number of total elements plus the number of vessels.
+        no_flow_node (array float) : Twice the number of total elements. Number of flow nodes.
+        no_ttl_elem (int) : The number of total elements in of the vessels.
+        La (array float) : The element lengths of all the vessels.
+        global_nodes (array int) : The start and end nodes for each vessel.
+        global_elems (array int) : The start and end elements for each vessel.
+        Pvec (array int) : A list from zero to the total number of elements.
+        upw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction elements.
+        dnw (array int) : A list from zero to the total number of elements with duplicated values at vessel junction nodes.
+        inode (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
+        Qvec (array int) : A list from zero to the total number of elements plus the number of vessels.
+        Parents (array int) : The parent vessel indexes.
+        Daughters (array int) : The daughter vessel indexes.
+        no_lagrange_mult (int) : Number of Lagrange multipliers.
+        no_junct (int) : The number of junctions.
+        c0sq (array float) : Reference wave speed squared.
+        Z0 (array float) : Characteristic impedance at rest state (P - P0 - P_ext).
+        KLM (array int) : A vectorisation parameter.
+        ILM (array int) : A vectorisation parameter.
+        JLM (array int) : A vectorisation parameter.
+        HLM (array int) : A vectorisation parameter.
+        FLMvecq (array int) : A vectorisation parameter.
+        FLMvecp (array int) : A vectorisation parameter.
+
+    """
+
+    def __init__(
+        self,
+        model_param_filename="data/ADAN56/model_parameters.toml",
+        mesh_filename="data/ADAN56/Adan56.xls",
+        inflow_filename="data/ADAN56/mesh.xlsx",
+        load_names=True,
+        scenario="ADAN56",
+        wk_model=5,
+        load_wk_values=False,
+        load_params=True,
+    ):
+
+        if load_params:
+            super().__init__(
+                model_param_filename=model_param_filename,
+                mesh_filename=mesh_filename,
+                inflow_filename=inflow_filename,
+                load_names=load_names,
+                scenario=scenario,
+                wk_model=wk_model,
+                load_wk_values=load_wk_values,
+            )
+        else:
+            logger.info("Parameters not loaded and must be created manually.")
+
+    def temporal_mesh(self):
+        """Creates a time uniform mesh from original data via interpolation
+
+        Returns:
+            bool : True if successful. False otherwise.
+        """
+
+        dt = self.dt
+        t = self.t
+        inflow = self.inflow
+        inlet_pres = self.inlet_pres
+        outlet_pres = self.outlet_pres
+
+        logger.debug(
+            "temporal_mesh() called with arguments:\n"
+            f"dt:\t\t({type(dt)})\t{dt}\n"
+            f"t:\t\t({type(t)})\tshape: {np.shape(t)}\n"
+            f"inflow:\t({type(inflow)})\tshape: {np.shape(inflow)}\n"
+            f"inlet_pres:\t({type(inlet_pres)})\tshape: {np.shape(inlet_pres)}\n"
+            f"outlet_pres:\t({type(outlet_pres)})\tshape: {np.shape(outlet_pres)}\n"
+        )
+
+        f_inflow = interpolate.PchipInterpolator(t, inflow)
+        f_inlet_pres = interpolate.PchipInterpolator(t, inlet_pres)
+        f_lv_press = interpolate.PchipInterpolator(t, outlet_pres)
+
+        t_new = np.arange(0, t[-1] + dt, dt)
+        inflow_interpolated = f_inflow(t_new)
+        inlet_pres_interpolated = f_inlet_pres(t_new)
+        outlet_pres_interpolated = f_lv_press(t_new)
+        k = np.array([3 / (2 * dt), -2 / dt, 1 / (2 * dt)])
+
+        # Updates internal parameters
+        self.dt = dt
+        self.t = t_new
+        self.k = k
+        self.inflow = inflow_interpolated
+        self.inlet_pres = inlet_pres_interpolated
+        self.outlet_pres = outlet_pres_interpolated
+
+        logger.debug(
+            "temporal_mesh() finished, returning:\n"
+            f"dt:\t\t\t({type(dt)})\t\t{dt}\n"
+            f"t:\t\t\t({type(t_new)})\tshape: {np.shape(t_new)}\n"
+            f"k:\t\t\t({type(k)})\t\tshape: {np.shape(k)}\n"
+            f"inflow:\t({type(inflow_interpolated)})\tshape: {np.shape(inflow_interpolated)}\n"
+            f"inlet_pres:\t({type(inlet_pres_interpolated)})\tshape: {np.shape(inlet_pres_interpolated)}\n"
+            f"outlet_pres:\t({type(outlet_pres_interpolated)})\tshape: {np.shape(outlet_pres_interpolated)}\n"
+        )
+
+        return True
+
+    # Creates a spatial mesh
+    def spatial_mesh(self):
+        """Creates a spatial mesh
+
+        Uses interpolation to sample radius at uniformly spaced intervals.
+
+        Args:
+            a (dict) : A dictionary of each vessel's (element-wise) area.
+                Where the vessel's key is the vessel index.
+            L (dict float) : A dictionary of each vessel's (element-wise) length.
+                Where the vessel's key is the vessel index.
+            dx (float) : The spatial step in cm.
+            vessel_ttl_length (ndarry) : N by 1D float array of the total lengths of each vessel where N is the number of vessels.
+
+        Returns:
+            x_uniform (ndarry) : A 1D float array of the uniformly spaced spatial mesh.
+            position (list) : A list of the uniformly spaced spatial meshes for each vessel.
+                Where each item in the list is a 1D float array of the vessel's spacial mesh.
+            rad (list) : A list of the interpolated radii at each point in position.
+                Where each item in the list is a 1D float array of the vessel's radii.
+            rad_all (list float) : A list of all the radii.
+            v (list int) : The number of spacial steps in each vessel.
+
+        Todo:
+            * @todo Change function to be 0 indexed @ts.
+        """
+
+        # Assigns internal variables
+        a = self.elem_area_dict
+        L = self.elem_lengths_dict
+        dx = self.dx
+        vessel_ttl_length = self.Length
+
+        logger.debug(
+            "spatial_mesh called with arguments:\n"
+            f"a ({type(a)}), size:\t {len(a)}\n"
+            f"L ({type(L)}), size:\t {len(L)}\n"
+            f"dx:\t {dx}\n"
+            f"vessel_ttl_length:\t {vessel_ttl_length}\n"
+        )
+
+        # Gets the total number of elements in each vessel
+        # If the number of elements is odd, add 1 to make even
+        el = np.ceil(vessel_ttl_length / dx)
+        m = np.mod(el, 2)
+        v = el + m
+
+        # Makes node spacing equidistant
+        for t, i in enumerate(L):
+
+            # Converts element wise distance into cumulative distance
+            xold = L[i]
+            x = np.zeros((np.size(xold, axis=0) + 1))
+            x[1:] = np.cumsum(xold)
+
+            # Assigns x_uniform as uniform spacial mesh
+            x_uniform = np.linspace(
+                x[0],
+                x[-1],
+                num=int(v[t]) + 1,
+                endpoint=True,
+            )
+
+            # Gets a at x_uniform points from interpolation
+            a_array = np.asarray(a[i]).squeeze()
+            f = interpolate.PchipInterpolator(x, a_array)
+            a_uniform = f(x_uniform)
+
+            if t == 0:
+                position = [x_uniform]
+                area = [a_uniform]
+                area_all = [*a_uniform]
+            else:
+                position.append(x_uniform)
+                area.append(a_uniform)
+                area_all.extend(a_uniform)
+
+        # Updates internal variables
+        area_all = np.array(area_all)
+        self.x_uniform = x_uniform
+        self.position = position
+        self.area_dict = area
+        self.A0 = area_all
+        self.no_v_elem = v
+
+        logger.debug(
+            "spatial_mesh() finished, returning arguments:\n"
+            f"x_uniform \t({type(x_uniform)}), \tsize: {np.shape(x_uniform)}\n"
+            f"position \t({type(position)}), \t\tsize: {np.shape(position)}\n"
+            f"area \t\t({type(area)}), \t\tsize: {np.shape(area)}\n"
+            f"area_all \t({type(area_all)}), \t\tsize: {np.shape(area_all)}\n"
+            f"v \t\t({type(v)}), \tsize: {np.shape(v)}\n"
+        )
+        return True
+
+    # Creates a nodal mesh
+    def nodal_mesh(self):
+        """Creates a nodal mesh
+
+        Returns:
+            bool : True if successful. False otherwise.
+
+        Todo:
+            * @todo Update function description @ts @el.
+            * @todo implement upw and dwn in more of a numpy way.
+        """
+
+        # Assigns internal variables
+        Vessel = self.Vessel_Indexes
+        no_v_elem = self.no_v_elem
+        L = self.Length
+        Daughter1 = self.Daughter1
+        Daughter2 = self.Daughter2
+        Daughter3 = self.Daughter3
+
+        logger.debug(
+            "nodal_mesh() called with arguments:\n"
+            f"Vessel\t({type(Vessel)})\t{Vessel}\n"
+            f"no_v_elem\t({type(no_v_elem)})\t{no_v_elem}\n"
+            f"L\t({type(L)})\t{L}\n"
+            f"Daughter1\t({type(Daughter1)})\t{Daughter1}\n"
+            f"Daughter2\t({type(Daughter2)})\t{Daughter2}\n"
+            f"Daughter3\t({type(Daughter3)})\t{Daughter3}\n"
+        )
+        no_vessels = np.size(Vessel)
+        no_ttl_elem = int(np.sum(no_v_elem))
+        no_pres_node = int(no_ttl_elem + no_vessels)
+        no_flow_node = int(np.multiply(2, no_ttl_elem))
+
+        # Gets the spacial step for each vessel
+        Length = L / no_v_elem
+
+        # Gets the global start and end element (and node) index for each vessel
+        global_nodes = np.zeros([no_vessels, 2], dtype=np.intc)
+        global_elems = np.zeros([no_vessels, 2], dtype=np.intc)
+        k = 0
+        j = 0
+        Vnodes = no_v_elem + 1
+        for i in range(0, no_vessels):
+            global_nodes[i, 0] = k + 1
+            global_nodes[i, 1] = k + Vnodes[i]
+            global_elems[i, 0] = j + 1
+            global_elems[i, 1] = j + no_v_elem[i]
+            k = k + Vnodes[i]
+            j = j + no_v_elem[i]
+        # # Gets the start and end element for each vessel
+        # global_elems[:, 1] = np.cumsum(no_v_elem) - 1
+        # global_elems[1:, 0] = np.cumsum(no_v_elem)[:-1]
+
+        # # Gets the start and end nodes for each vessel
+        # global_nodes[:, 1] = np.cumsum(no_v_elem + 1)
+        # global_nodes[:, 0] = global_nodes[:, 1] - no_v_elem.T
+        # global_nodes = global_nodes - 1
+
+        # Pvec = np.arange(no_pres_node)
+        # Pvec = np.array(Pvec, ndmin=2).T
+        Pvec = np.zeros([no_pres_node, 1])
+        upw = np.zeros([no_pres_node, 1])
+        dnw = np.zeros([no_pres_node, 1])
+        Qvec = np.arange(0, no_flow_node).T
+
+        # Initialise vector for first vessel
+        nodes = np.arange(global_nodes[0, 0] - 1, global_nodes[0, 1])
+        nel = np.arange(global_elems[0, 0] - 1, global_elems[0, 1])
+        d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
+
+        # Creates the upw and dnw arrays @todo implement this in a more numpy/python way.
+        for V in range(1, no_vessels + 1):
+
+            # Find the parents to the current vessel
+            a = Daughter1 == V
+            b = Daughter2 == V
+            c = Daughter3 == V
+            e = np.asarray(a) | np.asarray(b) | np.asarray(c)
+            Parent = np.array(e).squeeze().T
+            s = d[Parent]
+
+            # Creates the upwind and downwind arrays
+            # First case @todo no need for this, can remove if statement and redo this bit
+            if Parent.any() == False and V == 1:
+                Pvec[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = nodes
+                nel1 = list(nel)
+                nel1.insert(0, nel[0])
+                nel2 = list(nel)
+                nel2.append(nel[-1])
+                upw[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = np.array(nel1)
+                dnw[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = np.array(nel2)
+            # @todo numpy/python-ify this bit.
+            else:
+                nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V - 1]))
+                Pvec[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = nodes
+                nel = range(int(nel[-1] + 1), int(nel[-1] + Vnodes[V - 1]))
+                nel1 = list(nel)
+                nel1.insert(0, nel[0])
+                nel2 = list(nel)
+                nel2.append(nel[-1])
+                upw[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = np.array(
+                    nel1
+                )
+                dnw[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = np.array(
+                    nel2
+                )
+
+        # Finds first pressure node of each element
+        # Creates an ordered list of elements, skipping the junctions
+        inode = np.zeros([int(no_ttl_elem), 1])
+        p = 1
+        for i in range(0, int(no_ttl_elem)):
+            inode[i] = p
+            p = p + 1
+            if any(global_elems[:, 1] - 1 == i):
+                p = p + 1
+
+        # Element spatial steps
+        La = np.zeros([int(no_ttl_elem), 1])
+        for i in range(0, no_vessels):
+            La[global_elems[i, 0] - 1 : global_elems[i, 1], 0] = Length[i]
+
+        # Converts indexing variables to integers
+        inode = inode.astype(int)
+        global_nodes = global_nodes.astype(int)
+        global_elems = global_elems.astype(int)
+        upw = upw.astype(int)
+        dnw = dnw.astype(int)
+
+        # Updates internal variables
+        self.no_pres_node = no_pres_node
+        self.no_flow_node = no_flow_node
+        self.no_ttl_elem = no_ttl_elem
+        self.La = La
+        self.global_nodes = global_nodes
+        self.global_elems = global_elems
+        self.Pvec = Pvec
+        self.upw = upw
+        self.dnw = dnw
+        self.inode = inode
+        self.Qvec = Qvec
+
+        logger.debug(
+            "nodal_mesh() finished, returning:\n"
+            f"no_pres_node:\t({type(no_pres_node)})\t\tvalue {no_pres_node}\n"
+            f"no_flow_node:\t({type(no_flow_node)})\t\tvalue {no_flow_node}\n"
+            f"no_ttl_elem:\t({type(no_ttl_elem)})\tvalue {no_ttl_elem}\n"
+            f"La:\t({type(La)})\tshape {np.shape(La)}\n"
+            f"global_nodes:\t({type(global_nodes)})\tshape {np.shape(global_nodes)}\n"
+            f"global_elems:\t({type(global_elems)})\tshape {np.shape(global_elems)}\n"
+            f"Pvec:\t({type(Pvec)})\tshape {np.shape(Pvec)}\n"
+            f"upw:\t({type(upw)})\tshape {np.shape(upw)}\n"
+            f"dnw:\t({type(dnw)})\tshape {np.shape(dnw)}\n"
+            f"inode:\t({type(inode)})\tshape {np.shape(inode)}\n"
+            f"Qvec:\t({type(Qvec)})\tshape {np.shape(Qvec)}\n"
+        )
+
+        return True
+
+    def N_Lagrange(self):
+        """Calculates the number of Lagrange multipliers within the system.
+
+        Returns:
+            bool : True if successful. False otherwise.
+        """
+
+        # Assigns internal variables
+        Daughter1 = self.Daughter1
+        Daughter2 = self.Daughter2
+        Daughter3 = self.Daughter3
+        vessel_indexes = self.Vessel_Indexes
+
+        logger.debug(
+            "N_Lagrange called with arguments:\n"
+            f"Daughter1:\t\t{Daughter1}\n"
+            f"Daughter2:\t\t{Daughter2}\n"
+            f"Daughter3:\t\t{Daughter3}\n"
+            f"vessel_indexes:\t\t{vessel_indexes}\n"
+        )
+
+        # Gets an array containing only the parent vessels
+        d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
+        da = d > 0
+        da = da[:, 0] + da[:, 1] + da[:, 2]
+        TP = np.arange(1, da.shape[0] + 1)[da == True]
+        Parents = vessel_indexes[da]
+
+        # Gets an array containing only the daughter vessels
+        Daught = d[da, :]
+
+        # Gets the position of the junctions and the corresponding daughters
+        Dau, Indices = np.unique(Daught, axis=0, return_index=True)
+        no_junct = Dau.shape[0]
+
+        # Gets the position of the junction parents
+        Par = np.zeros(Dau.shape)
+        Par[:, 0] = TP[Indices]
+
+        # Gets the number of Lagrange multipliers
+        no_lagrange_mult = np.sum(Dau > 0)
+
+        # Updates internal variables
+        self.Parents = Par
+        self.Daughters = Dau
+        self.no_lagrange_mult = no_lagrange_mult
+        self.no_junct = no_junct
+
+        # Logs
+        logger.debug(
+            "N_Lagrange finished, updating variables:\n"
+            f"Parents:\t{Par}\n"
+            f"Daughters:\t{Dau}\n"
+            f"no_lagrange_mult:\t{no_lagrange_mult}\n"
+            f"no_junct:\t{no_junct}\n"
+        )
+
+        return True
+
+    def Init_Wavespeed(self, k1=20, k2=-22.5, k3=86.5):
+        """Initialises wave speed
+
+        Args:
+            k1 (float, optional) : Literature values. Defaults to 20.
+            k2 (float, optional) : Literature values. Defaults to -22.5
+            k3 (float, optional) : Literature values. Defaults to 86.5
+
+        Returns:
+            bool : True if successful. False otherwise.
+        Todo:
+            * @todo Add a more detailed function description. @ts @el
+
+        """
+
+        # Assigns internal variables
+        A0 = self.A0
+        rho = self.rho
+
+        logger.debug(
+            "Init_Wavespeed called with arguments:\n"
+            f"A0:\t{A0}\n"
+            f"rho:\t{rho}\n"
+            f"k1:\t{k1}\n"
+            f"k2:\t{k2}\n"
+            f"k3:\t{k3}\n"
+        )
+
+        r0 = np.sqrt(np.divide(A0, np.pi))
+        # c0sq = 2/(3*rho) * (k1 * exp(k2*r0) * 1e6 + k3 * 1e4)
+        c0sq = np.multiply(
+            np.divide(2, np.multiply(3, rho)),
+            (
+                np.multiply(np.multiply(k1, 1e6), np.exp(np.multiply(k2, r0)))
+                + np.multiply(k3, 1e4)
+            ),
+        )
+
+        # Z0 = rho * sqrt(c0sq)/A0
+        Z0 = np.multiply(rho, np.divide(np.sqrt(c0sq), A0))
+
+        self.c0sq = c0sq
+        self.Z0 = Z0
+
+        logger.info(
+            "Init_wavespeed successful. Updated parameters:\n"
+            f"c0sq:\t {c0sq.shape}\n"
+            f"Z0:\t {Z0.shape}\n"
+        )
+
+        return True
+
+    def Windkessel_5elem(self):
+        """Wraps around the external 5 element Windkessel Model flow distribution
+
+        Returns:
+
+            bool : True if successful. False otherwise.
+
+        """
+
+        (
+            self.ratio,
+            self.Terminal,
+            self.VB,
+            R1,
+            R2,
+            R3,
+            C1,
+            C2,
+        ) = Parameter_Estimations.flow_distribution(
+            self.Parents,
+            self.Daughters,
+            self.global_nodes,
+            self.A0,
+            self.Vessel_Indexes,
+            self.Daughter1,
+            self.Daughter2,
+            self.Daughter3,
+            self.no_junct,
+            self.inflow,
+            self.rho,
+            E=self.youngs_mod,
+            wall_const_a=self.wall_const_a,
+            wall_const_b=self.wall_const_b,
+            wall_const_c=self.wall_const_c,
+            wall_const_d=self.wall_const_d,
+        )
+
+        # Updated internal resistance values if not set to load Windkessel values from file.
+        # Otherwise just leaves them as they are.
+        if self.load_wk == False:
+            self.R1 = R1
+            self.R2 = R2
+            self.R3 = R3
+            self.C1 = C1
+            self.C2 = C2
+
+        return True
+
+    def Windkessel_Position(self):
+        """Returns the position for the Windkessel models.
+
+        Returns:
+
+            WKvec (array float) : The Windkessel node positions.
+            R1 (array float) : Artery resistance.
+            R2 (array float) : Capillary resistance.
+            R3 (array float) : Vein resistance.
+            C1 (array float) : Artery compliance.
+            C2 (array float) : Vein compliance.
+            boundary_condition_cor1 (array int) : A vectorisation parameter
+            boundary_condition_cor2 (array int) : A vectorisation parameter
+            boundary_condition_cor3 (array int) : A vectorisation parameter
+            Iwk (array int) : A vectorisation parameter
+            Jwk (array int) : A vectorisation parameter
+            Hwk (array int) : A vectorisation parameter
+            ila (list) : A vectorisation parameter
+            ilb (list) : A vectorisation parameter
+            ilc (list) : A vectorisation parameter
+            ild (list) : A vectorisation parameter
+            ile (list) : A vectorisation parameter
+            ilf (list) : A vectorisation parameter
+            ilg (list) : A vectorisation parameter
+            IP (array int) : A vectorisation parameter
+
+        """
+
+        # Assigns internal variables
+        Vessel = self.Vessel_Indexes
+        global_nodes = self.global_nodes
+        global_elems = self.global_elems
+        VB = self.VB
+        Pvec = self.Pvec
+        Terminal = self.Terminal
+        wk_elem = self.wk_model
+
+        logger.debug(
+            "Windkessel_Position called with arguments:\n"
+            f"Vessel:\t{Vessel}\n"
+            f"global_nodes:\t{global_nodes}\n"
+            f"global_elems:\t{global_elems}\n"
+            f"VB:\t{VB}\n"
+            f"Pvec:\t{type(Pvec), Pvec.shape}\n"
+            f"Terminal:\t{Terminal}\n"
+        )
+
+        # Gets the indexes of the vessels that are attached and not attached to a Windkessel model
+        VB_attached = Terminal == 1
+        VB_notattached = Terminal == 0
+        size_att = np.count_nonzero(VB_attached)
+
+        # Gets the indexes of the vessels attached to Windkessel models
+        res = np.argwhere(VB_attached == True).squeeze()
+
+        # Gets the position of the Windkessel models
+        ap = int(max(Pvec) + 1)
+        mp = 0
+        boundary_condition_cor1 = np.zeros((1, 1, size_att), int)
+        boundary_condition_cor2 = np.zeros((1, 1, size_att), int)
+        boundary_condition_cor3 = np.zeros((1, 1, size_att), int)
+        IP = np.zeros((size_att, 2), int)
+
+        WKvec = np.zeros((1, 2, size_att * wk_elem), int)
+        WKvec_indexes = np.arange(wk_elem)
+        if wk_elem == 5:
+            WK_global_indexes = np.array(
+                [
+                    [0, ap],  # R1
+                    [ap, ap + 2],  # R2
+                    [ap + 2, ap + 4],  # R3
+                    [ap, ap + 1],  # C1
+                    [ap + 2, ap + 3],  # C2
+                ]
+            )
+            boundary_cond_array = np.array([ap + 1, ap + 3, ap + 4])
+        elif wk_elem == 3:
+            WK_global_indexes = np.array(
+                [
+                    [0, ap],  # R1
+                    [ap, ap + 2],  # R2
+                    [ap, ap + 1],  # C1
+                ]
+            )
+            boundary_cond_array = np.array([ap + 1, ap + 2, ap + 2])
+
+        else:
+            logger.critical(
+                f"A {wk_elem} element Windkessel model has not been implemented yet."
+            )
+            raise NotImplementedError
+
+        for i in range(0, (size_att)):
+            WK_global_indexes[0, 0] = global_nodes[res[i], 1] - 1
+            WKvec[0, :, WKvec_indexes] = WK_global_indexes
+            boundary_condition_cor1[0, :, i] = boundary_cond_array[0]
+            boundary_condition_cor2[0, :, i] = boundary_cond_array[1]
+            boundary_condition_cor3[0, :, i] = boundary_cond_array[2]
+            IP[i, 0] = ap
+            IP[i, 1] = ap + 2
+            ap = ap + wk_elem
+            WKvec_indexes += wk_elem
+            WK_global_indexes += wk_elem
+            boundary_cond_array += wk_elem
+
+        # Gets indexes for Windkessel parameters
+        ila = np.arange(0, WKvec.shape[2], 1)
+        ilb = np.arange(0, WKvec.shape[2], wk_elem)
+        ilc = np.arange(1, WKvec.shape[2], wk_elem)
+        ild = np.arange(2, WKvec.shape[2], wk_elem)
+        ile = np.arange(3, WKvec.shape[2], wk_elem)
+        ilf = np.arange(4, WKvec.shape[2], wk_elem)
+        ilg = np.arange(0, size_att, 1)
+
+        Iwk = np.zeros((4, 1, WKvec.shape[2]), int)
+        Jwk = np.zeros((4, 1, WKvec.shape[2]), int)
+        Hwk = np.zeros((2, 1, WKvec.shape[2]), int)
+        Iwk[:, :, ila] = [
+            [WKvec[0, 0, ila]],
+            [WKvec[0, 1, ila]],
+            [WKvec[0, 0, ila]],
+            [WKvec[0, 1, ila]],
+        ]
+        Jwk[:, :, ila] = [
+            [WKvec[0, 0, ila]],
+            [WKvec[0, 0, ila]],
+            [WKvec[0, 1, ila]],
+            [WKvec[0, 1, ila]],
+        ]
+        Hwk[:, :, ila] = [[WKvec[0, 0, ila]], [WKvec[0, 1, ila]]]
+
+        # Updates internal variables
+        self.WKvec = WKvec
+        self.boundary_condition_cor1 = boundary_condition_cor1
+        self.boundary_condition_cor2 = boundary_condition_cor2
+        self.boundary_condition_cor3 = boundary_condition_cor3
+        self.Iwk = Iwk
+        self.Jwk = Jwk
+        self.Hwk = Hwk
+        self.ila = ila
+        self.ilb = ilb
+        self.ilc = ilc
+        self.ild = ild
+        self.ile = ile
+        self.ilf = ilf
+        self.ilg = ilg
+        self.IP = IP
+
+        logger.info(
+            "Windkessel Position successfully called. Returning...\n"
+            f"WKvec:\t{WKvec.shape}\n"
+            f"boundary_condition_cor1:\t{boundary_condition_cor1.shape}\n"
+            f"boundary_condition_cor2:\t{boundary_condition_cor2.shape}\n"
+            f"boundary_condition_cor3:\t{boundary_condition_cor3.shape}\n"
+            f"Iwk:\t{len(Iwk)}\n"
+            f"Jwk:\t{len(Jwk)}\n"
+            f"Hwk:\t{len(Hwk)}\n"
+            f"ila:\t{len(ila)}\n"
+            f"ilb:\t{len(ilb)}\n"
+            f"ilc:\t{len(ilc)}\n"
+            f"ild:\t{len(ild)}\n"
+            f"ile:\t{len(ile)}\n"
+            f"ilf:\t{len(ilf)}\n"
+            f"ilg:\t{len(ilg)}\n"
+            f"IP:\t{IP.shape}\n"
+        )
+        return True
+
+    def allelem(self):
+        """Converts variables into the correct format for vectorisation.
+
+        Returns:
+
+            A (array float) : The area of each element.
+            Le (array float) : An array of each vessel's (element-wise) length.
+            inode1 (array int) : A list from zero to the total number of elements omitting the values at vessel junction elements.
+            Avec1 (array int) : A list from zero to the total number of elements, missing values at vessel junctions.
+            Qvec1 (array int) : An array containing a list up to twice the number of elements. Odd numbers in one row and even in another.
+            upwind (array int) : An array containing a list from -1 to the number of elements in one row and incremented by 1 in another row.
+            downwind (array int) : An array containing a list from 0 to the number of elements in one row and incremented by 1 in another row.
+        """
+
+        # Assigns internal variables
+        A0 = self.A0
+        no_ttl_elem = self.no_ttl_elem
+        L = self.La
+        inode = self.inode
+        Qvec = self.Qvec
+        Pvec = self.Pvec
+        upw = self.upw
+        dnw = self.dnw
+
+        logger.debug(
+            "allelem called with variable values (shapes) :\n"
+            f"A0:\t\t{A0.shape}\n"
+            f"no_ttl_elem:\t{no_ttl_elem}\n"
+            f"L:\t\t{L.shape}\n"
+            f"inode:\t\t{inode.shape}\n"
+            f"Qvec:\t\t{Qvec.shape}\n"
+            f"Pvec:\t\t{Pvec.shape}\n"
+            f"upw:\t\t{upw.shape}\n"
+            f"dnw:\t\t{dnw.shape}\n"
+        )
+
+        no_ttl_elem = int(no_ttl_elem)
+
+        # Vectorises variables into 3D.
+        # @todo implement this in a more numpy way.
+        Le = np.zeros((1, 1, no_ttl_elem), float)
+        inode1 = np.zeros((1, 1, no_ttl_elem), int)
+        upwind = np.zeros((1, 2, no_ttl_elem), int)
+        downwind = np.zeros((1, 2, no_ttl_elem), int)
+        Qvec1 = np.zeros((1, 2, no_ttl_elem), int)
+        Avec1 = np.zeros((1, 2, no_ttl_elem), int)
+        k = np.array([0, 1])
+        for i in range(0, no_ttl_elem):
+            Le[0, 0, i] = L[i]
+            inode1[0, 0, i] = inode[i] - 1
+            upwind[0, :, i] = [upw[inode[i]] - 1, upw[inode[i]]]
+            downwind[0, :, i] = [dnw[inode[i]] - 1, dnw[inode[i]]]
+            Qvec1[0, :, i] = k
+            k += 2
+
+        P1 = Pvec[inode1]
+        P2 = Pvec[inode1] + 1
+        Avec1[0, 0, :] = P1[0, 0, :, 0]
+        Avec1[0, 1, :] = P2[0, 0, :, 0]
+
+        A = A0[Avec1]
+
+        self.A0 = A
+        self.elem_lengths = Le
+        self.inode1 = inode1
+        self.nvec = Avec1
+        self.nvecq = Qvec1
+        self.upw = upwind
+        self.dnw = downwind
+
+    # Vectorises the variables for the solver
+    def vectorise_wk(self):
+        """Vectorises Windkessel variables for the solver
+
+        Returns:
+
+            bool : True if successful. False otherwise.
+
+        """
+
+        # Assigns internal variables
+        A0 = self.A0
+        no_ttl_elem = self.no_ttl_elem
+        nvec = self.nvec
+        k = self.k
+        E = self.youngs_mod
+        a = self.wall_const_a
+        b = self.wall_const_b
+        c = self.wall_const_c
+        d = self.wall_const_d
+        R1 = self.R1
+        R2 = self.R2
+        R3 = self.R3
+        C1 = self.C1
+        C2 = self.C2
+        ila = self.ila
+        ilb = self.ilb
+        ilc = self.ilc
+        ild = self.ild
+        ile = self.ile
+        ilf = self.ilf
+        ilg = self.ilg
+
+        logger.debug(
+            "Function vectorise_wk called with arguments:\n"
+            f"A0:\t{A0.shape}\n"
+            f"no_ttl_elem:\t{no_ttl_elem}\n"
+            f"nvec:\t{nvec.shape}\n"
+            f"k:\t{k}\n"
+            f"R1:\t{R1.shape}\n"
+            f"R2:\t{R2.shape}\n"
+            f"R3:\t{R3.shape}\n"
+            f"C1:\t{C1.shape}\n"
+            f"C2:\t{C2.shape}\n"
+            f"ila:\t{len(ila)}\n"
+            f"ilb:\t{len(ilb)}\n"
+            f"ilc:\t{len(ilc)}\n"
+            f"ild:\t{len(ild)}\n"
+            f"ile:\t{len(ile)}\n"
+            f"ilf:\t{len(ilf)}\n"
+            f"ilg:\t{len(ilg)}\n"
+        )
+
+        # Calculates beta and R0
+        R0 = np.sqrt(A0 / np.pi)
+        beta = Parameter_Estimations.calc_beta(
+            R0,
+            E=E,
+            a=a,
+            b=b,
+            c=c,
+            d=d,
+        )
+
+        # 1D Blood Flow
+        i = np.arange(no_ttl_elem)
+        I = np.zeros((4, 1, no_ttl_elem), int)
+        J = np.zeros((4, 1, no_ttl_elem), int)
+        H = np.zeros((2, 1, no_ttl_elem), int)
+        I[:, :, i] = [
+            [nvec[0, 0, :]],
+            [nvec[0, 1, :]],
+            [nvec[0, 0, :]],
+            [nvec[0, 1, :]],
+        ]
+        J[:, :, i] = [
+            [nvec[0, 0, :]],
+            [nvec[0, 0, :]],
+            [nvec[0, 1, :]],
+            [nvec[0, 1, :]],
+        ]
+        H[:, :, i] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
+
+        # R1 Elements
+        Kwk = np.zeros((4, 1, np.max(ila) + 1))
+        Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
+        Kwk[1, 0, ilb] = -np.divide(1, R1[ilg])
+        Kwk[2, 0, ilb] = -np.divide(1, R1[ilg])
+        Kwk[3, 0, ilb] = np.divide(1, R1[ilg])
+        # R2 Elements
+        Kwk[0, 0, ilc] = np.divide(1, R2[ilg])
+        Kwk[1, 0, ilc] = -np.divide(1, R2[ilg])
+        Kwk[2, 0, ilc] = -np.divide(1, R2[ilg])
+        Kwk[3, 0, ilc] = np.divide(1, R2[ilg])
+
+        if self.wk_model == 5:
+            # R3 Elements
+            Kwk[0, 0, ild] = np.divide(1, R3[ilg])
+            Kwk[1, 0, ild] = -np.divide(1, R3[ilg])
+            Kwk[2, 0, ild] = -np.divide(1, R3[ilg])
+            Kwk[3, 0, ild] = np.divide(1, R3[ilg])
+            # C1 Elements
+            Kwk[0, 0, ile] = np.multiply(k[0], C1[ilg])
+            Kwk[1, 0, ile] = -np.multiply(k[0], C1[ilg])
+            Kwk[2, 0, ile] = -np.multiply(k[0], C1[ilg])
+            Kwk[3, 0, ile] = np.multiply(k[0], C1[ilg])
+            # C2 Elements
+            Kwk[0, 0, ilf] = np.multiply(k[0], C2[ilg])
+            Kwk[1, 0, ilf] = -np.multiply(k[0], C2[ilg])
+            Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
+            Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
+
+        elif self.wk_model == 3:
+            # C1 Elements
+            Kwk[0, 0, ild] = np.multiply(k[0], C1[ilg])
+            Kwk[1, 0, ild] = -np.multiply(k[0], C1[ilg])
+            Kwk[2, 0, ild] = -np.multiply(k[0], C1[ilg])
+            Kwk[3, 0, ild] = np.multiply(k[0], C1[ilg])
+
+        else:
+            logger.critical(
+                f"A {self.wk_model} element model hasn't been implemented yet.\n"
+            )
+            raise NotImplementedError
+
+        # Updates internal values
+        self.beta = beta
+        self.R0 = R0
+        self.i = i
+        self.I = I
+        self.J = J
+        self.H = H
+        self.Kwk = Kwk
+
+        logger.info(
+            "Function vectorise_wk successfully run, updating:\n"
+            f"I:\t{I.shape}\n"
+            f"J:\t{J.shape}\n"
+            f"H:\t{H.shape}\n"
+            f"Kwk:\t{Kwk.shape}\n"
+        )
+
+        return True
+
+    def lagrange_multipliers(self):
+        """Calculates the Lagrange multipliers of the system.
+
+        Args:
+
+        Returns:
+        Todo:
+            * @todo Update parameter descriptions. @tl @eh
+
+        """
+
+        # Assigns internal variables
+        Pvec = self.Pvec
+        Dau = self.Daughters
+        Par = self.Parents
+        maxPvec = int(np.max(self.Hwk))
+        global_nodes = self.global_nodes
+        global_elems = self.global_elems
+        nojunct = self.no_junct
+        nolag = self.no_lagrange_mult
+
+        logger.debug(
+            "Lagrange multipliers called with arguments:\n"
+            f"Pvec:\t{Pvec.shape}\n"
+            f"Dau:\t{Dau.shape}\n"
+            f"Par:\t{Par.shape}\n"
+            f"maxPvec:\t{maxPvec}\n"
+            f"global_nodes:\t{global_nodes.shape}\n"
+            f"global_elems:\t{global_elems.shape}\n"
+            f"nojunct:\t{nojunct}\n"
+            f"nolag:\t{nolag}\n"
+        )
+
+        # Ensures that the daughter and parent areas don't contain empty entries.
+        d = Dau[:, 0] > 0
+        Dau = Dau[d, :]
+        p = Par[:, 0] > 0
+        Par = Par[p, :]
+        Dau = np.array(Dau, int)
+        Par = np.array(Par, int)
+
+        j = 0
+        k = maxPvec + 1
+        l = 0
+        KLM = []
+        ILM = []
+        JLM = []
+        HLM = []
+        FLMvecq = []
+        FLMvecp = []
+
+        for i in range(0, nojunct):
+
+            no_c = np.size([n for n, val in enumerate(Dau[i, :]) if val])
+            no_p = np.size([m for m, val in enumerate(Par[i, :]) if val])
+
+            # For 1 Daughter
+            if no_c == 1:
+
+                # For 1 Parent
+                if no_p == 1:
+
+                    d = global_elems[Dau[i, 0] - 1, 0]
+                    par = global_elems[Par[i, 0] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                    ]
+                    idy = [par * 2, d * 2 - 1]
+
+                    KLM.append([1, -1])
+                    ILM.append([k, k])
+                    JLM.append([idx[0], idx[1]])
+
+                    HLM.append([k])
+                    FLMvecq.append([idy[0], idy[1]])
+                    FLMvecp.append([idx[0], idx[1]])
+                    j = j + 2
+                    k = k + 1
+                    l = l + 1
+
+                # For 2 and 3 Parents
+                else:
+                    logger.critical(
+                        f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
+                    )
+                    raise NotImplementedError
+
+            # For 2 Daughters
+            elif no_c == 2:
+
+                # For 1 parent
+                if no_p == 1:
+
+                    d = global_elems[Dau[i, :2] - 1, 0]
+                    par = global_elems[Par[i, 0] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
+                    ]
+                    idy = [par * 2, d[0] * 2 - 1, d[1] * 2 - 1]
+
+                    KLM.append([1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1])
+                    JLM.append([idx[0], idx[1], idx[0], idx[2]])
+
+                    HLM.append([k, k + 1])
+                    FLMvecq.append([idy[0], idy[1]])
+                    FLMvecq.append([idy[0], idy[2]])
+
+                    FLMvecp.append([idx[0], idx[1]])
+                    FLMvecp.append([idx[0], idx[2]])
+
+                    j = j + 4
+                    k = k + 2
+                    l = l + 2
+
+                else:
+                    logger.critical(
+                        f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
+                    )
+                    raise NotImplementedError
+            else:
+                logger.critical(
+                    f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
+                )
+                raise NotImplementedError
+
+        # Unravels lists and converts to a numpy array
+        KLM = [val for sublist in KLM for val in sublist]
+        ILM = [val for sublist in ILM for val in sublist]
+        JLM = [val for sublist in JLM for val in sublist]
+        HLM = [val for sublist in HLM for val in sublist]
+        KLM = np.array(KLM).flatten()
+        ILM = np.array(ILM).flatten()
+        JLM = np.array(JLM).flatten() - 1
+        HLM = np.array(HLM).flatten()
+        FLMvecq = np.array(FLMvecq)
+        FLMvecp = np.array(FLMvecp)
+
+        # Updates internal variables
+        self.KLM = KLM
+        self.ILM = ILM
+        self.JLM = JLM
+        self.HLM = HLM
+        self.fLMvecq = FLMvecq
+        self.fLMvecp = FLMvecp
+
+        logger.info(
+            "Lagrange multipliers finished, returning:\n"
+            f"KLM:\t{KLM.shape}\n"
+            f"ILM:\t{ILM.shape}\n"
+            f"JLM:\t{JLM.shape}\n"
+            f"HLM:\t{HLM.shape}\n"
+            f"FLMvecq:\t{FLMvecq.shape}\n"
+            f"FLMvecp:\t{FLMvecp.shape}\n"
+        )
+        return True
+
+    # Sets up the boundary conditions
+    def boundary_conditions(
+        self,
+    ):
+        """Sets up the boundary conditions
+
+        Args:
+
+        Returns:
+
+            bool : True if successful. False otherwise.
+
+        """
+
+        # Assigns internal variables
+        bc_cor1 = self.boundary_condition_cor1
+        bc_cor2 = self.boundary_condition_cor2
+        bc_cor3 = self.boundary_condition_cor3
+        p0arterys = self.p0_arterys
+        p0veins = self.p0_veins
+        R1 = self.R1
+        R2 = self.R2
+        R3 = self.R3
+        C1 = self.C1
+        C2 = self.C2
+        WKvec = self.WKvec
+        wk_elem = self.wk_model
+        no_lagrange_mult = self.no_lagrange_mult
+        IP = self.IP
+
+        logger.debug(
+            "Setting up boundary conditions:\n"
+            f"bc_cor1:\t{bc_cor1.shape}\n"
+            f"bc_cor2:\t{bc_cor2.shape}\n"
+            f"bc_cor3:\t{bc_cor3.shape}\n"
+            f"R1:\t{R1.shape}\n"
+            f"R2:\t{R2.shape}\n"
+            f"R3:\t{R3.shape}\n"
+            f"C1:\t{C1.shape}\n"
+            f"C2:\t{C2.shape}\n"
+            f"WKvec:\t{WKvec.shape}\n"
+            f"no_lagrange_mult:\t{no_lagrange_mult.shape}\n"
+            f"IP:\t{IP.shape}\n"
+        )
+
+        if wk_elem == 5:
+            bcw = np.sort(
+                np.concatenate(
+                    ([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten())
+                )
+            )
+        elif wk_elem == 3:
+            bcw = np.sort(np.concatenate((bc_cor1.flatten(), bc_cor2.flatten())))
+        else:
+            logger.critical(
+                f"A {wk_elem} element Windkessel model hasn't been implemented yet.\n"
+                "Also, something should have failed by now. What gives?!\n"
+            )
+            raise NotImplementedError
+
+        pn = np.arange(np.max(WKvec) + no_lagrange_mult + 1)
+        pn = np.delete(pn, bcw, 0)
+
+        pp = np.zeros((np.shape(IP)[0], 2), int)
+
+        for j in range(0, np.size(R1)):
+            K = np.array(
+                [
+                    [1 / R1[j], -1 / R1[j], 0, 0],
+                    [-1 / R1[j], 1 / R1[j] + 1 / R2[j], -1 / R2[j], 0],
+                    [0, -1 / R2[j], 1 / R2[j] + 1 / R3[j], -1 / R3[j]],
+                    [0, 0, -1 / R3[j], 1 / R3[j]],
+                ]
+            )
+        f = np.zeros((4, 1))
+        f = f - np.matmul(K[:, [0, 3]], [[p0arterys], [p0veins]])
+        f = np.delete(f, [0, 3], 0)
+        K = np.delete(K, [0, 3], 0)
+        K = np.delete(K, [0, 3], 1)
+        pp1 = np.linalg.solve(K, f)
+        pp[j, 0] = pp1[0]
+        pp[j, 1] = pp1[1]
+
+        # Updates internal variables
+        self.bcw = bcw
+        self.pn = pn
+        self.pp = pp
+        self.f = f
+        self.K = K
+
+        logger.info(
+            "boundary_conditions finished, updating...:\n"
+            f"bcw:\t{bcw.shape}\n"
+            f"pn:\t{pn.shape}\n"
+            f"pp:\t{pp.shape}\n"
+            f"f:\t{f.shape}\n"
+            f"K:\t{K.shape}\n"
+        )
+        return True
+
+    # Initialises the system
+    def initialise(self):
+        """Initialises the system
+
+        Returns:
+
+            bool : True if successful. False otherwise.
+
+        """
+
+        # Assigns internal variables
+        ILM = self.ILM
+        JLM = self.JLM
+        KLM = self.KLM
+        HLM = self.HLM
+        IP = self.IP
+        p0arterys = self.p0_arterys
+        p0veins = self.p0_veins
+        bc_cor1 = self.boundary_condition_cor1
+        bc_cor2 = self.boundary_condition_cor2
+        bc_cor3 = self.boundary_condition_cor3
+        pp = self.pp
+        Qvec = self.Qvec
+        WKvec = self.WKvec
+        wk_model = self.wk_model
+        A0 = self.A0
+        beta = self.beta
+        nvec = self.nvec
+        I = self.I
+        J = self.J
+        H = self.H
+        Iwk = self.Iwk
+        Jwk = self.Jwk
+        Hwk = self.Hwk
+        Kwk = self.Kwk
+        global_nodes = self.global_nodes
+
+        logger.debug(
+            "Initialising with arguments:\n"
+            f"ILM:\t{ILM.shape}\n"
+            f"JLM:\t{JLM.shape}\n"
+            f"KLM:\t{KLM.shape}\n"
+            f"HLM:\t{HLM.shape}\n"
+            f"IP:\t{IP.shape}\n"
+            f"p0arterys:\t{p0arterys}\n"
+            f"p0veins:\t{p0veins}\n"
+            f"bc_cor1:\t{bc_cor1.shape}\n"
+            f"bc_cor2:\t{bc_cor2.shape}\n"
+            f"bc_cor3:\t{bc_cor3.shape}\n"
+            f"pp:\t{pp.shape}\n"
+            f"Qvec:\t{Qvec.shape}\n"
+            f"WKvec:\t{WKvec.shape}\n"
+            f"A0:\t{A0.shape}\n"
+            f"beta:\t{beta.shape}\n"
+            f"nvec:\t{nvec.shape}\n"
+            f"I:\t{I.shape}\n"
+            f"J:\t{J.shape}\n"
+            f"H:\t{H.shape}\n"
+            f"Iwk:\t{Iwk.shape}\n"
+            f"Jwk:\t{Jwk.shape}\n"
+            f"Hwk:\t{Hwk.shape}\n"
+            f"Kwk:\t{Kwk.shape}\n"
+            f"global_nodes:\t{global_nodes.shape}\n"
+        )
+
+        # Assigns pressure boundary conditions
+        artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
+        P = np.zeros((np.max(ILM) + 1, 1))
+        P[: np.max(WKvec)] = p0arterys
+        P[artc] = p0arterys
+        P[bc_cor1.flatten()] = 0
+        P[bc_cor2.flatten()] = 0
+        P[bc_cor3.flatten()] = p0veins
+        if wk_model == 5:
+            P[IP, 0] = pp
+        p0 = np.copy(P)
+        p_icycle = np.copy(P)
+        pext = p0 * 0
+        Pm1 = np.copy(P)
+        Pm2 = np.copy(P)
+
+        # Assigns flow boundary conditions
+        Q = np.zeros((int(Qvec[-1]) + 1, 1))
+        Qm1 = np.copy(Q)
+        Qm2 = np.copy(Q)
+        qext = np.zeros((np.max(ILM) + 1, 1))
+        Qwk = np.zeros((np.size(WKvec, 2) * 2, 1))
+        Qwkm1 = np.copy(Qwk)
+        Qwkm2 = np.copy(Qwkm1)
+
+        # Inital Area and Compliance
+        A = (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)) ** 2
+        Ca = (
+            2
+            * A0
+            * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
+            / (beta ** 2)
+        )
+        Alm = A.flatten("F")
+
+        # Flatten indices
+        I = I.flatten("F")
+        J = J.flatten("F")
+        H = H.flatten("F")
+        Kwk = Kwk.flatten("F")
+        Iwk = Iwk.flatten("F")
+        Jwk = Jwk.flatten("F")
+        Hwk = Hwk.flatten("F")
+
+        all_I = np.concatenate((I, Iwk, ILM, JLM))
+        all_J = np.concatenate((J, Jwk, JLM, ILM))
+        all_H = np.concatenate((H, Hwk, HLM))
+
+        # all_Hb=all_H*0+1
+        global_nodes = np.subtract(global_nodes, 1)
+
+        # Updates internal variables
+        self.P = P
+        self.p0 = p0
+        self.p_icycle = p_icycle
+        self.pext = pext
+        self.Pm1 = Pm1
+        self.Pm2 = Pm2
+        self.Q = Q
+        self.Qm1 = Qm1
+        self.Qm2 = Qm2
+        self.qext = qext
+        self.Qwk = Qwk
+        self.Qwkm1 = Qwkm1
+        self.Qwkm2 = Qwkm2
+        self.A = A
+        self.Ca = Ca
+        self.Alm = Alm
+        self.I = I
+        self.J = J
+        self.H = H
+        self.Kwk = Kwk
+        self.Iwk = Iwk
+        self.Jwk = Jwk
+        self.Hwk = Hwk
+        self.all_I = all_I
+        self.all_J = all_J
+        self.all_H = all_H
+        self.global_nodes = global_nodes
+
+    # Sets up the mesh
+    def setup(self):
+        """Sets up the network for the solver
+
+        Returns:
+            bool : True if successful. False otherwise.
+        """
+
+        # Redefines inflow, inlet_pres and outlet_pres with uniform time steps
+        self.temporal_mesh()
+
+        # Gets x and radius with uniform spacial steps.
+        self.spatial_mesh()
+
+        # Gets a nodal mesh.
+        self.nodal_mesh()
+
+        # Gets the indexes for the parent and daughter vessels along with junction indexes
+        self.N_Lagrange()
+
+        # Sets the initial wave speed for each element.
+        self.Init_Wavespeed()
+
+        # Gets the flow distribution parameters.
+        self.Windkessel_5elem()
+
+        # Gets the position of the Windkessel models.
+        self.Windkessel_Position()
+
+        # Vectorisation
+        self.allelem()
+
+        # Vectorises Windkessel Parameters
+        self.vectorise_wk()
+
+        # Calculates the Lagrange multipliers
+        self.lagrange_multipliers()
+
+        # Boundary and Initial Conditions
+        self.boundary_conditions()
+
+        # Initialisation
+        self.initialise()
+
+        return True

@@ -17,6 +17,8 @@ pytest-cov = "^2.11.1"
 Sphinx = "^3.5.4"
 sphinxcontrib-napoleon = "^0.7"
 pandas = "^1.2.4"
+tqdm = "^4.61.1"
+terminaltables = "^3.1.0"
 
 
 [tool.pytest.ini_options]

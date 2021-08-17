@@ -14,7 +14,7 @@ from scipy import sparse
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
-from src import Solver_Files as solver
+from src import Solver
 
 # Tests stiffness matrix
 def test_Stiffnex_Matrix():
@@ -48,8 +48,7 @@ def test_Stiffnex_Matrix():
     for count in [0, 4]:
 
         # Gets values from Stiffness_Matrix function
-        stiff_start = time.time()
-        Keb, feb, Ke, fe = solver.Stiffness_Matrix(
+        Keb, feb, Ke, fe = Solver.Stiffness_Matrix(
             lengths,
             flow_1,
             flow_2,
@@ -64,16 +63,14 @@ def test_Stiffnex_Matrix():
             mu,
             k,
         )
-        stiff_end = time.time()
 
         # Calculates true values
-        test_start = time.time()
         true_Ke = np.zeros((1, 4, no_elements))
         true_fe = np.zeros((1, 2, no_elements))
         true_Keb = np.zeros(np.size(true_Ke))
         true_feb = np.zeros(np.size(true_fe))
 
-        dtaudx = -22 * mu * flow_1 * np.pi / (areas ** 2)
+        dtaudx = -8 * mu * flow_1 * np.pi / (areas ** 2)
 
         rho_div_A = rho / areas
         Ca_div_A32 = compliance / (areas ** 1.5)
@@ -127,7 +124,6 @@ def test_Stiffnex_Matrix():
         true_fe = true_fe.reshape(2, 1, no_elements)
         true_Keb = true_Ke.flatten("F")
         true_feb = true_fe.flatten("F")
-        test_end = time.time()
 
         # Checks shapes
         assert np.all(Ke.shape == (4, 1, no_elements))
@@ -141,15 +137,26 @@ def test_Stiffnex_Matrix():
         assert np.all(np.abs(Keb - true_Keb) / true_Keb < tol)
         assert np.all(np.abs(feb - true_feb) / true_feb < tol)
 
-        logger.info(
-            "Stiffness matrix testing time:\n"
-            f"Solver_Files: {stiff_end - stiff_start}\n"
-            f"Test file: {test_end - test_start}\n"
-        )
-
 
 def test_Windkessel_Model():
 
+    # Tests 3 element
+    C1 = np.array([3.1287e-6])
+    C2 = np.array([0])
+    P1 = np.array([10e4, 10e4, 0, 0]).flatten()
+    P2 = P1
+    k = np.array([300, -400, 100])
+
+    WKvec = np.array([[[0, 1, 1], [1, 3, 2]]])
+    ile = np.arange(2, WKvec.shape[2], 3)
+
+    fet = Solver.Windkessel_Model(C1, C2, P1[WKvec], P2[WKvec], ile, 0, 0, k)
+    f_val = 93.861
+    true_fet = np.array([0, 0, 0, 0, f_val, -f_val])
+
+    assert np.all(fet - f_val < 1e-9)
+
+    # Tests 5 element
     no_elements = 20
     tol = 1e-12
     ile = np.arange(3, no_elements, 5)
@@ -163,7 +170,7 @@ def test_Windkessel_Model():
 
     k = [1, 2, 3]
 
-    fet = solver.Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k)
+    fet = Solver.Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k)
 
     true_fe = np.zeros((1, 2, no_elements))
     true_fe[0, :, ile] = (
