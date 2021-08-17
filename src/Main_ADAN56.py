@@ -19,7 +19,7 @@ from tqdm import tqdm
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import Load_Inputs
-from src import Mesh_Creation_Functions as MCF
+from src import Vasculature_Mesh
 from src import Parameter_Estimations
 from src import Solver
 from src import cli_debugger
@@ -63,7 +63,7 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    vasc_mesh = MCF.Vasculature_Mesh(
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
         model_param_filename="data/ADAN56/model_parameters.toml",
         mesh_filename="data/ADAN56/Adan56.xls",
         inflow_filename="data/ADAN56/mesh.xlsx",

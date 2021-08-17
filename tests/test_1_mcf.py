@@ -11,7 +11,7 @@ import numpy as np
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
-from src import Mesh_Creation_Functions as mcf
+from src import Vasculature_Mesh
 
 
 def test_spatial_mesh():
@@ -33,7 +33,7 @@ def test_spatial_mesh():
     vessel_no_elements = vessel_no_elements.astype(np.intc)
 
     # Sets the object variables
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.elem_lengths_dict = L
     vasc_mesh.elem_area_dict = A
     vasc_mesh.dx = dx
@@ -73,7 +73,7 @@ def test_temporal_mesh():
     outlet_pres = t
 
     # Sets the object variables
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.dt = dt
     vasc_mesh.t = t
     vasc_mesh.inflow = inflow
@@ -118,7 +118,7 @@ def test_nodal_mesh():
     daughters_v3 = np.array([0, 0, 0, 0, 0])
 
     # Sets up vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.Vessel_Indexes = vessel_indexes
     vasc_mesh.no_v_elem = no_vessel_elem_array
     vasc_mesh.rad_all = radii_array
@@ -201,7 +201,7 @@ def test_N_Lagrange():
     daughters_v3 = np.array([0, 0, 0, 0, 0])
 
     # Sets up the vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.Vessel_Indexes = vessel_indexes
     vasc_mesh.Daughter1 = daughters_v1
     vasc_mesh.Daughter2 = daughters_v2
@@ -240,7 +240,7 @@ def test_Init_Wavespeed():
     rho = 2 / 3
 
     # Sets up vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.A0 = elem_area
     vasc_mesh.rho = rho
 
@@ -279,7 +279,7 @@ def test_Windkessel_Position():
     pres_vec = np.arange(0, global_elems[-1, 1])
 
     # Sets up the vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.Vessel_Indexes = vessel_indexes
     vasc_mesh.global_nodes = global_nodes
     vasc_mesh.global_elems = global_elems
@@ -411,7 +411,7 @@ def test_allelem():
     elem_lengths = np.ones(no_elements)
 
     # Sets up vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.A0 = elem_area
     vasc_mesh.no_ttl_elem = no_elements
     vasc_mesh.La = elem_lengths
@@ -502,7 +502,7 @@ def test_lagrange_multipliers():
     beg_end_nodes[:, 0] = beg_end_nodes[:, 1] - no_vessel_elem_array
 
     # Creates the vascular mesh
-    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
     vasc_mesh.Pvec = pres_vec
     vasc_mesh.Daughters = daughter_vessel_indexes
     vasc_mesh.Parents = parent_vessel_indexes

@@ -24,7 +24,6 @@ import matplotlib.pyplot as plt
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import Load_Inputs
-from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
 
 # Slow windkessel model just to get stuff to work
