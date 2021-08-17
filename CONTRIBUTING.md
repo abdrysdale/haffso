@@ -10,12 +10,14 @@
    - Feel free to submit new issues too!
 5. Create a new descriptively named branch off the main branch.
 	- It may be helpful to use the below table for branch naming where `<desc>` is a concise description of the goal with *ideally* the issue number:
+	
 	| Issue Label | Suggested Branch Name |
 	|:--- | :---|
 	| `bug` 	| `fix/<desc>`	|
 	| `doc` 	| `doc/<desc>` 	|
 	| `enhancement` | `enchance/<desc>`	|
 	| `feature`	| `feature/<desc>` 	|
+
     - Branches are created with:
      ``git checkout -b <branch-name>``
 6. Fix the problem and ensure that the fix passes all tests (write more tests if you need).
