@@ -66,9 +66,9 @@ def main():
     """
 
     vasc_mesh = MCF.Vasculature_Mesh(
-        model_param_filename="data/user_variables.toml",
-        mesh_filename="data/MatInput.mat",
-        inflow_filename="data/Input_Variables.mat",
+        model_param_filename="data/FFR/user_variables.toml",
+        mesh_filename="data/FFR/MatInput.mat",
+        inflow_filename="data/FFR/Input_Variables.mat",
         load_names=False,
         scenario="FFR",
     )
