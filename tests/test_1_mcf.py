@@ -24,8 +24,8 @@ def test_spatial_mesh():
     vessel_lengths = np.array([10, 20])
 
     # Creates the radii and length dictionaries
-    L = {1: element_length, 2: 2*element_length}
-    A = {1: element_area, 2: 2*element_area}
+    L = {1: element_length, 2: 2 * element_length}
+    A = {1: element_area, 2: 2 * element_area}
 
     # Calculates the number of elements per vessel
     vessel_no_elements = np.ceil(vessel_lengths / dx)
@@ -50,15 +50,17 @@ def test_spatial_mesh():
 
     # Correct checks values are correct.
     x_uniform_true = np.linspace(
-            0, 
-            np.cumsum(L[2])[-1],
-            endpoint=True, 
-            num=vessel_no_elements[-1] + 1,
+        0,
+        np.cumsum(L[2])[-1],
+        endpoint=True,
+        num=vessel_no_elements[-1] + 1,
     )
     assert np.all(x_uniform == x_uniform_true)
     assert np.all(v == vessel_no_elements)
     assert np.all(area_all[: vessel_no_elements[0] + 1] == A[1])
-    assert np.all(area_all[vessel_no_elements[0] + 1:] == np.arange(A[2][0],A[2][-1]+dx, dx))
+    assert np.all(
+        area_all[vessel_no_elements[0] + 1 :] == np.arange(A[2][0], A[2][-1] + dx, dx)
+    )
 
 
 def test_temporal_mesh():
@@ -89,10 +91,10 @@ def test_temporal_mesh():
 
     # Tests outcomes
     inflow_true = np.linspace(
-            0,
-            t[-1],
-            num=int((t[-1] + dt)/dt),
-            endpoint=True,
+        0,
+        t[-1],
+        num=int((t[-1] + dt) / dt),
+        endpoint=True,
     )
     assert np.all(inflow_interpolated == inflow_true)
     assert np.all(inlet_pres_interpolated == inflow_true)

@@ -112,9 +112,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 load_wk_values=load_wk_values,
             )
         else:
-            logger.info(
-                "Parameters not loaded and must be created manually."
-            )
+            logger.info("Parameters not loaded and must be created manually.")
 
     def temporal_mesh(self):
         """Creates a time uniform mesh from original data via interpolation
