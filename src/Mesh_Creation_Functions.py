@@ -20,6 +20,10 @@ from src import Parameter_Estimations
 class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     """Vasculature Mesh class
 
+    Args:
+        load_params (bool, optional) : Whether to load inputs or manually set all values.
+            Defaults to True.
+
     Attributes:
         dx (float) : Desired maximum dx (cm).
         dt (float) : Time step (s).
@@ -94,16 +98,23 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         scenario="ADAN56",
         wk_model=5,
         load_wk_values=False,
+        load_params=True,
     ):
-        super().__init__(
-            model_param_filename=model_param_filename,
-            mesh_filename=mesh_filename,
-            inflow_filename=inflow_filename,
-            load_names=load_names,
-            scenario=scenario,
-            wk_model=wk_model,
-            load_wk_values=load_wk_values,
-        )
+
+        if load_params:
+            super().__init__(
+                model_param_filename=model_param_filename,
+                mesh_filename=mesh_filename,
+                inflow_filename=inflow_filename,
+                load_names=load_names,
+                scenario=scenario,
+                wk_model=wk_model,
+                load_wk_values=load_wk_values,
+            )
+        else:
+            logger.info(
+                "Parameters not loaded and must be created manually."
+            )
 
     def temporal_mesh(self):
         """Creates a time uniform mesh from original data via interpolation
@@ -164,7 +175,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Uses interpolation to sample radius at uniformly spaced intervals.
 
         Args:
-            r (dict) : A dictionary of each vessel's (element-wise) radii.
+            a (dict) : A dictionary of each vessel's (element-wise) area.
                 Where the vessel's key is the vessel index.
             L (dict float) : A dictionary of each vessel's (element-wise) length.
                 Where the vessel's key is the vessel index.
@@ -215,7 +226,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             # Assigns x_uniform as uniform spacial mesh
             x_uniform = np.linspace(
                 x[0],
-                x[-1] + x[1],
+                x[-1],
                 num=int(v[t]) + 1,
                 endpoint=True,
             )

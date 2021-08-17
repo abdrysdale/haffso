@@ -18,21 +18,24 @@ def test_spatial_mesh():
 
     # Creates a linearly increasing radius and element length.
     no_elements = 10
-    element_rad = np.arange(0, no_elements + 1, 1)
+    element_area = np.arange(0, no_elements + 1, 1)
     element_length = np.ones(no_elements)
+    dx = 1
+    vessel_lengths = np.array([10, 20])
 
     # Creates the radii and length dictionaries
-    r = {1: element_rad, 2: element_rad}
-    L = {1: element_length, 2: element_length}
+    L = {1: element_length, 2: 2*element_length}
+    A = {1: element_area, 2: 2*element_area}
 
-    dx = 0.5
-    vessel_lengths = np.array([10, 20])
-    vessel_no_elements = np.array(vessel_lengths / dx, dtype=np.intc) + 1
+    # Calculates the number of elements per vessel
+    vessel_no_elements = np.ceil(vessel_lengths / dx)
+    vessel_no_elements += np.mod(vessel_no_elements, 2)
+    vessel_no_elements = vessel_no_elements.astype(np.intc)
 
     # Sets the object variables
-    vasc_mesh = mcf.Vasculature_Mesh()
-    vasc_mesh.elem_rads_dict = r
+    vasc_mesh = mcf.Vasculature_Mesh(load_params=False)
     vasc_mesh.elem_lengths_dict = L
+    vasc_mesh.elem_area_dict = A
     vasc_mesh.dx = dx
     vasc_mesh.Length = vessel_lengths
 
@@ -42,18 +45,20 @@ def test_spatial_mesh():
     # Updates the variables
     x_uniform = vasc_mesh.x_uniform
     position = vasc_mesh.position
-    rad = vasc_mesh.rad
-    rad_all = vasc_mesh.rad_all
+    area_all = vasc_mesh.A0
     v = vasc_mesh.no_v_elem
 
     # Correct checks values are correct.
-    assert np.all(x_uniform == np.arange(vessel_no_elements[-1]) * (dx / 2))
-    assert np.all(position[0] == np.arange(vessel_no_elements[0]) * (dx))
-    assert np.all(rad[0] == position[0])
-    assert np.all(rad[1] == position[1])
-    assert np.all(rad_all[: vessel_no_elements[0]] == rad[0])
-    assert np.all(rad_all[vessel_no_elements[0] :] == rad[1])
-    assert np.all(v == vessel_no_elements - 1)
+    x_uniform_true = np.linspace(
+            0, 
+            np.cumsum(L[2])[-1],
+            endpoint=True, 
+            num=vessel_no_elements[-1] + 1,
+    )
+    assert np.all(x_uniform == x_uniform_true)
+    assert np.all(v == vessel_no_elements)
+    assert np.all(area_all[: vessel_no_elements[0] + 1] == A[1])
+    assert np.all(area_all[vessel_no_elements[0] + 1:] == np.arange(A[2][0],A[2][-1]+dx, dx))
 
 
 def test_temporal_mesh():
