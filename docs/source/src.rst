@@ -4,34 +4,42 @@ src package
 Submodules
 ----------
 
-src.Main module
----------------
+src.Main\_ADAN56 module
+------------------------
 
-.. automodule:: src.Main
+.. automodule:: src.Main_ADAN56
    :members:
    :undoc-members:
    :show-inheritance:
 
-src.Mesh\_Creation\_Functions module
+src.Vasculature\_Mesh
 ------------------------------------
 
-.. automodule:: src.Mesh_Creation_Functions
+.. automodule:: src.Vasculature_Mesh
    :members:
    :undoc-members:
    :show-inheritance:
 
 src.Parameter\_Estimations module
----------------------------------
+----------------------------------
 
 .. automodule:: src.Parameter_Estimations
    :members:
    :undoc-members:
    :show-inheritance:
 
-src.Solver\_Files module
+src.Solver module
 ------------------------
 
-.. automodule:: src.Solver_Files
+.. automodule:: src.Solver
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+src.cli\_debugger module
+-------------------------
+
+.. automodule:: src.cli_debugger
    :members:
    :undoc-members:
    :show-inheritance:
