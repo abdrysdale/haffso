@@ -1,5 +1,8 @@
 #! /usr/bin/env python
-"""Main FFR code"""
+""" 
+File contains function that the CFD solver utilises when simulating the
+blood flow in the coronary arteries
+"""
 
 # Python imports
 import os
@@ -12,7 +15,7 @@ import pandas as pd
 import scipy.sparse
 import scipy.sparse.linalg
 from loguru import logger
-import toml
+from tqdm import tqdm
 
 # Debugging
 import matplotlib.pyplot as plt
@@ -21,386 +24,298 @@ import matplotlib.pyplot as plt
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import Load_Inputs
-from src import Mesh_Creation_Functions as MCF
 from src import Parameter_Estimations
-from src import Solver_Files
 
-UPDATE_PLOTS = False
+# Slow windkessel model just to get stuff to work
+def slow_windkessel(C, R, Z, P1, P2, k):
+
+    Ce = np.zeros((4, 4))
+    Ce[1, 1] = C
+    Ce[1, 2] = -C
+    Ce[3, 1] = -C
+    Ce[3, 2] = C
+
+    Re = np.array(
+        [
+            [1 / Z, -1 / Z, 0, 0],
+            [-1 / Z, 1 / Z + 1 / R, 0, -1 / R],
+            [0, -1 / R, 0, 1 / R],
+            [0, 0, 0, 0],
+        ]
+    )
+
+    Ke = k[0] * Ce + Re
+    fe = np.matmul(Ce, -k[1] * P1 - k[2] * P2)
+
+    return Ke, fe
 
 
-def setup(
-    vasc_mesh,
-    model_params,
+# Stiffness Matrix
+def Stiffness_Matrix(
+    L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, tau_const=-8, log=False
 ):
-    """Sets up the network for the solver
-
-    Args:
-        vasc_mesh (obj) : An object containing vasculature mesh parameters.
-        model_params (obj) : An object containing model parameters.
-
-    Returns:
     """
 
-    # Assigns parameters
-    # This is temporary until functions are incorporated into the class
-    Daughter1 = vasc_mesh.Daughter1
-    Daughter2 = vasc_mesh.Daughter2
-    Daughter3 = vasc_mesh.Daughter3
-    Length = vasc_mesh.Length
-    Vessel = vasc_mesh.Vessel_Indexes
+    Finds the matricies F_e and K_e.
+
+    Args:
+
+        L (ndarry) : 3D array of the element lengths.
+            Array size must be 1x1xN, where N is the number of elements.
+        Qm1 (ndarry) : 3D array of the element flows.
+            Array size must be 1x2xN, where N is the number of elements.
+        Qm2 (ndarry) : 3D array of the element flows.
+            Array size must be 1x2xN, where N is the number of elements.
+        Pm1 (ndarry) : 3D array of the element pressures.
+            Array size must be 1x2xN, where N is the number of elements.
+        Pm2 (ndarry) : 3D array of the element pressures.
+            Array size must be 1x2xN, where N is the number of elements.
+        A (ndarry) : 3D array of the element areas.
+            Array size must be 1x2xN, where N is the number of elements.
+        Ca (ndarry) : 3D array of the element compliance.
+            Array size must be 1x2xN, where N is the number of elements.
+        nvec (ndarry) : 3D array of the element vectors.
+            Array size must be 1x2xN, where N is the number of elements.
+        dqndx (ndarry) : 3D array of the element dq^n/dx.
+            Array size must be 1x2xN, where N is the number of elements.
+        cnt (int) : Running count.
+        rho (float) : Blood density.
+        mu (float) : Blood viscosity.
+        k (list) : Constants (floats) for second order backward difference in time.
+        tau_const (float, optional) : The constant preceeding the dtau/dx calculation.
+            Defaults to -8.
+        log (bool, optional) : Whether to display logs. Default is False.
+
+    Returns:
+
+        Keb (ndarry) : A 1D array of the flattened Ke matrix.
+        feb (ndaryy) : A 1D array of the flattered fe vector.
+        Ke (ndarry) : A 3D array of the Ke matrix.
+           Array size should be 4x1xN, where N is the total number of elements.
+        fe (ndarry) : A 3D array of the fe vector.
+           Array size should be 2x1xN, where N is the total number of elements.
+    """
+
+    # Logging
+    if log:
+        logger.debug(
+            "Stiffness_Matrix called with the following parameters:\n"
+            "Variable\tMean\t\t\tShape\n"
+            f"L:\t{np.mean(L)},\t{L.shape}\n"
+            f"Qm1:\t{np.mean(Qm1)},\t{Qm1.shape}\n"
+            f"Qm2:\t{np.mean(Qm2)},\t{Qm2.shape}\n"
+            f"Pm1:\t{np.mean(Pm1)},\t{Pm1.shape}\n"
+            f"Pm2:\t{np.mean(Pm2)},\t{Pm2.shape}\n"
+            f"A:\t{np.mean(A)},\t{A.shape}\n"
+            f"Ca:\t{np.mean(Ca)},\t{Ca.shape}\n"
+            f"nvec:\t{np.mean(nvec)},\t{nvec.shape}\n"
+            f"dqndx:\t{np.mean(dqndx)},\t{dqndx.shape}\n"
+            "\n--//--\t\tType\t\t\tValue\n"
+            f"cnt:\t{type(cnt)},\t\t\t{cnt}\n"
+            f"rho:\t{type(rho)},\t\t{rho}\n"
+            f"mu:\t{type(mu)},\t\t{mu}\n"
+            f"k:\t{type(k)},\t\t\t{k}\n"
+        )
+
+    no_elements = np.size(L)
+
+    La = rho / A
+    d = Ca / (A ** 1.5)
+    D = 2 * np.sqrt(A / np.pi)
+
+    if cnt > 3:
+        Gamma = 50 / D + 200
+    else:
+        Gamma = np.zeros((1, 2, no_elements))
+
+    dtaudx = tau_const * mu * Qm1 * np.pi / (A ** 2)
+
+    Fe = np.zeros((1, 4, no_elements))
+    Fe[0, :2, :] = k[0] * Ca * L / 2
+    Fe[0, 2:, :] = 1 + k[0] * d * Gamma
+    Fe[0, 2, :] *= -1
+
+    Ge = np.ones((1, 4, no_elements))
+    Ge[0, 0, :] -= 2
+    Ge[0, 2:, :] = k[0] * La * L / 2
+
+    X = np.sum(dtaudx - La * dqndx, axis=1)
+
+    he = np.zeros((1, 2, no_elements))
+    he[0, 0, :] = np.sum(
+        Ca * L / 2 * (-k[1] * Pm1 - k[2] * Pm2),
+        axis=1,
+    )
+    he[0, 1, :] = (
+        X * L / 2
+        + np.sum(
+            La * L / 2 * (-k[1] * Qm1 - k[2] * Qm2),
+            axis=1,
+        )
+        + np.diff(
+            d * Gamma * (-k[1] * Pm1 - k[2] * Pm2),
+            axis=1,
+        )
+    )
+
+    # Assembles the K matrix and f vector
+    Ke = np.zeros((1, 4, no_elements))
+    fe = np.zeros((1, 2, no_elements))
+    Keb = np.zeros(np.size(Ke))
+    feb = np.zeros(np.size(fe))
+
+    Ke[0, 0, :] = -Ge[0, 3, :] * Fe[0, 0, :] + Ge[0, 1, :] * Fe[0, 2, :]
+    Ke[0, 1, :] = -Ge[0, 2, :] * Fe[0, 0, :] + Ge[0, 0, :] * Fe[0, 2, :]
+    Ke[0, 2, :] = -Ge[0, 3, :] * Fe[0, 1, :] + Ge[0, 1, :] * Fe[0, 3, :]
+    Ke[0, 3, :] = -Ge[0, 2, :] * Fe[0, 1, :] + Ge[0, 0, :] * Fe[0, 3, :]
+    Ke /= Ge[0, 0, :] * Ge[0, 3, :] - Ge[0, 1, :] * Ge[0, 2, :]
+
+    fe[0, 0, :] = -Ge[0, 3, :] * he[0, 0, :] + Ge[0, 1, :] * he[0, 1, :]
+    fe[0, 1, :] = -Ge[0, 2, :] * he[0, 0, :] + Ge[0, 0, :] * he[0, 1, :]
+    fe /= Ge[0, 0, :] * Ge[0, 3, :] - Ge[0, 1, :] * Ge[0, 2, :]
+
+    # Reshapes for final output
+    Ke = Ke.reshape(4, 1, no_elements)
+    fe = fe.reshape(2, 1, no_elements)
+    Keb = Ke.flatten("F")
+    feb = fe.flatten("F")
+
+    if log:
+        logger.debug(
+            "Stiffness_Matrix returning the following parameters:\n"
+            "Variable\tMean\t\t\tShape\n"
+            f"Keb:\t{np.mean(Keb)},\t{Keb.shape}\n"
+            f"feb:\t{np.mean(feb)},\t{feb.shape}\n"
+            f"Ke:\t{np.mean(Ke)},\t{Ke.shape}\n"
+            f"fe:\t{np.mean(fe)},\t{fe.shape}\n"
+        )
+    return Keb, feb, Ke, fe
+
+
+# Windkessel Model
+def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
+    """Returns the fe vector for the Windkessel elements.
+
+    Args:
+        C1 (ndarry) : The arterial compliance.
+        C2 (ndarry) : The venous system compliance.
+        P1 (ndarry) : The pressures for the current time step.
+        P2 (ndarry) : The pressures for the previous time step.
+        ile (ndarry) : Global indexes for the arterial compliance Windkessel elements.
+        ilf (ndarry) : Global indexes for the venous compliance Windkessel elements.
+        ilg (ndarry) : Indexes of compliance elements to be used in calculation.
+        k (list) : Constants (floats) for second order backward difference in time.
+        element (int, optional) : The number of elements to use in the Windkessel model.
+            Current options are 3" or 5". Defaults to 5.
+
+    Returns:
+        fet (ndarry) : fe vector for Windkessel elements.
+
+    """
+
+    # Case for the 5 element model
+    if element == 5:
+        fe = np.zeros((1, 2, np.shape(P1)[2]))
+        fe1 = C1[ilg] * (-k[1] * P1[0, 0, ile] - k[2] * P2[0, 0, ile]) - C1[ilg] * (
+            -k[1] * P1[0, 1, ile] - k[2] * P2[0, 1, ile]
+        )
+        fe2 = -C1[ilg] * (-k[1] * P1[0, 0, ile] - k[2] * P2[0, 0, ile]) + C1[ilg] * (
+            -k[1] * P1[0, 1, ile] - k[2] * P2[0, 1, ile]
+        )
+        fe3 = C2[ilg] * (-k[1] * P1[0, 0, ilf] - k[2] * P2[0, 0, ilf]) - C2[ilg] * (
+            -k[1] * P1[0, 1, ilf] - k[2] * P2[0, 1, ilf]
+        )
+        fe4 = -C2[ilg] * (-k[1] * P1[0, 0, ilf] - k[2] * P2[0, 0, ilf]) + C2[ilg] * (
+            -k[1] * P1[0, 1, ilf] - k[2] * P2[0, 1, ilf]
+        )
+        fe[0, 0, ile] = fe1
+        fe[0, 1, ile] = fe2
+        fe[0, 0, ilf] = fe3
+        fe[0, 1, ilf] = fe4
+        fet = fe.flatten("F")
+
+    # Case for the 3 element model
+    elif element == 3:
+
+        # Calculates the f vector for the Windkessel elements
+        fet = np.zeros((1, 2, P1.shape[2]))
+        fet[0, 0, ile] = C1[ilg] * (
+            -k[1] * (P1[0, 0, ile] - P1[0, 1, ile])
+            - k[2] * (P2[0, 0, ile] - P2[0, 1, ile])
+        )
+        fet[0, 1, ile] = -fet[0, 0, ile]
+        fet = fet.flatten("F")
+
+    else:
+        logger.critical(f"A {element} element model hasn't been implemented yet.")
+        raise NotImplementedError
+
+    return fet
+
+
+# Main solver function
+def solver(vasc_mesh):
+
+    # Loads in input parameters from Vascular_Mesh object.
+    inlet_pres = vasc_mesh.inlet_pres
+    mu = vasc_mesh.mu
+    rho = vasc_mesh.rho
+    max_cycle = vasc_mesh.max_cycle
+    tol = vasc_mesh.tol
+    ncycle = vasc_mesh.ncycle
     L = vasc_mesh.elem_lengths
-    r = vasc_mesh.elem_rads_dict
-    dx = vasc_mesh.dx
-    dt = vasc_mesh.dt
+    Q = vasc_mesh.Q
     t = vasc_mesh.t
+    dt = vasc_mesh.dt
+    P = vasc_mesh.P
+    all_H = vasc_mesh.all_H
+    all_I = vasc_mesh.all_I
+    all_J = vasc_mesh.all_J
+    bcw = vasc_mesh.bcw
+    Pm1 = vasc_mesh.Pm1
+    Pm2 = vasc_mesh.Pm2
+    Qm1 = vasc_mesh.Qm1
+    Qm2 = vasc_mesh.Qm2
+    A = vasc_mesh.A
+    Ca = vasc_mesh.Ca
+    nvec = vasc_mesh.nvec
+    k = vasc_mesh.k
+    C1 = vasc_mesh.C1
+    C2 = vasc_mesh.C2
+    R1 = vasc_mesh.R1
+    R2 = vasc_mesh.R2
+    WKvec = vasc_mesh.WKvec
+    ile = vasc_mesh.ild
+    ilf = vasc_mesh.ilf
+    ilg = vasc_mesh.ilg
+    fLMvecq = vasc_mesh.fLMvecq
+    Alm = vasc_mesh.Alm
+    Kwk = vasc_mesh.Kwk
+    KLM = vasc_mesh.KLM
     inflow = vasc_mesh.inflow
-    LA_pres = vasc_mesh.LA_pres
-    LV_pres = vasc_mesh.LV_pres
+    bc_cor1 = vasc_mesh.boundary_condition_cor1
+    bc_cor2 = vasc_mesh.boundary_condition_cor2
+    bc_cor3 = vasc_mesh.boundary_condition_cor3
+    outlet_pres = vasc_mesh.outlet_pres
+    A0 = vasc_mesh.A0
+    p0 = vasc_mesh.p0
+    pext = vasc_mesh.pext
+    beta = vasc_mesh.beta
+    global_nodes = vasc_mesh.global_nodes
+    global_elems = vasc_mesh.global_elems
+    nvecq = vasc_mesh.nvecq
+    upw = vasc_mesh.upw
+    dnw = vasc_mesh.dnw
+    qext = vasc_mesh.qext
+    pn = vasc_mesh.pn
+    i = vasc_mesh.i
+    Qwkm1 = vasc_mesh.Qwkm1
+    Qwk = vasc_mesh.Qwk
+    tau_const = vasc_mesh.tau_const
 
-    rho = model_params.rho
-    mu = model_params.mu
-    xi = model_params.xi
-    max_cycle = model_params.max_cycle
-    ncycle = model_params.ncycle
-    tol = model_params.tol
-
-    # Redefines inflow, LA_pres and LV_pres with uniform time steps
-    dt, t, k, inflow, LA_pres, LV_pres = MCF.temporal_mesh(
-        dt, t, inflow, LA_pres, LV_pres
-    )
-    # Updates the plots if true
-    if UPDATE_PLOTS:
-        plt.plot(t, LA_pres / 1000, label="Left Aorta")
-        plt.plot(t, LV_pres / 1000, label="Left Ventricle")
-        plt.title("Left Aorta and Ventricle Pressures")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time (s)")
-        plt.legend()
-        plt.savefig("figures/L_Heart_pres_FFR.png")
-
-    # Gets x and radius with uniform spacial steps.
-    xnew, xnewb, rad, rad_all, Vnelem = MCF.spatial_mesh(r, L, dx, Length)
-
-    # Gets a nodal mesh.
-    (
-        A0,
-        npnode,
-        nqnode,
-        nelem,
-        La,
-        gnode,
-        gelem,
-        Pvec,
-        upw,
-        dnw,
-        inode,
-        Qvec,
-    ) = MCF.nodal_mesh(Vessel, Vnelem, rad_all, Length, Daughter1, Daughter2, Daughter3)
-
-    # Gets the indexes for the parent and daughter vessels along with junction indexes
-    Par, Dau, nlag, njunction = MCF.N_Lagrange(Daughter1, Daughter2, Daughter3, Vessel)
-    artc = range(int(gnode[0, 0] - 1), int(gnode[-1, -1]))
-
-    # Sets the initial wave speed for each element.
-    c0sq, Z0 = MCF.Init_Wavespeed(A0, rho)
-
-    # Gets the flow distribution parameters.
-    ratio, Terminal, VB, R1, R2, R3, C1, C2 = Parameter_Estimations.flow_distribution(
-        Par,
-        Dau,
-        gnode,
-        A0,
-        Vessel,
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        njunction,
-        inflow,
-        rho,
-    )
-
-    # Gets the position of the Windkessel models.
-    (
-        WKvec,
-        R1,
-        R2,
-        R3,
-        C1,
-        C2,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        Iwk,
-        Jwk,
-        Hwk,
-        ila,
-        ilb,
-        ilc,
-        ild,
-        ile,
-        ilf,
-        ilg,
-        IP,
-    ) = MCF.Windkessel_Position(
-        Vessel, gnode, gelem, VB, Pvec, R1, R2, R3, C1, C2, Terminal
-    )
-
-    # Vectorisation
-    A0, L, inode1, nvec, nvecq, upw, dnw = MCF.allelem(
-        A0, nelem, La, inode, Qvec, Pvec, upw, dnw
-    )
-
-    # Calculates beta and R0
-    R0 = np.sqrt(A0 / np.pi)
-    beta = 4 / 3 * np.sqrt(np.pi) * (R0 * (2e7 * np.exp(-22.53 * R0) + 8.65e5))
-
-    # Vectorisation
-    # 1D Blood Flow
-    i = [*range(0, nelem, 1)]
-    I = np.zeros((4, 1, np.size(i)), int)
-    J = np.zeros((4, 1, np.size(i)), int)
-    H = np.zeros((2, 1, np.size(i)), int)
-    I[:, :, i] = [[nvec[0, 0, i]], [nvec[0, 1, :]], [nvec[0, 0, :]], [nvec[0, 1, :]]]
-    J[:, :, i] = [[nvec[0, 0, i]], [nvec[0, 0, :]], [nvec[0, 1, :]], [nvec[0, 1, :]]]
-    H[:, :, i] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
-    # R1 Elements
-    Kwk = np.zeros((4, 1, np.max(ilf) + 1))
-    Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
-    Kwk[1, 0, ilb] = -np.divide(1, R1[ilg])
-    Kwk[2, 0, ilb] = -np.divide(1, R1[ilg])
-    Kwk[3, 0, ilb] = np.divide(1, R1[ilg])
-    # R2 Elements
-    Kwk[0, 0, ilc] = np.divide(1, R2[ilg])
-    Kwk[1, 0, ilc] = -np.divide(1, R2[ilg])
-    Kwk[2, 0, ilc] = -np.divide(1, R2[ilg])
-    Kwk[3, 0, ilc] = np.divide(1, R2[ilg])
-    # R3 Elements
-    Kwk[0, 0, ild] = np.divide(1, R3[ilg])
-    Kwk[1, 0, ild] = -np.divide(1, R3[ilg])
-    Kwk[2, 0, ild] = -np.divide(1, R3[ilg])
-    Kwk[3, 0, ild] = np.divide(1, R3[ilg])
-    # C1 Elements
-    Kwk[0, 0, ile] = np.multiply(k[0], C1[ilg])
-    Kwk[1, 0, ile] = -np.multiply(k[0], C1[ilg])
-    Kwk[2, 0, ile] = -np.multiply(k[0], C1[ilg])
-    Kwk[3, 0, ile] = np.multiply(k[0], C1[ilg])
-    # C2 Elements
-    Kwk[0, 0, ilf] = np.multiply(k[0], C2[ilg])
-    Kwk[1, 0, ilf] = -np.multiply(k[0], C2[ilg])
-    Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
-    Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
-
-    KLM, ILM, JLM, HLM, fLMvecq, fLMveca = MCF.lagrange_multipliers(
-        Pvec, Dau, Par, int(np.max(Hwk)), gnode, gelem, njunction, nlag
-    )
-    JLM = np.subtract(JLM, 1)
-
-    ii = np.size(ilg)
-    np.reshape(C1, (1, 1, ii))
-    np.reshape(C2, (1, 1, ii))
-
-    # Boundary and Initial Conditions
-    # @todo remove hard coding
-    p0arterys = 80 * 1333.22
-    p0veins = 5 * 1333.22
-    p0arteryp = 11 * 1333.22
-    p0veinp = 10 * 1333.22
-    p0hepven = 8.5 * 1333.22
-
-    bcw = np.sort(
-        np.concatenate(([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten()))
-    )
-
-    pn = np.array(range(0, np.max(WKvec) + nlag + 1))
-    pn = np.delete(pn, bcw, 0)
-
-    pp = np.zeros((np.shape(IP)[0], 2), int)
-
-    for j in range(0, np.size(R1)):
-        K = np.array(
-            [
-                [1 / R1[j], -1 / R1[j], 0, 0],
-                [-1 / R1[j], 1 / R1[j] + 1 / R2[j], -1 / R2[j], 0],
-                [0, -1 / R2[j], 1 / R2[j] + 1 / R3[j], -1 / R3[j]],
-                [0, 0, -1 / R3[j], 1 / R3[j]],
-            ]
-        )
-        f = np.array([[0], [0], [0], [0]])
-        f = f - np.matmul(K[:, [0, 3]], [[p0arterys], [p0veins]])
-        f = np.delete(f, [0, 3], 0)
-        K = np.delete(K, [0, 3], 0)
-        K = np.delete(K, [0, 3], 1)
-        pp1 = np.linalg.solve(K, f)
-        pp[j, 0] = pp1[0]
-        pp[j, 1] = pp1[1]
-
-    #%% Initialisation
-    P = p0arterys * np.zeros((np.max(ILM) + 1, 1))
-    P[artc] = p0arterys
-    P[bc_cor1.flatten()] = 0
-    P[bc_cor2.flatten()] = 0
-    P[bc_cor3.flatten()] = p0veins
-    P[IP, 0] = pp
-    p0 = P
-    p_icycle = P
-    pext = p0 * 0
-
-    P = P
-    Pm1 = P
-    Pm2 = P
-
-    Q = np.zeros((int(Qvec[-1]) + 1, 1))
-    Qm1 = Q
-    Qm2 = Q
-    qext = np.zeros((np.max(ILM) + 1, 1))
-
-    Qwk = np.zeros((np.size(WKvec, 2) * 2, 1))
-    Qwkm1 = Qwk
-    Qwkm2 = Qwkm1
-
-    #%% inital Area and Compliance
-    A = (
-        np.add(
-            np.multiply(
-                A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
-            ),
-            np.sqrt(A0),
-        )
-        ** 2
-    )
-    Ca = np.divide(
-        np.multiply(
-            np.multiply(A0, 2),
-            np.add(
-                np.multiply(
-                    A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
-                ),
-                np.sqrt(A0),
-            ),
-        ),
-        beta,
-    )
-    Alm = A.flatten("F")
-
-    #%% flatten indices
-    I = I.flatten("F")
-    J = J.flatten("F")
-    H = H.flatten("F")
-    Kwk = Kwk.flatten("F")
-    Iwk = Iwk.flatten("F")
-    Jwk = Jwk.flatten("F")
-    Hwk = Hwk.flatten("F")
-
-    all_I = np.concatenate((I, Iwk, ILM, JLM))
-    all_J = np.concatenate((J, Jwk, JLM, ILM))
-    all_H = np.concatenate((H, Hwk, HLM))
-
-    # all_Hb=all_H*0+1
-    gnode = np.subtract(gnode, 1)
-
-    return (
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        LA_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    )
-
-
-def solver(
-    LA_pres,
-    mu,
-    rho,
-    max_cycle,
-    tol,
-    ncycle,
-    L,
-    Q,
-    t,
-    P,
-    all_H,
-    all_I,
-    all_J,
-    bcw,
-    Pm1,
-    Pm2,
-    Qm1,
-    Qm2,
-    A,
-    Ca,
-    nvec,
-    k,
-    C1,
-    C2,
-    WKvec,
-    ile,
-    ilf,
-    ilg,
-    fLMvecq,
-    Alm,
-    Kwk,
-    KLM,
-    inflow,
-    bc_cor1,
-    bc_cor2,
-    bc_cor3,
-    LV_pres,
-    A0,
-    p0,
-    beta,
-    gnode,
-    nvecq,
-    upw,
-    dnw,
-    qext,
-    pn,
-    i,
-    Qwkm1,
-    Qwk,
-):
-
-    # %% Start code for time loop
+    # Start code for time loop
     eps = 2
-    cnt = -1
+    cnt = 0
 
     sol_Q = np.zeros((np.size(Q), np.size(t), ncycle))
     sol_P = np.zeros((np.size(P), np.size(t), ncycle))
@@ -424,19 +339,32 @@ def solver(
     bcw_mask = np.ones(K_empty.shape[0], dtype=bool)
     bcw_mask[bcw] = False
 
-    start = time.time()
-    while eps > tol and cnt < max_cycle:
-        cnt = cnt + 1
+    # Removes scipy solver function out of the main loop
+    spsolve = scipy.sparse.linalg.spsolve
 
+    # Sets up a progress bar
+    pbar = tqdm(
+        total=(max_cycle * t.size),
+        desc="Solving system",
+    )
+
+    start = time.time()
+    for cnt in range(max_cycle):
+
+        # Allows overwriting of initial cycles after the solver is stable.
+        pnt = cnt % ncycle
+
+        # Iterates over each time step calculating the pressures.
         for j in range(0, np.size(t)):
             if cnt == 0 and j == 0:
-                Pm1[bcw] = P[bcw]
-                Pm2[bcw] = P[bcw]
+                Pm1[bcw] = np.copy(P[bcw])
+                Pm2[bcw] = np.copy(P[bcw])
+                fLMvecq -= 1
 
             dqdx = (Qm1.flatten()[nvecq] ** 2) / (A)
             dqdx = (dqdx[0, 1, :] - dqdx[0, 0, :]) / L[0, 0, :]
 
-            Ke, fe, Keb, feb = Solver_Files.Stiffness_Matrix(
+            Ke, fe, Keb, feb = Stiffness_Matrix(
                 L,
                 Qm1.flatten()[nvecq],
                 Qm2.flatten()[nvecq],
@@ -450,16 +378,26 @@ def solver(
                 rho,
                 mu,
                 k,
-            )
-
-            fewk = Solver_Files.Windkessel_Model(
-                C1, C2, Pm1.flatten()[WKvec], Pm2.flatten()[WKvec], ile, ilf, ilg, k
+                tau_const=tau_const,
+                log=False,
             )
 
             feLM = (
                 -rho / 2 * Q.flatten()[fLMvecq[:, 0]] ** 2 / Alm[fLMvecq[:, 0]] ** 2
                 + rho / 2 * Q.flatten()[fLMvecq[:, 1]] ** 2 / Alm[fLMvecq[:, 1]] ** 2
-            ) * 0
+            )
+
+            fewk = Windkessel_Model(
+                C1,
+                C2,
+                Pm1.flatten()[WKvec],
+                Pm2.flatten()[WKvec],
+                ile,
+                ilf,
+                ilg,
+                k,
+                element=vasc_mesh.wk_model,
+            )
 
             all_K = np.concatenate((Ke, Kwk, KLM, KLM))
             all_f = np.concatenate((fe, fewk, feLM))
@@ -470,27 +408,22 @@ def solver(
             K_empty[all_IJ_unique[0, :], all_IJ_unique[1, :]] = all_K
             f_empty[all_H_unique, all_H_zeros] = all_f
 
-            # External Flows
-            qext[0] = inflow[j]
-            f_empty = f_empty + qext
-
             # Implement boundary conditions
-            P[bc_cor2] = LV_pres[j]
-            P[0] = LA_pres[j]
+            # P[bc_cor1] = outlet_pres[j]
+            # P[bc_cor2] = outlet_pres[j]
+            # P[0] = inlet_pres[j]
             f_empty = f_empty - K_empty[:, bcw] * P[bcw]
             f = np.delete(f_empty, bcw, 0)
-
-            # K = Solver_Files.Arrange(K_empty, bcw)
             K = K_empty[bcw_mask][:, bcw_mask]
 
+            # External Flows
+            f[0] += inflow[j]
+
             # Solve the system
-            pp1 = scipy.sparse.linalg.spsolve(K, f)
-            # pp1=np.linalg.solve(K,f)
+            pp1 = spsolve(K, f)
             P[pn, 0] = pp1.data
 
             Pnode = P.flatten()[nvec]
-
-            # Q.flatten()[nvecq]=[Keb[0,0,i]*Pnode[0,0,i]+Keb[2,0,i]*Pnode[0,1,i]-feb[1,0,i],-(Keb[1,0,i]*Pnode[0,0,i]+Keb[3,0,i]*Pnode[0,1,i]-feb[1,0,i])]
 
             Q[nvecq[:, 0, :].flatten("F"), 0] = (
                 Keb[0, 0, i] * Pnode[0, 0, i]
@@ -503,313 +436,63 @@ def solver(
                 - feb[1, 0, i]
             )
 
-            pnt = np.mod(cnt, ncycle - 1)
-
+            # Updates area and compliance
             A = (
-                np.add(
-                    np.multiply(
-                        A0, np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta)
-                    ),
-                    np.sqrt(A0),
-                )
-                ** 2
-            )
-            Ca = np.divide(
-                np.multiply(
-                    np.multiply(A0, 2),
-                    np.add(
-                        np.multiply(
-                            A0,
-                            np.divide(((P.flatten()[nvec] - p0.flatten()[nvec])), beta),
-                        ),
-                        np.sqrt(A0),
-                    ),
-                ),
-                beta,
+                A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)
+            ) ** 2
+            Ca = (
+                2
+                * A0
+                * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
+                / (beta ** 2)
             )
             Alm = A.flatten("F")
 
             # Update old solutions
-            Pm2 = Pm1
-            Pm1 = P
-            Qm2 = Qm1
-            Qm1 = Q
+            Pm2 = np.copy(Pm1)
+            Pm1 = np.copy(P)
+            Qm2 = np.copy(Qm1)
+            Qm1 = np.copy(Q)
             Qwkm2 = Qwkm1
             Qwkm1 = Qwk
 
             sol_Q[:, j, pnt] = Q.flatten()
             sol_P[:, j, pnt] = P.flatten()
 
+            # Updates the progress bar
+            pbar.update(1)
+
         sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
 
     end = time.time()
+
+    # Closes the progress bar
+    pbar.close()
+
+    # Converts from Ba to kPa
+    sol_P = sol_P / 1e4
+
+    # Flattens all time axis into one axis.
+    all_Q = sol_Q.reshape(sol_Q.shape[0], sol_Q.shape[1] * ncycle, order="F")
+    all_P = sol_P.reshape(sol_P.shape[0], sol_P.shape[1] * ncycle, order="F")
+    all_ffr = sol_ffr.reshape(sol_ffr.shape[0], sol_ffr.shape[1] * ncycle, order="F")
+    all_t = np.zeros((t.size, ncycle)) + t[:, None]
+    all_t += np.arange(ncycle) * t[-1]
+    all_t = all_t.reshape(ncycle * t.size, order="F")
+
     logger.info(
-        f"Main solver completed in {end - start:.3f}s.\nTotal time steps: {np.size(t)}"
+        f"Main solver completed in {end - start:.3f}s.\n"
+        f"Total time steps: {np.size(t)}\n"
+        f"Total cycles: {max_cycle}/{ncycle}\n"
+        f"Time per cycle: {(end - start)/max_cycle:.3f}s\n"
     )
 
-    return sol_ffr[:, 0, pnt], gnode
-
-
-# main FFR code
-def main():
-    """The main FFR code
-
-    For the setup, the following procedures are performed:
-    - Loads in spacial mesh.
-    - Loads in model parameters.
-    - Loads in input parameters (inflow etc.)
-    - Interpolates input parameters to create uniform temporal mesh.
-    - Interpolates spacial mesh to create uniform spacial mesh.
-    - Creates a nodal mesh.
-    - Gets the indexes for the parent and daughter vessels along with junction indexes.
-    - Sets the initial wave speed for each element.
-    - Calculates the flow distribution and (5 elem) Windkessel parameters.
-    - Gets the position of the Windkessel models.
-    - Vectorises area, length, pressure, flow, upwind and downwind arrays.
-    - Calculates radius (from area) and beta.
-    - Vectorises the Windkessel parameters into a single array.
-    - Calculates the Lagrange multipliers.
-    - Sets the initial pressures for arteries and veins.
-    - Sets the initial area and compliance.
-
-    Performs the main functions involving the setup of the vasculature and solver parameters,
-    followed by performing the ETM solver on the system for flows.
-
-    Returns:
-
-        FFR (ndarry) : A 1D array containing the FFR values at each node.
-        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
-
-
-    Todo:
-        * @todo Split function into three functions (setup, solver and main). @tl @eh
-        * @todo Use a config dictionary to pass network parameters. @tl
-        * @todo Condense solver arrays @tl @eh
-        * @todo Description of input parameters for different networks.
-    """
-
-    # Loads in vessel structure and element lengths and radii.
-    (
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-    ) = Load_Inputs.Load_FFR_mat_mesh(filename="data/MatInput.mat")
-
-    # Loads in solver parameters.
-    (
-        dx,
-        dt,
-        rho,
-        mu,
-        xi,
-        _,
-        _,
-        _,
-        _,
-        _,
-        max_cycle,
-        ncycle,
-        tol,
-    ) = Load_Inputs.Load_Model_Params_From_TOML(filename="data/user_variables.toml")
-
-    # Loads in flow parameters.
-    dt_in, t, inflow, LA_pres, LV_pres = Load_Inputs.Load_FFR_inflow_params(
-        filename="data/Input_Variables.mat"
+    logger.debug(
+        "Return variables the following variables (shapes):\n"
+        f"all_Q:\t\t{all_Q.shape}\n"
+        f"all_P:\t\t{all_P.shape}\n"
+        f"all_ffr:\t{all_ffr.shape}\n"
+        f"all_t:\t\t{all_t.shape}\n"
+        f"global_nodes:\t{global_nodes.shape}\n"
     )
-
-    # Passes arguments in relevant classes for ease of readability.
-    vasc_mesh = MCF.Vasculature_Mesh(
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-        dx,
-        t,
-        dt,
-        inflow,
-        LA_pres,
-        LV_pres,
-    )
-    model_params = Load_Inputs.Model_Parameters(
-        rho,
-        mu,
-        xi,
-        max_cycle,
-        ncycle,
-        tol,
-    )
-
-    (
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    ) = setup(
-        vasc_mesh,
-        model_params,
-    )
-
-    FFR, gnode = solver(
-        LA_pres,
-        mu,
-        rho,
-        max_cycle,
-        tol,
-        ncycle,
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    )
-
-    return FFR, gnode
-
-
-if __name__ == "__main__":
-
-    FFR, gnode = main()
-
-    # to find the FFR in each vessel can use the following lines of code:
-    # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
-    # FFR in vessel 2 is FFR[gnode[1,0]:gnode[1,1]]
-    # FFR in each vessel follows a similar pattern
-
-    # for the purposes of testing I have hard codded the following to ensure
-    # continuity of FFR across the vessel junction
-    ffr1 = FFR[gnode[0, 0] : gnode[0, 1]]
-    ffr2 = FFR[gnode[1, 0] : gnode[1, 1]]
-    ffr3 = FFR[gnode[2, 0] : gnode[2, 1]]
-    ffr4 = FFR[gnode[3, 0] : gnode[3, 1]]
-    ffr5 = FFR[gnode[4, 0] : gnode[4, 1]]
-    logger.info(
-        "FFR completed!\n"
-        f"Mean FFR in vessel 1:\t{np.mean(ffr1)}\n"
-        f"Mean FFR in vessel 2:\t{np.mean(ffr2)}\n"
-        f"Mean FFR in vessel 3:\t{np.mean(ffr3)}\n"
-        f"Mean FFR in vessel 4:\t{np.mean(ffr4)}\n"
-        f"Mean FFR in vessel 5:\t{np.mean(ffr5)}\n"
-    )
-
-    if UPDATE_PLOTS:
-        logger.debug("Generating FFR plots...")
-        plt.clf()
-        plt.plot(ffr1)
-        plt.title("Vessel 1 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V1_FFR.png")
-
-        plt.clf()
-        plt.plot(ffr2)
-        plt.title("Vessel 2 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V2_FFR.png")
-
-        plt.clf()
-        plt.plot(ffr3)
-        plt.title("Vessel 3 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V3_FFR.png")
-
-        plt.clf()
-        plt.plot(ffr4)
-        plt.title("Vessel 4 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V4_FFR.png")
-
-        plt.clf()
-        plt.plot(ffr5)
-        plt.title("Vessel 5 mean pressure")
-        plt.ylabel("Pressure (kPa)")
-        plt.xlabel("Time")
-        plt.savefig("figures/V5_FFR.png")
-
-        logger.info("Generating FFR plots... Done!")
+    return all_Q, all_P, all_ffr, all_t, global_nodes, global_elems
