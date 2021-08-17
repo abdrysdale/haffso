@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/Load_Inputs.py: 77%</title>
+    <title>Coverage for src/Load_Inputs.py: 71%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/Load_Inputs.py</b> :
-            <span class="pc_cov">77%</span>
+            <span class="pc_cov">71%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             137 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">105 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">32 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">97 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">40 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -160,7 +160,7 @@
     <p id="t106" class="run"><span class="n"><a href="#t106">106</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">Load_Inflow_Params</span><span class="op">(</span><span class="nam">filename</span><span class="op">=</span><span class="nam">inflow_filename</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t107" class="pln"><span class="n"><a href="#t107">107</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t108" class="pln"><span class="n"><a href="#t108">108</a></span><span class="t">            <span class="com"># Sets the dtau/dx parameter</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t109" class="run"><span class="n"><a href="#t109">109</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">tau_const</span> <span class="op">=</span> <span class="op">-</span><span class="num">8</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t109" class="mis show_mis"><span class="n"><a href="#t109">109</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">tau_const</span> <span class="op">=</span> <span class="op">-</span><span class="num">8</span>&nbsp;</span><span class="r"></span></p>
     <p id="t110" class="pln"><span class="n"><a href="#t110">110</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t111" class="pln"><span class="n"><a href="#t111">111</a></span><span class="t">        <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t112" class="mis show_mis"><span class="n"><a href="#t112">112</a></span><span class="t">            <span class="nam">logger</span><span class="op">.</span><span class="nam">warning</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
@@ -397,14 +397,14 @@
     <p id="t343" class="run"><span class="n"><a href="#t343">343</a></span><span class="t">        <span class="nam">inflow</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Flow rate (ml/s)"</span><span class="op">]</span><span class="op">.</span><span class="nam">to_numpy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t344" class="pln"><span class="n"><a href="#t344">344</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t345" class="pln"><span class="n"><a href="#t345">345</a></span><span class="t">        <span class="com"># Updates internal variables</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t346" class="run"><span class="n"><a href="#t346">346</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">t</span> <span class="op">=</span> <span class="nam">t</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t347" class="run"><span class="n"><a href="#t347">347</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">inflow</span> <span class="op">=</span> <span class="nam">inflow</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t346" class="mis show_mis"><span class="n"><a href="#t346">346</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">t</span> <span class="op">=</span> <span class="nam">t</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t347" class="mis show_mis"><span class="n"><a href="#t347">347</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">inflow</span> <span class="op">=</span> <span class="nam">inflow</span>&nbsp;</span><span class="r"></span></p>
     <p id="t348" class="pln"><span class="n"><a href="#t348">348</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t349" class="pln"><span class="n"><a href="#t349">349</a></span><span class="t">        <span class="com"># Sets left aortic and Left ventricle pressure</span>&nbsp;</span><span class="r"></span></p>
     <p id="t350" class="pln"><span class="n"><a href="#t350">350</a></span><span class="t">        <span class="com"># Currently outlet_pres and inlet_pres are used as the inlet and outlet pressure respectively.</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t351" class="run"><span class="n"><a href="#t351">351</a></span><span class="t">        <span class="key">try</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t352" class="run"><span class="n"><a href="#t352">352</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">inlet_pres</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ones</span><span class="op">(</span><span class="nam">np</span><span class="op">.</span><span class="nam">size</span><span class="op">(</span><span class="nam">inflow</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="nam">self</span><span class="op">.</span><span class="nam">pres_sys</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t353" class="run"><span class="n"><a href="#t353">353</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">outlet_pres</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ones</span><span class="op">(</span><span class="nam">np</span><span class="op">.</span><span class="nam">size</span><span class="op">(</span><span class="nam">inflow</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="nam">self</span><span class="op">.</span><span class="nam">pres_ext</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t351" class="mis show_mis"><span class="n"><a href="#t351">351</a></span><span class="t">        <span class="key">try</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t352" class="mis show_mis"><span class="n"><a href="#t352">352</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">inlet_pres</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ones</span><span class="op">(</span><span class="nam">np</span><span class="op">.</span><span class="nam">size</span><span class="op">(</span><span class="nam">inflow</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="nam">self</span><span class="op">.</span><span class="nam">pres_sys</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t353" class="mis show_mis"><span class="n"><a href="#t353">353</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">outlet_pres</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ones</span><span class="op">(</span><span class="nam">np</span><span class="op">.</span><span class="nam">size</span><span class="op">(</span><span class="nam">inflow</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="nam">self</span><span class="op">.</span><span class="nam">pres_ext</span>&nbsp;</span><span class="r"></span></p>
     <p id="t354" class="mis show_mis"><span class="n"><a href="#t354">354</a></span><span class="t">        <span class="key">except</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t355" class="mis show_mis"><span class="n"><a href="#t355">355</a></span><span class="t">            <span class="nam">logger</span><span class="op">.</span><span class="nam">critical</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t356" class="pln"><span class="n"><a href="#t356">356</a></span><span class="t">                <span class="str">"pres_sys is not defined.\n"</span>&nbsp;</span><span class="r"></span></p>
@@ -413,14 +413,14 @@
     <p id="t359" class="mis show_mis"><span class="n"><a href="#t359">359</a></span><span class="t">            <span class="key">raise</span> <span class="nam">ValueError</span>&nbsp;</span><span class="r"></span></p>
     <p id="t360" class="pln"><span class="n"><a href="#t360">360</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t361" class="pln"><span class="n"><a href="#t361">361</a></span><span class="t">        <span class="com"># Updates logger with output</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t362" class="run"><span class="n"><a href="#t362">362</a></span><span class="t">        <span class="nam">logger</span><span class="op">.</span><span class="nam">debug</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t362" class="mis show_mis"><span class="n"><a href="#t362">362</a></span><span class="t">        <span class="nam">logger</span><span class="op">.</span><span class="nam">debug</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t363" class="pln"><span class="n"><a href="#t363">363</a></span><span class="t">            <span class="str">f"Loaded the following input parameters from {filename}\n"</span>&nbsp;</span><span class="r"></span></p>
     <p id="t364" class="pln"><span class="n"><a href="#t364">364</a></span><span class="t">            <span class="str">"---Shapes---\n"</span>&nbsp;</span><span class="r"></span></p>
     <p id="t365" class="pln"><span class="n"><a href="#t365">365</a></span><span class="t">            <span class="str">f"t:\t\t{t.shape}\n"</span>&nbsp;</span><span class="r"></span></p>
     <p id="t366" class="pln"><span class="n"><a href="#t366">366</a></span><span class="t">            <span class="str">f"inflow:\t\t{inflow.shape}\n"</span>&nbsp;</span><span class="r"></span></p>
     <p id="t367" class="pln"><span class="n"><a href="#t367">367</a></span><span class="t">        <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t368" class="pln"><span class="n"><a href="#t368">368</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t369" class="run"><span class="n"><a href="#t369">369</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t369" class="mis show_mis"><span class="n"><a href="#t369">369</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t370" class="pln"><span class="n"><a href="#t370">370</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t371" class="pln"><span class="n"><a href="#t371">371</a></span><span class="t">    <span class="com"># Loads in Windkessel parameters</span>&nbsp;</span><span class="r"></span></p>
     <p id="t372" class="run"><span class="n"><a href="#t372">372</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Windkessel</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
@@ -509,7 +509,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v5.5</a>,
-            created at 2021-08-17 10:54 +0000
+            created at 2021-08-17 13:40 +0000
         </p>
     </div>
 </div>
