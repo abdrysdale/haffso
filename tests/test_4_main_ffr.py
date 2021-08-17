@@ -20,8 +20,8 @@ def test_main():
     tol = 1
 
     # Gets the FFR values
-    Q, P, FFR, t, global_nodes, vasc_mesh = Main_FFR.main()
-    FFR = FFR[:, 0, 1]
+    Q, P, FFR, t, global_nodes, global_elems, vasc_mesh = Main_FFR.main()
+    FFR = FFR[:, 0]
     ffr_mean = np.array(
         (
             np.mean(FFR[global_nodes[0, 0] : global_nodes[0, 1]]),
