@@ -5,7 +5,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fractional Flow Research &#8212; Fractional Flow Research 0.1.0 documentation</title>
+    <title>1D Haemodynamic Solver &#8212; Fractional Flow Research 0.1.0 documentation</title>
     <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
     <link rel="stylesheet" href="_static/alabaster.css" type="text/css" />
     <script id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
@@ -32,78 +32,60 @@
 
           <div class="body" role="main">
             
-  <div class="section" id="fractional-flow-research">
-<h1>Fractional Flow Research<a class="headerlink" href="#fractional-flow-research" title="Permalink to this headline">¶</a></h1>
+  <div class="section" id="d-haemodynamic-solver">
+<h1>1D Haemodynamic Solver<a class="headerlink" href="#d-haemodynamic-solver" title="Permalink to this headline">¶</a></h1>
 <div class="section" id="introduction">
 <h2>Introduction<a class="headerlink" href="#introduction" title="Permalink to this headline">¶</a></h2>
 <p>This project is the Python implementation of the 1D haemodynamic solver using the <a class="reference external" href="https://onlinelibrary.wiley.com/doi/abs/10.1002/cnm.2837">Enhanced Trapezium Method</a> proposed by Carson and Van Loon.</p>
 <p>This project exists to provide a fast and efficient 1D haemodynamic solver to solve for network flows.</p>
-<p>For now, the project is only applied to a simple 5 vessel vascular network, however it will shortly be applied to much larger networks.</p>
+<p>For now, the project is only applied to a simple 5 vessel vascular network and the ADAN56, however it will shortly be applied to a closed loop model.</p>
 </div>
 <div class="section" id="installation">
 <h2>Installation<a class="headerlink" href="#installation" title="Permalink to this headline">¶</a></h2>
-<p>Clone this repository:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">git</span> <span class="n">clone</span> <span class="n">git</span><span class="nd">@gitlab</span><span class="o">.</span><span class="n">com</span><span class="p">:</span><span class="n">abdrysdale</span><span class="o">/</span><span class="n">ffr</span><span class="o">-</span><span class="n">cfd</span><span class="o">.</span><span class="n">git</span>
+<ul>
+<li><p>Following the <a class="reference external" href="https://docs.docker.com/get-docker/">official documentation</a>, install docker.</p></li>
+<li><p>Clone this repository and change directory into the repository:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">gitlab</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">abdrysdale</span><span class="o">/</span><span class="n">ffr</span><span class="o">-</span><span class="n">cfd</span><span class="o">.</span><span class="n">git</span>
 </pre></div>
 </div>
-<p>Follow the next set of instructions to enter the development environment.</p>
-<div class="section" id="recommended">
-<h3>Recommended<a class="headerlink" href="#recommended" title="Permalink to this headline">¶</a></h3>
-<p>Use <a class="reference external" href="https://github.com/NixOS/nix">nix</a> and <a class="reference external" href="https://github.com/python-poetry/poetry">poetry</a>.</p>
-<ul class="simple">
-<li><p>Install nix by following installation instructions for your particular distribution/operating system.</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">nix-shell</span></code> in the cloned directory.</p></li>
-<li><p>For the first time only, run <code class="docutils literal notranslate"><span class="pre">poetry</span> <span class="pre">install</span></code> to install all project dependencies.</p></li>
-</ul>
-<p>This is the development environment, enjoy!</p>
+</li>
+<li><p>Build the docker image:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">build</span> <span class="o">-</span><span class="n">t</span> <span class="n">al</span><span class="o">/</span><span class="n">alpine</span><span class="o">-</span><span class="n">nix</span> <span class="o">.</span>
+</pre></div>
 </div>
-<div class="section" id="slightly-less-recommended">
-<h3>Slightly Less Recommended<a class="headerlink" href="#slightly-less-recommended" title="Permalink to this headline">¶</a></h3>
-<p>Use poetry only.</p>
-<ul class="simple">
-<li><p>Install poetry in the recommended way for your distribution/operating system.</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">poetry</span> <span class="pre">update;</span> <span class="pre">poetry</span> <span class="pre">install;</span> <span class="pre">poetry</span> <span class="pre">shell</span></code> to ensure the dependencies are up to date and to enter the shell.</p></li>
-</ul>
-<p>You’re now in the development environment but as you didn’t use nix I can’t guarantee that your system is the same as mine.</p>
+</li>
+<li><p>Check that the image has been built:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">image</span> <span class="n">ls</span>
+</pre></div>
 </div>
-<div class="section" id="even-less-recommended">
-<h3>Even Less Recommended<a class="headerlink" href="#even-less-recommended" title="Permalink to this headline">¶</a></h3>
-<p>Using pip.</p>
-<ul class="simple">
-<li><p>Ensure pip is installed on your system.</p></li>
-<li><p>Try <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-r</span> <span class="pre">requirements.txt</span></code> and hope everything works.</p></li>
+</li>
 </ul>
+<p>Under the <cite>REPOSITORY</cite> there should be an image named <cite>al/alphine-nix</cite>.</p>
+<ul>
+<li><p>Enter an interactive shell within the docker container mounting the current directory to the <cite>/app</cite> directory within the container:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">run</span> <span class="o">-</span><span class="n">it</span> <span class="o">-</span><span class="n">v</span> <span class="s2">&quot;$(pwd)&quot;</span><span class="p">:</span><span class="o">/</span><span class="n">app</span> <span class="n">al</span><span class="o">/</span><span class="n">alpine</span><span class="o">-</span><span class="n">nix</span> <span class="n">sh</span>
+</pre></div>
 </div>
+</li>
+<li><p>From within the docker image, change to the <cite>/app</cite> directory and set up the nix-shell with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nix</span><span class="o">-</span><span class="n">shell</span>
+</pre></div>
+</div>
+</li>
+<li><p>The poetry shell should have already been spawned. You should then install the poetry dependencies with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">poetry</span> <span class="n">install</span>
+</pre></div>
+</div>
+</li>
+</ul>
+<p>For more information about <a class="reference external" href="https://nixos.wiki/wiki/Nix_Expression_Language">nix</a> or <a class="reference external" href="https://python-poetry.org/">poetry</a> see their official documentation.</p>
 </div>
 <div class="section" id="usage">
 <h2>Usage<a class="headerlink" href="#usage" title="Permalink to this headline">¶</a></h2>
 </div>
 <div class="section" id="contribute">
 <h2>Contribute<a class="headerlink" href="#contribute" title="Permalink to this headline">¶</a></h2>
-<ol class="arabic simple">
-<li><p>Fork on GitLab.</p></li>
-<li><dl class="simple">
-<dt>Clone your fork locally locally with:</dt><dd><p><code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">clone</span> <span class="pre">git&#64;gitlab.com:&lt;your-username&gt;/ffr-cfd.git</span></code></p>
-</dd>
-</dl>
-</li>
-<li><p>Follow the above installation instructions.</p></li>
-<li><p>A list of outstanding feature requests and bugs can be found on our GitLab <a class="reference external" href="https://gitlab.com/abdrysdale/ffr-cfd/-/issues">issue tracker</a>.
-Pick an unassigned issue and comment that you are going to do it.
-Your GitLab personal label will then be assigned to that issue.
-Feel free to submit new issues too!</p></li>
-<li><p>Create a branch name starting with <code class="docutils literal notranslate"><span class="pre">fix&lt;issue-number&gt;-</span></code> followed by a concise, verbose description.
-Branches are created with:
-<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">checkout</span> <span class="pre">-b</span> <span class="pre">&lt;branch-name&gt;</span></code></p></li>
-<li><p>Fix the problem and ensure that the fix passes all tests (write more tests if you need).
-For bugs, you should write tests such that the tests fails before the fix and passes after the fix.</p></li>
-<li><p>Push your local topic changes back to GitLab:
-<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">push</span> <span class="pre">origin</span> <span class="pre">&lt;branch-name&gt;</span></code></p></li>
-<li><p>Submit a pull request for review.
-This is done by switching to the branch name on GitLab and then click <em>Create merge request</em>.
-Add a comment about your branch.</p></li>
-<li><p>If anything doesn’t work or seems unclear, please contact me!</p></li>
-</ol>
+<p>See <a class="reference external" href="CONTRIBUTING.md">CONTRIBUTING.md</a> for information on how to contribute.</p>
 </div>
 <div class="section" id="support">
 <h2>Support<a class="headerlink" href="#support" title="Permalink to this headline">¶</a></h2>
@@ -135,7 +117,7 @@ Add a comment about your branch.</p></li>
 
 <h3>Navigation</h3>
 <ul class="current">
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Fractional Flow Research</a><ul>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">1D Haemodynamic Solver</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#introduction">Introduction</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#installation">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#usage">Usage</a></li>
