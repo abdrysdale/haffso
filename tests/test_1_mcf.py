@@ -11,34 +11,56 @@ import numpy as np
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
-from src import Mesh_Creation_Functions as mcf
+from src import Vasculature_Mesh
 
 
 def test_spatial_mesh():
 
     # Creates a linearly increasing radius and element length.
     no_elements = 10
-    element_rad = np.arange(0, no_elements + 1, 1)
+    element_area = np.arange(0, no_elements + 1, 1)
     element_length = np.ones(no_elements)
+    dx = 1
+    vessel_lengths = np.array([10, 20])
 
     # Creates the radii and length dictionaries
-    r = {1: element_rad, 2: element_rad}
-    L = {1: element_length, 2: element_length}
+    L = {1: element_length, 2: 2 * element_length}
+    A = {1: element_area, 2: 2 * element_area}
 
-    dx = 0.5
-    vessel_lengths = np.array([10, 20])
-    vessel_no_elements = np.array(vessel_lengths / dx, dtype=np.intc) + 1
+    # Calculates the number of elements per vessel
+    vessel_no_elements = np.ceil(vessel_lengths / dx)
+    vessel_no_elements += np.mod(vessel_no_elements, 2)
+    vessel_no_elements = vessel_no_elements.astype(np.intc)
 
-    x_uniform, position, rad, rad_all, v = mcf.spatial_mesh(r, L, dx, vessel_lengths)
+    # Sets the object variables
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.elem_lengths_dict = L
+    vasc_mesh.elem_area_dict = A
+    vasc_mesh.dx = dx
+    vasc_mesh.Length = vessel_lengths
+
+    # Performs the spatial mesh
+    vasc_mesh.spatial_mesh()
+
+    # Updates the variables
+    x_uniform = vasc_mesh.x_uniform
+    position = vasc_mesh.position
+    area_all = vasc_mesh.A0
+    v = vasc_mesh.no_v_elem
 
     # Correct checks values are correct.
-    assert np.all(x_uniform == np.arange(vessel_no_elements[-1]) * (dx / 2))
-    assert np.all(position[0] == np.arange(vessel_no_elements[0]) * (dx))
-    assert np.all(rad[0] == position[0])
-    assert np.all(rad[1] == position[1])
-    assert np.all(rad_all[: vessel_no_elements[0]] == rad[0])
-    assert np.all(rad_all[vessel_no_elements[0] :] == rad[1])
-    assert np.all(v == vessel_no_elements - 1)
+    x_uniform_true = np.linspace(
+        0,
+        np.cumsum(L[2])[-1],
+        endpoint=True,
+        num=vessel_no_elements[-1] + 1,
+    )
+    assert np.all(x_uniform == x_uniform_true)
+    assert np.all(v == vessel_no_elements)
+    assert np.all(area_all[: vessel_no_elements[0] + 1] == A[1])
+    assert np.all(
+        area_all[vessel_no_elements[0] + 1 :] == np.arange(A[2][0], A[2][-1] + dx, dx)
+    )
 
 
 def test_temporal_mesh():
@@ -47,21 +69,36 @@ def test_temporal_mesh():
     steps = 100
     t = np.cumsum(np.random.rand(steps))
     inflow = t
-    inletp = t
-    LV_pres = t
+    inlet_pres = t
+    outlet_pres = t
 
-    (
-        dt,
-        t,
-        k,
-        inflow_interpolated,
-        inletp_interpolated,
-        LV_pres_interpolated,
-    ) = mcf.temporal_mesh(dt, t, inflow, inletp, LV_pres)
+    # Sets the object variables
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.dt = dt
+    vasc_mesh.t = t
+    vasc_mesh.inflow = inflow
+    vasc_mesh.inlet_pres = inlet_pres
+    vasc_mesh.outlet_pres = outlet_pres
 
-    assert np.all(inflow_interpolated == np.arange(0, t[-1] + dt, dt))
-    assert np.all(inletp_interpolated == np.arange(0, t[-1] + dt, dt))
-    assert np.all(LV_pres_interpolated == np.arange(0, t[-1] + dt, dt))
+    # Updates the variables
+    vasc_mesh.temporal_mesh()
+    dt = vasc_mesh.dt
+    t = vasc_mesh.t
+    k = vasc_mesh.k
+    inflow_interpolated = vasc_mesh.inflow
+    inlet_pres_interpolated = vasc_mesh.inlet_pres
+    outlet_pres_interpolated = vasc_mesh.outlet_pres
+
+    # Tests outcomes
+    inflow_true = np.linspace(
+        0,
+        t[-1],
+        num=int((t[-1] + dt) / dt),
+        endpoint=True,
+    )
+    assert np.all(inflow_interpolated == inflow_true)
+    assert np.all(inlet_pres_interpolated == inflow_true)
+    assert np.all(outlet_pres_interpolated == inflow_true)
 
 
 def test_nodal_mesh():
@@ -76,36 +113,35 @@ def test_nodal_mesh():
     no_vessel_elem_array = np.ones(np.size(vessel_indexes), dtype=np.intc) * 10
     radii_array = np.random.rand(np.sum(no_vessel_elem_array) + np.size(vessel_indexes))
     vessel_lengths = np.ones(np.size(vessel_indexes)) * no_vessel_elem_array
-    daughters_v1 = np.array([2, 3, 0, 0, 0])
-    daughters_v2 = np.array([0, 0, 0, 0, 0])
-    daughters_v3 = np.array([4, 5, 0, 0, 0])
+    daughters_v1 = np.array([2, 0, 4, 0, 0])
+    daughters_v2 = np.array([3, 0, 5, 0, 0])
+    daughters_v3 = np.array([0, 0, 0, 0, 0])
+
+    # Sets up vascular mesh
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.Vessel_Indexes = vessel_indexes
+    vasc_mesh.no_v_elem = no_vessel_elem_array
+    vasc_mesh.rad_all = radii_array
+    vasc_mesh.Length = vessel_lengths
+    vasc_mesh.Daughter1 = daughters_v1
+    vasc_mesh.Daughter2 = daughters_v2
+    vasc_mesh.Daughter3 = daughters_v3
 
     # Gets the vessel node mesh values
-    (
-        vsl_area,
-        no_pres_nodes,
-        no_flow_nodes,
-        no_ttl_elem,
-        elem_lengths,
-        beg_end_nodes,
-        beg_end_elem,
-        pres_vec,
-        upwind,
-        downwind,
-        inode,
-        flow_vec,
-    ) = mcf.nodal_mesh(
-        vessel_indexes,
-        no_vessel_elem_array,
-        radii_array,
-        vessel_lengths,
-        daughters_v1,
-        daughters_v2,
-        daughters_v3,
-    )
+    vasc_mesh.nodal_mesh()
+    no_pres_nodes = vasc_mesh.no_pres_node
+    no_flow_nodes = vasc_mesh.no_flow_node
+    no_ttl_elem = vasc_mesh.no_ttl_elem
+    elem_lengths = vasc_mesh.La
+    beg_end_nodes = vasc_mesh.global_nodes
+    beg_end_elem = vasc_mesh.global_elems
+    pres_vec = vasc_mesh.Pvec
+    upwind = vasc_mesh.upw
+    downwind = vasc_mesh.dnw
+    inode = vasc_mesh.inode
+    flow_vec = vasc_mesh.Qvec
 
     # Checks all the shape values
-    assert np.all(vsl_area == np.pi * (radii_array ** 2))
     assert no_ttl_elem == np.sum(no_vessel_elem_array)
     assert np.all(no_pres_nodes == no_ttl_elem + np.size(vessel_indexes))
     assert np.all(no_flow_nodes == no_ttl_elem * 2)
@@ -158,18 +194,25 @@ def test_N_Lagrange():
            \___2___/
                    \___5___
     """
+
     vessel_indexes = np.array([1, 2, 3, 4, 5])
     daughters_v1 = np.array([2, 4, 0, 0, 0])
     daughters_v2 = np.array([3, 5, 0, 0, 0])
     daughters_v3 = np.array([0, 0, 0, 0, 0])
 
+    # Sets up the vascular mesh
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.Vessel_Indexes = vessel_indexes
+    vasc_mesh.Daughter1 = daughters_v1
+    vasc_mesh.Daughter2 = daughters_v2
+    vasc_mesh.Daughter3 = daughters_v3
+
     # Gets values from N_Lagrange function
-    (
-        parent_vessel_indexes,
-        daughter_vessel_indexes,
-        no_lag_mult,
-        no_junctions,
-    ) = mcf.N_Lagrange(daughters_v1, daughters_v2, daughters_v3, vessel_indexes)
+    vasc_mesh.N_Lagrange()
+    parent_vessel_indexes = vasc_mesh.Parents
+    daughter_vessel_indexes = vasc_mesh.Daughters
+    no_lag_mult = vasc_mesh.no_lagrange_mult
+    no_junctions = vasc_mesh.no_junct
 
     # Tests daughter vessel indexes
     daughter_vessel_indexes_true = np.zeros((no_junctions, 3))
@@ -195,7 +238,16 @@ def test_Init_Wavespeed():
     # Tests with simplified values
     elem_area = np.random.rand(10)
     rho = 2 / 3
-    c0sq, Z0 = mcf.Init_Wavespeed(elem_area, rho, k1=1 / 1e6, k2=1, k3=1 / 1e4)
+
+    # Sets up vascular mesh
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.A0 = elem_area
+    vasc_mesh.rho = rho
+
+    # Gets initial wavespeed
+    vasc_mesh.Init_Wavespeed(k1=1 / 1e6, k2=1, k3=1 / 1e4)
+    c0sq = vasc_mesh.c0sq
+    Z0 = vasc_mesh.Z0
 
     assert np.all(c0sq == np.exp(np.sqrt(elem_area / np.pi)) + 1)
     assert np.all(Z0 == rho * (np.sqrt(c0sq) / elem_area))
@@ -212,69 +264,47 @@ def test_Windkessel_Position():
     vessel_indexes = np.array([1, 2, 3, 4, 5])
     no_vessels = np.size(vessel_indexes)
     elems_per_vessel = 10
-    gnode = np.zeros((no_vessels, 2), dtype=np.intc)
-    gnode[:, 0] = np.arange(1, no_vessels * elems_per_vessel, elems_per_vessel)
-    gnode[:, 1] = np.arange(
+    global_nodes = np.zeros((no_vessels, 2), dtype=np.intc)
+    global_nodes[:, 0] = np.arange(1, no_vessels * elems_per_vessel, elems_per_vessel)
+    global_nodes[:, 1] = np.arange(
         elems_per_vessel, elems_per_vessel * no_vessels + 1, elems_per_vessel
     )
 
-    gelem = np.copy(gnode)
-    gelem[:, 0] -= np.arange(0, no_vessels)
-    gelem[:, 1] -= np.arange(1, no_vessels + 1)
+    global_elems = np.copy(global_nodes)
+    global_elems[:, 0] -= np.arange(0, no_vessels)
+    global_elems[:, 1] -= np.arange(1, no_vessels + 1)
 
     vessel_terminals = np.array([0, 0, 1, 1, 1])
 
-    pres_vec = np.arange(0, gelem[-1, 1])
+    pres_vec = np.arange(0, global_elems[-1, 1])
 
-    # These don't seem to do anything within the function
-    R1 = np.ones(no_vessels)
-    R2 = np.ones(no_vessels)
-    R3 = np.ones(no_vessels)
-    C1 = np.ones(no_vessels)
-    C2 = np.ones(no_vessels)
+    # Sets up the vascular mesh
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.Vessel_Indexes = vessel_indexes
+    vasc_mesh.global_nodes = global_nodes
+    vasc_mesh.global_elems = global_elems
+    vasc_mesh.Terminal = vessel_terminals
+    vasc_mesh.Pvec = pres_vec
+    vasc_mesh.VB = vessel_terminals
+    vasc_mesh.wk_model = 5
 
-    # Gets the values from the function
-    (
-        WKvec,
-        same_R1,
-        same_R2,
-        same_R3,
-        same_C1,
-        same_C2,
-        boundary_condition_cor1,
-        boundary_condition_cor2,
-        boundary_condition_cor3,
-        Iwk,
-        Jwk,
-        Hwk,
-        ila,
-        ilb,
-        ilc,
-        ild,
-        ile,
-        ilf,
-        ilg,
-        IP,
-    ) = mcf.Windkessel_Position(
-        vessel_indexes,
-        gnode,
-        gelem,
-        vessel_terminals,
-        pres_vec,
-        R1,
-        R2,
-        R3,
-        C1,
-        C2,
-        vessel_terminals,
-    )
-
-    # Tests the Windkessel parameters
-    assert np.all(same_R1 == R1)
-    assert np.all(same_R2 == R2)
-    assert np.all(same_R3 == R3)
-    assert np.all(same_C1 == C1)
-    assert np.all(same_C2 == C2)
+    # Gets the Windkessel postion
+    vasc_mesh.Windkessel_Position()
+    WKvec = vasc_mesh.WKvec
+    boundary_condition_cor1 = vasc_mesh.boundary_condition_cor1
+    boundary_condition_cor2 = vasc_mesh.boundary_condition_cor2
+    boundary_condition_cor3 = vasc_mesh.boundary_condition_cor3
+    Iwk = vasc_mesh.Iwk
+    Jwk = vasc_mesh.Jwk
+    Hwk = vasc_mesh.Hwk
+    ila = vasc_mesh.ila
+    ilb = vasc_mesh.ilb
+    ilc = vasc_mesh.ilc
+    ild = vasc_mesh.ild
+    ile = vasc_mesh.ile
+    ilf = vasc_mesh.ilf
+    ilg = vasc_mesh.ilg
+    IP = vasc_mesh.IP
 
     # Tests the Windkessel vector
     size_att = np.sum(vessel_terminals)
@@ -283,7 +313,7 @@ def test_Windkessel_Position():
     WKvec_true = np.zeros((1, 2, 5 * size_att), dtype=np.intc)
 
     wkvec_r0 = np.zeros((size_att, 5))
-    wkvec_r0[:, 0] = gnode[np.nonzero(vessel_terminals), 1] - 1
+    wkvec_r0[:, 0] = global_nodes[np.nonzero(vessel_terminals), 1] - 1
     wkvec_r0 = wkvec_r0 + [0, ap_init, ap_init + 2, ap_init, ap_init + 2]
     wkvec_r0[:, 1:] = wkvec_r0[:, 1:] + np.arange(0, size_att)[..., None] * 5
 
@@ -380,25 +410,26 @@ def test_allelem():
     elem_area = np.random.rand(no_elements + no_vessels)
     elem_lengths = np.ones(no_elements)
 
+    # Sets up vascular mesh
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.A0 = elem_area
+    vasc_mesh.no_ttl_elem = no_elements
+    vasc_mesh.La = elem_lengths
+    vasc_mesh.inode = inode
+    vasc_mesh.Qvec = flow_vec
+    vasc_mesh.Pvec = pres_vec
+    vasc_mesh.upw = upwind
+    vasc_mesh.dnw = downwind
+
     # Gets new element values
-    (
-        elem_area_rtn,
-        elem_lengths_rtn,
-        inode1,
-        Avec1,
-        Qvec1,
-        upwind_rtn,
-        downwind_rtn,
-    ) = mcf.allelem(
-        elem_area,
-        no_elements,
-        elem_lengths,
-        inode,
-        flow_vec,
-        pres_vec,
-        upwind,
-        downwind,
-    )
+    vasc_mesh.allelem()
+    elem_area_rtn = vasc_mesh.A0
+    elem_lengths_rtn = vasc_mesh.elem_lengths
+    inode1 = vasc_mesh.inode1
+    Avec1 = vasc_mesh.nvec
+    Qvec1 = vasc_mesh.nvecq
+    upwind_rtn = vasc_mesh.upw
+    downwind_rtn = vasc_mesh.dnw
 
     # Checks values with true values
     assert np.all(elem_area_rtn[0, 0, :] == elem_area[pres_vec[inode] - 1][:, 0, 0].T)
@@ -470,16 +501,25 @@ def test_lagrange_multipliers():
     beg_end_nodes[:, 1] = np.cumsum(no_vessel_elem_array + 1)
     beg_end_nodes[:, 0] = beg_end_nodes[:, 1] - no_vessel_elem_array
 
-    (KLM, ILM, JLM, HLM, FLMvecq, FLMvecp,) = mcf.lagrange_multipliers(
-        pres_vec,
-        daughter_vessel_indexes,
-        parent_vessel_indexes,
-        pres_max,
-        beg_end_nodes,
-        beg_end_elem,
-        no_junctions,
-        no_lag_mult,
-    )
+    # Creates the vascular mesh
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.Pvec = pres_vec
+    vasc_mesh.Daughters = daughter_vessel_indexes
+    vasc_mesh.Parents = parent_vessel_indexes
+    vasc_mesh.Hwk = pres_max
+    vasc_mesh.global_nodes = beg_end_nodes
+    vasc_mesh.global_elems = beg_end_elem
+    vasc_mesh.no_junct = no_junctions
+    vasc_mesh.no_lagrange_mult = no_lag_mult
+
+    # Gets the results
+    vasc_mesh.lagrange_multipliers()
+    KLM = vasc_mesh.KLM
+    ILM = vasc_mesh.ILM
+    JLM = vasc_mesh.JLM
+    HLM = vasc_mesh.HLM
+    FLMvecq = vasc_mesh.fLMvecq
+    FLMvecp = vasc_mesh.fLMvecp
 
     # Checks all values Lagrange values
     KLM_true = np.zeros((no_junctions, 4))
@@ -496,8 +536,8 @@ def test_lagrange_multipliers():
     JLM_true[:, 1] = beg_end_nodes[daughter_vessel_indexes[:, 0] - 1, 0]
     JLM_true[:, 2] = JLM_true[:, 0]
     JLM_true[:, 3] = beg_end_nodes[daughter_vessel_indexes[:, 1] - 1, 0]
-    JLM_true = JLM_true.reshape(4 * no_junctions)
-    assert np.all(JLM == JLM_true)
+    JLM_true = JLM_true.reshape(4 * no_junctions) - 1
+    assert np.all(JLM - JLM_true == 0)
 
     HLM_true = np.ones(no_junctions * 2) * (pres_max + 1)
     HLM_true = HLM_true + np.arange(no_junctions * 2)
@@ -506,6 +546,7 @@ def test_lagrange_multipliers():
     FLMvecp_true = np.zeros((2 * no_junctions, 2), dtype=np.intc)
     FLMvecp_true[:, 1] = JLM_true.reshape(2 * no_junctions, 2)[:, 1]
     FLMvecp_true[:, 0] = JLM_true.reshape(2 * no_junctions, 2)[:, 0]
+    FLMvecp_true += 1
     assert np.all(FLMvecp == FLMvecp_true)
 
     FLMvecq_true = np.zeros((no_junctions * 2, 2))

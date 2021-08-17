@@ -1,15 +1,15 @@
 # Model parameters for the ADAN56 network
 
-# Desired maximum spacial step (in centimetres)
-dx = 0.5
+# Desired maximum spacial step (in cm)
+dx = 2.5
 
-# Desired maximum time step (in seconds)
-dt = 0.01 
+# Desired maximum time step (in s)
+dt = 5e-3
 
-# Blood density (kg m^-3)
-rho = 1040
+# Blood density (g cm^-3)
+rho = 1.040
 
-# blood, dynamic viscosity
+# blood, dynamic viscosity (Pa s)
 mu = 0.04
 
 # friction coefficient
@@ -18,23 +18,38 @@ xi = 22
 # Velocity profile order
 eta = 2
 
-# Young's modulus (kPa)
-youngs_mod = 225
+# Young's modulus (Ba)
+youngs_mod = 225e4
 
-# Systolic blood pressure (kPa)
-pres_sys = 10
+# Wall thickness parameters:
+# h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
+# where h(x) is the wall thickness and R0 is the vessel radius
+a = 0.2802
+b = -5.053
+c = 0.1324
+d = -0.1114
 
-# External pressure (kPa)
+# Systolic blood pressure (Ba)
+pres_sys = 10e4
+
+# External pressure (Ba)
 pres_ext = 0
 
-# Outflow pressure (kPa)
+# Outflow pressure (Ba)
 pres_out = 0
 
-# max number of cardiac cycles
-max_cycle = 1
+# Initial arterial and venous pressures (Ba)
+p0_arterys=10e4
+p0_veins=0
+
+# Maximum number of cardiac cycles
+# This allows overwriting of the first N cycles
+# Where N = max_cycle - nycle.
+# This is to avoid potential stability issues with the first few cycles.
+max_cycle = 10
 
 # Number of cardiac cycles
-ncycle = 1
+ncycle = 10
 
 # convergence tolerance
-tol = 0.5
+tol = 1e-8

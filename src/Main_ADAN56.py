@@ -11,21 +11,20 @@ import numpy as np
 import pandas as pd
 import scipy.sparse
 import scipy.sparse.linalg
-from loguru import logger
-
-# Debugging
 import matplotlib.pyplot as plt
+from loguru import logger
+from tqdm import tqdm
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import Load_Inputs
-from src import Mesh_Creation_Functions as MCF
+from src import Vasculature_Mesh
 from src import Parameter_Estimations
-from src import Solver_Files
 from src import Solver
+from src import cli_debugger
 
-UPDATE_PLOTS = False
+UPDATE_PLOTS = True
 
 # main ADAN56 script
 def main():
@@ -55,7 +54,7 @@ def main():
     Returns:
 
         FFR (ndarry) : A 1D array containing the FFR values at each node.
-        gnode (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+        global_nodes (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
 
 
     Todo:
@@ -64,197 +63,152 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    # Loads in solver parameters.
-    (
-        dx,
-        dt,
-        rho,
-        mu,
-        xi,
-        eta,
-        youngs_mod,
-        pres_sys,
-        pres_ext,
-        pres_out,
-        max_cycle,
-        ncycle,
-        tol,
-    ) = Load_Inputs.Load_Model_Params_From_TOML(
-        filename="data/ADAN56/model_parameters.toml"
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
+        model_param_filename="data/ADAN56/model_parameters.toml",
+        mesh_filename="data/ADAN56/Adan56.xls",
+        inflow_filename="data/ADAN56/mesh.xlsx",
+        load_names=True,
+        scenario="ADAN56",
+        wk_model=3,
+        load_wk_values=True,
     )
+    vessel_names = vasc_mesh.vessel_names
 
-    # Loads in vessel structure and element lengths and radii.
-    (
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-        vessel_names,
-    ) = Load_Inputs.Load_Mesh_From_excel(
-        filename="data/ADAN56/mesh.xlsx", dx=dx, load_names=True
-    )
+    vasc_mesh.setup()
 
-    # Loads in flow parameters.
-    t, inflow = Load_Inputs.Load_Inflow_Params(
-        filename="data/ADAN56/mesh.xlsx",
-    )
-    # Manually sets LA and LV pressure from toml file
-    # @todo don't hard code this, pop this in the TOML file.
-    LA_pres = np.ones(np.size(inflow)) * pres_sys
-    LV_pres = np.ones(np.size(inflow)) * pres_sys
+    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
 
-    # Passes arguments in relevant classes for ease of readability.
-    vasc_mesh = MCF.Vasculature_Mesh(
-        Daughter1,
-        Daughter2,
-        Daughter3,
-        Length,
-        Vessel_Indexes,
-        elem_lengths,
-        elem_rads_dict,
-        dx,
-        t,
-        dt,
-        inflow,
-        LA_pres,
-        LV_pres,
-    )
-    model_params = Load_Inputs.Model_Parameters(
-        rho,
-        mu,
-        xi,
-        max_cycle,
-        ncycle,
-        tol,
-    )
-
-    (
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        LA_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    ) = Solver.setup(
-        vasc_mesh,
-        model_params,
-    )
-
-    FFR, gnode = Solver.solver(
-        LA_pres,
-        mu,
-        rho,
-        max_cycle,
-        tol,
-        ncycle,
-        L,
-        Q,
-        t,
-        P,
-        all_H,
-        all_I,
-        all_J,
-        bcw,
-        Pm1,
-        Pm2,
-        Qm1,
-        Qm2,
-        A,
-        Ca,
-        nvec,
-        k,
-        C1,
-        C2,
-        WKvec,
-        ile,
-        ilf,
-        ilg,
-        fLMvecq,
-        Alm,
-        Kwk,
-        KLM,
-        inflow,
-        bc_cor1,
-        bc_cor2,
-        bc_cor3,
-        LV_pres,
-        A0,
-        p0,
-        beta,
-        gnode,
-        nvecq,
-        upw,
-        dnw,
-        qext,
-        pn,
-        i,
-        Qwkm1,
-        Qwk,
-    )
-
-    return FFR, gnode, vessel_names
+    return Q, P, FFR, t, global_nodes, global_elems, vessel_names
 
 
 if __name__ == "__main__":
 
-    FFR, gnode, vessel_names = main()
+    Q, P, FFR, t, global_nodes, global_elems, vessel_names = main()
 
     # to find the FFR in each vessel can use the following lines of code:
-    # FFR in vessel 1 is FFR[gnode[0,0]:gnode[0,1]]
-    # FFR in vessel 2 is FFR[gnode[1,0]:gnode[1,1]]
-    # FFR in each vessel follows a similar pattern
-
-    # for the purposes of testing I have hard codded the following to ensure
-    # continuity of FFR across the vessel junction
+    # FFR in vessel 1 is FFR[global_nodes[0,0]:global_nodes[0,1]]
+    # FFR in vessel 2 is FFR[global_nodes[1,0]:global_nodes[1,1]]
+    # FFR in each vessel follows a similar pattern # Updates the ADAN56 plots.
     if UPDATE_PLOTS:
-        logger.debug("Generating FFR plots...")
-        for i in range(gnode.shape[0]):
-            ffr = FFR[gnode[i, 0] : gnode[i, 1]]
+        logger.debug("Generating plots...")
+        fig_dir = "figures/ADAN56/"
+
+        # Specifies the filenames for the true vales
+        filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
+        pres_var_name = "sol_outputp"
+        flow_var_name = "sol_outputq"
+        time_var_name = "t"
+        nodes_var_name = "gnode"
+        elems_var_name = "gelem"
+
+        # Loads the matlab files
+        mat_output = scipy.io.loadmat(filename_mat)
+        mat_nodes = mat_output[nodes_var_name]
+        mat_elems = mat_output[elems_var_name]
+        mat_pres = mat_output[pres_var_name]
+        mat_flow = mat_output[flow_var_name]
+        mat_time = mat_output[time_var_name]
+
+        # Extends time for all cardiac cycles
+        mat_time = cli_debugger.repeat_periodic_axis(
+            mat_time,
+            mat_flow.shape[2],
+            final_step=0,
+        )
+
+        # Reshapes pressure and flow into 2D arrays
+        mat_pres = mat_pres.reshape(
+            mat_pres.shape[0],
+            mat_pres.shape[1] * mat_pres.shape[2],
+            order="F",
+        )
+        mat_pres /= 1e4
+        mat_flow = mat_flow.reshape(
+            mat_flow.shape[0],
+            mat_flow.shape[1] * mat_flow.shape[2],
+            order="F",
+        )
+
+        # Plots vs MATLAB ADAN56 script
+        for i in tqdm(range(global_nodes.shape[0])):
+
+            midpoint = global_nodes[i, 0] + int(
+                (global_nodes[i, 1] - global_nodes[i, 0]) / 2
+            )
+
+            # Flow
+            q = Q[midpoint, :]
             plt.clf()
-            plt.plot(ffr)
-            plt.title(f"{vessel_names[i]} mean pressure")
+            plt.plot(t, q, label="python")
+            plt.plot(mat_time, mat_flow[midpoint, :], label="MATLAB")
+            plt.title(f"{vessel_names[i]} Flow")
+            plt.ylabel("Flow (cm/s)")
+            plt.xlabel("Time (s)")
+            plt.legend()
+            plt.savefig(f"{fig_dir}/ADAN56_Q_{vessel_names[i]}.png")
+
+            # Pressure
+            p = P[midpoint, :]
+            plt.clf()
+            plt.plot(t, p, label="python")
+            plt.plot(mat_time, mat_pres[midpoint, :], label="MATLAB")
+            plt.title(f"{vessel_names[i]} Pressure")
             plt.ylabel("Pressure (kPa)")
-            plt.xlabel("Time")
-            plt.savefig(f"figures/{vessel_names[i]}_ADAN56.png")
-        logger.info("Generating FFR plots... Done!")
+            plt.xlabel("Time (s)")
+            plt.legend()
+            plt.savefig(f"{fig_dir}/ADAN56_P_{vessel_names[i]}.png")
+
+        # Reads in the Boileau ADAN56 DCG data
+        DCG_P_data = pd.read_csv("data/ADAN56/NumData/DCG_P.csv")
+        P_time = DCG_P_data["Time"]
+        DCG_Q_data = pd.read_csv("data/ADAN56/NumData/DCG_Q.csv")
+        Q_time = DCG_Q_data["Time"]
+
+        DCG_vessel_names = (
+            "AorticArchI",
+            "ThoAortaIII",
+            "AbdomAortaV",
+            "RightCCA",
+            "RightRenal",
+            "RightCommonIliac",
+            "RightICA",
+            "RightRadial",
+            "RightInternalIliac",
+            "RightPOstInteross",
+            "RightFemoralII",
+            "RightAntTibial",
+        )
+        vessel_indexes = np.array((0, 35, 54, 4, 51, 55, 15, 9, 58, 13, 61, 63))
+
+        for i in range(len(DCG_vessel_names)):
+
+            midpoint_p = int(
+                global_nodes[vessel_indexes[i], 1] / 2
+                + global_nodes[vessel_indexes[i], 0] / 2
+            )
+            midpoint_q = int(
+                global_elems[vessel_indexes[i], 1] / 2
+                + global_elems[vessel_indexes[i], 0] / 2
+            )
+
+            # Pressure
+            plt.plot(P_time, DCG_P_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
+            plt.plot(t, P[midpoint_p, :], label="ETM")
+            plt.title(f"Pressure at {DCG_vessel_names[i]} midpoint")
+            plt.xlabel("Time (s)")
+            plt.ylabel("Pressure (kPa)")
+            plt.legend()
+            plt.savefig(f"figures/ADAN56/ADAN56_vsDCG_P_{DCG_vessel_names[i]}.png")
+            plt.clf()
+
+            # Flow
+            plt.plot(Q_time, DCG_Q_data[DCG_vessel_names[i]].to_numpy(), label="DCG")
+            plt.plot(t, Q[midpoint_q, :], label="ETM")
+            plt.title(f"Flow at {DCG_vessel_names[i]} midpoint")
+            plt.xlabel("Time (s)")
+            plt.ylabel("Flow (m/s)")
+            plt.legend()
+            plt.savefig(f"figures/ADAN56/ADAN56_vsDCG_Q_{DCG_vessel_names[i]}.png")
+            plt.clf()
+
+        logger.info("Generating plots... Done!")
