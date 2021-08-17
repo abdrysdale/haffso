@@ -53,7 +53,7 @@ def slow_windkessel(C, R, Z, P1, P2, k):
 
 # Stiffness Matrix
 def Stiffness_Matrix(
-    L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, log=False
+    L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, tau_const=-8, log=False
 ):
     """
 
@@ -83,7 +83,9 @@ def Stiffness_Matrix(
         rho (float) : Blood density.
         mu (float) : Blood viscosity.
         k (list) : Constants (floats) for second order backward difference in time.
-        log (bool, option) : Whether to display logs. Default is False.
+        tau_const (float, optional) : The constant preceeding the dtau/dx calculation.
+            Defaults to -8.
+        log (bool, optional) : Whether to display logs. Default is False.
 
     Returns:
 
@@ -127,7 +129,7 @@ def Stiffness_Matrix(
     else:
         Gamma = np.zeros((1, 2, no_elements))
 
-    dtaudx = -8 * mu * Qm1 * np.pi / (A ** 2)
+    dtaudx = tau_const * mu * Qm1 * np.pi / (A ** 2)
 
     Fe = np.zeros((1, 4, no_elements))
     Fe[0, :2, :] = k[0] * Ca * L / 2
