@@ -34,9 +34,9 @@ def test_flow_distribution():
 
     no_vessels = np.size(vessel_indexes)
     elems_per_vessel = 10
-    gnode = np.zeros((no_vessels, 2), dtype=np.intc)
-    gnode[:, 0] = np.arange(1, no_vessels * elems_per_vessel, elems_per_vessel)
-    gnode[:, 1] = np.arange(
+    global_nodes = np.zeros((no_vessels, 2), dtype=np.intc)
+    global_nodes[:, 0] = np.arange(1, no_vessels * elems_per_vessel, elems_per_vessel)
+    global_nodes[:, 1] = np.arange(
         elems_per_vessel, elems_per_vessel * no_vessels + 1, elems_per_vessel
     )
 
@@ -48,7 +48,7 @@ def test_flow_distribution():
     (ratio, terminal, VB, R1, R2, R3, C1, C2,) = pe.flow_distribution(
         parent_vessel_indexes,
         daughter_vessel_indexes,
-        gnode,
+        global_nodes,
         elem_areas,
         vessel_indexes,
         daughters_v1,
