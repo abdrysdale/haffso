@@ -312,6 +312,7 @@ def solver(vasc_mesh):
     i = vasc_mesh.i
     Qwkm1 = vasc_mesh.Qwkm1
     Qwk = vasc_mesh.Qwk
+    tau_const = vasc_mesh.tau_const
 
     # Start code for time loop
     eps = 2
@@ -378,6 +379,7 @@ def solver(vasc_mesh):
                 rho,
                 mu,
                 k,
+                tau_const=tau_const,
                 log=False,
             )
 

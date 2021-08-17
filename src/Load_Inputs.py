@@ -105,12 +105,18 @@ class Load_Inputs:
             # Loads in inflow parameters (for ADAN inflow is excepted in sheet 3 of the mesh excel sheet).
             self.Load_Inflow_Params(filename=inflow_filename)
 
+            # Sets the dtau/dx parameter
+            self.tau_const = -8
+
         elif scenario == "FFR":
             # Loads in mesh parameters
             self.Load_FFR_mat_mesh(filename=mesh_filename)
 
             # Loads in model parameters
             self.Load_FFR_inflow_params(filename=inflow_filename)
+
+            # Sets the dtau/dx parameter
+            self.tau_const = -22
 
         else:
             logger.warning(

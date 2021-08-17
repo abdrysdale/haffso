@@ -71,6 +71,9 @@ def main():
         inflow_filename="data/FFR/Input_Variables.mat",
         load_names=False,
         scenario="FFR",
+        wk_model=5,
+        load_wk_values=False,
+        load_params=True,
     )
 
     vasc_mesh.setup()
