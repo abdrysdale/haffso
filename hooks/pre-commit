@@ -4,33 +4,18 @@
 SOURCE_DIR="src/"
 TEST_DIR="tests/"
 LINT_FLAGS="-t py38"
-TEST_FLAGS="--no-cov"
+TEST_FLAGS=""
 
-echo "Linting code..."
-source_out=$(black --check ${LINT_FLAGS} $SOURCE_DIR 2>&1 | grep 'reformatted\|reformat' - | wc -l)
-test_out=$(black --check ${LINT_FLAGS} $TEST_DIR 2>&1 | grep 'reformatted\|reformat' - | wc -l)
-lint_code=0
+# Lints the code
+echo "Linting ${SOURCE_DIR}..."
+black ${LINT_FLAGS} $SOURCE_DIR
+echo "Linting ${TEST_DIR}..."
+black ${LINT_FLAGS} $TEST_DIR
 
-if [ $source_out -ne 0 ]
-then
-	lint_code=1
-	black ${LINT_FLAGS} $SOURCE_DIR
-fi
-if [ $test_out -ne 0 ]
-then
-	lint_code=$((lint_code + 1))
-	black ${LINT_FLAGS} $TEST_DIR
-fi
+# Adds any changed files
+git add $(git diff --cached --name-only)
 
-
-if [ $lint_code -ne 0 ]
-then
-	exit $lint_code
-else
-	echo "No changes."
-fi
-
-output=$(pytest ${TEST_FLAGS} ${TEST_DIR} | tee /dev/tty)
-return_code=$(echo $output | tail -n 1 | grep 'failed\|error' - | wc -l)
-
-exit $return_code
+# Tests the code
+echo "Testing code..."
+python -m pytest ${TEST_DIR}
+exit $?
