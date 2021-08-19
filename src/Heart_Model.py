@@ -1,0 +1,94 @@
+""" A module containing heart model functions """
+
+#! /usr/bin/env py
+
+# Module imports
+import numpy as np
+import pandas as pd
+import matplotlib
+import matplotlib.pyplot as plt
+from loguru import logger
+
+matplotlib.use("TKAgg")
+
+
+def generate_myocardium_pressure(
+    time_steps_per_beat=1000,
+    no_cycles=10,
+    pres_peak=15e4,
+    pres_end_diastole=1e4,
+    time_const_contract=3e-2,
+    time_const_relax=3e-2,
+    bpm=60,
+    ejection_time=2e-1,
+    ejection_start_tol=1e-2,
+):
+    """Generates pressures using a forward myocardium model.
+
+    Uses a forward-pressure source model of the heart
+    ignoring reflects at the valve.
+
+    Args:
+        time_steps_per_beat (int, optional) : Number of time steps per beat.
+            Defaults to 1000.
+        no_cycles (int, optional) : Number of heart beats to simulate.
+            Defaults to 10.
+        pres_peak (float, optional) : Peak pressure in dynes cm^-2.
+            Defaults to 15e4.
+        pres_end_diastole (float, optional) : End diastolic pressure in dynes cm^-2.
+            Defaults to 1e4.
+        time_const_contract (float, optional) : Time constant for contraction slope (1/s).
+            Defaults to 3e-2.
+        time_const_relax (float, optional) : Time constant for relaxation slope (1/s).
+            Defaults to 4e-2.
+        bpm (float, optional) : Heart beats per minute.
+            Defaults to 60.
+        ejection_time (float, option) : Ejection time in seconds.
+            Defaults to 2e-1.
+        ejection_start_tol (float, optional) : The tolerance of the starting point of the ejection.
+            Default is 1e-2.
+
+    Returns:
+        pres_ventrical (ndarry) :  A numpy array of the ventricular pressure.
+    """
+
+    # Sets up time array
+    t = np.linspace(0, 1, num=time_steps_per_beat, endpoint=False)
+
+    # Sets internal constants
+    a1 = pres_end_diastole - 9.11e-4 * pres_peak
+    a2 = pres_peak
+    a3 = 7 * time_const_contract
+    a4 = time_const_contract
+
+    # Contraction slope
+    pres_contract = a1 + (a2 - a1) / (1 + np.exp((a3 - t) / a4))
+
+    # Finds the end point of contraction sigmoid
+    # This is half way through the ejection
+    pres_diff_contract = np.abs(
+        (pres_contract - np.max(pres_contract)) / np.max(pres_contract)
+    )
+    ejection_start = t[pres_diff_contract < ejection_start_tol][0]
+    contract_end = np.argmin(np.abs(t - (ejection_time / 2 + ejection_start)))
+
+    # Relaxation slope
+    a3 = 7 * time_const_relax
+    a4 = time_const_relax
+    pres_relax = a1 + (a2 - a1) / (1 + np.exp((t - a3) / a4))
+
+    # Finds the start point of the contraction sigmoid
+    # This is half way through the ejection
+    pres_diff_relax = np.abs((pres_relax - np.max(pres_relax)) / np.max(pres_relax))
+    ejection_end = t[pres_diff_relax > ejection_start_tol][0]
+    relax_start = np.argmin(np.abs(t - (ejection_end - ejection_time / 2)))
+    relax_length = np.min([t.size - contract_end, t.size - relax_start])
+
+    # Combines the two sigmoids for total ventricular pressure
+    pres_ventrical = np.ones((t.size, no_cycles)) * pres_end_diastole
+    pres_ventrical[:contract_end, :] = pres_contract[:contract_end][..., None]
+    pres_ventrical[contract_end : contract_end + relax_length, :] = pres_relax[
+        relax_start : relax_start + relax_length
+    ][..., None]
+
+    return pres_ventrical.flatten("F")
