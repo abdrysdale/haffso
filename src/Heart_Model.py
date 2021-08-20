@@ -53,7 +53,7 @@ def generate_myocardium_pressure(
     """
 
     # Sets up time array
-    t = np.linspace(0, 1, num=time_steps_per_beat, endpoint=False)
+    t = np.linspace(0, 60 / bpm, num=time_steps_per_beat, endpoint=False)
 
     # Sets internal constants
     a1 = pres_end_diastole - 9.11e-4 * pres_peak

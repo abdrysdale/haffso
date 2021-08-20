@@ -68,11 +68,11 @@
     <p id="t14" class="pln"><span class="n"><a href="#t14">14</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t15" class="run"><span class="n"><a href="#t15">15</a></span><span class="t"><span class="key">def</span> <span class="nam">generate_myocardium_pressure</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t16" class="pln"><span class="n"><a href="#t16">16</a></span><span class="t">    <span class="nam">time_steps_per_beat</span><span class="op">=</span><span class="num">1000</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t17" class="pln"><span class="n"><a href="#t17">17</a></span><span class="t">    <span class="nam">no_cycles</span><span class="op">=</span><span class="num">10</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t17" class="pln"><span class="n"><a href="#t17">17</a></span><span class="t">    <span class="nam">no_cycles</span><span class="op">=</span><span class="num">1</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t18" class="pln"><span class="n"><a href="#t18">18</a></span><span class="t">    <span class="nam">pres_peak</span><span class="op">=</span><span class="num">15e4</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t19" class="pln"><span class="n"><a href="#t19">19</a></span><span class="t">    <span class="nam">pres_end_diastole</span><span class="op">=</span><span class="num">1e4</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t20" class="pln"><span class="n"><a href="#t20">20</a></span><span class="t">    <span class="nam">time_const_contract</span><span class="op">=</span><span class="num">3e-2</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t21" class="pln"><span class="n"><a href="#t21">21</a></span><span class="t">    <span class="nam">time_const_relax</span><span class="op">=</span><span class="num">3e-2</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t20" class="pln"><span class="n"><a href="#t20">20</a></span><span class="t">    <span class="nam">time_const_contract</span><span class="op">=</span><span class="num">2e-2</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t21" class="pln"><span class="n"><a href="#t21">21</a></span><span class="t">    <span class="nam">time_const_relax</span><span class="op">=</span><span class="num">2e-2</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t22" class="pln"><span class="n"><a href="#t22">22</a></span><span class="t">    <span class="nam">bpm</span><span class="op">=</span><span class="num">60</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t23" class="pln"><span class="n"><a href="#t23">23</a></span><span class="t">    <span class="nam">ejection_time</span><span class="op">=</span><span class="num">2e-1</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t24" class="pln"><span class="n"><a href="#t24">24</a></span><span class="t">    <span class="nam">ejection_start_tol</span><span class="op">=</span><span class="num">1e-2</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -86,15 +86,15 @@
     <p id="t32" class="pln"><span class="n"><a href="#t32">32</a></span><span class="t"><span class="str">        time_steps_per_beat (int, optional) : Number of time steps per beat.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t33" class="pln"><span class="n"><a href="#t33">33</a></span><span class="t"><span class="str">            Defaults to 1000.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t34" class="pln"><span class="n"><a href="#t34">34</a></span><span class="t"><span class="str">        no_cycles (int, optional) : Number of heart beats to simulate.</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t35" class="pln"><span class="n"><a href="#t35">35</a></span><span class="t"><span class="str">            Defaults to 10.</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t35" class="pln"><span class="n"><a href="#t35">35</a></span><span class="t"><span class="str">            Defaults to 1.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t36" class="pln"><span class="n"><a href="#t36">36</a></span><span class="t"><span class="str">        pres_peak (float, optional) : Peak pressure in dynes cm^-2.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t37" class="pln"><span class="n"><a href="#t37">37</a></span><span class="t"><span class="str">            Defaults to 15e4.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t38" class="pln"><span class="n"><a href="#t38">38</a></span><span class="t"><span class="str">        pres_end_diastole (float, optional) : End diastolic pressure in dynes cm^-2.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t39" class="pln"><span class="n"><a href="#t39">39</a></span><span class="t"><span class="str">            Defaults to 1e4.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t40" class="pln"><span class="n"><a href="#t40">40</a></span><span class="t"><span class="str">        time_const_contract (float, optional) : Time constant for contraction slope (1/s).</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t41" class="pln"><span class="n"><a href="#t41">41</a></span><span class="t"><span class="str">            Defaults to 3e-2.</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t41" class="pln"><span class="n"><a href="#t41">41</a></span><span class="t"><span class="str">            Defaults to 2e-2.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t42" class="pln"><span class="n"><a href="#t42">42</a></span><span class="t"><span class="str">        time_const_relax (float, optional) : Time constant for relaxation slope (1/s).</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t43" class="pln"><span class="n"><a href="#t43">43</a></span><span class="t"><span class="str">            Defaults to 4e-2.</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t43" class="pln"><span class="n"><a href="#t43">43</a></span><span class="t"><span class="str">            Defaults to 2e-2.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t44" class="pln"><span class="n"><a href="#t44">44</a></span><span class="t"><span class="str">        bpm (float, optional) : Heart beats per minute.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t45" class="pln"><span class="n"><a href="#t45">45</a></span><span class="t"><span class="str">            Defaults to 60.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t46" class="pln"><span class="n"><a href="#t46">46</a></span><span class="t"><span class="str">        ejection_time (float, option) : Ejection time in seconds.</span>&nbsp;</span><span class="r"></span></p>
@@ -151,7 +151,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v5.5</a>,
-            created at 2021-08-20 10:14 +0000
+            created at 2021-08-20 10:25 +0000
         </p>
     </div>
 </div>

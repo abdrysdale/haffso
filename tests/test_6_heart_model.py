@@ -22,7 +22,7 @@ def test_generate_myocardium_pressure():
 
     # Sets up initial variables
     time_steps_per_beat = 1000
-    no_cycles = 2
+    no_cycles = 1
     pres_peak = 15e4
     pres_end_diastole = 1e4
     time_const_contract = 2e-2
@@ -49,8 +49,33 @@ def test_generate_myocardium_pressure():
         ejection_start_tol=ejection_start_tol,
     )
 
-    plt.plot(t, pres_ventrical)
-    plt.show()
+    # Test parameters
+    tol = 1e-3
+
+    # Start and end values should be similar to end diastole pressure
+    assert np.abs((pres_ventrical[0] - pres_end_diastole) / pres_end_diastole) < tol
+    assert (
+        np.abs((pres_ventrical[-1] - pres_end_diastole) / pres_end_diastole) < 20 * tol
+    )
+
+    # Max value should be peak pressure (within a tolerance)
+    assert np.abs((pres_peak - np.max(pres_ventrical)) / pres_peak) < tol
+
+    # Fraction of pressure spent near peak value should be similar to
+    # fractional ejection time
+    ejection_tol = 4e-2
+    calc_ejection_time = (
+        np.sum(
+            np.abs((pres_ventrical - np.max(pres_ventrical)) / np.max(pres_ventrical))
+            < ejection_tol
+        )
+        / pres_ventrical.size
+    )
+    true_ejection_time = ejection_time / (60 / bpm * no_cycles)
+    assert (
+        np.abs((calc_ejection_time - true_ejection_time) / true_ejection_time)
+        < ejection_tol
+    )
 
 
 if __name__ == "__main__":
