@@ -18,11 +18,32 @@ sys.path.append(BASE_PATH)
 from src import Heart_Model
 
 
+def test_smooth_disconuities():
+
+    # Sets initial parameters
+    array = np.zeros(100)
+    array[50] = 1
+
+    # Smooths
+    smoothed_array = Heart_Model.smooth_disconuities(
+        array,
+        disconuity_value=0.5,
+        smoothing_range=20,
+        sigma=2.5,
+    )
+
+    # Checks key values
+    assert smoothed_array[50] < 0.2
+    assert smoothed_array[0] == 0
+    assert smoothed_array[-1] == 0
+    assert np.mean(smoothed_array) < 0.01
+
+
 def test_generate_myocardium_pressure():
 
     # Sets up initial variables
     time_steps_per_beat = 1000
-    no_cycles = 1
+    no_cycles = 2
     pres_peak = 15e4
     pres_end_diastole = 1e4
     time_const_contract = 2e-2
@@ -71,7 +92,7 @@ def test_generate_myocardium_pressure():
         )
         / pres_ventrical.size
     )
-    true_ejection_time = ejection_time / (60 / bpm * no_cycles)
+    true_ejection_time = ejection_time / (60 / bpm)
     assert (
         np.abs((calc_ejection_time - true_ejection_time) / true_ejection_time)
         < ejection_tol
@@ -81,5 +102,6 @@ def test_generate_myocardium_pressure():
 if __name__ == "__main__":
 
     logger.debug("Testing heart model...")
+    test_smooth_disconuities()
     test_generate_myocardium_pressure()
     logger.info("Heart models all passed!")

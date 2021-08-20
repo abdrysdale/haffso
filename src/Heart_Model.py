@@ -7,9 +7,50 @@ import numpy as np
 import pandas as pd
 import matplotlib
 import matplotlib.pyplot as plt
+import skimage.filters
 from loguru import logger
 
 matplotlib.use("TKAgg")
+
+
+def smooth_disconuities(
+    array,
+    disconuity_value=0.5,
+    smoothing_range=20,
+    sigma=2.5,
+):
+    """Smooths disconuinities in a 1D array
+
+    Args:
+        array (ndarray) : A 1D array with disconuities.
+        disconuity_vale (float, opitonal) : A disconuity is defined as any 3rd order gradient which is above the disconuity_value multiplied by the maximum 3rd order gradient.
+            Naturally, the disconuity_value should take a value between 0 and 1.
+            Defaults to 0.5.
+        smoothing_range (int, optional) : The range of points to be included in the smoothing centering on the disconuity.
+            Defaults to 10.
+        sigma (float, optional) : The gaussian smoothing sigma.
+            Defaults to 2.5.
+    Returns:
+        smoothed_array (ndarray) : The 1D array with disconuities smoothed.
+    """
+
+    # Gets the position of the disconuities
+    gradient = np.abs(np.gradient(array, edge_order=1))
+    gradient = np.abs(np.gradient(gradient, edge_order=1))
+    gradient = np.abs(np.gradient(gradient, edge_order=1))
+    disconuities = np.where(gradient > (disconuity_value * np.max(gradient)))[0]
+
+    # Smooths the disconuities
+    smoothed_array = np.copy(array)
+    x = int(smoothing_range / 2)
+    for i in range(disconuities.size):
+        d = disconuities[i]
+        smoothed_array[d - x : d + x] = skimage.filters.gaussian(
+            array[d - x : d + x],
+            sigma=sigma,
+        )
+
+    return smoothed_array
 
 
 def generate_myocardium_pressure(
@@ -91,4 +132,7 @@ def generate_myocardium_pressure(
         relax_start : relax_start + relax_length
     ][..., None]
 
-    return pres_ventrical.flatten("F")
+    # Smooths joins of sigma functions
+    pres_ventrical = smooth_disconuities(pres_ventrical.flatten("F"))
+
+    return pres_ventrical
