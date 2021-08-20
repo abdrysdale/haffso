@@ -14,11 +14,11 @@ matplotlib.use("TKAgg")
 
 def generate_myocardium_pressure(
     time_steps_per_beat=1000,
-    no_cycles=10,
+    no_cycles=1,
     pres_peak=15e4,
     pres_end_diastole=1e4,
-    time_const_contract=3e-2,
-    time_const_relax=3e-2,
+    time_const_contract=2e-2,
+    time_const_relax=2e-2,
     bpm=60,
     ejection_time=2e-1,
     ejection_start_tol=1e-2,
@@ -32,15 +32,15 @@ def generate_myocardium_pressure(
         time_steps_per_beat (int, optional) : Number of time steps per beat.
             Defaults to 1000.
         no_cycles (int, optional) : Number of heart beats to simulate.
-            Defaults to 10.
+            Defaults to 1.
         pres_peak (float, optional) : Peak pressure in dynes cm^-2.
             Defaults to 15e4.
         pres_end_diastole (float, optional) : End diastolic pressure in dynes cm^-2.
             Defaults to 1e4.
         time_const_contract (float, optional) : Time constant for contraction slope (1/s).
-            Defaults to 3e-2.
+            Defaults to 2e-2.
         time_const_relax (float, optional) : Time constant for relaxation slope (1/s).
-            Defaults to 4e-2.
+            Defaults to 2e-2.
         bpm (float, optional) : Heart beats per minute.
             Defaults to 60.
         ejection_time (float, option) : Ejection time in seconds.
