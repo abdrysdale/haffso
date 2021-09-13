@@ -17,6 +17,7 @@ def smooth_disconuities(
     array,
     disconuity_value=0.5,
     smoothing_range=20,
+    derivative_order=3,
     sigma=2.5,
 ):
     """Smooths disconuinities in a 1D array
@@ -28,6 +29,8 @@ def smooth_disconuities(
             Defaults to 0.5.
         smoothing_range (int, optional) : The range of points to be included in the smoothing centering on the disconuity.
             Defaults to 10.
+        derivative_order (int, optional) : The order of the derivative used to find disconuities.
+            Defaults to 3.
         sigma (float, optional) : The gaussian smoothing sigma.
             Defaults to 2.5.
     Returns:
@@ -35,9 +38,14 @@ def smooth_disconuities(
     """
 
     # Gets the position of the disconuities
-    gradient = np.abs(np.gradient(array, edge_order=1))
-    gradient = np.abs(np.gradient(gradient, edge_order=1))
-    gradient = np.abs(np.gradient(gradient, edge_order=1))
+    # Calculating the 3rd order derivative seems to be enough to get disconuities
+    # over just steep slopes.
+    # This is very dependent on the function involved and has only been tested on
+    # the pseudo sigmoid functions used to generate the left ventricular pressure.
+    # The derivative_order order variable is left in for ease of changing this.
+    gradient = np.copy(array)
+    for i in range(derivative_order):
+        gradient = np.abs(np.gradient(gradient, edge_order=1))
     disconuities = np.where(gradient > (disconuity_value * np.max(gradient)))[0]
 
     # Smooths the disconuities
