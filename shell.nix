@@ -7,10 +7,6 @@ pkgs.mkShell {
     pkgs.python38Packages.pytest
     pkgs.python38Packages.scipy
     pkgs.python38Packages.tkinter
-
-    # Development packages
-    pkgs.git
-    pkgs.vim # or your editor of choice
   ];
   shellHook = ''
     poetry shell
