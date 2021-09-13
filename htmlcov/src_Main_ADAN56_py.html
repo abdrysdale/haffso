@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/Main_ADAN56.py: 24%</title>
+    <title>Coverage for src/Main_ADAN56.py: 28%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/Main_ADAN56.py</b> :
-            <span class="pc_cov">24%</span>
+            <span class="pc_cov">28%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             92 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">22 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">70 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">26 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">66 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -126,13 +126,13 @@
     <p id="t72" class="pln"><span class="n"><a href="#t72">72</a></span><span class="t">        <span class="nam">wk_model</span><span class="op">=</span><span class="num">3</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t73" class="pln"><span class="n"><a href="#t73">73</a></span><span class="t">        <span class="nam">load_wk_values</span><span class="op">=</span><span class="key">True</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t74" class="pln"><span class="n"><a href="#t74">74</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t75" class="mis show_mis"><span class="n"><a href="#t75">75</a></span><span class="t">    <span class="nam">vessel_names</span> <span class="op">=</span> <span class="nam">vasc_mesh</span><span class="op">.</span><span class="nam">vessel_names</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t75" class="run"><span class="n"><a href="#t75">75</a></span><span class="t">    <span class="nam">vessel_names</span> <span class="op">=</span> <span class="nam">vasc_mesh</span><span class="op">.</span><span class="nam">vessel_names</span>&nbsp;</span><span class="r"></span></p>
     <p id="t76" class="pln"><span class="n"><a href="#t76">76</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t77" class="mis show_mis"><span class="n"><a href="#t77">77</a></span><span class="t">    <span class="nam">vasc_mesh</span><span class="op">.</span><span class="nam">setup</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t77" class="run"><span class="n"><a href="#t77">77</a></span><span class="t">    <span class="nam">vasc_mesh</span><span class="op">.</span><span class="nam">setup</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t78" class="pln"><span class="n"><a href="#t78">78</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t79" class="mis show_mis"><span class="n"><a href="#t79">79</a></span><span class="t">    <span class="nam">Q</span><span class="op">,</span> <span class="nam">P</span><span class="op">,</span> <span class="nam">FFR</span><span class="op">,</span> <span class="nam">t</span><span class="op">,</span> <span class="nam">global_nodes</span><span class="op">,</span> <span class="nam">global_elems</span> <span class="op">=</span> <span class="nam">Solver</span><span class="op">.</span><span class="nam">solver</span><span class="op">(</span><span class="nam">vasc_mesh</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t79" class="run"><span class="n"><a href="#t79">79</a></span><span class="t">    <span class="nam">Q</span><span class="op">,</span> <span class="nam">P</span><span class="op">,</span> <span class="nam">FFR</span><span class="op">,</span> <span class="nam">t</span><span class="op">,</span> <span class="nam">global_nodes</span><span class="op">,</span> <span class="nam">global_elems</span> <span class="op">=</span> <span class="nam">Solver</span><span class="op">.</span><span class="nam">solver</span><span class="op">(</span><span class="nam">vasc_mesh</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t80" class="pln"><span class="n"><a href="#t80">80</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t81" class="mis show_mis"><span class="n"><a href="#t81">81</a></span><span class="t">    <span class="key">return</span> <span class="nam">Q</span><span class="op">,</span> <span class="nam">P</span><span class="op">,</span> <span class="nam">FFR</span><span class="op">,</span> <span class="nam">t</span><span class="op">,</span> <span class="nam">global_nodes</span><span class="op">,</span> <span class="nam">global_elems</span><span class="op">,</span> <span class="nam">vessel_names</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t81" class="run"><span class="n"><a href="#t81">81</a></span><span class="t">    <span class="key">return</span> <span class="nam">Q</span><span class="op">,</span> <span class="nam">P</span><span class="op">,</span> <span class="nam">FFR</span><span class="op">,</span> <span class="nam">t</span><span class="op">,</span> <span class="nam">global_nodes</span><span class="op">,</span> <span class="nam">global_elems</span><span class="op">,</span> <span class="nam">vessel_names</span>&nbsp;</span><span class="r"></span></p>
     <p id="t82" class="pln"><span class="n"><a href="#t82">82</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t83" class="pln"><span class="n"><a href="#t83">83</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t84" class="run"><span class="n"><a href="#t84">84</a></span><span class="t"><span class="key">if</span> <span class="nam">__name__</span> <span class="op">==</span> <span class="str">"__main__"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
@@ -271,7 +271,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v5.5</a>,
-            created at 2021-08-17 13:40 +0000
+            created at 2021-08-20 10:14 +0000
         </p>
     </div>
 </div>

@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/cli_debugger.py: 63%</title>
+    <title>Coverage for src/cli_debugger.py: 69%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/cli_debugger.py</b> :
-            <span class="pc_cov">63%</span>
+            <span class="pc_cov">69%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             181 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">114 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">67 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">125 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">56 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -302,7 +302,7 @@
     <p id="t248" class="pln"><span class="n"><a href="#t248">248</a></span><span class="t">    <span class="op">)</span> <span class="op">=</span> <span class="nam">main_function</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t249" class="pln"><span class="n"><a href="#t249">249</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t250" class="pln"><span class="n"><a href="#t250">250</a></span><span class="t">    <span class="com"># Sets up the network values for the calculated network</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t251" class="mis show_mis"><span class="n"><a href="#t251">251</a></span><span class="t">    <span class="nam">network_vals_calc</span> <span class="op">=</span> <span class="nam">network_variables</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t251" class="run"><span class="n"><a href="#t251">251</a></span><span class="t">    <span class="nam">network_vals_calc</span> <span class="op">=</span> <span class="nam">network_variables</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t252" class="pln"><span class="n"><a href="#t252">252</a></span><span class="t">        <span class="nam">flows</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t253" class="pln"><span class="n"><a href="#t253">253</a></span><span class="t">        <span class="nam">pressures</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t254" class="pln"><span class="n"><a href="#t254">254</a></span><span class="t">        <span class="nam">time</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -312,22 +312,22 @@
     <p id="t258" class="pln"><span class="n"><a href="#t258">258</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t259" class="pln"><span class="n"><a href="#t259">259</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t260" class="pln"><span class="n"><a href="#t260">260</a></span><span class="t">    <span class="com"># Gets the true network values</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t261" class="mis show_mis"><span class="n"><a href="#t261">261</a></span><span class="t">    <span class="nam">true_pres</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_pres</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t262" class="mis show_mis"><span class="n"><a href="#t262">262</a></span><span class="t">    <span class="nam">true_flow</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_flow</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t263" class="mis show_mis"><span class="n"><a href="#t263">263</a></span><span class="t">    <span class="nam">true_time</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_time</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t264" class="mis show_mis"><span class="n"><a href="#t264">264</a></span><span class="t">    <span class="nam">true_space</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_space</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t265" class="mis show_mis"><span class="n"><a href="#t265">265</a></span><span class="t">    <span class="nam">true_nodes</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_nodes</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t266" class="mis show_mis"><span class="n"><a href="#t266">266</a></span><span class="t">    <span class="nam">true_elems</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_elems</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t261" class="run"><span class="n"><a href="#t261">261</a></span><span class="t">    <span class="nam">true_pres</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_pres</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t262" class="run"><span class="n"><a href="#t262">262</a></span><span class="t">    <span class="nam">true_flow</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_flow</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t263" class="run"><span class="n"><a href="#t263">263</a></span><span class="t">    <span class="nam">true_time</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_time</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t264" class="run"><span class="n"><a href="#t264">264</a></span><span class="t">    <span class="nam">true_space</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_space</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t265" class="run"><span class="n"><a href="#t265">265</a></span><span class="t">    <span class="nam">true_nodes</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_nodes</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t266" class="run"><span class="n"><a href="#t266">266</a></span><span class="t">    <span class="nam">true_elems</span> <span class="op">=</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">true_value_filename</span><span class="op">,</span> <span class="nam">true_variable_name_elems</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t267" class="pln"><span class="n"><a href="#t267">267</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t268" class="pln"><span class="n"><a href="#t268">268</a></span><span class="t">    <span class="com"># Performs fixes to values and axis</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t269" class="mis show_mis"><span class="n"><a href="#t269">269</a></span><span class="t">    <span class="nam">true_pres</span> <span class="op">/=</span> <span class="num">1e4</span>  <span class="com"># Convert from Ba to kPa</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t270" class="mis show_mis"><span class="n"><a href="#t270">270</a></span><span class="t">    <span class="nam">true_time</span> <span class="op">=</span> <span class="nam">repeat_periodic_axis</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t269" class="run"><span class="n"><a href="#t269">269</a></span><span class="t">    <span class="nam">true_pres</span> <span class="op">/=</span> <span class="num">1e4</span>  <span class="com"># Convert from Ba to kPa</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t270" class="run"><span class="n"><a href="#t270">270</a></span><span class="t">    <span class="nam">true_time</span> <span class="op">=</span> <span class="nam">repeat_periodic_axis</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t271" class="pln"><span class="n"><a href="#t271">271</a></span><span class="t">        <span class="nam">true_time</span><span class="op">,</span> <span class="nam">int</span><span class="op">(</span><span class="nam">true_pres</span><span class="op">.</span><span class="nam">shape</span><span class="op">[</span><span class="num">1</span><span class="op">]</span> <span class="op">/</span> <span class="nam">true_time</span><span class="op">.</span><span class="nam">size</span><span class="op">)</span><span class="op">,</span> <span class="nam">final_step</span><span class="op">=</span><span class="num">0</span>&nbsp;</span><span class="r"></span></p>
     <p id="t272" class="pln"><span class="n"><a href="#t272">272</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t273" class="pln"><span class="n"><a href="#t273">273</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t274" class="pln"><span class="n"><a href="#t274">274</a></span><span class="t">    <span class="com"># Sets up the network values for the true network</span>&nbsp;</span><span class="r"></span></p>
     <p id="t275" class="pln"><span class="n"><a href="#t275">275</a></span><span class="t">    <span class="com"># TODO: Don't assume a shared time axis and global_nodes</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t276" class="mis show_mis"><span class="n"><a href="#t276">276</a></span><span class="t">    <span class="nam">network_vals_true</span> <span class="op">=</span> <span class="nam">network_variables</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t276" class="run"><span class="n"><a href="#t276">276</a></span><span class="t">    <span class="nam">network_vals_true</span> <span class="op">=</span> <span class="nam">network_variables</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t277" class="pln"><span class="n"><a href="#t277">277</a></span><span class="t">        <span class="nam">true_flow</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t278" class="pln"><span class="n"><a href="#t278">278</a></span><span class="t">        <span class="nam">true_pres</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t279" class="pln"><span class="n"><a href="#t279">279</a></span><span class="t">        <span class="nam">true_time</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -336,7 +336,7 @@
     <p id="t282" class="pln"><span class="n"><a href="#t282">282</a></span><span class="t">        <span class="nam">vessel_names</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t283" class="pln"><span class="n"><a href="#t283">283</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t284" class="pln"><span class="n"><a href="#t284">284</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t285" class="mis show_mis"><span class="n"><a href="#t285">285</a></span><span class="t">    <span class="key">return</span> <span class="nam">network_vals_true</span><span class="op">,</span> <span class="nam">network_vals_calc</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t285" class="run"><span class="n"><a href="#t285">285</a></span><span class="t">    <span class="key">return</span> <span class="nam">network_vals_true</span><span class="op">,</span> <span class="nam">network_vals_calc</span>&nbsp;</span><span class="r"></span></p>
     <p id="t286" class="pln"><span class="n"><a href="#t286">286</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t287" class="pln"><span class="n"><a href="#t287">287</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t288" class="pln"><span class="n"><a href="#t288">288</a></span><span class="t"><span class="com"># Creates a comparison plot</span>&nbsp;</span><span class="r"></span></p>
@@ -694,7 +694,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v5.5</a>,
-            created at 2021-08-17 13:40 +0000
+            created at 2021-08-20 10:14 +0000
         </p>
     </div>
 </div>
