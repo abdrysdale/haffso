@@ -24,8 +24,9 @@ def smooth_disconuities(
 
     Args:
         array (ndarray) : A 1D array with disconuities.
-        disconuity_vale (float, opitonal) : A disconuity is defined as any 3rd order gradient which is above the disconuity_value multiplied by the maximum 3rd order gradient.
+        disconuity_vale (float, opitonal) : A disconuity is defined as any Nth order gradient which is above the disconuity_value multiplied by the maximum Nth order gradient.
             Naturally, the disconuity_value should take a value between 0 and 1.
+            N is define by derivative_order.
             Defaults to 0.5.
         smoothing_range (int, optional) : The range of points to be included in the smoothing centering on the disconuity.
             Defaults to 10.
