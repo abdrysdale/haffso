@@ -17,7 +17,7 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
 # Generates model parameter files from main toml file.
-def get_sample_from_distribution(distrubition_dict):
+def get_sample_from_distribution_dict(distrubition_dict):
     """Gets a sample from a distribution.
 
     Args:
@@ -53,3 +53,24 @@ def get_sample_from_distribution(distrubition_dict):
                 raise NotImplementedError
 
     return sample_dict
+
+
+def get_sample_from_distribution_array(distribution_array):
+    """Gets a single sample from a distribution array
+
+    Args:
+        distribution_array (ndarray) : A Nx2 array containing the means and
+            standard deviations for a parameter.
+
+    Returns:
+        sample_array (ndarray) A Nx1 array containing the samples.
+    """
+
+    sample_array = np.random.default_rng().normal(
+        loc=distribution_array[:, 0],
+        scale=distribution_array[:, 1],
+        size=distribution_array.shape[0],
+    )
+
+    logger.debug(sample_array)
+    return sample_array
