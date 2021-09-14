@@ -46,7 +46,7 @@ bpm = [70, 10]
 ejection_time = [2e-1, 1e-2]
 
 # Scales the vessel lengths
-vessel_length_scale = [1, 0.1]
+vessel_length_scale = [1.0, 0.1]
 
 # Systolic blood pressure (Ba)
 pres_sys = [10e4, 1e4]

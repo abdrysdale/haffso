@@ -65,12 +65,13 @@ def test_generate_virtual_patient():
         "var_1": [1, 1e-10],
         "var_2": [100, 1],
         "const_2": 7,
+        "vessel_length_scale": 1,
     }
 
     # Sets up dataframe
     rows = 10
     cols = 6
-    col_labels = ["c1", "v1_mean", "v1_stdev", "c2", "v2_mean", "v2_stdev"]
+    col_labels = ["c1", "v1_mean", "v1_stdev", "l", "v2_mean", "v2_stdev"]
     data = np.random.rand(rows, cols)
     distribution_dataframe = pd.DataFrame(
         data=data,
@@ -85,16 +86,23 @@ def test_generate_virtual_patient():
             ["v1_mean", "v1_stdev"],
             ["v2_mean", "v2_stdev"],
         ],
+        length_col="l",
     )
 
     # Checks some features of the dataframe
     assert sample_df.size == rows * (cols - 2)
-    assert np.all(sample_df.columns == ["c1", "v1_mean", "c2", "v2_mean"])
+    assert np.all(sample_df.columns == ["c1", "v1_mean", "l", "v2_mean"])
 
     # Checks are quite simplistic.
     # I'm assuming that the other functions are working okay and this
     # is an job of just calling other functions.
     # I'm not a quality assurance person...
+
+
+def test_generate_vpd():
+
+    return_value = VPD.generate_vpd()
+    assert return_value == True
 
 
 if __name__ == "__main__":
@@ -103,4 +111,5 @@ if __name__ == "__main__":
     test_get_sample_from_distribution_dict()
     test_get_sample_from_distribution_array()
     test_generate_virtual_patient()
+    test_generate_vpd()
     logger.info("VPD passed!")

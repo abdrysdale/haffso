@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import toml
 from loguru import logger
+from tqdm import tqdm
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -83,6 +84,7 @@ def generate_virtual_patient(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
+    length_col="Length (cm)",
 ):
     """Generates a virtual patient from global values.
 
@@ -101,6 +103,8 @@ def generate_virtual_patient(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
+        length_col (str) : The name of the length column to be scaled.
+            Defaults to "Length (cm)".
 
     Returns:
         patient_model_params (dict) : A diction of the patient model parameters.
@@ -130,4 +134,69 @@ def generate_virtual_patient(
     # Deletes the standard deviation columns
     patient_mesh = patient_mesh.drop(variable_cols[:, 1], axis=1)
 
+    # Scales length
+    patient_mesh[length_col] = (
+        patient_mesh[length_col] * patient_model_params["vessel_length_scale"]
+    )
+
     return patient_model_params, patient_mesh
+
+
+def generate_vpd(
+    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
+    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    no_patients=10,
+    VPD_dir="data/VPD_ADAN56/",
+):
+    """Generates a virtual patient database from global files
+
+    Args:
+        global_model_params_file (string, optional) : Path to global model parameters toml file.
+            Defaults to "data/VPD_ADAN56/global_model_params.toml".
+        global_mesh_file (string, optional) : Path to global mesh xls file.
+            Defaults to "data/VPD_ADAN56/global_mesh.xls".
+        no_patients (int) : Number of patients to generate in the virtual patient database.
+            Defaults to 10.
+        VPD_dir (string) : Path to the VPD output directory.
+            Defaults to "data/VPD_ADAN56/".
+
+    Returns
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    # Loads the toml file
+    global_model_params = toml.load(global_model_params_file)
+
+    # Loads in mesh file
+    global_mesh = pd.read_excel(global_mesh_file, sheet_name=0)
+    variable_cols = [
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ]
+
+    # Generates VPD
+    for i in tqdm(range(no_patients)):
+        patient_model_params, patient_mesh = generate_virtual_patient(
+            global_model_params,
+            global_mesh,
+            variable_cols=variable_cols,
+        )
+
+        # Creates a directory name of the format 001 instead of 1.
+        patient_dir_name = f"patient_{str(i+1).zfill(len(str(no_patients)))}"
+        patient_dir_path = os.path.join(VPD_dir, patient_dir_name)
+        try:
+            os.mkdir(patient_dir_path)
+        except:
+            logger.warning(f"{patient_dir_path} already exists. Should it?!\n")
+
+        # Gets the paths for the model parameters and mesh
+        patient_model_params_path = os.path.join(patient_dir_path, "model_params.toml")
+        patient_mesh_path = os.path.join(patient_dir_path, "mesh.xls")
+
+        # Saves the results to the directory
+        with open(patient_model_params_path, "w") as toml_file:
+            toml.dump(patient_model_params, toml_file)
+        patient_mesh.to_csv(patient_mesh_path)
+
+    return True
