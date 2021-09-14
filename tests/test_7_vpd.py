@@ -6,6 +6,7 @@ import sys
 
 # Module imports
 import numpy as np
+import pandas as pd
 from loguru import logger
 
 # Local imports
@@ -56,9 +57,50 @@ def test_get_sample_from_distribution_dict():
     assert 150 > sample_dict["var_2"] > 50
 
 
+def test_generate_virtual_patient():
+
+    # Sets up the dictionary
+    distribution_dict = {
+        "const_1": 0,
+        "var_1": [1, 1e-10],
+        "var_2": [100, 1],
+        "const_2": 7,
+    }
+
+    # Sets up dataframe
+    rows = 10
+    cols = 6
+    col_labels = ["c1", "v1_mean", "v1_stdev", "c2", "v2_mean", "v2_stdev"]
+    data = np.random.rand(rows, cols)
+    distribution_dataframe = pd.DataFrame(
+        data=data,
+        index=None,
+        columns=col_labels,
+    )
+
+    sample_dict, sample_df = VPD.generate_virtual_patient(
+        distribution_dict,
+        distribution_dataframe,
+        variable_cols=[
+            ["v1_mean", "v1_stdev"],
+            ["v2_mean", "v2_stdev"],
+        ],
+    )
+
+    # Checks some features of the dataframe
+    assert sample_df.size == rows * (cols - 2)
+    assert np.all(sample_df.columns == ["c1", "v1_mean", "c2", "v2_mean"])
+
+    # Checks are quite simplistic.
+    # I'm assuming that the other functions are working okay and this
+    # is an job of just calling other functions.
+    # I'm not a quality assurance person...
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing VPD...")
     test_get_sample_from_distribution_dict()
     test_get_sample_from_distribution_array()
+    test_generate_virtual_patient()
     logger.info("VPD passed!")
