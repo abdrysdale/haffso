@@ -142,13 +142,13 @@ def generate_virtual_patient(
     return patient_model_params, patient_mesh
 
 
-def generate_vpd(
+def generate_vpd_input_files(
     global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
     no_patients=10,
     VPD_dir="data/VPD_ADAN56/",
 ):
-    """Generates a virtual patient database from global files
+    """Generates virtual patient database input files from global files
 
     Args:
         global_model_params_file (string, optional) : Path to global model parameters toml file.

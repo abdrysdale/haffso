@@ -99,9 +99,9 @@ def test_generate_virtual_patient():
     # I'm not a quality assurance person...
 
 
-def test_generate_vpd():
+def test_generate_vpd_input_files():
 
-    return_value = VPD.generate_vpd()
+    return_value = VPD.generate_vpd_input_files()
     assert return_value == True
 
 
@@ -111,5 +111,5 @@ if __name__ == "__main__":
     test_get_sample_from_distribution_dict()
     test_get_sample_from_distribution_array()
     test_generate_virtual_patient()
-    test_generate_vpd()
+    test_generate_vpd_input_files()
     logger.info("VPD passed!")
