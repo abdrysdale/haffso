@@ -7,6 +7,7 @@ import sys
 import os
 import time
 import multiprocessing as mp
+import itertools
 
 # Module imports
 import numpy as np
@@ -246,15 +247,21 @@ def generate_vpd_input_files(
     ]
 
     # Generates VPD file list
-    for i in tqdm(range(no_patients)):
-        generate_patient_files(
-            i,
-            global_model_params,
-            global_mesh,
-            no_patients=no_patients,
-            VPD_dir=VPD_dir,
-            variable_cols=variable_cols,
-        )
+    no_workers = mp.cpu_count() - 1
+    pool = mp.Pool(no_workers)
+    logger.info(f"Generating initial patient files using {no_workers} workers.\n")
+    patient_indexes = range(no_patients)
+    pool.starmap(
+        generate_patient_files,
+        zip(
+            patient_indexes,
+            itertools.repeat(global_model_params),
+            itertools.repeat(global_mesh),
+            itertools.repeat(no_patients),
+            itertools.repeat(VPD_dir),
+            itertools.repeat(variable_cols),
+        ),
+    )
 
     # Gets the list of patient directories
     # This should be very quick so it's okay to run outside of the main loop
