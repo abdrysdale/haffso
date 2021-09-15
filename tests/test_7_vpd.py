@@ -1,0 +1,128 @@
+#! /usr/bin/env python
+
+# Python imports
+import os
+import sys
+
+# Module imports
+import numpy as np
+import pandas as pd
+from loguru import logger
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+
+from src import VPD
+
+
+def test_get_sample_from_distribution_array():
+
+    rows = 10
+    distribution_array = np.random.rand(rows, 2)
+    distribution_array[:, 0] *= np.arange(rows)  # Adds an increasing trend
+    distribution_array[0, 1] = 0  # Fixes the first value
+
+    sample_array = VPD.get_sample_from_distribution_array(distribution_array)
+
+    # Checks some features
+    assert sample_array.size == rows
+    assert sample_array[0] == distribution_array[0, 0]
+    assert sample_array[-1] > sample_array[1]
+
+
+def test_get_sample_from_distribution_dict():
+
+    # Sets up distribution dictionary.
+    # Single values represent constant.
+    # Two values represent mean and standard deviation respectively.
+    distribution_dict = {
+        "const_1": 0,
+        "var_1": [1, 1e-10],
+        "var_2": [100, 1],
+        "const_2": 7,
+    }
+
+    # Gets the returned sample
+    sample_dict = VPD.get_sample_from_distribution_dict(distribution_dict)
+
+    # Checks constants are constants
+    assert distribution_dict["const_1"] == sample_dict["const_1"]
+    assert distribution_dict["const_2"] == sample_dict["const_2"]
+
+    # Checks var_1 sample is close to var_1 mean
+    assert np.abs(distribution_dict["var_1"][0] - sample_dict["var_1"]) < 1e-8
+
+    # Checks var_2 is in the right region
+    assert 150 > sample_dict["var_2"] > 50
+
+
+def test_generate_virtual_patient():
+
+    # Sets up the dictionary
+    distribution_dict = {
+        "const_1": 0,
+        "var_1": [1, 1e-10],
+        "var_2": [100, 1],
+        "const_2": 7,
+        "vessel_length_scale": 1,
+    }
+
+    # Sets up dataframe
+    rows = 10
+    cols = 6
+    col_labels = ["c1", "v1_mean", "v1_stdev", "l", "v2_mean", "v2_stdev"]
+    data = np.random.rand(rows, cols)
+    distribution_dataframe = pd.DataFrame(
+        data=data,
+        index=None,
+        columns=col_labels,
+    )
+
+    sample_dict, sample_df = VPD.generate_virtual_patient(
+        distribution_dict,
+        distribution_dataframe,
+        variable_cols=[
+            ["v1_mean", "v1_stdev"],
+            ["v2_mean", "v2_stdev"],
+        ],
+        length_col="l",
+    )
+
+    # Checks some features of the dataframe
+    assert sample_df.size == rows * (cols - 2)
+    assert np.all(sample_df.columns == ["c1", "v1_mean", "l", "v2_mean"])
+
+    # Checks are quite simplistic.
+    # I'm assuming that the other functions are working okay and this
+    # is an job of just calling other functions.
+    # I'm not a quality assurance person...
+
+
+def test_generate_vpd_input_files():
+
+    # Tests files can be generated
+    return_value = VPD.generate_vpd_input_files()
+    assert isinstance(return_value, list)
+
+
+def test_generate_vpd():
+
+    return_value = VPD.generate_vpd(
+        no_patients=2,
+        VPD_dir="tests/VPD_test/",
+        patient_dirs=False,
+    )
+
+    assert return_value == True
+
+
+if __name__ == "__main__":
+
+    logger.debug("Testing VPD...")
+    test_get_sample_from_distribution_dict()
+    test_get_sample_from_distribution_array()
+    test_generate_virtual_patient()
+    test_generate_vpd_input_files()
+    test_generate_vpd()
+    logger.info("VPD passed!")

@@ -4,7 +4,6 @@
 SOURCE_DIR="src/"
 TEST_DIR="tests/"
 LINT_FLAGS="-t py38"
-TEST_FLAGS="--no-cov"
 
 # Lints the code
 echo "Linting ${SOURCE_DIR}..."
@@ -18,4 +17,9 @@ git add $(git diff --cached --name-only)
 # Tests the code
 echo "Testing code..."
 python -m pytest ${TEST_DIR}
-exit $?
+return_code=$?
+
+# Adds the coverage files
+git add htmlcov/ .coverage
+
+exit ${return_code}
