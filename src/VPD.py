@@ -5,6 +5,7 @@
 # Python imports
 import sys
 import os
+import multiprocessing
 
 # Module imports
 import numpy as np
@@ -213,6 +214,67 @@ def generate_vpd_input_files(
     return patient_dir_list
 
 
+def solve_patient(
+    patient_dir,
+    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
+    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    mesh_file="mesh.csv",
+    model_params_file="model_params.toml",
+    output_file="solution.hdf5",
+):
+    """Solves for the flows and pressures of a single patient
+
+    Args:
+        patient_dir (string) : Path to the patient directory containing the input files.
+            Defaults to "data/VPD_ADAN56/".
+        global_model_params_file (string, optional) : Path to global model parameters toml file.
+            Defaults to "data/VPD_ADAN56/global_model_params.toml".
+        global_mesh_file (string, optional) : Path to global mesh xls file.
+            Defaults to "data/VPD_ADAN56/global_mesh.xls".
+        mesh_file (string, optional) : The name of the mesh file in the patient directory.
+            Defaults to "mesh.csv".
+        model_params_file (string, optional) : The name of the model parameters file in the patient directory.
+            Defaults to "model_params.toml".
+        output_file (string, optional) : The name of the output file to save the calculated pressures, flows, etc.
+            Defaults to "solution.hdf5".
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+    # Initialises the vascular mesh object
+    mesh_path = os.path.join(patient_dir, mesh_file)
+    model_params_path = os.path.join(patient_dir, model_params_file)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
+        model_param_filename=model_params_path,
+        mesh_filename=mesh_path,
+        inflow_filename="data/ADAN56/mesh.xlsx",
+        load_names=True,
+        scenario="ADAN56",
+        wk_model=5,
+        load_wk_values=False,
+        load_params=True,
+    )
+    vessel_names = vasc_mesh.vessel_names
+
+    # Sets up the vascular mesh
+    vasc_mesh.setup()
+
+    # Solves the system
+    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
+
+    # Saves the result
+    output_path = os.path.join(patient_dir, output_file)
+    with h5py.File(output_path, "w") as f:
+
+        f.create_dataset("Q", data=Q)
+        f.create_dataset("P", data=P)
+        f.create_dataset("t", data=t)
+        f.create_dataset("global_nodes", data=global_nodes)
+        f.create_dataset("global_elems", data=global_elems)
+
+    return True
+
+
 def generate_vpd(
     no_patients=10,
     VPD_dir="data/VPD_ADAN56/",
@@ -230,6 +292,10 @@ def generate_vpd(
         patient_dirs (list or bool, optional) : A list of the paths of each virtual patient.
             False generates the virtual patients from scratch.
             Defaults to False.
+        global_model_params_file (string, optional) : Path to global model parameters toml file.
+            Defaults to "data/VPD_ADAN56/global_model_params.toml".
+        global_mesh_file (string, optional) : Path to global mesh xls file.
+            Defaults to "data/VPD_ADAN56/global_mesh.xls".
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -255,41 +321,15 @@ def generate_vpd(
         )
 
     # Iterates over each patient calculating their flows and pressures
-    mesh_file = "mesh.csv"
-    model_params_file = "model_params.toml"
-    output_file = "solution.hdf5"
     for i in tqdm(range(len(patient_dir_list))):
-
-        # Initialises the vascular mesh object
-        mesh_path = os.path.join(patient_dir_list[i], mesh_file)
-        model_params_path = os.path.join(patient_dir_list[i], model_params_file)
-        vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
-            model_param_filename=model_params_path,
-            mesh_filename=mesh_path,
-            inflow_filename="data/ADAN56/mesh.xlsx",
-            load_names=True,
-            scenario="ADAN56",
-            wk_model=5,
-            load_wk_values=False,
-            load_params=True,
+        solve_patient(
+            patient_dir_list[i],
+            global_model_params_file=global_model_params_file,
+            global_mesh_file=global_mesh_file,
+            mesh_file="mesh.csv",
+            model_params_file="model_params.toml",
+            output_file="solution.hdf5",
         )
-        vessel_names = vasc_mesh.vessel_names
-
-        # Sets up the vascular mesh
-        vasc_mesh.setup()
-
-        # Solves the system
-        Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
-
-        # Saves the result
-        output_path = os.path.join(patient_dir_list[i], output_file)
-        with h5py.File(output_path, "w") as f:
-
-            f.create_dataset("Q", data=Q)
-            f.create_dataset("P", data=P)
-            f.create_dataset("t", data=t)
-            f.create_dataset("global_nodes", data=global_nodes)
-            f.create_dataset("global_elems", data=global_elems)
 
     logger.info(f"A {no_patients} patient VPD has been created in {VPD_dir}!\n")
 
