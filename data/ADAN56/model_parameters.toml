@@ -29,6 +29,20 @@ b = -5.053
 c = 0.1324
 d = -0.1114
 
+# Heart model parameters
+# Peak pressure (dynes cm^-2)
+pres_peak = 15e4
+# End diastolic pressure (dynes cm^-2)
+pres_end_diastole = 1e4
+# Contraction constant (1/s)
+time_const_contract = 2e-2
+# Relaxation constant (1/s)
+time_const_relax = 2e-2
+# Heart rate (BPM)
+bpm = 60
+# Ejection time (s)
+ejection_time = 2e-1
+
 # Systolic blood pressure (Ba)
 pres_sys = 10e4
 

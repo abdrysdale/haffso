@@ -208,13 +208,16 @@ class Load_Inputs:
         logger.debug(f"Reading mesh from {filename}.\n")
 
         # Gets the vessel connection structure
-        data = pd.read_excel(filename, sheet_name=0)
+        if filename.split(".")[-1] == "csv":
+            data = pd.read_csv(filename)
+        else:
+            data = pd.read_excel(filename, sheet_name=0)
+
         Daughter1_str = data["Daughter 1"].to_numpy()
         Daughter2_str = data["Daughter 2"].to_numpy()
         Daughter3_str = data["Daughter 3"].to_numpy()
 
         # Gets the indexes, lengths, initial radius and final radius
-        data = pd.read_excel(filename, sheet_name=0)
         Length = data["Length (cm)"].to_numpy()
         Vessel_Indexes_str = data["Vessel"].to_numpy()
         rads_init = data["Initial radius (cm)"].to_numpy()

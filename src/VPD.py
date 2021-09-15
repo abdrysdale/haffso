@@ -1,0 +1,398 @@
+""" A set of functions used to build a virtual patient database """
+
+#! /usr/bin/env python
+
+# Python imports
+import sys
+import os
+import time
+import multiprocessing as mp
+import itertools
+
+# Module imports
+import numpy as np
+import pandas as pd
+import toml
+import h5py
+from loguru import logger
+from tqdm import tqdm
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import Vasculature_Mesh
+from src import Solver
+
+# Generates model parameter files from main toml file.
+def get_sample_from_distribution_dict(distrubition_dict):
+    """Gets a sample from a distribution.
+
+    Args:
+        distrubition_dict (dict) : A dictionary to represent the distribution.
+            Single valued variables are taken as constants.
+            Two valued list variables are taken as mean and standard deviation respectively.
+    Returns:
+        sample_dict (dict) : A dictionary as a sample from the distribution.
+    """
+
+    # Iterates over the dictionary checking if the keys are constants or variables
+    # For variables, fills the sample dictionary with a sample from the distribution.
+    # For constants, fills the sample dictionary with the constant value.
+    sample_dict = dict(distrubition_dict)
+    for key in distrubition_dict:
+        value = distrubition_dict[key]
+
+        # Checks if the value is a variable
+        if isinstance(value, list):
+            if len(value) == 2:
+                sample_dict[key] = np.random.default_rng().normal(
+                    loc=value[0],
+                    scale=value[1],
+                    size=None,
+                )
+
+            # Currently, only values of length 1 or 2 make sense
+            elif len(value) > 2:
+                logger.critical(
+                    f"{key} has value {value}\n"
+                    f"Expected size of 1 or 2 but got {len(value)}\n"
+                )
+                raise NotImplementedError
+
+    return sample_dict
+
+
+def get_sample_from_distribution_array(distribution_array):
+    """Gets a single sample from a distribution array
+
+    Args:
+        distribution_array (ndarray) : A Nx2 array containing the means and
+            standard deviations for a parameter.
+
+    Returns:
+        sample_array (ndarray) A Nx1 array containing the samples.
+    """
+
+    sample_array = np.random.default_rng().normal(
+        loc=distribution_array[:, 0],
+        scale=distribution_array[:, 1],
+        size=distribution_array.shape[0],
+    )
+
+    return sample_array
+
+
+def generate_virtual_patient(
+    global_model_params,
+    global_mesh,
+    variable_cols=[
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ],
+    length_col="Length (cm)",
+    model_param_length_field=False,
+):
+    """Generates a virtual patient from global values.
+
+    Args:
+        global_model_params (dict) : A dictionary of global model parameters.
+            Single valued entries are taken as constants.
+            2 valued list entries are taken to be [mean, stdev].
+        global_mesh (dataframe) :  A pandas dataframe of the global mesh.
+        variable_cols (list, optional) : A list of the variable columns.
+            List is expect to be a list of lists. That is, each item in
+            variable_cols is expected to have the format:
+                [mean_col_index, stdev_col_index].
+            Index can either be int or string.
+            Defaults to
+            [
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+            ]
+        length_col (str, optional) : The name of the length column to be scaled.
+            Defaults to "Length (cm)".
+        model_param_length_field (str, optional) : The field containing the length scaling value.
+            False disables length scaling.
+            Defaults to False.
+
+    Returns:
+        patient_model_params (dict) : A diction of the patient model parameters.
+        patient_mesh (dataframe) : A pandas dataframe of the patient mesh.
+
+    """
+
+    # Converts variable_cols to numpy array
+    variable_cols = np.array(variable_cols)
+
+    # Gets a sample of the model parameters
+    patient_model_params = get_sample_from_distribution_dict(
+        global_model_params,
+    )
+
+    # Gets a sample of the mesh
+    patient_mesh = global_mesh.copy()
+    for i in range(len(variable_cols)):
+
+        # Gets a sample from the relevant columns
+        mean_stdev_cols = global_mesh[variable_cols[i, :]].to_numpy()
+        col_sample = get_sample_from_distribution_array(mean_stdev_cols)
+
+        # Updates the mean column with the sampled value
+        patient_mesh[variable_cols[i][0]] = col_sample
+
+    # Deletes the standard deviation columns
+    patient_mesh = patient_mesh.drop(variable_cols[:, 1], axis=1)
+
+    # Scales length
+    if model_param_length_field != False:
+        patient_mesh[length_col] = (
+            patient_mesh[length_col] * patient_model_params[model_param_length_field]
+        )
+
+    return patient_model_params, patient_mesh
+
+
+def generate_patient_files(
+    i,
+    global_model_params,
+    global_mesh,
+    no_patients=10,
+    VPD_dir="data/VPD_ADAN56/",
+    variable_cols=[
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ],
+):
+    """Generates virtual patient input files from global files
+
+    Args:
+        index (int) : The patient index.
+        global_model_params (dict) : A dictionary of global model parameters.
+        global_mesh_file (dataframe) : A pandas dataframe of global mesh.
+        no_patients (int) : Number of patients to generate in the virtual patient database.
+            Defaults to 10.
+        VPD_dir (string) : Path to the VPD output directory.
+            Defaults to "data/VPD_ADAN56/".
+        variable_cols (list, optional) : A list of the columns to vary.
+            variable_cols is expected to have the format:
+                [mean_col_index, stdev_col_index].
+            Index can either be int or string.
+            Defaults to
+            [
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+            ]
+
+    Returns
+        return value (bool) : True if successful, False otherwise.
+    """
+    patient_model_params, patient_mesh = generate_virtual_patient(
+        global_model_params,
+        global_mesh,
+        variable_cols=variable_cols,
+        length_col="Length (cm)",
+        model_param_length_field="vessel_length_scale",
+    )
+
+    # Creates a directory name of the format 001 instead of 1.
+    patient_dir_name = f"patient_{str(i+1).zfill(len(str(no_patients)))}"
+    patient_dir_path = os.path.join(VPD_dir, patient_dir_name)
+    try:
+        os.mkdir(patient_dir_path)
+    except:
+        logger.warning(f"{patient_dir_path} already exists. Should it?!\n")
+
+    # Gets the paths for the model parameters and mesh
+    patient_model_params_path = os.path.join(patient_dir_path, "model_params.toml")
+    patient_mesh_path = os.path.join(patient_dir_path, "mesh.csv")
+
+    # Saves the results to the directory
+    with open(patient_model_params_path, "w") as toml_file:
+        toml.dump(patient_model_params, toml_file)
+    patient_mesh.to_csv(patient_mesh_path)
+
+    return True
+
+
+def generate_vpd_input_files(
+    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
+    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    no_patients=10,
+    VPD_dir="data/VPD_ADAN56/",
+):
+    """Generates virtual patient database input files from global files
+
+    Args:
+        global_model_params_file (string, optional) : Path to global model parameters toml file.
+            Defaults to "data/VPD_ADAN56/global_model_params.toml".
+        global_mesh_file (string, optional) : Path to global mesh xls file.
+            Defaults to "data/VPD_ADAN56/global_mesh.xls".
+        no_patients (int) : Number of patients to generate in the virtual patient database.
+            Defaults to 10.
+        VPD_dir (string) : Path to the VPD output directory.
+            Defaults to "data/VPD_ADAN56/".
+
+    Returns
+        patient_dir_list (list) : A list of the paths to the patient directories.
+    """
+
+    # Loads the toml file
+    global_model_params = toml.load(global_model_params_file)
+
+    # Loads in mesh file
+    global_mesh = pd.read_excel(global_mesh_file, sheet_name=0)
+    variable_cols = [
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ]
+
+    # Generates VPD file list
+    no_workers = mp.cpu_count() - 1
+    pool = mp.Pool(no_workers)
+    logger.info(f"Generating initial patient files using {no_workers} workers.\n")
+    patient_indexes = range(no_patients)
+    pool.starmap(
+        generate_patient_files,
+        zip(
+            patient_indexes,
+            itertools.repeat(global_model_params),
+            itertools.repeat(global_mesh),
+            itertools.repeat(no_patients),
+            itertools.repeat(VPD_dir),
+            itertools.repeat(variable_cols),
+        ),
+    )
+
+    # Gets the list of patient directories
+    # This should be very quick so it's okay to run outside of the main loop
+    patient_dir_list = []
+    for i in range(no_patients):
+        patient_dir_name = f"patient_{str(i+1).zfill(len(str(no_patients)))}"
+        patient_dir_path = os.path.join(VPD_dir, patient_dir_name)
+        patient_dir_list.append(patient_dir_path)
+
+    return patient_dir_list
+
+
+def solve_patient(
+    patient_dir,
+    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
+    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    mesh_file="mesh.csv",
+    model_params_file="model_params.toml",
+    output_file="solution.hdf5",
+):
+    """Solves for the flows and pressures of a single patient
+
+    Args:
+        patient_dir (string) : Path to the patient directory containing the input files.
+            Defaults to "data/VPD_ADAN56/".
+        global_model_params_file (string, optional) : Path to global model parameters toml file.
+            Defaults to "data/VPD_ADAN56/global_model_params.toml".
+        global_mesh_file (string, optional) : Path to global mesh xls file.
+            Defaults to "data/VPD_ADAN56/global_mesh.xls".
+        mesh_file (string, optional) : The name of the mesh file in the patient directory.
+            Defaults to "mesh.csv".
+        model_params_file (string, optional) : The name of the model parameters file in the patient directory.
+            Defaults to "model_params.toml".
+        output_file (string, optional) : The name of the output file to save the calculated pressures, flows, etc.
+            Defaults to "solution.hdf5".
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+    # Initialises the vascular mesh object
+    mesh_path = os.path.join(patient_dir, mesh_file)
+    model_params_path = os.path.join(patient_dir, model_params_file)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
+        model_param_filename=model_params_path,
+        mesh_filename=mesh_path,
+        inflow_filename="data/ADAN56/mesh.xlsx",
+        load_names=True,
+        scenario="ADAN56",
+        wk_model=5,
+        load_wk_values=False,
+        load_params=True,
+    )
+    vessel_names = vasc_mesh.vessel_names
+
+    # Sets up the vascular mesh
+    vasc_mesh.setup()
+
+    # Solves the system
+    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
+
+    # Saves the result
+    output_path = os.path.join(patient_dir, output_file)
+    with h5py.File(output_path, "w") as f:
+
+        f.create_dataset("Q", data=Q)
+        f.create_dataset("P", data=P)
+        f.create_dataset("t", data=t)
+        f.create_dataset("global_nodes", data=global_nodes)
+        f.create_dataset("global_elems", data=global_elems)
+
+    return True
+
+
+def generate_vpd(
+    no_patients=10,
+    VPD_dir="data/VPD_ADAN56/",
+    patient_dirs=False,
+    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
+    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+):
+    """Generates a virtual patient database
+
+    Args:
+        no_patients (int) : Number of patients to generate in the virtual patient database.
+            Defaults to 10.
+        VPD_dir (string) : Path to the VPD output directory.
+            Defaults to "data/VPD_ADAN56/".
+        patient_dirs (list or bool, optional) : A list of the paths of each virtual patient.
+            False generates the virtual patients from scratch.
+            Defaults to False.
+        global_model_params_file (string, optional) : Path to global model parameters toml file.
+            Defaults to "data/VPD_ADAN56/global_model_params.toml".
+        global_mesh_file (string, optional) : Path to global mesh xls file.
+            Defaults to "data/VPD_ADAN56/global_mesh.xls".
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    # Generates input files
+    if isinstance(patient_dirs, list):
+        patient_dir_list = list(patient_dirs)
+    else:
+        if patient_dirs != False:
+            logger.warning(
+                f"patient_dirs={patient_dirs} is not a list nor False.\n"
+                "I'm guessing you didn't read the docstring...\n"
+                "Not to worry, I shall generate the input files for you."
+            )
+
+        # Generates input files
+        patient_dir_list = generate_vpd_input_files(
+            global_model_params_file=global_model_params_file,
+            global_mesh_file=global_mesh_file,
+            no_patients=no_patients,
+            VPD_dir=VPD_dir,
+        )
+
+    # Sets up multiprocessing
+    no_workers = mp.cpu_count() - 1
+    pool = mp.Pool(no_workers)
+    logger.info(f"Beginning creation of VPD with {no_workers} workers.")
+
+    # Iterates over each patient calculating their flows and pressures
+    time_start = time.time()
+    pool.map(solve_patient, patient_dir_list)
+    time_end = time.time()
+
+    logger.info(
+        f"A {no_patients} patient VPD has been created in {VPD_dir}!\n"
+        f"Total time: {time_end - time_start:.3f}s\n"
+    )
+
+    return True
