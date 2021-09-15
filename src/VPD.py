@@ -73,7 +73,6 @@ def get_sample_from_distribution_array(distribution_array):
         size=distribution_array.shape[0],
     )
 
-    logger.debug(sample_array)
     return sample_array
 
 
@@ -85,6 +84,7 @@ def generate_virtual_patient(
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
     length_col="Length (cm)",
+    model_param_length_field=False,
 ):
     """Generates a virtual patient from global values.
 
@@ -103,8 +103,11 @@ def generate_virtual_patient(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
-        length_col (str) : The name of the length column to be scaled.
+        length_col (str, optional) : The name of the length column to be scaled.
             Defaults to "Length (cm)".
+        model_param_length_field (str, optional) : The field containing the length scaling value.
+            False disables length scaling.
+            Defaults to False.
 
     Returns:
         patient_model_params (dict) : A diction of the patient model parameters.
@@ -135,9 +138,10 @@ def generate_virtual_patient(
     patient_mesh = patient_mesh.drop(variable_cols[:, 1], axis=1)
 
     # Scales length
-    patient_mesh[length_col] = (
-        patient_mesh[length_col] * patient_model_params["vessel_length_scale"]
-    )
+    if model_param_length_field != False:
+        patient_mesh[length_col] = (
+            patient_mesh[length_col] * patient_model_params[model_param_length_field]
+        )
 
     return patient_model_params, patient_mesh
 
@@ -180,6 +184,8 @@ def generate_vpd_input_files(
             global_model_params,
             global_mesh,
             variable_cols=variable_cols,
+            length_col="Length (cm)",
+            model_param_length_field="vessel_length_scale",
         )
 
         # Creates a directory name of the format 001 instead of 1.
