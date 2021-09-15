@@ -106,6 +106,17 @@ def test_generate_vpd_input_files():
     assert isinstance(return_value, list)
 
 
+def test_generate_vpd():
+
+    return_value = VPD.generate_vpd(
+        no_patients=2,
+        VPD_dir="tests/VPD_test/",
+        patient_dirs=False,
+    )
+
+    assert return_value == True
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing VPD...")
@@ -113,4 +124,5 @@ if __name__ == "__main__":
     test_get_sample_from_distribution_array()
     test_generate_virtual_patient()
     test_generate_vpd_input_files()
+    test_generate_vpd()
     logger.info("VPD passed!")

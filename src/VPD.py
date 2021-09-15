@@ -10,12 +10,15 @@ import os
 import numpy as np
 import pandas as pd
 import toml
+import h5py
 from loguru import logger
 from tqdm import tqdm
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
+from src import Vasculature_Mesh
+from src import Solver
 
 # Generates model parameter files from main toml file.
 def get_sample_from_distribution_dict(distrubition_dict):
@@ -178,7 +181,7 @@ def generate_vpd_input_files(
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ]
 
-    # Generates VPD
+    # Generates VPD file list
     patient_dir_list = []
     for i in tqdm(range(no_patients)):
         patient_model_params, patient_mesh = generate_virtual_patient(
@@ -200,7 +203,7 @@ def generate_vpd_input_files(
 
         # Gets the paths for the model parameters and mesh
         patient_model_params_path = os.path.join(patient_dir_path, "model_params.toml")
-        patient_mesh_path = os.path.join(patient_dir_path, "mesh.xls")
+        patient_mesh_path = os.path.join(patient_dir_path, "mesh.csv")
 
         # Saves the results to the directory
         with open(patient_model_params_path, "w") as toml_file:
@@ -208,3 +211,86 @@ def generate_vpd_input_files(
         patient_mesh.to_csv(patient_mesh_path)
 
     return patient_dir_list
+
+
+def generate_vpd(
+    no_patients=10,
+    VPD_dir="data/VPD_ADAN56/",
+    patient_dirs=False,
+    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
+    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+):
+    """Generates a virtual patient database
+
+    Args:
+        no_patients (int) : Number of patients to generate in the virtual patient database.
+            Defaults to 10.
+        VPD_dir (string) : Path to the VPD output directory.
+            Defaults to "data/VPD_ADAN56/".
+        patient_dirs (list or bool, optional) : A list of the paths of each virtual patient.
+            False generates the virtual patients from scratch.
+            Defaults to False.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    # Generates input files
+    if isinstance(patient_dirs, list):
+        patient_dir_list = list(patient_dirs)
+    else:
+        if patient_dirs != False:
+            logger.warning(
+                f"patient_dirs={patient_dirs} is not a list nor False.\n"
+                "I'm guessing you didn't read the docstring...\n"
+                "Not to worry, I shall generate the input files for you."
+            )
+
+        # Generates input files
+        patient_dir_list = generate_vpd_input_files(
+            global_model_params_file=global_model_params_file,
+            global_mesh_file=global_mesh_file,
+            no_patients=no_patients,
+            VPD_dir=VPD_dir,
+        )
+
+    # Iterates over each patient calculating their flows and pressures
+    mesh_file = "mesh.csv"
+    model_params_file = "model_params.toml"
+    output_file = "solution.hdf5"
+    for i in tqdm(range(len(patient_dir_list))):
+
+        # Initialises the vascular mesh object
+        mesh_path = os.path.join(patient_dir_list[i], mesh_file)
+        model_params_path = os.path.join(patient_dir_list[i], model_params_file)
+        vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
+            model_param_filename=model_params_path,
+            mesh_filename=mesh_path,
+            inflow_filename="data/ADAN56/mesh.xlsx",
+            load_names=True,
+            scenario="ADAN56",
+            wk_model=5,
+            load_wk_values=False,
+            load_params=True,
+        )
+        vessel_names = vasc_mesh.vessel_names
+
+        # Sets up the vascular mesh
+        vasc_mesh.setup()
+
+        # Solves the system
+        Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
+
+        # Saves the result
+        output_path = os.path.join(patient_dir_list[i], output_file)
+        with h5py.File(output_path, "w") as f:
+
+            f.create_dataset("Q", data=Q)
+            f.create_dataset("P", data=P)
+            f.create_dataset("t", data=t)
+            f.create_dataset("global_nodes", data=global_nodes)
+            f.create_dataset("global_elems", data=global_elems)
+
+    logger.info(f"A {no_patients} patient VPD has been created in {VPD_dir}!\n")
+
+    return True
