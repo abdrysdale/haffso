@@ -165,7 +165,7 @@ def generate_vpd_input_files(
             Defaults to "data/VPD_ADAN56/".
 
     Returns
-        return value (bool) : True if successful, False otherwise.
+        patient_dir_list (list) : A list of the paths to the patient directories.
     """
 
     # Loads the toml file
@@ -179,6 +179,7 @@ def generate_vpd_input_files(
     ]
 
     # Generates VPD
+    patient_dir_list = []
     for i in tqdm(range(no_patients)):
         patient_model_params, patient_mesh = generate_virtual_patient(
             global_model_params,
@@ -191,6 +192,7 @@ def generate_vpd_input_files(
         # Creates a directory name of the format 001 instead of 1.
         patient_dir_name = f"patient_{str(i+1).zfill(len(str(no_patients)))}"
         patient_dir_path = os.path.join(VPD_dir, patient_dir_name)
+        patient_dir_list.append(patient_dir_path)
         try:
             os.mkdir(patient_dir_path)
         except:
@@ -205,4 +207,4 @@ def generate_vpd_input_files(
             toml.dump(patient_model_params, toml_file)
         patient_mesh.to_csv(patient_mesh_path)
 
-    return True
+    return patient_dir_list

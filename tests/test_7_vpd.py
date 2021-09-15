@@ -103,7 +103,7 @@ def test_generate_vpd_input_files():
 
     # Tests files can be generated
     return_value = VPD.generate_vpd_input_files()
-    assert return_value == True
+    assert isinstance(return_value, list)
 
 
 if __name__ == "__main__":
