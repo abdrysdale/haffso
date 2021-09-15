@@ -5,7 +5,8 @@
 # Python imports
 import sys
 import os
-import multiprocessing
+import time
+import multiprocessing as mp
 
 # Module imports
 import numpy as np
@@ -320,17 +321,19 @@ def generate_vpd(
             VPD_dir=VPD_dir,
         )
 
-    # Iterates over each patient calculating their flows and pressures
-    for i in tqdm(range(len(patient_dir_list))):
-        solve_patient(
-            patient_dir_list[i],
-            global_model_params_file=global_model_params_file,
-            global_mesh_file=global_mesh_file,
-            mesh_file="mesh.csv",
-            model_params_file="model_params.toml",
-            output_file="solution.hdf5",
-        )
+    # Sets up multiprocessing
+    no_workers = mp.cpu_count() - 1
+    pool = mp.Pool(no_workers)
+    logger.info(f"Beginning creation of VPD with {no_workers} workers.")
 
-    logger.info(f"A {no_patients} patient VPD has been created in {VPD_dir}!\n")
+    # Iterates over each patient calculating their flows and pressures
+    time_start = time.time()
+    pool.map(solve_patient, patient_dir_list)
+    time_end = time.time()
+
+    logger.info(
+        f"A {no_patients} patient VPD has been created in {VPD_dir}!\n"
+        f"Total time: {time_end - time_start:.3f}s\n"
+    )
 
     return True
