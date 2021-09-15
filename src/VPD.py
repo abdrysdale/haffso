@@ -151,6 +151,68 @@ def generate_virtual_patient(
     return patient_model_params, patient_mesh
 
 
+def generate_patient_files(
+    i,
+    global_model_params,
+    global_mesh,
+    no_patients=10,
+    VPD_dir="data/VPD_ADAN56/",
+    variable_cols=[
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ],
+):
+    """Generates virtual patient input files from global files
+
+    Args:
+        index (int) : The patient index.
+        global_model_params (dict) : A dictionary of global model parameters.
+        global_mesh_file (dataframe) : A pandas dataframe of global mesh.
+        no_patients (int) : Number of patients to generate in the virtual patient database.
+            Defaults to 10.
+        VPD_dir (string) : Path to the VPD output directory.
+            Defaults to "data/VPD_ADAN56/".
+        variable_cols (list, optional) : A list of the columns to vary.
+            variable_cols is expected to have the format:
+                [mean_col_index, stdev_col_index].
+            Index can either be int or string.
+            Defaults to
+            [
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+            ]
+
+    Returns
+        return value (bool) : True if successful, False otherwise.
+    """
+    patient_model_params, patient_mesh = generate_virtual_patient(
+        global_model_params,
+        global_mesh,
+        variable_cols=variable_cols,
+        length_col="Length (cm)",
+        model_param_length_field="vessel_length_scale",
+    )
+
+    # Creates a directory name of the format 001 instead of 1.
+    patient_dir_name = f"patient_{str(i+1).zfill(len(str(no_patients)))}"
+    patient_dir_path = os.path.join(VPD_dir, patient_dir_name)
+    try:
+        os.mkdir(patient_dir_path)
+    except:
+        logger.warning(f"{patient_dir_path} already exists. Should it?!\n")
+
+    # Gets the paths for the model parameters and mesh
+    patient_model_params_path = os.path.join(patient_dir_path, "model_params.toml")
+    patient_mesh_path = os.path.join(patient_dir_path, "mesh.csv")
+
+    # Saves the results to the directory
+    with open(patient_model_params_path, "w") as toml_file:
+        toml.dump(patient_model_params, toml_file)
+    patient_mesh.to_csv(patient_mesh_path)
+
+    return True
+
+
 def generate_vpd_input_files(
     global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
@@ -184,33 +246,23 @@ def generate_vpd_input_files(
     ]
 
     # Generates VPD file list
-    patient_dir_list = []
     for i in tqdm(range(no_patients)):
-        patient_model_params, patient_mesh = generate_virtual_patient(
+        generate_patient_files(
+            i,
             global_model_params,
             global_mesh,
+            no_patients=no_patients,
+            VPD_dir=VPD_dir,
             variable_cols=variable_cols,
-            length_col="Length (cm)",
-            model_param_length_field="vessel_length_scale",
         )
 
-        # Creates a directory name of the format 001 instead of 1.
+    # Gets the list of patient directories
+    # This should be very quick so it's okay to run outside of the main loop
+    patient_dir_list = []
+    for i in range(no_patients):
         patient_dir_name = f"patient_{str(i+1).zfill(len(str(no_patients)))}"
         patient_dir_path = os.path.join(VPD_dir, patient_dir_name)
         patient_dir_list.append(patient_dir_path)
-        try:
-            os.mkdir(patient_dir_path)
-        except:
-            logger.warning(f"{patient_dir_path} already exists. Should it?!\n")
-
-        # Gets the paths for the model parameters and mesh
-        patient_model_params_path = os.path.join(patient_dir_path, "model_params.toml")
-        patient_mesh_path = os.path.join(patient_dir_path, "mesh.csv")
-
-        # Saves the results to the directory
-        with open(patient_model_params_path, "w") as toml_file:
-            toml.dump(patient_model_params, toml_file)
-        patient_mesh.to_csv(patient_mesh_path)
 
     return patient_dir_list
 
