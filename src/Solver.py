@@ -464,18 +464,19 @@ def solver(vasc_mesh):
             sol_Q[:, j, pnt] = Q.flatten()
             sol_P[:, j, pnt] = P.flatten()
 
-        # Calculates the convergence
-        # If the minimum number of cycles have already been calculated.
-        # Flows and pressures have equal weighting in the convergence
-        # calculation.
-        # Currently not supported for 1 cardiac cycle.
-        # Only calculates convergence at the end of each cardiac cycle
-        if cnt > 1 and ncycle > 1:
-            prev_pnt = (cnt - 1) % ncycle
+        # Calculates the convergence - compares to previous cycle
+        if cnt == 0:
+            # Sets initial pressure and flow values
+            prev_flow = np.copy(sol_Q[:, :, 0])
+            prev_pres = np.copy(sol_P[:, :, 0])
+
+        else:
+            # Flows and pressures have equal weighting in the convergence
+            # calculation.
             flow_convergence = 0.5 * np.mean(
                 np.abs(
                     np.divide(
-                        sol_Q[:, :, pnt] - sol_Q[:, :, prev_pnt],
+                        sol_Q[:, :, pnt] - prev_flow,
                         sol_Q[:, :, pnt],
                         out=np.zeros_like(sol_Q[:, :, pnt]),
                         where=sol_Q[:, :, pnt] != 0,
@@ -485,7 +486,7 @@ def solver(vasc_mesh):
             pres_convergence = 0.5 * np.mean(
                 np.abs(
                     np.divide(
-                        sol_P[:, :, pnt] - sol_P[:, :, prev_pnt],
+                        sol_P[:, :, pnt] - prev_pres,
                         sol_P[:, :, pnt],
                         out=np.zeros_like(sol_P[:, :, pnt]),
                         where=sol_P[:, :, pnt] != 0,
@@ -501,6 +502,11 @@ def solver(vasc_mesh):
                 pbar.n = pbar.total
                 pbar.refresh()
                 break
+
+            # Updates previous pressure and flow values
+            else:
+                prev_flow = np.copy(sol_Q[:, :, pnt])
+                prev_pres = np.copy(sol_P[:, :, pnt])
 
         sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
 
