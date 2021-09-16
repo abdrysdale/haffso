@@ -24,7 +24,7 @@ from src import Parameter_Estimations
 from src import Solver
 from src import cli_debugger
 
-UPDATE_PLOTS = True
+UPDATE_PLOTS = False
 
 # main ADAN56 script
 def main():

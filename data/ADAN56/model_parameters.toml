@@ -66,4 +66,4 @@ max_cycle = 10
 ncycle = 10
 
 # convergence tolerance
-tol = 1e-8
+tol = 1e-3
