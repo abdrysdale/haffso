@@ -349,13 +349,18 @@ def solver(vasc_mesh):
     )
 
     start = time.time()
+    # Will break from the main loop if the solution has converged
     for cnt in range(max_cycle):
 
         # Allows overwriting of initial cycles after the solver is stable.
         pnt = cnt % ncycle
 
         # Iterates over each time step calculating the pressures.
-        for j in range(0, np.size(t)):
+        for j in range(0, t.size):
+
+            # Updates the progress bar
+            pbar.update(1)
+
             if cnt == 0 and j == 0:
                 Pm1[bcw] = np.copy(P[bcw])
                 Pm2[bcw] = np.copy(P[bcw])
@@ -459,8 +464,49 @@ def solver(vasc_mesh):
             sol_Q[:, j, pnt] = Q.flatten()
             sol_P[:, j, pnt] = P.flatten()
 
-            # Updates the progress bar
-            pbar.update(1)
+        # Calculates the convergence - compares to previous cycle
+        if cnt == 0:
+            # Sets initial pressure and flow values
+            prev_flow = np.copy(sol_Q[:, :, 0])
+            prev_pres = np.copy(sol_P[:, :, 0])
+
+        else:
+            # Flows and pressures have equal weighting in the convergence
+            # calculation.
+            flow_convergence = 0.5 * np.mean(
+                np.abs(
+                    np.divide(
+                        sol_Q[:, :, pnt] - prev_flow,
+                        sol_Q[:, :, pnt],
+                        out=np.zeros_like(sol_Q[:, :, pnt]),
+                        where=sol_Q[:, :, pnt] != 0,
+                    )
+                )
+            )
+            pres_convergence = 0.5 * np.mean(
+                np.abs(
+                    np.divide(
+                        sol_P[:, :, pnt] - prev_pres,
+                        sol_P[:, :, pnt],
+                        out=np.zeros_like(sol_P[:, :, pnt]),
+                        where=sol_P[:, :, pnt] != 0,
+                    )
+                )
+            )
+            convergence = flow_convergence + pres_convergence
+
+            # Checks for convergence
+            if convergence < tol:
+
+                # Updates progress bar and breaks
+                pbar.n = pbar.total
+                pbar.refresh()
+                break
+
+            # Updates previous pressure and flow values
+            else:
+                prev_flow = np.copy(sol_Q[:, :, pnt])
+                prev_pres = np.copy(sol_P[:, :, pnt])
 
         sol_ffr[:, 0, pnt] = np.mean(sol_P[:, :, pnt], 1) / np.mean(sol_P[0, :, pnt], 0)
 
@@ -482,9 +528,10 @@ def solver(vasc_mesh):
 
     logger.info(
         f"Main solver completed in {end - start:.3f}s.\n"
-        f"Total time steps: {np.size(t)}\n"
-        f"Total cycles: {max_cycle}/{ncycle}\n"
-        f"Time per cycle: {(end - start)/max_cycle:.3f}s\n"
+        f"Time steps per cycle:\t{np.size(t)}\n"
+        f"Total cycles (max):\t{cnt} ({ncycle})\n"
+        f"Time per cycle:\t\t{(end - start)/cnt:.3f}s\n"
+        f"Convergence (tol):\t{100*convergence:.3f}% ({100*tol:.3f}%)\n"
     )
 
     logger.debug(
