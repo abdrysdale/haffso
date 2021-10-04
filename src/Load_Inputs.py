@@ -171,7 +171,11 @@ class Load_Inputs:
 
     # Loads in vessels from a spread sheet
     def Load_Mesh_From_excel(
-        self, filename="data/ADAN56/mesh.xlsx", dx=0.5, load_names=True
+        self,
+        filename="data/ADAN56/mesh.xlsx",
+        dx=0.5,
+        load_names=True,
+        load_radius=True,
     ):
         """Loads vessels from an excel file.
 
@@ -200,6 +204,9 @@ class Load_Inputs:
                 Defaults to 0.5.
             load_names (bool, optional) : Whether to load the vessel names.
                 Defaults to True.
+            load_radius (bool, optional) : Whether to load the vessel start and end radius.
+                If False, then it expects to load in the vessel area start and end.
+                Defaults to True.
 
         Returns:
             bool : True if successful. False otherwise.
@@ -220,8 +227,6 @@ class Load_Inputs:
         # Gets the indexes, lengths, initial radius and final radius
         Length = data["Length (cm)"].to_numpy()
         Vessel_Indexes_str = data["Vessel"].to_numpy()
-        rads_init = data["Initial radius (cm)"].to_numpy()
-        rads_fin = data["Final radius (cm)"].to_numpy()
 
         # Converts the vessel indexes into  integers.
         if Vessel_Indexes_str.dtype.type is np.string_:
@@ -270,8 +275,18 @@ class Load_Inputs:
         vessel_dx = Length / no_vessel_elems
         elem_lengths_dict = {}
         elem_area_dict = {}
-        area_init = (rads_init ** 2) * np.pi
-        area_fin = (rads_fin ** 2) * np.pi
+
+        # Calculates area from radius
+        if load_radius:
+            rads_init = data["Initial radius (cm)"].to_numpy()
+            rads_fin = data["Final radius (cm)"].to_numpy()
+            area_init = (rads_init ** 2) * np.pi
+            area_fin = (rads_fin ** 2) * np.pi
+        # Just gets the area from the file
+        else:
+            area_init = data["A0_start"].to_numpy()
+            area_fin = data["A0_end"].to_numpy()
+
         for i, vessel in enumerate(Vessel_Indexes):
             elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
 
