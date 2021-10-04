@@ -176,6 +176,7 @@ class Load_Inputs:
         dx=0.5,
         load_names=True,
         load_radius=True,
+        load_vessel_types=False,
     ):
         """Loads vessels from an excel file.
 
@@ -206,6 +207,11 @@ class Load_Inputs:
                 Defaults to True.
             load_radius (bool, optional) : Whether to load the vessel start and end radius.
                 If False, then it expects to load in the vessel area start and end.
+                Defaults to True.
+            load_vessel_types (bool, optional) : Whether to load, Terminal status,
+                vessel boundary status, heart status, vessel type, reference orientation
+                and orientation.
+                If False, then doesn't load these fields.
                 Defaults to True.
 
         Returns:
@@ -316,6 +322,15 @@ class Load_Inputs:
         # Loads the vessel names
         if load_names:
             vessel_names = data["Vessel name"].to_numpy()
+
+        # Loads vessel type information
+        if load_vessel_types:
+            self.terminal = data["Terminal"]
+            self.VB = data["VB"]
+            self.heart = data["Heart"]
+            self.vessel_type = data["Type"]
+            self.ref_orientation = data["ReferenceOrientation"]
+            self.oreitnation = data["Orientation"]
 
         # Updates internal values
         self.Daughter1 = Daughter1

@@ -75,6 +75,7 @@ def main():
         filename="data/closed_loop/mesh.xlsx",  # Filename for the mesh
         load_names=True,  # Loads the vessel names
         load_radius=False,  # Sets to false to load in the vessel area instead of radius
+        load_vessel_types=True,  # Loads in additional closed loop params
     )
 
     # Gets the vessel names
