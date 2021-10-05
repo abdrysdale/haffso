@@ -8,6 +8,8 @@ import scipy
 import toml
 from loguru import logger
 
+from src import log
+
 # Class for model
 class Load_Inputs:
     """Model parameters
@@ -169,6 +171,67 @@ class Load_Inputs:
 
         return True
 
+    def Load_Closed_Loop_Params(self, data):
+        """Loads the closed loop vessel types and parameters
+
+        Args:
+            data (pandas dataframe) : A dataframe of the mesh spreadsheet containing the
+                closed loop parameters. data is expected to have the fields:
+                "terminal", "VB", "heart", "vessel_type", "ref_orientation", "oreitnation".
+
+        """
+
+        # Loads in raw parameters
+        self.terminal = data["Terminal"].to_numpy()
+        self.VB = data["VB"].to_numpy()
+        self.heart = data["Heart"].to_numpy()
+        self.vessel_type = data["Type"].to_numpy()
+        self.ref_orientation = data["ReferenceOrientation"].to_numpy()
+        self.orientation = data["Orientation"].to_numpy()
+
+        # Gets the position of the vessel types
+        vessel_type = np.copy(self.vessel_type)
+        self.sys_art_pos = np.where(vessel_type == 1)  # Systemic arteries
+        self.cor_art_pos = np.where(vessel_type == 2)  # Coronary arteries
+        self.headneck_art_pos = np.where(vessel_type == 3)  # Head/Neck arteries
+        self.sys_ven_pos = np.where(vessel_type == 4)  # Systemic veins
+        self.hepport_ven_pos = np.where(vessel_type == 5)  # Hepatic Portal veins
+        self.cor_ven_pos = np.where(vessel_type == 6)  # Coronary veins
+        self.headneck_ven_pos = np.where(vessel_type == 7)  # Head/Neck veins
+        self.pul_art_pos = np.where(vessel_type == 8)  # Pulmonary arteries
+        self.pul_ven_pos = np.where(vessel_type == 9)  # Pulmonary veins
+
+        # Angle Calculations
+        # TODO: The below line changes all orientations to a number to vessel type 10.
+        # Is this right?
+        # In essence, any orientation that is a true number doesn't get updated.
+        vessel_type[np.where(np.isnan(self.orientation) == False)] = 10
+        angle_change = np.logical_or(vessel_type == 4, vessel_type == 7)
+        self.ref_orientation[angle_change] += 180
+        self.orientation = self.ref_orientation * (
+            np.pi / 180
+        )  # Converts from degrees to rad
+
+        log.inspect_variables(
+            {
+                "terminal": self.terminal,
+                "VB": self.VB,
+                "heart": self.heart,
+                "vessel_type": self.vessel_type,
+                "ref_orientation": self.ref_orientation,
+                "orientation": self.orientation,
+                "sys_art_pos": self.sys_art_pos,
+                "cor_art_pos": self.cor_art_pos,
+                "headneck_art_pos": self.headneck_art_pos,
+                "sys_ven_pos": self.sys_ven_pos,
+                "hepport_ven_pos": self.hepport_ven_pos,
+                "cor_ven_pos": self.cor_ven_pos,
+                "headneck_ven_pos": self.headneck_ven_pos,
+                "pul_art_pos": self.pul_art_pos,
+                "pul_ven_pos": self.pul_ven_pos,
+            }
+        )
+
     # Loads in vessels from a spread sheet
     def Load_Mesh_From_excel(
         self,
@@ -325,12 +388,7 @@ class Load_Inputs:
 
         # Loads vessel type information
         if load_vessel_types:
-            self.terminal = data["Terminal"]
-            self.VB = data["VB"]
-            self.heart = data["Heart"]
-            self.vessel_type = data["Type"]
-            self.ref_orientation = data["ReferenceOrientation"]
-            self.oreitnation = data["Orientation"]
+            self.Load_Closed_Loop_Params(data)
 
         # Updates internal values
         self.Daughter1 = Daughter1
