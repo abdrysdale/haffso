@@ -93,7 +93,7 @@ def test_temporal_mesh():
     inflow_true = np.linspace(
         0,
         t[-1],
-        num=int((t[-1] + dt) / dt),
+        num=int(np.ceil(t[-1] / dt)) + 1,
         endpoint=True,
     )
     assert np.all(inflow_interpolated == inflow_true)

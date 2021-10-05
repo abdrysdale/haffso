@@ -131,6 +131,9 @@ class Load_Inputs:
 
         data = toml.load(filename)
 
+        print(f"filename! {filename}")
+        log.inspect_variables(data)
+
         # Updates internal variables
         self.dx = data["dx"]
         self.dt = data["dt"]
@@ -151,23 +154,10 @@ class Load_Inputs:
         self.max_cycle = data["max_cycle"]
         self.ncycle = data["ncycle"]
         self.tol = data["tol"]
+        self.period = data["period"]
 
-        logger.debug(
-            f"Loaded the following variables from {filename}:\n"
-            f"dx:\t\t{self.dx}\n"
-            f"dt:\t\t{self.dt}\n"
-            f"rho:\t\t{self.rho}\n"
-            f"mu:\t\t{self.mu}\n"
-            f"xi:\t\t{self.xi}\n"
-            f"eta:\t\t{self.eta}\n"
-            f"youngs_mod:\t{self.youngs_mod}\n"
-            f"pres_sys:\t{self.pres_sys}\n"
-            f"pres_ext:\t{self.pres_ext}\n"
-            f"pres_out:\t{self.pres_out}\n"
-            f"max_cycle:\t{self.max_cycle}\n"
-            f"ncycle:\t\t{self.ncycle}\n"
-            f"tol:\t\t{self.tol}\n"
-        )
+        # Logs the TOML
+        log.inspect_variables(data)
 
         return True
 

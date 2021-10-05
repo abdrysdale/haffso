@@ -18,6 +18,9 @@ xi = 22
 # Velocity profile order
 eta = 2
 
+# Period (only really need for closed_loop)
+period = 0.8
+
 # Young's modulus (Ba)
 youngs_mod = 225e4
 

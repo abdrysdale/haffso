@@ -11,10 +11,9 @@ import scipy.io
 from scipy import interpolate
 
 # Local imports
-BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.append(BASE_PATH)
 from src import Load_Inputs
 from src import Parameter_Estimations
+from src import log
 
 # Class for vasculature mesh
 class Vasculature_Mesh(Load_Inputs.Load_Inputs):
@@ -114,56 +113,74 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         else:
             logger.info("Parameters not loaded and must be created manually.")
 
-    def temporal_mesh(self):
+    def temporal_mesh(self, load_boundaries=True):
         """Creates a time uniform mesh from original data via interpolation
+
+        Args:
+            load_boundaries (bool, optional) : If True, loads, inflow, inlet pressure and
+                outline pressure as boundary conditions.
+                If False, gets the time array from the period.
+                Defaults to True.
 
         Returns:
             bool : True if successful. False otherwise.
         """
 
         dt = self.dt
-        t = self.t
-        inflow = self.inflow
-        inlet_pres = self.inlet_pres
-        outlet_pres = self.outlet_pres
 
-        logger.debug(
-            "temporal_mesh() called with arguments:\n"
-            f"dt:\t\t({type(dt)})\t{dt}\n"
-            f"t:\t\t({type(t)})\tshape: {np.shape(t)}\n"
-            f"inflow:\t({type(inflow)})\tshape: {np.shape(inflow)}\n"
-            f"inlet_pres:\t({type(inlet_pres)})\tshape: {np.shape(inlet_pres)}\n"
-            f"outlet_pres:\t({type(outlet_pres)})\tshape: {np.shape(outlet_pres)}\n"
-        )
+        # Interpolates the boundary conditions
+        if load_boundaries:
+            t = self.t
+            no_steps = int(np.ceil(t[-1] / dt)) + 1
+            t_new = np.linspace(
+                0,
+                t[-1],
+                num=no_steps,
+                endpoint=True,
+            )
 
-        f_inflow = interpolate.PchipInterpolator(t, inflow)
-        f_inlet_pres = interpolate.PchipInterpolator(t, inlet_pres)
-        f_lv_press = interpolate.PchipInterpolator(t, outlet_pres)
+            inflow = self.inflow
+            inlet_pres = self.inlet_pres
+            outlet_pres = self.outlet_pres
 
-        t_new = np.arange(0, t[-1] + dt, dt)
-        inflow_interpolated = f_inflow(t_new)
-        inlet_pres_interpolated = f_inlet_pres(t_new)
-        outlet_pres_interpolated = f_lv_press(t_new)
+            f_inflow = interpolate.PchipInterpolator(t, inflow)
+            f_inlet_pres = interpolate.PchipInterpolator(t, inlet_pres)
+            f_lv_press = interpolate.PchipInterpolator(t, outlet_pres)
+
+            inflow_interpolated = f_inflow(t_new)
+            inlet_pres_interpolated = f_inlet_pres(t_new)
+            outlet_pres_interpolated = f_lv_press(t_new)
+
+        # Gets the time array from the period
+        else:
+            no_steps = int(np.ceil(self.period / dt)) + 1
+            t_new = np.linspace(
+                0,
+                self.period,
+                num=no_steps,
+                endpoint=True,
+            )
+
+        # Second order backward difference in time
         k = np.array([3 / (2 * dt), -2 / dt, 1 / (2 * dt)])
 
         # Updates internal parameters
         self.dt = dt
         self.t = t_new
         self.k = k
-        self.inflow = inflow_interpolated
-        self.inlet_pres = inlet_pres_interpolated
-        self.outlet_pres = outlet_pres_interpolated
 
-        logger.debug(
-            "temporal_mesh() finished, returning:\n"
-            f"dt:\t\t\t({type(dt)})\t\t{dt}\n"
-            f"t:\t\t\t({type(t_new)})\tshape: {np.shape(t_new)}\n"
-            f"k:\t\t\t({type(k)})\t\tshape: {np.shape(k)}\n"
-            f"inflow:\t({type(inflow_interpolated)})\tshape: {np.shape(inflow_interpolated)}\n"
-            f"inlet_pres:\t({type(inlet_pres_interpolated)})\tshape: {np.shape(inlet_pres_interpolated)}\n"
-            f"outlet_pres:\t({type(outlet_pres_interpolated)})\tshape: {np.shape(outlet_pres_interpolated)}\n"
+        if load_boundaries:
+            self.inflow = inflow_interpolated
+            self.inlet_pres = inlet_pres_interpolated
+            self.outlet_pres = outlet_pres_interpolated
+
+        log.inspect_variables(
+            {
+                "dt": self.dt,
+                "t": self.t,
+                "k": self.k,
+            }
         )
-
         return True
 
     # Creates a spatial mesh

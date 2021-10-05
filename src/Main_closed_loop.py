@@ -61,9 +61,8 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
-        scenario=None,
-    )
+    # load_params is disabled to manually load the parameters
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
 
     # Loads in model parameters
     vasc_mesh.Load_Model_Params_From_TOML(
@@ -77,6 +76,12 @@ def main():
         load_radius=False,  # Sets to false to load in the vessel area instead of radius
         load_vessel_types=True,  # Loads in additional closed loop params
     )
+
+    # Gets spacial mesh
+    vasc_mesh.spatial_mesh()
+
+    # Gets temporal mesh
+    vasc_mesh.temporal_mesh(load_boundaries=False)
 
     # Gets the vessel names
     vessel_names = vasc_mesh.vessel_names
