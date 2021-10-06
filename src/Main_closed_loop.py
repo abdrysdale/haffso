@@ -89,6 +89,12 @@ def main():
     # Gets the number of Lagrange multipliers
     vasc_mesh.N_Lagrange()
 
+    # Gets the elements for the arterial/venous groups
+    vasc_mesh.get_elements_from_vessels()
+
+    # Loads the vessel properties
+    vasc_mesh.Load_Vessel_Properties(filename="data/closed_loop/mesh.xlsx", sheet=1)
+
     # Gets the vessel names
     vessel_names = vasc_mesh.vessel_names
 

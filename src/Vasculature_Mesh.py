@@ -594,6 +594,92 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def get_elements_from_vessel_index_list(self, vessel_index_list):
+        """Gets all the elements present for a given list of vessel indexes.
+
+        Args:
+            vessel_indexes_list (list) : A list of vessel indexes.
+
+        Returns:
+            vessel_elements (ndarray) : All the elements associated with each vessel within
+                vessel_indexes_list.
+        """
+
+        for i in range(vessel_index_list.size):
+            ith_vessel_elems = np.arange(
+                self.global_nodes[vessel_index_list[i], 0],
+                self.global_nodes[vessel_index_list[i], 1],
+            )
+
+            if i == 0:
+                vessel_elements = np.copy(ith_vessel_elems)
+            else:
+                vessel_elements = np.concatenate(
+                    (vessel_elements, ith_vessel_elems),
+                    axis=None,
+                )
+
+        return vessel_elements
+
+    def get_elements_from_vessels(self):
+        """Gets the elements from a selection of vessel groups.
+
+        The groups are:
+            Systemic arteries (excluding the coronary arteries).
+            Systemic veins (excluding the coronary veins).
+            Coronary arteries.
+            Coronary veins.
+            Pulmonary arteries.
+            Pulmonary veins.
+            Hepatic portal veins.
+
+        Returns:
+            return value (bool) : True if successful. False otherwise.
+
+        """
+
+        # Gets systemic arterial and venous groups (excluding coronaries)
+        self.sys_art_group_pos = np.concatenate(
+            (self.sys_art_pos, self.headneck_art_pos)
+        )
+        self.sys_ven_group_pos = np.concatenate(
+            (
+                self.sys_ven_pos,
+                self.hepport_ven_pos,
+                self.headneck_ven_pos,
+            )
+        )
+        self.sys_art_elems = self.get_elements_from_vessel_index_list(
+            self.sys_art_group_pos
+        )
+        self.sys_ven_elems = self.get_elements_from_vessel_index_list(
+            self.sys_ven_group_pos
+        )
+
+        # Gets the remain elements from the vessel group.
+        self.cor_art_elems = np.arange(  # Coronary arteries
+            self.global_nodes[self.cor_art_pos[0], 0],
+            self.global_nodes[self.cor_art_pos[-1], 1],
+        )
+        self.cor_ven_elems = np.arange(  # Coronary veins
+            self.global_nodes[self.cor_ven_pos[0], 0],
+            self.global_nodes[self.cor_ven_pos[-1], 1],
+        )
+        self.pul_art_elems = np.arange(  # Pulmonary arteries
+            self.global_nodes[self.pul_art_pos[0], 0],
+            self.global_nodes[self.pul_art_pos[-1], 1],
+        )
+        self.pul_ven_elems = np.arange(  # Pulmonary veins
+            self.global_nodes[self.pul_ven_pos[0], 0],
+            self.global_nodes[self.pul_ven_pos[-1], 1],
+        )
+        self.hepport_ven_elems = np.arange(  # Hepatic portal veins
+            self.global_nodes[self.hepport_ven_pos[0], 0],
+            self.global_nodes[self.hepport_ven_pos[-1], 1],
+        )
+
+        return True
+
     def Init_Wavespeed(self, k1=20, k2=-22.5, k3=86.5):
         """Initialises wave speed
 

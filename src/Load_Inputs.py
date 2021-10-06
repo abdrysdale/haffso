@@ -181,15 +181,15 @@ class Load_Inputs:
 
         # Gets the position of the vessel types
         vessel_type = np.copy(self.vessel_type)
-        self.sys_art_pos = np.where(vessel_type == 1)  # Systemic arteries
-        self.cor_art_pos = np.where(vessel_type == 2)  # Coronary arteries
-        self.headneck_art_pos = np.where(vessel_type == 3)  # Head/Neck arteries
-        self.sys_ven_pos = np.where(vessel_type == 4)  # Systemic veins
-        self.hepport_ven_pos = np.where(vessel_type == 5)  # Hepatic Portal veins
-        self.cor_ven_pos = np.where(vessel_type == 6)  # Coronary veins
-        self.headneck_ven_pos = np.where(vessel_type == 7)  # Head/Neck veins
-        self.pul_art_pos = np.where(vessel_type == 8)  # Pulmonary arteries
-        self.pul_ven_pos = np.where(vessel_type == 9)  # Pulmonary veins
+        self.sys_art_pos = np.where(vessel_type == 1)[0]  # Systemic arteries
+        self.cor_art_pos = np.where(vessel_type == 2)[0]  # Coronary arteries
+        self.headneck_art_pos = np.where(vessel_type == 3)[0]  # Head/Neck arteries
+        self.sys_ven_pos = np.where(vessel_type == 4)[0]  # Systemic veins
+        self.hepport_ven_pos = np.where(vessel_type == 5)[0]  # Hepatic Portal veins
+        self.cor_ven_pos = np.where(vessel_type == 6)[0]  # Coronary veins
+        self.headneck_ven_pos = np.where(vessel_type == 7)[0]  # Head/Neck veins
+        self.pul_art_pos = np.where(vessel_type == 8)[0]  # Pulmonary arteries
+        self.pul_ven_pos = np.where(vessel_type == 9)[0]  # Pulmonary veins
 
         # Angle Calculations
         # TODO: The below line changes all orientations to a number to vessel type 10.
@@ -221,6 +221,30 @@ class Load_Inputs:
                 "pul_ven_pos": self.pul_ven_pos,
             }
         )
+
+    def Load_Vessel_Properties(self, filename="data/closed_loop/mesh.xlsx", sheet=1):
+        """Loads the vessel properties
+
+        Args:
+            filename (str, optional) : The filename of the vessel properties spreadsheet.
+                Defaults to 'data/closed_loop/mesh.xlsx'.
+            sheet (int, optional) : The sheet name within the spreadsheet.
+                Defaults to 1.
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+        # Gets the vessel connection structure
+        if filename.split(".")[-1] == "csv":
+            data = pd.read_csv(filename)
+        else:
+            data = pd.read_excel(filename, sheet_name=sheet)
+
+        # Gets the system properties
+        self.vessel_property_names = data["Vesseltype"]
+        self.vessel_k1 = data["k1"]
+        self.vessel_k2 = data["k2"]
+        self.vessel_k3 = data["k3"]
 
     # Loads in vessels from a spread sheet
     def Load_Mesh_From_excel(
