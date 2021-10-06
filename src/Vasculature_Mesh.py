@@ -553,16 +553,30 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Daught = d[da, :]
 
         # Gets the position of the junctions and the corresponding daughters
-        Dau, Indices = np.unique(Daught, axis=0, return_index=True)
+        Dau, idx, rev_idx = np.unique(
+            Daught, axis=0, return_index=True, return_inverse=True
+        )
         no_junct = Dau.shape[0]
 
-        # Gets the position of the junction parents
+        # Gets the position of the parents
         Par = np.zeros(Dau.shape)
-        Par[:, 0] = TP[Indices]
+        Par[:, 0] = TP[idx]
+
+        # Gets the position of the junction parents
+        no_lagrange_mult = 0
+        for i in range(idx.size):
+            parents = TP[np.where(i == rev_idx)]
+            if parents.size == 1:  # 1 parent
+                no_lagrange_mult += np.sum(Dau[i, :] > 0)
+            elif parents.size == 2:  # 2 parents
+                Par[i, 1] = parents[1]
+                no_lagrange_mult += np.sum(Dau[i, :] > 0) + 1
+            elif parents.size == 3:  # 3 parents
+                Par[i, 1] = parents[1]
+                Par[i, 2] = parents[2]
+                no_lagrange_mult += np.sum(Dau[i, :] > 0) + 2
 
         # Gets the number of Lagrange multipliers
-        no_lagrange_mult = np.sum(Dau > 0)
-
         # Updates internal variables
         self.Parents = Par
         self.Daughters = Dau
