@@ -86,6 +86,9 @@ def main():
     # Gets nodal mesh
     vasc_mesh.nodal_mesh(load_viscoelasticity=True, load_vessel_types=True)
 
+    # Gets the number of Lagrange multipliers
+    vasc_mesh.N_Lagrange()
+
     # Gets the vessel names
     vessel_names = vasc_mesh.vessel_names
 

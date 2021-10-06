@@ -464,6 +464,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Section for Viscoelasticity position vector (node before, actual node, node after)
         if load_viscoelasticity:
+            self.no_vessels = no_vessels
+            self.global_elems = global_elems
+            self.global_nodes = global_nodes
             self.viscoelasticity_pos_vector()
 
         # Finds first pressure node of each element
