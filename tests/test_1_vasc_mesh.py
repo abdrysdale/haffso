@@ -101,6 +101,90 @@ def test_temporal_mesh():
     assert np.all(outlet_pres_interpolated == inflow_true)
 
 
+def test_viscoelasticity_pos_vector():
+
+    # Defines variables
+    vessel_indexes = np.array([1, 2, 3, 4, 5])
+    no_vessels = np.size(vessel_indexes)
+    Length = np.array([1, 2, 3, 4, 5])
+    vessel_type = np.random.randint(1, high=5, size=5)
+    elems_per_vessel = 10
+    global_nodes = np.zeros((no_vessels, 2), dtype=np.intc)
+    global_nodes[:, 0] = np.arange(1, no_vessels * elems_per_vessel, elems_per_vessel)
+    global_nodes[:, 1] = np.arange(
+        elems_per_vessel, elems_per_vessel * no_vessels + 1, elems_per_vessel
+    )
+
+    global_elems = np.copy(global_nodes)
+    global_elems[:, 0] -= np.arange(0, no_vessels)
+    global_elems[:, 1] -= np.arange(1, no_vessels + 1)
+
+    # Gets vasc mesh output
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh.no_vessels = no_vessels
+    vasc_mesh.Length = Length
+    vasc_mesh.vessel_type = vessel_type
+    vasc_mesh.global_elems = global_elems
+    vasc_mesh.global_nodes = global_nodes
+
+    vasc_mesh.viscoelasticity_pos_vector()
+
+    # Original code
+    pos = 0
+    IN = 0
+    max_pos = global_elems[-1, 1] - no_vessels
+    cdv = np.zeros((max_pos, 4))
+    Lsolveb = np.zeros((max_pos, 1))
+    b0b = np.zeros((max_pos, 1))
+    b1b = np.zeros((max_pos, 1))
+    for i in range(no_vessels):
+        nel = np.arange(2 * global_elems[i, 0] - 1, 2 * global_elems[i, 1])
+        IN += nel.size - 2  # Number of internal nodes (used for viscoelasticity)
+
+        posb = 0
+        for internal in range(int((nel.size - 2) / 2)):
+            cdv[pos, :] = nel[posb : posb + 4]
+            Lsolveb[pos, :] = Length[i]
+
+            if vessel_type[i] in [1, 2, 3]:
+                b0b[pos, 0] = 400
+                b1b[pos, 0] = 100
+            else:
+                b0b[pos, 0] = 200
+                b1b[pos, 0] = 0
+
+            pos += 1
+            posb += 2
+
+    cd = np.zeros((1, 4, IN))
+    b0 = np.zeros((1, 1, IN))
+    b1 = np.zeros((1, 1, IN))
+    Lsolve = np.zeros((1, 1, IN))
+    Qsolve = np.zeros((1, 1, IN))
+    pos = 0
+    posb = 1
+    for i in range(int(IN / 2)):
+        cd[0, :, pos] = cdv[i, :]
+        cd[0, :, posb] = cdv[i, :]
+        b0[0, 0, pos] = b0b[i]
+        b0[0, 0, posb] = b0b[i]
+        b1[0, 0, pos] = b1b[i]
+        b1[0, 0, posb] = b1b[i]
+        Lsolve[0, 0, pos] = Lsolveb[i]
+        Lsolve[0, 0, posb] = Lsolveb[i]
+        Qsolve[0, 0, pos] = cdv[i, 1]
+        Qsolve[0, 0, posb] = cdv[i, 2]
+        pos += 2
+        posb += 2
+
+    # Checks output
+    assert np.all(cd == vasc_mesh.viscoelas_cd)
+    assert np.all(b0 == vasc_mesh.viscoelas_b0)
+    assert np.all(b1 == vasc_mesh.viscoelas_b1)
+    assert np.all(Lsolve == vasc_mesh.viscoelas_Lsolve)
+    assert np.all(Qsolve == vasc_mesh.viscoelas_Qsolve)
+
+
 def test_nodal_mesh():
     """Sets up vessels in the following structure:
             ___2___
@@ -565,6 +649,7 @@ if __name__ == "__main__":
     print("Testing Mesh Creation Functions...")
     test_spatial_mesh()
     test_temporal_mesh()
+    test_viscoelasticity_pos_vector()
     test_nodal_mesh()
     test_N_Lagrange()
     test_Init_Wavespeed()

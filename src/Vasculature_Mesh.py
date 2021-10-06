@@ -278,9 +278,95 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         )
         return True
 
+    def viscoelasticity_pos_vector(self):
+        """Creates a viscoelasticity position vector
+
+        Based on the viscoelasticity model by Maynard and Smolich 2015:
+
+        Gamma = b1/D + b0
+
+        where Gamma is the wall viscosity coefficient,
+        b1 = 100 g cm /s,
+        b0 = 400 g/s,
+        and D is the vessel diameter.
+
+        For systemic and pulmonary veins:
+
+        Gamma = 200 g/s
+
+        The purpose of this function is to calculate the positions of the element nodes.
+        That is, the nodes used in the area, flow and length component of the viscosity
+        calculation.
+        """
+
+        # Assigns internal variables
+        no_vessels = self.no_vessels
+        Length = self.Length
+        vessel_type = self.vessel_type
+        global_elems = self.global_elems
+        global_nodes = self.global_nodes
+
+        # Main code to get position
+        # TODO: Very inefficient and confusing. Replace this!
+        pos = 0
+        IN = 0
+        max_pos = global_elems[-1, 1] - no_vessels
+        cdv = np.zeros((max_pos, 4, 1))
+        Lsolveb = np.zeros((max_pos, 1))
+        b0b = np.zeros((max_pos, 1))
+        b1b = np.zeros((max_pos, 1))
+        for i in range(no_vessels):
+            nel = np.arange(2 * global_elems[i, 0] - 1, 2 * global_elems[i, 1])
+            IN += nel.size - 2  # Number of internal nodes (used for viscoelasticity)
+
+            posb = 0
+            for internal in range(int((nel.size - 2) / 2)):
+                cdv[pos, :, 0] = nel[posb : posb + 4]
+                Lsolveb[pos, :] = Length[i]
+
+                if vessel_type[i] in [1, 2, 3]:
+                    b0b[pos, 0] = 400
+                    b1b[pos, 0] = 100
+                else:
+                    b0b[pos, 0] = 200
+                    b1b[pos, 0] = 0
+
+                pos += 1
+                posb += 2
+
+        cd = np.zeros((1, 4, IN))
+        b0 = np.zeros((1, 1, IN))
+        b1 = np.zeros((1, 1, IN))
+        Lsolve = np.zeros((1, 1, IN))
+        Qsolve = np.zeros((1, 1, IN))
+        pos = 0
+        posb = 1
+        for i in range(int(IN / 2)):
+            cd[0, :, pos : pos + 2] = cdv[i, :]
+            b0[0, 0, pos : pos + 2] = b0b[i]
+            b1[0, 0, pos : pos + 2] = b1b[i]
+            Lsolve[0, 0, pos : pos + 2] = Lsolveb[i]
+            Qsolve[0, 0, pos : pos + 2] = cdv[i, 1:3, 0]
+            pos += 2
+
+        # Assigns return variables
+        self.viscoelas_cd = cd
+        self.viscoelas_b0 = b0
+        self.viscoelas_b1 = b1
+        self.viscoelas_Lsolve = Lsolve
+        self.viscoelas_Qsolve = Qsolve
+
     # Creates a nodal mesh
-    def nodal_mesh(self):
+    def nodal_mesh(self, load_viscoelasticity=False, load_vessel_types=False):
         """Creates a nodal mesh
+
+        Args:
+            load_viscoelasticity (bool, optional) : Whether to load the viscoelasticity
+                position vector.
+                Defaults to False.
+            load_vessel_types (bool, optional) : Whether to connect the vessels to a heart.
+                If true, expects self.heart to be defined.
+                Defaults to False.
 
         Returns:
             bool : True if successful. False otherwise.
@@ -328,17 +414,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             global_elems[i, 1] = j + no_v_elem[i]
             k = k + Vnodes[i]
             j = j + no_v_elem[i]
-        # # Gets the start and end element for each vessel
-        # global_elems[:, 1] = np.cumsum(no_v_elem) - 1
-        # global_elems[1:, 0] = np.cumsum(no_v_elem)[:-1]
 
-        # # Gets the start and end nodes for each vessel
-        # global_nodes[:, 1] = np.cumsum(no_v_elem + 1)
-        # global_nodes[:, 0] = global_nodes[:, 1] - no_v_elem.T
-        # global_nodes = global_nodes - 1
-
-        # Pvec = np.arange(no_pres_node)
-        # Pvec = np.array(Pvec, ndmin=2).T
         Pvec = np.zeros([no_pres_node, 1])
         upw = np.zeros([no_pres_node, 1])
         dnw = np.zeros([no_pres_node, 1])
@@ -349,8 +425,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         nel = np.arange(global_elems[0, 0] - 1, global_elems[0, 1])
         d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
 
+        # Loads in heart types or sets to zero for no heart
+        if load_vessel_types:
+            heart = self.heart
+        else:
+            heart = np.zeros(no_vessels)
+
         # Creates the upw and dnw arrays @todo implement this in a more numpy/python way.
-        for V in range(1, no_vessels + 1):
+        for i, V in enumerate(range(1, no_vessels + 1)):
 
             # Find the parents to the current vessel
             a = Daughter1 == V
@@ -360,9 +442,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             Parent = np.array(e).squeeze().T
             s = d[Parent]
 
-            # Creates the upwind and downwind arrays
-            # First case @todo no need for this, can remove if statement and redo this bit
-            if Parent.any() == False and V == 1:
+            if Parent.any() == False and (V == 1 or heart[i] == 1):
                 Pvec[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = nodes
                 nel1 = list(nel)
                 nel1.insert(0, nel[0])
@@ -370,21 +450,21 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 nel2.append(nel[-1])
                 upw[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = np.array(nel1)
                 dnw[global_nodes[0, 0] - 1 : global_nodes[0, 1], 0] = np.array(nel2)
-            # @todo numpy/python-ify this bit.
+
             else:
-                nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[V - 1]))
-                Pvec[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = nodes
-                nel = range(int(nel[-1] + 1), int(nel[-1] + Vnodes[V - 1]))
+                nodes = range(int(nodes[-1] + 1), int(nodes[-1] + 1 + Vnodes[i]))
+                Pvec[global_nodes[i, 0] - 1 : global_nodes[i, 1], 0] = nodes
+                nel = range(int(nel[-1] + 1), int(nel[-1] + Vnodes[i]))
                 nel1 = list(nel)
                 nel1.insert(0, nel[0])
                 nel2 = list(nel)
                 nel2.append(nel[-1])
-                upw[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = np.array(
-                    nel1
-                )
-                dnw[global_nodes[V - 1, 0] - 1 : global_nodes[V - 1, 1], 0] = np.array(
-                    nel2
-                )
+                upw[global_nodes[i, 0] - 1 : global_nodes[i, 1], 0] = np.array(nel1)
+                dnw[global_nodes[i, 0] - 1 : global_nodes[i, 1], 0] = np.array(nel2)
+
+        # Section for Viscoelasticity position vector (node before, actual node, node after)
+        if load_viscoelasticity:
+            self.viscoelasticity_pos_vector()
 
         # Finds first pressure node of each element
         # Creates an ordered list of elements, skipping the junctions

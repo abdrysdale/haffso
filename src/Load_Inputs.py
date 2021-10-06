@@ -378,6 +378,7 @@ class Load_Inputs:
 
         # Loads vessel type information
         if load_vessel_types:
+            self.load_vessel_types = load_vessel_types
             self.Load_Closed_Loop_Params(data)
 
         # Updates internal values
