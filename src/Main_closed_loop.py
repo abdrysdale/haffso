@@ -95,8 +95,8 @@ def main():
     # Loads the vessel properties
     vasc_mesh.Load_Vessel_Properties(filename="data/closed_loop/mesh.xlsx", sheet=1)
 
-    # Gets the vessel names
-    vessel_names = vasc_mesh.vessel_names
+    # Loads the initial wave speed
+    vasc_mesh.Init_Wavespeed()
 
 
 if __name__ == "__main__":

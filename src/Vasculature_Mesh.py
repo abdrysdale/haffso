@@ -100,6 +100,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         load_params=True,
     ):
 
+        # Defaults to not using vessel properties for k1, k2 and k3
+        # This is enabled when Load_Vessel_Properties is called.
+        self.use_vessel_properties = False
+
         if load_params:
             super().__init__(
                 model_param_filename=model_param_filename,
@@ -649,31 +653,31 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 self.headneck_ven_pos,
             )
         )
-        self.sys_art_elems = self.get_elements_from_vessel_index_list(
+        self.sys_art_nodes = self.get_elements_from_vessel_index_list(
             self.sys_art_group_pos
         )
-        self.sys_ven_elems = self.get_elements_from_vessel_index_list(
+        self.sys_ven_nodes = self.get_elements_from_vessel_index_list(
             self.sys_ven_group_pos
         )
 
         # Gets the remain elements from the vessel group.
-        self.cor_art_elems = np.arange(  # Coronary arteries
+        self.cor_art_nodes = np.arange(  # Coronary arteries
             self.global_nodes[self.cor_art_pos[0], 0],
             self.global_nodes[self.cor_art_pos[-1], 1],
         )
-        self.cor_ven_elems = np.arange(  # Coronary veins
+        self.cor_ven_nodes = np.arange(  # Coronary veins
             self.global_nodes[self.cor_ven_pos[0], 0],
             self.global_nodes[self.cor_ven_pos[-1], 1],
         )
-        self.pul_art_elems = np.arange(  # Pulmonary arteries
+        self.pul_art_nodes = np.arange(  # Pulmonary arteries
             self.global_nodes[self.pul_art_pos[0], 0],
             self.global_nodes[self.pul_art_pos[-1], 1],
         )
-        self.pul_ven_elems = np.arange(  # Pulmonary veins
+        self.pul_ven_nodes = np.arange(  # Pulmonary veins
             self.global_nodes[self.pul_ven_pos[0], 0],
             self.global_nodes[self.pul_ven_pos[-1], 1],
         )
-        self.hepport_ven_elems = np.arange(  # Hepatic portal veins
+        self.hepport_ven_nodes = np.arange(  # Hepatic portal veins
             self.global_nodes[self.hepport_ven_pos[0], 0],
             self.global_nodes[self.hepport_ven_pos[-1], 1],
         )
@@ -695,18 +699,43 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         """
 
+        def _load_k_vales(k):
+            """Returns the k values for each element.
+
+            Args:
+                k (ndarray) : A list of the k values for each vessel type in the following order:
+                    - systemic arteries,
+                    - systemic veins,
+                    - pulmonary arteries,
+                    - pulmonary veins,
+                    - coronary arteries,
+                    - coronary veins.
+
+            Returns:
+                k_return (ndarray) : The k values for each element.
+
+            """
+
+            k_return = np.zeros((self.global_nodes[-1, -1], 1))
+
+            k_return[self.sys_art_nodes, 0] = k[0]  # Systemic arteries
+            k_return[self.sys_ven_nodes, 0] = k[1]  # Systemic veins
+            k_return[self.pul_art_nodes, 0] = k[2]  # Pulmonary arteries
+            k_return[self.pul_ven_nodes, 0] = k[3]  # Pulmonary veins
+            k_return[self.cor_art_nodes, 0] = k[4]  # Coronary arteries
+            k_return[self.cor_ven_nodes, 0] = k[5]  # Coronary veins
+
+            return k_return
+
         # Assigns internal variables
         A0 = self.A0
         rho = self.rho
 
-        logger.debug(
-            "Init_Wavespeed called with arguments:\n"
-            f"A0:\t{A0}\n"
-            f"rho:\t{rho}\n"
-            f"k1:\t{k1}\n"
-            f"k2:\t{k2}\n"
-            f"k3:\t{k3}\n"
-        )
+        # Loads k1, k2 and k3 from vessel types
+        if self.use_vessel_properties:
+            k1 = _load_k_vales(self.vessel_k1)
+            k2 = _load_k_vales(self.vessel_k2)
+            k3 = _load_k_vales(self.vessel_k3)
 
         r0 = np.sqrt(np.divide(A0, np.pi))
         # c0sq = 2/(3*rho) * (k1 * exp(k2*r0) * 1e6 + k3 * 1e4)

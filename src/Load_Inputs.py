@@ -246,6 +246,9 @@ class Load_Inputs:
         self.vessel_k2 = data["k2"]
         self.vessel_k3 = data["k3"]
 
+        # Sets the state to use vessel properties in initial wave speed
+        self.use_vessel_properties = True
+
     # Loads in vessels from a spread sheet
     def Load_Mesh_From_excel(
         self,
