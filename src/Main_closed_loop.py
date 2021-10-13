@@ -98,6 +98,9 @@ def main():
     # Loads the initial wave speed
     vasc_mesh.Init_Wavespeed()
 
+    # Gets the micro-circulation positions
+    vasc_mesh.get_microcirculation_pos()
+
 
 if __name__ == "__main__":
 

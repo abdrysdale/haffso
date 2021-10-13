@@ -173,7 +173,7 @@ class Load_Inputs:
 
         # Loads in raw parameters
         self.terminal = data["Terminal"].to_numpy()
-        self.VB = data["VB"].to_numpy()
+        self.VB = data["VB"].to_numpy(dtype=str)
         self.heart = data["Heart"].to_numpy()
         self.vessel_type = data["Type"].to_numpy()
         self.ref_orientation = data["ReferenceOrientation"].to_numpy()

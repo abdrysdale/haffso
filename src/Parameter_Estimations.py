@@ -222,3 +222,14 @@ def flow_distribution(
     C2 = 1.3 / R2 * 20 / 100
 
     return ratio, Terminal, VB, R1, R2, R3, C1, C2
+
+
+def get_microcirculation_pos():
+    """Gets the position of the micro-circulation vectors.
+
+    Args:
+
+
+    Returns:
+
+    """

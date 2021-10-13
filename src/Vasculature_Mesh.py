@@ -761,6 +761,100 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _link_vessels_to_vasc_bed(self):
+        """ Links vessels to vascular beds."""
+
+        # Gets number of vascular beds
+        unique_vb = np.unique(self.VB.astype(str))
+        unique_vb = np.delete(unique_vb, np.where(unique_vb == "0"))
+
+        # Gets a truth array mapping each vessel to each vascular bed
+        terminal_vessels = np.zeros((self.VB.size, unique_vb.size))
+        for i in range(unique_vb.size):
+            terminal_vessels[:, i] = (self.VB == unique_vb[i]) * (i + 1)
+
+        # Removes vessels that aren't terminal
+        terminal_vessels = terminal_vessels[np.any(terminal_vessels != 0, axis=1)]
+
+        # Links each vessel to its vascular bed (in numeric form)
+        terminal_vessels = np.sum(terminal_vessels, axis=1)
+
+        # Finds the position of each vessel connected to vascular beds
+        attached = self.VB != "0"  # Elements attached to a vascular bed.
+        exclude_liver = self.VB != "Liver"  # Elements not connected to the liver.
+        # attached_elem = np.where(attached == True)
+        # liver_elem = np.where(exclude_liver == False)
+        VB_attached = self.VB[attached]
+        VB_no = np.zeros(self.VB.size)
+        VB_no[attached] = terminal_vessels
+
+        VB_hepport = self.VB[self.hepport_ven_pos]  # Hepatic portal veins
+        VB_hepport_no = VB_no[self.hepport_ven_pos]  # Hepatic portal veins
+        port_liver_connection = (
+            VB_hepport == "Liver"
+        )  # Liver connection to portal veins
+        port_not_liver_connection = (VB_hepport != "0") & (
+            VB_hepport != "Liver"
+        )  # Non-liver portal vein connections
+        port_liver_connection_no = VB_hepport_no[port_liver_connection]
+        port_not_liver_connection_no = VB_hepport_no[port_not_liver_connection]
+        hepport_liver_ven_pos = self.hepport_ven_pos[port_liver_connection]
+        hepport_not_liver_ven_pos = self.hepport_ven_pos[port_not_liver_connection]
+
+        # Gets the vascular bed connections
+        self.VB_art_no = np.delete(  # Arterial connections
+            self.VB,
+            np.concatenate(
+                (
+                    self.sys_ven_pos,
+                    self.cor_ven_pos,
+                    self.pul_ven_pos,
+                    self.headneck_ven_pos,
+                    self.hepport_ven_pos,
+                )
+            ),
+        )
+        self.VB_ven_no = np.delete(  # Venous connections
+            self.VB,
+            np.concatenate(
+                (
+                    self.sys_art_pos,
+                    self.cor_art_pos,
+                    self.pul_art_pos,
+                    self.headneck_art_pos,
+                    self.hepport_ven_pos,
+                )
+            ),
+        )
+        self.VB_hepport_no = np.delete(  # Hepatic portal connections
+            self.VB,
+            np.concatenate(
+                (
+                    self.sys_ven_pos,
+                    self.cor_ven_pos,
+                    self.pul_ven_pos,
+                    self.headneck_ven_pos,
+                    self.sys_art_pos,
+                    self.cor_art_pos,
+                    self.pul_art_pos,
+                    self.headneck_art_pos,
+                )
+            ),
+        )
+
+    def get_microcirculation_pos(self):
+        """Gets the position of the micro-circulation vectors.
+
+        Args:
+
+
+        Returns:
+
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        self._link_vessels_to_vasc_bed()
+
     def Windkessel_5elem(self):
         """Wraps around the external 5 element Windkessel Model flow distribution
 
