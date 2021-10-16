@@ -844,6 +844,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.VB_no = VB_no
         self.hepport_liver_ven_pos = hepport_liver_ven_pos
         self.hepport_not_liver_ven_pos = hepport_not_liver_ven_pos
+        self.port_liver_connection = port_liver_connection
+        self.port_not_liver_connection = port_not_liver_connection
 
         return True
 
@@ -859,7 +861,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         CI_vec = np.zeros((1, 2, self.terminal_vessels.size))
         Z0_vec = np.zeros((1, 1, self.terminal_vessels.size))
         no_cor_art_attached = np.sum(self.attached[self.cor_art_pos])
-        WKvec = np.zeros((1, 4, self.unique_vb.size - no_cor_art_attached - 1))
+        self.WKvec = np.zeros((1, 4, self.unique_vb.size - no_cor_art_attached - 1))
         connection = np.zeros((self.terminal_vessels.shape[0], 37))  # TODO: Why 37?
         connections_dict = {}
         z0_vessels = np.zeros((1, 1, self.terminal_vessels.size))
@@ -1068,6 +1070,106 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                         )
                         raise ValueError
 
+        # Assigns variables
+        self.max_pres = np.array(np.max(CI_vec) + 1, ndmin=1)
+        self.CI_vec = CI_vec
+
+        return True
+
+    def _microcirculation_windkessel(self):
+        """ Gets the micro-circulation Windkessel position. """
+
+        # Assigns variables for method use.
+        max_pres = self.max_pres
+        unique_VB_no = np.unique(self.VB_no)
+
+        j = 0
+        for VB in unique_VB_no:
+            if VB in self.port_liver_connection:  # Ignores the liver connection
+                pass
+            elif VB not in self.port_liver_connection:
+
+                vbed = np.where(self.VB_no == VB)[
+                    0
+                ]  # Vessels connected to the ith Vascular bed
+                vbed_art = vbed[
+                    np.isin(vbed, self.sys_art_pos)
+                    + np.isin(vbed, self.pul_art_pos)
+                    + np.isin(vbed, self.headneck_art_pos)
+                ]
+                vbed_ven = vbed[
+                    np.isin(vbed, self.sys_ven_pos)
+                    + np.isin(vbed, self.pul_ven_pos)
+                    + np.isin(vbed, self.headneck_ven_pos)
+                    + np.isin(vbed, self.hepport_ven_pos)
+                ]
+
+                if vbed_art.size:
+
+                    p = np.where(self.attached_elem == vbed_art[0])[0]
+                    q = np.where(self.attached_elem == vbed_ven[0])[0]
+
+                    # Defined but unused: VBname, bcwk, evec
+                    self.WKvec[0, :, j] = np.concatenate(
+                        (
+                            self.CI_vec[0, 1, p],
+                            max_pres,
+                            max_pres + 1,
+                            self.CI_vec[0, 0, q],
+                        )
+                    )
+                    max_pres += 2
+                    j += 1
+
+            else:
+                logger.critical("Vascular bed {VB} unknown!")
+                raise ValueError
+
+    def _liver_model(self):
+        """Gets the position of the liver model
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        max_pres = np.array(np.max(self.WKvec) + 1, ndmin=1)
+        vbed = np.where(self.VB_no == self.hepport_liver_ven_pos)[0]
+
+        liver_art_pos = vbed[
+            np.isin(vbed, self.sys_art_pos)
+            + np.isin(vbed, self.cor_art_pos)
+            + np.isin(vbed, self.pul_art_pos)
+            + np.isin(vbed, self.headneck_art_pos)
+        ]
+
+        liver_hepport_pos = vbed[np.isin(vbed, self.hepport_ven_pos)]
+
+        liver_ven_pos = vbed[
+            np.isin(vbed, self.sys_ven_pos)
+            + np.isin(vbed, self.cor_ven_pos)
+            + np.isin(vbed, self.pul_ven_pos)
+            + np.isin(vbed, self.headneck_ven_pos)
+        ]
+
+        p = np.where(self.attached_elem == liver_art_pos)[0]
+        q = np.where(self.attached_elem == liver_hepport_pos)[0]
+        r = np.where(self.attached_elem == liver_ven_pos)[0]
+
+        liver_pos = np.concatenate(
+            (
+                self.CI_vec[0, 1, p],
+                self.CI_vec[0, 1, q],
+                max_pres,
+                max_pres + 1,
+                max_pres + 2,
+                self.CI_vec[0, 0, r],
+            )
+        )
+        self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
+
+        self.bc_liver = np.arange(max_pres, max_pres + 3)
+        self.evec_liver = self.CI_vec[0, 1, q]
+
         return True
 
     def get_microcirculation(self):
@@ -1080,6 +1182,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         self._link_vessels_to_vasc_bed()
         self._vasc_bed_character_impedence()
+        self._microcirculation_windkessel()
+        self._liver_model()
 
         return True
 
