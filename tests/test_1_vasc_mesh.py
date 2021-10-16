@@ -334,7 +334,7 @@ def test_Init_Wavespeed():
     Z0 = vasc_mesh.Z0
 
     assert np.all(c0sq == np.exp(np.sqrt(elem_area / np.pi)) + 1)
-    assert np.all(Z0 == rho * (np.sqrt(c0sq) / elem_area))
+    assert np.all(Z0 == rho * np.sqrt(c0sq) / elem_area)
 
 
 def test_Windkessel_Position():

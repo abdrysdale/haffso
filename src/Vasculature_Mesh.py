@@ -419,7 +419,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             k = k + Vnodes[i]
             j = j + no_v_elem[i]
 
-        Pvec = np.zeros([no_pres_node, 1])
+        Pvec = np.zeros([no_pres_node, 1], dtype=np.intc)
         upw = np.zeros([no_pres_node, 1])
         dnw = np.zeros([no_pres_node, 1])
         Qvec = np.arange(0, no_flow_node).T
@@ -716,14 +716,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
             """
 
-            k_return = np.zeros((self.global_nodes[-1, -1], 1))
+            k_return = np.zeros((self.global_nodes[-1, -1]))
 
-            k_return[self.sys_art_nodes, 0] = k[0]  # Systemic arteries
-            k_return[self.sys_ven_nodes, 0] = k[1]  # Systemic veins
-            k_return[self.pul_art_nodes, 0] = k[2]  # Pulmonary arteries
-            k_return[self.pul_ven_nodes, 0] = k[3]  # Pulmonary veins
-            k_return[self.cor_art_nodes, 0] = k[4]  # Coronary arteries
-            k_return[self.cor_ven_nodes, 0] = k[5]  # Coronary veins
+            k_return[self.sys_art_nodes] = k[0]  # Systemic arteries
+            k_return[self.sys_ven_nodes] = k[1]  # Systemic veins
+            k_return[self.pul_art_nodes] = k[2]  # Pulmonary arteries
+            k_return[self.pul_ven_nodes] = k[3]  # Pulmonary veins
+            k_return[self.cor_art_nodes] = k[4]  # Coronary arteries
+            k_return[self.cor_ven_nodes] = k[5]  # Coronary veins
 
             return k_return
 
@@ -739,16 +739,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         r0 = np.sqrt(np.divide(A0, np.pi))
         # c0sq = 2/(3*rho) * (k1 * exp(k2*r0) * 1e6 + k3 * 1e4)
-        c0sq = np.multiply(
-            np.divide(2, np.multiply(3, rho)),
-            (
-                np.multiply(np.multiply(k1, 1e6), np.exp(np.multiply(k2, r0)))
-                + np.multiply(k3, 1e4)
-            ),
-        )
+        c0sq = 2 / (3 * rho) * (1e6 * k1 * np.exp(k2 * r0) + 1e4 * k3)
 
         # Z0 = rho * sqrt(c0sq)/A0
-        Z0 = np.multiply(rho, np.divide(np.sqrt(c0sq), A0))
+        Z0 = rho * np.sqrt(c0sq) / A0
 
         self.c0sq = c0sq
         self.Z0 = Z0
@@ -782,8 +776,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Finds the position of each vessel connected to vascular beds
         attached = self.VB != "0"  # Elements attached to a vascular bed.
         exclude_liver = self.VB != "Liver"  # Elements not connected to the liver.
-        # attached_elem = np.where(attached == True)
-        # liver_elem = np.where(exclude_liver == False)
+        attached_elem = np.where(attached == True)[0]
+        liver_elem = np.where(exclude_liver == False)[0]
         VB_attached = self.VB[attached]
         VB_no = np.zeros(self.VB.size)
         VB_no[attached] = terminal_vessels
@@ -842,11 +836,242 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             ),
         )
 
-    def get_microcirculation_pos(self):
-        """Gets the position of the micro-circulation vectors.
+        # Assigns outputs
+        self.terminal_vessels = terminal_vessels
+        self.attached = attached
+        self.attached_elem = attached_elem
+        self.unique_vb = unique_vb
+        self.VB_no = VB_no
+        self.hepport_liver_ven_pos = hepport_liver_ven_pos
+        self.hepport_not_liver_ven_pos = hepport_not_liver_ven_pos
 
-        Args:
+        return True
 
+    def _vasc_bed_character_impedence(self):
+        """Gets the character impedance of the vascular bed.
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+
+        """
+
+        # Initialisation
+        CI_vec = np.zeros((1, 2, self.terminal_vessels.size))
+        Z0_vec = np.zeros((1, 1, self.terminal_vessels.size))
+        no_cor_art_attached = np.sum(self.attached[self.cor_art_pos])
+        WKvec = np.zeros((1, 4, self.unique_vb.size - no_cor_art_attached - 1))
+        connection = np.zeros((self.terminal_vessels.shape[0], 37))  # TODO: Why 37?
+        connections_dict = {}
+        z0_vessels = np.zeros((1, 1, self.terminal_vessels.size))
+
+        # Changed to array for later concatenation with another array
+        max_pres = np.array(np.max(self.Pvec) + 1)[..., None]
+
+        # Groups vessels for easy checking
+        arteries = np.concatenate(
+            (
+                self.sys_art_pos,
+                self.cor_art_pos,
+                self.pul_art_pos,
+                self.headneck_art_pos,
+            )
+        )
+        veins = np.concatenate(
+            (
+                self.sys_ven_pos,
+                self.cor_ven_pos,
+                self.pul_ven_pos,
+                self.headneck_ven_pos,
+                self.hepport_ven_pos,
+            )
+        )
+
+        # Calculates characteristic impedance
+        for i in range(self.terminal_vessels.size):
+
+            current_vessels = np.where(self.VB_no == self.VB_no[self.attached_elem[i]])[
+                0
+            ]
+            connection[i, : current_vessels.size] = current_vessels
+
+            if self.attached_elem[i] in arteries:  # Is an artery
+
+                # Removes veins
+                current_vessels = np.delete(
+                    current_vessels,
+                    np.isin(current_vessels, veins),
+                )
+
+                # Updates dictionary with vessel connections
+                connections_dict[i] = current_vessels
+
+                if current_vessels[0] == self.attached_elem[i]:
+                    CI_vec[0, :, i] = np.concatenate(
+                        (
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 1]],
+                            max_pres,
+                        )
+                    )
+                    Z0_vec[0, :, i] = self.Z0[
+                        self.Pvec[self.global_nodes[self.attached_elem[i], 1]]
+                    ]
+                    z0_vessels[0, 0, i] = self.attached_elem[i]
+                    max_pres += 1
+
+                elif current_vessels[0] < self.attached_elem[i]:
+                    p = np.where(self.attached_elem == current_vessels[0])[0]
+                    CI_vec[0, :, i] = np.concatenate(
+                        (
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 1]],
+                            CI_vec[0, 1, p],
+                        )
+                    )
+                    Z0_vec[0, :, i] = self.Z0[
+                        self.Pvec[self.global_nodes[self.attached_elem[i], 1]]
+                    ]
+                    z0_vessels[0, 0, i] = self.attached_elem[i]
+                else:
+                    logger.critical(
+                        f"Error: {current_vessels[0]} > {self.attached_elem[i]}"
+                    )
+                    raise ValueError
+
+            elif (
+                self.attached_elem[i] in veins
+                and self.attached_elem[i] not in self.hepport_ven_pos
+            ):  # Is a vein (but not hepatic portal vein)
+
+                # Removes arteries and hepatic portal veins
+                current_vessels = np.delete(
+                    current_vessels,
+                    (
+                        np.isin(current_vessels, arteries)
+                        + np.isin(current_vessels, self.hepport_ven_pos)
+                    ),
+                )
+                # Updates dictionary with vessel connections
+                connections_dict[i] = current_vessels
+
+                if current_vessels[0] == self.attached_elem[i]:
+                    CI_vec[0, :, i] = np.concatenate(
+                        (
+                            max_pres,
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
+                        )
+                    )
+                    Z0_vec[0, :, i] = self.Z0[
+                        self.Pvec[self.global_nodes[self.attached_elem[i], 0]]
+                    ]
+                    z0_vessels[0, 0, i] = self.attached_elem[i]
+                    max_pres += 1
+
+                elif current_vessels[0] < self.attached_elem[i]:
+                    p = np.where(self.attached_elem == current_vessels[0])[0]
+                    CI_vec[0, :, i] = np.concatenate(
+                        (
+                            CI_vec[0, 0, p],
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
+                        )
+                    )
+                    Z0_vec[0, :, i] = self.Z0[
+                        self.Pvec[self.global_nodes[self.attached_elem[i], 0]]
+                    ]
+                    z0_vessels[0, 0, i] = self.attached_elem[i]
+
+                else:
+                    logger.critical(
+                        f"Error: {current_vessels[0]} > {self.attached_elem[i]}"
+                    )
+                    raise ValueError
+
+            elif (
+                self.attached_elem[i] in self.hepport_ven_pos
+            ):  # Is a hepatic portal vein
+
+                # Removes all non hepatic portal veins
+                current_vessels = np.delete(
+                    current_vessels,
+                    np.isin(current_vessels, self.hepport_ven_pos, invert=True),
+                )
+                # Updates dictionary with vessel connections
+                connections_dict[i] = current_vessels
+
+                if (
+                    self.attached_elem[i] in self.hepport_liver_ven_pos
+                ):  # Attached to liver
+
+                    if current_vessels[0] == self.attached_elem[i]:
+                        CI_vec[0, :, i] = np.concatenate(
+                            (
+                                self.Pvec[self.global_nodes[self.attached_elem[i], 1]],
+                                max_pres,
+                            )
+                        )
+                        Z0_vec[0, :, i] = self.Z0[
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 1]]
+                        ]
+                        z0_vessels[0, 0, i] = self.attached_elem[i]
+                        max_pres += 1
+
+                    elif current_vessels[0] < self.attached_elem[i]:
+                        p = np.where(self.attached_elem == current_vessels[0])[0]
+                        CI_vec[0, :, i] = np.concatenate(
+                            (
+                                self.Pvec[self.global_nodes[self.attached_elem[i], 1]],
+                                CI_vec[0, 1, p],
+                            )
+                        )
+                        Z0_vec[0, :, i] = self.Z0[
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 1]]
+                        ]
+                        z0_vessels[0, 0, i] = self.attached_elem[i]
+
+                    else:
+                        logger.critical(
+                            f"Error: {current_vessels[0]} > {self.attached_elem[i]}"
+                        )
+                        raise ValueError
+
+                elif (
+                    self.attached_elem[i] in self.hepport_not_liver_ven_pos
+                ):  # Not attached to liver
+
+                    if current_vessels[0] == self.attached_elem[i]:
+                        CI_vec[0, :, i] = np.concatenate(
+                            (
+                                max_pres,
+                                self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
+                            )
+                        )
+                        Z0_vec[0, :, i] = self.Z0[
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 0]]
+                        ]
+                        z0_vessels[0, 0, i] = self.attached_elem[i]
+                        max_pres += 1
+
+                    elif current_vessels[0] < self.attached_elem[i]:
+                        p = np.where(self.attached_elem == current_vessels[0])[0]
+                        CI_vec[0, :, i] = np.concatenate(
+                            (
+                                CI_vec[0, 0, p],
+                                self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
+                            )
+                        )
+                        Z0_vec[0, :, i] = self.Z0[
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 0]]
+                        ]
+                        z0_vessels[0, 0, i] = self.attached_elem[i]
+
+                    else:
+                        logger.critical(
+                            f"Error: {current_vessels[0]} > {self.attached_elem[i]}"
+                        )
+                        raise ValueError
+
+        return True
+
+    def get_microcirculation(self):
+        """Gets the micro-circulation vectors.
 
         Returns:
 
@@ -854,6 +1079,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         """
 
         self._link_vessels_to_vasc_bed()
+        self._vasc_bed_character_impedence()
+
+        return True
 
     def Windkessel_5elem(self):
         """Wraps around the external 5 element Windkessel Model flow distribution
