@@ -15,6 +15,9 @@ from src import Load_Inputs
 from src import Parameter_Estimations
 from src import log
 
+# Global Values
+mmHg_TO_BARYE = Parameter_Estimations.mmHg_TO_BARYE
+
 # Class for vasculature mesh
 class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     """Vasculature Mesh class
@@ -1197,8 +1200,47 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
                 if vessels_with_VB.size > 1:
                     self.liver_connections = vessels_with_VB  # Liver connection
-                    self.liver_pos = p
+                    self.liver_vb_pos = p
                     p += 1
+
+    def _update_micocirculation_R_and_C(self):
+        """Updates the micro-circulation to a standardised order.
+
+        Based of the order obtained from _order_vascbed_names()
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        def _get_vascbed_value(VB_property):
+
+            VB_property_rtn = VB_property[self.order]
+            VB_property_rtn = np.delete(
+                VB_property_rtn, self.liver_vb_pos
+            )  # Removes Liver
+            liver_property_rtn = VB_property[self.liver_connections[0]]
+
+            return VB_property_rtn, liver_property_rtn
+
+        ven_C, ven_C_liver = _get_vascbed_value(self.vascbed_dat_ven_C)
+        art_C, art_C_liver = _get_vascbed_value(self.vascbed_dat_art_C)
+        R, R_liver = _get_vascbed_value(self.vascbed_dat_R)
+
+        # Updates internal variables
+        self.ven_C = ven_C / mmHg_TO_BARYE
+        self.art_C = art_C / mmHg_TO_BARYE
+        self.R = R * mmHg_TO_BARYE
+
+        self.liver_lumped = np.concatenate(
+            (
+                R_liver * mmHg_TO_BARYE,
+                art_C_liver / mmHg_TO_BARYE,
+                ven_C_liver / mmHg_TO_BARYE,
+            )
+        )
+        self.liver_lumped = self.liver_lumped[self.liver_lumped != 0]
+
+        return True
 
     def get_microcirculation(self):
         """Gets the micro-circulation vectors.
