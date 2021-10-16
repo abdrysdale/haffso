@@ -559,3 +559,32 @@ class Load_Inputs:
             raise NotImplemented
 
         return True
+
+    def load_vasc_bed_data(
+        self,
+        filename="data/closed_loop/mesh.xlsx",
+        sheet=2,
+    ):
+        """Loads the vascular bed properties
+
+        Args:
+            filename (str, optional) : The filename for the vascular bed excel data.
+                Defaults to "data/closed_loop/mesh.xlsx".
+            sheet (int, optional) : The sheet number within the filename.
+                Defaults to 2.
+        """
+
+        # Gets the vessel connection structure
+        if filename.split(".")[-1] == "csv":
+            data = pd.read_csv(filename)
+        else:
+            data = pd.read_excel(filename, sheet_name=sheet)
+
+        self.vascbed_dat_no = data["VascularBed"]
+        self.vascbed_dat_name = data["Name"]
+        self.vascbed_dat_abbrev = data["Abbreviation"]
+        self.vascbed_dat_R = data["Resistance"]
+        self.vascbed_dat_art_C = data["ArterialCompliance"]
+        self.vascbed_dat_ven_C = data["VenousCompliance"]
+
+        return True

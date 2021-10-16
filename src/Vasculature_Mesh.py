@@ -1184,6 +1184,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self._vasc_bed_character_impedence()
         self._microcirculation_windkessel()
         self._liver_model()
+        self.load_vasc_bed_data(filename="data/closed_loop/mesh.xlsx", sheet=2)
 
         return True
 
