@@ -1172,6 +1172,34 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _order_vasc_bed_names(self):
+        """Orders the vascular bed names
+
+         Makes unique abbreviations and unique vascular bed number follow the same order.
+
+        Returns:
+         return value (bool) : True if successful, False otherwise.
+
+        """
+
+        unique_abbrev = np.unique(self.vascbed_dat_abbrev)
+
+        m = 0
+        p = 0
+
+        self.order = np.zeros(self.vascbed_dat_abbrev.size)
+
+        for abbrev in unique_abbrev:
+            vessels_with_VB = np.where(self.vascbed_dat_abbrev == abbrev)[0]
+            if vessels_with_VB.size:
+                self.order[p : p + vessels_with_VB.size] = vessels_with_VB
+                p += 1
+
+                if vessels_with_VB.size > 1:
+                    self.liver_connections = vessels_with_VB  # Liver connection
+                    self.liver_pos = p
+                    p += 1
+
     def get_microcirculation(self):
         """Gets the micro-circulation vectors.
 
@@ -1185,6 +1213,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self._microcirculation_windkessel()
         self._liver_model()
         self.load_vasc_bed_data(filename="data/closed_loop/mesh.xlsx", sheet=2)
+        self._order_vasc_bed_names()
 
         return True
 
