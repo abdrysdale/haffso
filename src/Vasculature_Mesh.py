@@ -120,6 +120,197 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         else:
             logger.info("Parameters not loaded and must be created manually.")
 
+    def _split_vessels(self, valves):
+        """Splits the vessels according the valve position.
+
+        Args:
+            valves (ndarray) : The number of valves per vessel.
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        # Gets the new total number of vessels
+        new_total_vessels = int(valves.size + np.sum(valves))
+
+        # Initialises variables
+        old = np.zeros(valves.size)
+        new = np.zeros(new_total_vessels)
+        new_valves_1 = np.zeros((new_total_vessels))
+        new_valves_2 = np.zeros((new_total_vessels))
+        new_vessel_indexes = np.zeros((new_total_vessels), dtype=int)
+        new_length = np.zeros((new_total_vessels))
+        new_daughter_1 = np.zeros((new_total_vessels), dtype=int)
+        new_daughter_2 = np.zeros((new_total_vessels), dtype=int)
+        new_daughter_3 = np.zeros((new_total_vessels), dtype=int)
+        new_area_start = np.zeros((new_total_vessels), dtype=int)
+        new_area_end = np.zeros((new_total_vessels))
+        new_terminal = np.zeros((new_total_vessels), dtype=int)
+        new_VB = np.zeros((new_total_vessels), dtype=str)
+        new_vessel_type = np.zeros((new_total_vessels), dtype=int)
+        new_heart = np.zeros((new_total_vessels), dtype=int)
+        new_vessel_names = np.zeros((new_total_vessels), dtype=str)
+        extra_vessels = np.zeros((new_total_vessels), dtype=int)
+
+        # Initialises indexing variables
+        j = 0
+        extra = 0
+
+        # Loops over all vessels and splits if they have a valve
+        for i, vessel_idx in enumerate(self.Vessel_Indexes):
+
+            # Case for no valves (copies old values into new arrays)
+            if valves[i] == 0:
+                old[i] = i
+                new[i] = j
+                new_valves_1[j] = 0
+                new_valves_2[j] = 0
+                new_vessel_indexes[j] = vessel_idx + extra
+                new_length[j] = self.Length[i]
+                new_daughter_1[j] = self.Daughter1[i]
+                new_daughter_2[j] = self.Daughter2[i]
+                new_daughter_3[j] = self.Daughter3[i]
+                new_area_start[j] = self.area_init[i]
+                new_area_end[j] = self.area_fin[i]
+                new_terminal[j] = self.terminal[i]
+                new_VB[j] = self.VB[i]
+                new_heart[j] = self.heart[i]
+                new_vessel_type[j] = self.vessel_type[i]
+                new_vessel_names[j] = self.vessel_names[i]
+                extra_vessels[j] = extra
+                j += 1
+
+            elif valves[i] > 0:
+
+                # Splits the values
+                vessel_split = int(valves[i] + 1)
+                L = self.Length[i] / vessel_split
+                old[i] = i
+                new[i] = j
+
+                # Gets the difference in area.
+                # If the difference is zero dA = 0 and the code should still work fine.
+                dA = (self.area_fin[i] - self.area_init[i]) / vessel_split
+                A = self.area_init[i] - dA
+
+                for h in range(vessel_split):
+                    A += dA
+                    new_length[j] = L
+                    new_vessel_names[j] = self.vessel_names[i]
+                    new_vessel_indexes[j] = vessel_idx + extra
+                    new_area_start[j] = A
+                    new_area_end[j] = A + dA
+                    extra_vessels[j] = extra
+                    new_vessel_type[j] = self.vessel_type[i]
+                    new_terminal[j] = self.terminal[i]
+
+                    if h == 0:
+                        new_heart[j] = 0
+                        new_valves_1[j] = 0
+                        new_valves_2[j] = 1
+                        new_VB[j] = self.VB[i]
+                        extra += 1
+                    elif h < (vessel_split - 1):
+                        new_heart[j] = 0
+                        new_valves_1[j] = 1
+                        new_valves_2[j] = 1
+                        new_VB[j] = "0"
+                        extra += 1
+                    else:
+                        new_heart[j] = self.heart[i]
+                        new_valves_1[j] = 1
+                        new_valves_2[j] = 0
+                        new_VB[j] = "0"
+                        new_daughter_1[j] = self.Daughter1[i]
+                        new_daughter_2[j] = self.Daughter2[i]
+                        new_daughter_3[j] = self.Daughter3[i]
+
+                    j += 1
+
+        # Updates daughters
+        old = np.delete(old, 0)
+        new = np.delete(new, 0)
+        new_Daughter1 = np.zeros((new_daughter_1.size))
+        new_Daughter2 = np.zeros((new_daughter_2.size))
+        new_Daughter3 = np.zeros((new_daughter_3.size))
+        for i in range(old.size):
+            # Daughter1
+            n = np.where(new_daughter_1 == old[i])[0]
+            new_Daughter1[n] = new[i]
+            # Daughter2
+            n = np.where(new_daughter_2 == old[i])[0]
+            new_Daughter2[n] = new[i]
+            # Daughter3
+            n = np.where(new_daughter_3 == old[i])[0]
+            new_Daughter3[n] = new[i]
+
+        # Updates vales
+        new_valves_2[np.where(new_valves_2 > 0)[0]] = np.where(new_valves_1 > 0)[0]
+
+        # Assigns outputs
+        self.valves = new_valves_2
+        self.Vessel_Indexes = new_vessel_indexes
+        self.Daughter1 = new_Daughter1
+        self.Daughter2 = new_Daughter2
+        self.Daughter3 = new_Daughter3
+        self.Length = new_length
+        self.area_init = new_area_start
+        self.area_fin = new_area_start
+        self.Terminal = new_terminal
+        self.VB = new_VB
+        self.heart = new_heart
+        self.vessel_type = new_vessel_type
+        self.vessel_names = new_vessel_names
+
+        return True
+
+    def add_valves(
+        self,
+        threshold_length=4,
+        valves_per_cm=4,
+        omit_valves=[165, 167, 190, 192, 194, 199],
+    ):
+        """Adds valves to systemic and head/neck arteries.
+
+        Works by splitting up systemic venous vessels.
+
+        Args:
+            threshold_length (float, optional) : The length threshold (cm) to add valves.
+                Defaults to 4.
+            valves_per_cm (float, optional) : The number of valves per cm for vessels with
+                a length greater than the threshold_length.
+                Defaults to 1.
+            omit_valves (ndarray, optional) : The positions of the vessels to omit from
+                valve assignment.
+                Defaults to [166, 168, 191, 193, 195, 200].
+                These are the inferior and superior vena cava vessel locations.
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        # Finds vessels to add valves
+        vessel_pos = np.arange(self.Vessel_Indexes.size)
+        systemic_veins = np.where(
+            np.isin(vessel_pos, self.sys_ven_pos)
+            + np.isin(vessel_pos, self.headneck_ven_pos)
+        )[0]
+        valve_vessels = np.where(self.Length[systemic_veins] > threshold_length)[0]
+        valves = np.zeros((self.Length.size))
+
+        # Calculates the number of valves for each vessel
+        no_valves = np.round(self.Length[systemic_veins[valve_vessels]] / valves_per_cm)
+        valves[systemic_veins[valve_vessels]] = no_valves
+
+        # Omits specified values
+        omit_valves = np.array(omit_valves)
+        valves[omit_valves] = 0
+
+        # Splits the vessels
+        self._split_vessels(valves)
+
+        return True
+
     def temporal_mesh(self, load_boundaries=True):
         """Creates a time uniform mesh from original data via interpolation
 

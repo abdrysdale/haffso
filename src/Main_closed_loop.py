@@ -77,29 +77,36 @@ def main():
         load_vessel_types=True,  # Loads in additional closed loop params
     )
 
-    # Gets spacial mesh
-    vasc_mesh.spatial_mesh()
+    # Adds valves
+    vasc_mesh.add_valves(
+        threshold_length=4,
+        valves_per_cm=4,
+        omit_valves=[165, 167, 190, 192, 194, 199],
+    )
 
-    # Gets temporal mesh
-    vasc_mesh.temporal_mesh(load_boundaries=False)
+    ## Gets spacial mesh
+    # vasc_mesh.spatial_mesh()
 
-    # Gets nodal mesh
-    vasc_mesh.nodal_mesh(load_viscoelasticity=True, load_vessel_types=True)
+    ## Gets temporal mesh
+    # vasc_mesh.temporal_mesh(load_boundaries=False)
 
-    # Gets the number of Lagrange multipliers
-    vasc_mesh.N_Lagrange()
+    ## Gets nodal mesh
+    # vasc_mesh.nodal_mesh(load_viscoelasticity=True, load_vessel_types=True)
 
-    # Gets the elements for the arterial/venous groups
-    vasc_mesh.get_elements_from_vessels()
+    ## Gets the number of Lagrange multipliers
+    # vasc_mesh.N_Lagrange()
 
-    # Loads the vessel properties
-    vasc_mesh.Load_Vessel_Properties(filename="data/closed_loop/mesh.xlsx", sheet=1)
+    ## Gets the elements for the arterial/venous groups
+    # vasc_mesh.get_elements_from_vessels()
 
-    # Loads the initial wave speed
-    vasc_mesh.Init_Wavespeed()
+    ## Loads the vessel properties
+    # vasc_mesh.Load_Vessel_Properties(filename="data/closed_loop/mesh.xlsx", sheet=1)
 
-    # Gets the micro-circulation positions
-    vasc_mesh.get_microcirculation()
+    ## Loads the initial wave speed
+    # vasc_mesh.Init_Wavespeed()
+
+    ## Gets the micro-circulation positions
+    # vasc_mesh.get_microcirculation()
 
     return True
 

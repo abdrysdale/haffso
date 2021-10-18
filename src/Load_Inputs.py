@@ -417,6 +417,8 @@ class Load_Inputs:
         self.elem_lengths_dict = elem_lengths_dict
         self.elem_area_dict = elem_area_dict
         self.vessel_names = vessel_names
+        self.area_init = area_init
+        self.area_fin = area_fin
 
         logger.debug(
             f"{filename} loaded with the following parameters:\n"
