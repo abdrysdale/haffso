@@ -1404,24 +1404,72 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             + np.isin(vbed, self.headneck_ven_pos)
         ]
 
-        p = np.where(self.attached_elem == liver_art_pos)[0]
-        q = np.where(self.attached_elem == liver_hepport_pos)[0]
-        r = np.where(self.attached_elem == liver_ven_pos)[0]
+        if liver_art_pos.size and liver_hepport_pos.size and liver_ven_pos.size:
 
-        liver_pos = np.concatenate(
-            (
-                self.CI_vec[0, 1, p],
-                self.CI_vec[0, 1, q],
-                max_pres,
-                max_pres + 1,
-                max_pres + 2,
-                self.CI_vec[0, 0, r],
+            p = np.where(self.attached_elem == liver_art_pos)[0]
+            q = np.where(self.attached_elem == liver_hepport_pos)[0]
+            r = np.where(self.attached_elem == liver_ven_pos)[0]
+
+            liver_pos = np.concatenate(
+                (
+                    self.CI_vec[0, 1, p],
+                    self.CI_vec[0, 1, q],
+                    max_pres,
+                    max_pres + 1,
+                    max_pres + 2,
+                    self.CI_vec[0, 0, r],
+                )
             )
-        )
-        self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
+            self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
 
-        self.bc_liver = np.arange(max_pres, max_pres + 3)
-        self.evec_liver = self.CI_vec[0, 1, q]
+            self.bc_liver = np.arange(max_pres, max_pres + 3)
+            self.evec_liver = self.CI_vec[0, 1, q]
+
+        # Only veins (no hepatic portal veins or arteries)
+        elif (
+            not liver_art_pos.size and not liver_hepport_pos.size and liver_ven_pos.size
+        ):
+
+            r = np.where(self.attached_elem == liver_ven_pos)[0]
+
+            liver_pos = np.concatenate(
+                (
+                    max_pres,
+                    max_pres + 1,
+                    max_pres + 2,
+                    self.CI_vec[0, 0, r],
+                )
+            )
+            self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
+
+            self.bc_liver = np.arange(max_pres, max_pres + 3)
+            self.evec_liver = max_pres
+
+        # Only arteries (no veins)
+        elif (
+            liver_art_pos.size and not liver_hepport_pos.size and not liver_ven_pos.size
+        ):
+
+            p = np.where(self.attached_elem == liver_art_pos)[0]
+
+            liver_pos = np.concatenate(
+                (
+                    self.CI_vec[0, 1, p],
+                    max_pres,
+                    max_pres + 1,
+                    max_pres + 2,
+                )
+            )
+            self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
+
+            self.bc_liver = np.arange(max_pres, max_pres + 3)
+            self.evec_liver = max_pres
+
+        else:
+            logger.critical(
+                "No vessels connected to the liver! That's not how livers work."
+            )
+            raise ValueError
 
         return True
 
