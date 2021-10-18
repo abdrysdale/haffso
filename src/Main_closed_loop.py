@@ -101,6 +101,8 @@ def main():
     # Gets the micro-circulation positions
     vasc_mesh.get_microcirculation()
 
+    return True
+
 
 if __name__ == "__main__":
 

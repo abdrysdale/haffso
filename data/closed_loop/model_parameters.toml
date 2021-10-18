@@ -1,10 +1,10 @@
 # Model parameters for the ADAN56 network
 
 # Desired maximum spacial step (in cm)
-dx = 0.5
+dx = 1
 
 # Desired maximum time step (in s)
-dt = 5e-3
+dt = 1e-3
 
 # Blood density (g cm^-3)
 rho = 1.060
@@ -18,8 +18,11 @@ xi = 22
 # Velocity profile order
 eta = 2
 
-# Period (only really need for closed_loop)
+# Period (s) (only really need for closed_loop)
 period = 0.8
+
+# Muscle contraction period (s)
+muscle_contraction_period = 2.4
 
 # Young's modulus (Ba)
 youngs_mod = 225e4
@@ -63,10 +66,10 @@ p0_veins=0
 # This allows overwriting of the first N cycles
 # Where N = max_cycle - nycle.
 # This is to avoid potential stability issues with the first few cycles.
-max_cycle = 10
+max_cycle = 15
 
 # Number of cardiac cycles
-ncycle = 10
+ncycle = 3
 
 # convergence tolerance
-tol = 1e-3
+tol = 5e-3
