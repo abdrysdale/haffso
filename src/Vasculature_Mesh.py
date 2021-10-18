@@ -1540,6 +1540,51 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _get_coronary_vec(self):
+        """Gets the coronary vascular bed connection vector
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        cor_art_VB = self.VB_no[self.attached_elem[self.cor_art_pos]]
+        m = 0
+        self.coronary_vec = np.zeros((1, 2, cor_art_VB.size))
+
+        if cor_art_VB.size:
+            for i, art_pos in enumerate(cor_art_VB):
+                vbed = np.where(self.VB_no == self.unique_VB_no[i])[0]
+                vbed_art = vbed[np.isin(vbed, self.cor_art_pos)]
+                vbed_ven = vbed[np.isin(vbed, self.cor_ven_pos)]
+
+                if vbed_art.size:
+                    p = np.where(self.attached_elem == vbed_art[0])[0]
+                    q = np.where(self.attached_elem == vbed_ven[0])[0]
+                    self.coronary_vec[0, :, m] = np.concatenate(
+                        (
+                            self.CI_vec[0, 1, p],
+                            self.CI_vec[0, 0, q],
+                        )
+                    )
+                    m += 1
+
+        else:
+            coronary_vec = np.array([])
+
+        # Sets up the coronary Windkessel vector
+        not_order = np.arange(np.max(self.order))
+        not_order = np.delete(not_order, self.order)
+        coronary_Cv = self.vascbed_dat_ven_C[not_order] / mmHg_TO_BARYE
+        coronary_Ca = self.vascbed_dat_art_C[not_order] / mmHg_TO_BARYE
+        coronary_R = self.vascbed_dat_R[not_order] * mmHg_TO_BARYE
+
+        self.coronary_wk = np.zeros((coronary_Cv.size, 1, 3))
+        self.coronary_wk[:, 0, 0] = coronary_R
+        self.coronary_wk[:, 0, 1] = coronary_Ca
+        self.coronary_wk[:, 0, 2] = coronary_Cv
+
+        return True
+
     def get_microcirculation(self):
         """Gets the micro-circulation vectors.
 
@@ -1554,6 +1599,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self._liver_model()
         self.load_vasc_bed_data(filename="data/closed_loop/mesh.xlsx", sheet=2)
         self._order_vasc_bed_names()
+        self._get_coronary_vec()
 
         return True
 
