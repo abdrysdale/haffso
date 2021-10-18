@@ -1471,6 +1471,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             )
             raise ValueError
 
+        # Assigns variables
+        self.liver_hepport_pos = liver_hepport_pos
+
         return True
 
     def _order_vasc_bed_names(self):
@@ -1585,6 +1588,59 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _correct_form_WK(self):
+        """Puts the Windkessel vector into the correct form
+
+        Each element individually with the order: Ca, Rvb, Cv
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        self.ila = np.arange(self.WKvec.shape[2])
+        max_step = 3 * self.WKvec.shape[2]
+        self.ilb = np.arange(0, max_step, 3)
+        self.ilc = np.arange(1, max_step, 3)
+        self.ild = np.arange(2, max_step, 3)
+        WKvec_rtn = np.zeros((1, 2, max_step))
+
+        WKvec_rtn[:, :, ilb] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 1, :]))
+        WKvec_rtn[:, :, ilc] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 3, :]))
+        WKvec_rtn[:, :, ild] = np.array((self.WKvec[0, 3, :], self.WKvec[0, 2, :]))
+
+        self.WKvec = WKvec_rtn
+
+        return True
+
+    def _correct_form_liver(self):
+        """Puts the liver vector into the correct form
+
+        Each element individually with the order: C_art, R_art, Ca, Rvb, Cv
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        if self.liver_hepport_pos.size:
+            liver_pos_rtn = np.zeros((1, 2, 5))
+
+            liver_pos_rtn[0, :, 0] = [self.liver_pos[0, 0, 0], self.liver_pos[0, 2, 0]]
+            liver_pos_rtn[0, :, 1] = [self.liver_pos[0, 0, 0], self.liver_pos[0, 1, 0]]
+            liver_pos_rtn[0, :, 2] = [self.liver_pos[0, 1, 0], self.liver_pos[0, 3, 0]]
+            liver_pos_rtn[0, :, 3] = [self.liver_pos[0, 1, 0], self.liver_pos[0, 5, 0]]
+            liver_pos_rtn[0, :, 4] = [self.liver_pos[0, 5, 0], self.liver_pos[0, 4, 0]]
+
+        else:
+            liver_pos_rtn = np.zeros((1, 2, 3))
+
+            liver_pos_rtn[0, :, 0] = [self.liver_pos[0, 0, 0], self.liver_pos[0, 1, 0]]
+            liver_pos_rtn[0, :, 1] = [self.liver_pos[0, 0, 0], self.liver_pos[0, 3, 0]]
+            liver_pos_rtn[0, :, 2] = [self.liver_pos[0, 3, 0], self.liver_pos[0, 2, 0]]
+
+        self.liver_pos = self.liver_pos_rtn
+
+        return True
+
     def get_microcirculation(self):
         """Gets the micro-circulation vectors.
 
@@ -1600,6 +1656,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.load_vasc_bed_data(filename="data/closed_loop/mesh.xlsx", sheet=2)
         self._order_vasc_bed_names()
         self._get_coronary_vec()
+        self._correct_form_WK()
+        self._correct_form_liver()
 
         return True
 
