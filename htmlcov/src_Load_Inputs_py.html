@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/Load_Inputs.py: 73%</title>
+    <title>Coverage for src/Load_Inputs.py: 78%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/Load_Inputs.py</b> :
-            <span class="pc_cov">73%</span>
+            <span class="pc_cov">78%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             192 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">141 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">51 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">149 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">43 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -289,19 +289,19 @@
     <p id="t235" class="pln"><span class="n"><a href="#t235">235</a></span><span class="t"><span class="str">            return value (bool) : True if successful, False otherwise.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t236" class="pln"><span class="n"><a href="#t236">236</a></span><span class="t"><span class="str">        """</span>&nbsp;</span><span class="r"></span></p>
     <p id="t237" class="pln"><span class="n"><a href="#t237">237</a></span><span class="t">        <span class="com"># Gets the vessel connection structure</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t238" class="mis show_mis"><span class="n"><a href="#t238">238</a></span><span class="t">        <span class="key">if</span> <span class="nam">filename</span><span class="op">.</span><span class="nam">split</span><span class="op">(</span><span class="str">"."</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="num">1</span><span class="op">]</span> <span class="op">==</span> <span class="str">"csv"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t238" class="run"><span class="n"><a href="#t238">238</a></span><span class="t">        <span class="key">if</span> <span class="nam">filename</span><span class="op">.</span><span class="nam">split</span><span class="op">(</span><span class="str">"."</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="num">1</span><span class="op">]</span> <span class="op">==</span> <span class="str">"csv"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t239" class="mis show_mis"><span class="n"><a href="#t239">239</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_csv</span><span class="op">(</span><span class="nam">filename</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t240" class="pln"><span class="n"><a href="#t240">240</a></span><span class="t">        <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t241" class="mis show_mis"><span class="n"><a href="#t241">241</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_excel</span><span class="op">(</span><span class="nam">filename</span><span class="op">,</span> <span class="nam">sheet_name</span><span class="op">=</span><span class="nam">sheet</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t241" class="run"><span class="n"><a href="#t241">241</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_excel</span><span class="op">(</span><span class="nam">filename</span><span class="op">,</span> <span class="nam">sheet_name</span><span class="op">=</span><span class="nam">sheet</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t242" class="pln"><span class="n"><a href="#t242">242</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t243" class="pln"><span class="n"><a href="#t243">243</a></span><span class="t">        <span class="com"># Gets the system properties</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t244" class="mis show_mis"><span class="n"><a href="#t244">244</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_property_names</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Vesseltype"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t245" class="mis show_mis"><span class="n"><a href="#t245">245</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_k1</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"k1"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t246" class="mis show_mis"><span class="n"><a href="#t246">246</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_k2</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"k2"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t247" class="mis show_mis"><span class="n"><a href="#t247">247</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_k3</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"k3"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t244" class="run"><span class="n"><a href="#t244">244</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_property_names</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Vesseltype"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t245" class="run"><span class="n"><a href="#t245">245</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_k1</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"k1"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t246" class="run"><span class="n"><a href="#t246">246</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_k2</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"k2"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t247" class="run"><span class="n"><a href="#t247">247</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vessel_k3</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"k3"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
     <p id="t248" class="pln"><span class="n"><a href="#t248">248</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t249" class="pln"><span class="n"><a href="#t249">249</a></span><span class="t">        <span class="com"># Sets the state to use vessel properties in initial wave speed</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t250" class="mis show_mis"><span class="n"><a href="#t250">250</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">use_vessel_properties</span> <span class="op">=</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t250" class="run"><span class="n"><a href="#t250">250</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">use_vessel_properties</span> <span class="op">=</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t251" class="pln"><span class="n"><a href="#t251">251</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t252" class="pln"><span class="n"><a href="#t252">252</a></span><span class="t">    <span class="com"># Loads in vessels from a spread sheet</span>&nbsp;</span><span class="r"></span></p>
     <p id="t253" class="run"><span class="n"><a href="#t253">253</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Mesh_From_excel</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
@@ -356,7 +356,7 @@
     <p id="t302" class="pln"><span class="n"><a href="#t302">302</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t303" class="pln"><span class="n"><a href="#t303">303</a></span><span class="t">        <span class="com"># Gets the vessel connection structure</span>&nbsp;</span><span class="r"></span></p>
     <p id="t304" class="run"><span class="n"><a href="#t304">304</a></span><span class="t">        <span class="key">if</span> <span class="nam">filename</span><span class="op">.</span><span class="nam">split</span><span class="op">(</span><span class="str">"."</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="num">1</span><span class="op">]</span> <span class="op">==</span> <span class="str">"csv"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t305" class="mis show_mis"><span class="n"><a href="#t305">305</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_csv</span><span class="op">(</span><span class="nam">filename</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t305" class="run"><span class="n"><a href="#t305">305</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_csv</span><span class="op">(</span><span class="nam">filename</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t306" class="pln"><span class="n"><a href="#t306">306</a></span><span class="t">        <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t307" class="run"><span class="n"><a href="#t307">307</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_excel</span><span class="op">(</span><span class="nam">filename</span><span class="op">,</span> <span class="nam">sheet_name</span><span class="op">=</span><span class="num">0</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t308" class="pln"><span class="n"><a href="#t308">308</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
@@ -649,7 +649,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v5.5</a>,
-            created at 2021-10-18 15:57 +0000
+            created at 2021-10-18 18:50 +0000
         </p>
     </div>
 </div>

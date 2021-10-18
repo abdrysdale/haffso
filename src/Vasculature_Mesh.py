@@ -980,7 +980,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Gets number of vascular beds
         unique_vb = np.unique(self.VB.astype(str))
-        unique_vb = np.delete(unique_vb, np.where(unique_vb == "0"))
+        unique_vb = np.delete(unique_vb, np.where(unique_vb == "0")[0])
 
         # Gets a truth array mapping each vessel to each vascular bed
         terminal_vessels = np.zeros((self.VB.size, unique_vb.size))
@@ -1309,9 +1309,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 pass
             elif VB not in self.port_liver_connection:
 
-                vbed = np.where(self.VB_no == VB)[
-                    0
-                ]  # Vessels connected to the ith Vascular bed
+                # Vessels connected to the ith Vascular bed
+                vbed = np.where(self.VB_no == VB)[0]
+
                 vbed_art = vbed[
                     np.isin(vbed, self.sys_art_pos)
                     + np.isin(vbed, self.pul_art_pos)
@@ -1324,7 +1324,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     + np.isin(vbed, self.hepport_ven_pos)
                 ]
 
-                if vbed_art.size:
+                if vbed_art.size and vbed_ven.size:
 
                     p = np.where(self.attached_elem == vbed_art[0])[0]
                     q = np.where(self.attached_elem == vbed_ven[0])[0]
@@ -1339,6 +1339,39 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                         )
                     )
                     max_pres += 2
+                    j += 1
+
+                elif (
+                    vbed_ven.size
+                ):  # No arteries (veins connected to passive Windkessel)
+                    q = np.where(self.attached_elem == vbed_ven[0])[0]
+
+                    self.WKvec[0, :, j] = np.concatenate(
+                        (
+                            self.max_pres,
+                            self.max_pres + 1,
+                            self.max_pres + 2,
+                            self.CI_vec[0, 0, q],
+                        )
+                    )
+                    max_pres += 3
+                    j += 1
+
+                elif (
+                    vbed_art.size
+                ):  # No veins (arteries connected to passive Windkessel)
+                    p = np.where(self.attached_elem == vbed_art[0])[0]
+
+                    self.WKvec[0, :, j] = np.concatenate(
+                        (
+                            self.CI_vec[0, 1, p],
+                            max_pres,
+                            max_pres + 1,
+                            max_pres + 2,
+                        )
+                    )
+
+                    max_pres += 3
                     j += 1
 
             else:

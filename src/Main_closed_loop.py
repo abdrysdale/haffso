@@ -87,23 +87,23 @@ def main():
     # Gets spacial mesh
     vasc_mesh.spatial_mesh()
 
-    ## Gets temporal mesh
-    # vasc_mesh.temporal_mesh(load_boundaries=False)
+    # Gets temporal mesh
+    vasc_mesh.temporal_mesh(load_boundaries=False)
 
-    ## Gets nodal mesh
-    # vasc_mesh.nodal_mesh(load_viscoelasticity=True, load_vessel_types=True)
+    # Gets nodal mesh
+    vasc_mesh.nodal_mesh(load_viscoelasticity=True, load_vessel_types=True)
 
-    ## Gets the number of Lagrange multipliers
-    # vasc_mesh.N_Lagrange()
+    # Gets the number of Lagrange multipliers
+    vasc_mesh.N_Lagrange()
 
-    ## Gets the elements for the arterial/venous groups
-    # vasc_mesh.get_elements_from_vessels()
+    # Gets the elements for the arterial/venous groups
+    vasc_mesh.get_elements_from_vessels()
 
-    ## Loads the vessel properties
-    # vasc_mesh.Load_Vessel_Properties(filename="data/closed_loop/mesh.xlsx", sheet=1)
+    # Loads the vessel properties
+    vasc_mesh.Load_Vessel_Properties(filename="data/closed_loop/mesh.xlsx", sheet=1)
 
-    ## Loads the initial wave speed
-    # vasc_mesh.Init_Wavespeed()
+    # Loads the initial wave speed
+    vasc_mesh.Init_Wavespeed()
 
     ## Gets the micro-circulation positions
     # vasc_mesh.get_microcirculation()
