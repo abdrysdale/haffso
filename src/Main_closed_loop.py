@@ -84,8 +84,8 @@ def main():
         omit_valves=[165, 167, 190, 192, 194, 199],
     )
 
-    ## Gets spacial mesh
-    # vasc_mesh.spatial_mesh()
+    # Gets spacial mesh
+    vasc_mesh.spatial_mesh()
 
     ## Gets temporal mesh
     # vasc_mesh.temporal_mesh(load_boundaries=False)

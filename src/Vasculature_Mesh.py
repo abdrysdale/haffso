@@ -264,6 +264,29 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _create_area_and_length_dict(self):
+        """Creates area and length vessel dictionaries
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        # Calculates the element lengths and area
+        no_vessel_elems = np.ceil(self.Length / self.dx).astype(int)
+        vessel_dx = self.Length / no_vessel_elems
+        self.elem_lengths_dict = {}
+        self.elem_area_dict = {}
+        for i, vessel in enumerate(self.Vessel_Indexes):
+
+            self.elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
+            self.elem_area_dict[vessel] = np.linspace(
+                self.area_init[i],
+                self.area_fin[i],
+                num=no_vessel_elems[i] + 1,
+                endpoint=False,
+                retstep=False,
+            )
+
     def add_valves(
         self,
         threshold_length=4,
@@ -308,6 +331,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Splits the vessels
         self._split_vessels(valves)
+
+        # Re-creates vessel indexing
+        self._create_area_and_length_dict()
 
         return True
 

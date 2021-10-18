@@ -377,12 +377,12 @@ class Load_Inputs:
             elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
 
             # @TODO: Use step as a checking feature or used elsewhere
-            elem_area_dict[vessel], step = np.linspace(
+            elem_area_dict[vessel] = np.linspace(
                 area_init[i],
                 area_fin[i],
                 num=no_vessel_elems[i] + 1,
                 endpoint=False,
-                retstep=True,
+                retstep=False,
             )
 
         if (
