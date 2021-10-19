@@ -1897,7 +1897,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Initial parameters
         Rc = np.zeros((9, 1, 8))
-        Cc = np.zeros((8, 1, 8))
 
         # Resistance positions
         rmpos = np.array([1, 4, 7])
@@ -1961,9 +1960,132 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Rc[r1pos, 0, 7] = RSeptmyo2m * 1.2
         Rc[r2pos, 0, 7] = RSeptmyo2m * 0.5
 
+        # Assigns output variables
         self.Rc = Rc
+        self.RLVmyo1 = RLVmyo1
+        self.RLVmyo2 = RLVmyo2
+        self.RLVmyo3 = RLVmyo3
+        self.RLVmyo4 = RLVmyo4
+        self.RRVmyo1 = RRVmyo1
+        self.RRVmyo2 = RRVmyo2
+        self.RSeptmyo1 = RSeptmyo1
+        self.RSeptmyo2 = RSeptmyo2
 
         return True
+
+    def _get_coronary_compliance(self):
+        """Gets the coronary compliance values
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        # Initial parameters
+        Cc = np.zeros((8, 1, 8))
+        RLVmyo_sum = self.RLVmyo1 + self.RLVmyo2 + self.RLVmyo3 + self.RLVmyo4
+        RRVmyo_sum = self.RRVmyo1 + self.RRVmyo2
+        RSeptmyo_sum = self.RSeptmyo1 + self.RSeptmyo2
+
+        # Compliance positions
+        capos = np.array([0])
+        cvpos = np.array([7])
+        c1pos = np.array([1, 3, 5])
+        c2pos = np.array([2, 4, 6])
+
+        # Compliance in LVmyo
+        CaLVmyo1 = self.RLVmyo1 / RLVmyo_sum * self.coronary_wk[:3, 0, 1]
+        CvLVmyo1 = self.RLVmyo1 / RLVmyo_sum * self.coronary_wk[:3, 0, 2]
+        CaLVmyo2 = self.RLVmyo2 / RLVmyo_sum * self.coronary_wk[:3, 0, 1]
+        CvLVmyo2 = self.RLVmyo2 / RLVmyo_sum * self.coronary_wk[:3, 0, 2]
+        CaLVmyo3 = self.RLVmyo3 / RLVmyo_sum * self.coronary_wk[:3, 0, 1]
+        CvLVmyo3 = self.RLVmyo3 / RLVmyo_sum * self.coronary_wk[:3, 0, 2]
+        CaLVmyo4 = self.RLVmyo4 / RLVmyo_sum * self.coronary_wk[:3, 0, 1]
+        CvLVmyo4 = self.RLVmyo4 / RLVmyo_sum * self.coronary_wk[:3, 0, 2]
+
+        VacL1 = self.RLVmyo1 / RLVmyo_sum * self.Vc1[:, 0, 0]
+        VvcL1 = self.RLVmyo1 / RLVmyo_sum * self.Vc2[:, 0, 0]
+        VacL2 = self.RLVmyo2 / RLVmyo_sum * self.Vc1[:, 0, 0]
+        VvcL2 = self.RLVmyo2 / RLVmyo_sum * self.Vc2[:, 0, 0]
+        VacL3 = self.RLVmyo3 / RLVmyo_sum * self.Vc1[:, 0, 0]
+        VvcL3 = self.RLVmyo3 / RLVmyo_sum * self.Vc2[:, 0, 0]
+        VacL4 = self.RLVmyo4 / RLVmyo_sum * self.Vc1[:, 0, 0]
+        VvcL4 = self.RLVmyo4 / RLVmyo_sum * self.Vc2[:, 0, 0]
+
+        Cc[c1pos, 0, 0] = CaLVmyo1
+        Cc[capos, 0, 0] = 0.1 * np.sum(Cc[c1pos, 0, 0])
+        Cc[c2pos, 0, 0] = CvLVmyo1
+        Cc[cvpos, 0, 0] = 0.1 * np.sum(Cc[c2pos, 0, 0])
+
+        Cc[c1pos, 0, 1] = CaLVmyo2
+        Cc[capos, 0, 1] = 0.1 * np.sum(Cc[c1pos, 0, 1])
+        Cc[c2pos, 0, 1] = CvLVmyo2
+        Cc[cvpos, 0, 1] = 0.1 * np.sum(Cc[c2pos, 0, 1])
+
+        Cc[c1pos, 0, 2] = CaLVmyo3
+        Cc[capos, 0, 2] = 0.1 * np.sum(Cc[c1pos, 0, 2])
+        Cc[c2pos, 0, 2] = CvLVmyo3
+        Cc[cvpos, 0, 2] = 0.1 * np.sum(Cc[c2pos, 0, 2])
+
+        Cc[c1pos, 0, 4] = CaLVmyo4
+        Cc[capos, 0, 4] = 0.1 * np.sum(Cc[c1pos, 0, 4])
+        Cc[c2pos, 0, 4] = CvLVmyo4
+        Cc[cvpos, 0, 4] = 0.1 * np.sum(Cc[c2pos, 0, 4])
+
+        # Compliance in RVmyo
+        CaRVmyo1 = self.RRVmyo1 / RRVmyo_sum * self.coronary_wk[3:6, 0, 1]
+        CvRVmyo1 = self.RRVmyo1 / RRVmyo_sum * self.coronary_wk[3:6, 0, 2]
+        CaRVmyo2 = self.RRVmyo2 / RRVmyo_sum * self.coronary_wk[3:6, 0, 1]
+        CvRVmyo2 = self.RRVmyo2 / RRVmyo_sum * self.coronary_wk[3:6, 0, 2]
+
+        VacR1 = self.RRVmyo1 / RRVmyo_sum * self.Vc1[:, 0, 1]
+        VvcR1 = self.RRVmyo1 / RRVmyo_sum * self.Vc2[:, 0, 1]
+        VacR2 = self.RRVmyo2 / RRVmyo_sum * self.Vc1[:, 0, 1]
+        VvcR2 = self.RRVmyo2 / RRVmyo_sum * self.Vc2[:, 0, 1]
+
+        Cc[c1pos, 0, 5] = CaRVmyo1
+        Cc[capos, 0, 5] = 0.1 * np.sum(Cc[c1pos, 0, 0])
+        Cc[c2pos, 0, 5] = CvRVmyo1
+        Cc[cvpos, 0, 5] = 0.1 * np.sum(Cc[c2pos, 0, 0])
+
+        Cc[c1pos, 0, 6] = CaRVmyo2
+        Cc[capos, 0, 6] = 0.1 * np.sum(Cc[c1pos, 0, 1])
+        Cc[c2pos, 0, 6] = CvRVmyo2
+        Cc[cvpos, 0, 6] = 0.1 * np.sum(Cc[c2pos, 0, 1])
+
+        # Compliance in Septmyo
+        CaSeptmyo1 = self.RSeptmyo1 / RSeptmyo_sum * self.coronary_wk[6:9, 0, 1]
+        CvSeptmyo1 = self.RSeptmyo1 / RSeptmyo_sum * self.coronary_wk[6:9, 0, 2]
+        CaSeptmyo2 = self.RSeptmyo2 / RSeptmyo_sum * self.coronary_wk[6:9, 0, 1]
+        CvSeptmyo2 = self.RSeptmyo2 / RSeptmyo_sum * self.coronary_wk[6:9, 0, 2]
+
+        VacS1 = self.RSeptmyo1 / RSeptmyo_sum * self.Vc1[:, 0, 2]
+        VvcS1 = self.RSeptmyo1 / RSeptmyo_sum * self.Vc2[:, 0, 2]
+        VacS2 = self.RSeptmyo2 / RSeptmyo_sum * self.Vc1[:, 0, 2]
+        VvcS2 = self.RSeptmyo2 / RSeptmyo_sum * self.Vc2[:, 0, 2]
+
+        Cc[c1pos, 0, 3] = CaSeptmyo1
+        Cc[capos, 0, 3] = 0.1 * np.sum(Cc[c1pos, 0, 0])
+        Cc[c2pos, 0, 3] = CvSeptmyo1
+        Cc[cvpos, 0, 3] = 0.1 * np.sum(Cc[c2pos, 0, 0])
+
+        Cc[c1pos, 0, 7] = CaSeptmyo2
+        Cc[capos, 0, 7] = 0.1 * np.sum(Cc[c1pos, 0, 1])
+        Cc[c2pos, 0, 7] = CvSeptmyo2
+        Cc[cvpos, 0, 7] = 0.1 * np.sum(Cc[c2pos, 0, 1])
+
+        # Reference volumes
+        Vc[:, :3, 0] = [VacL1[0], VacL1[1], VacL1[2], VvcL1[0], VvcL1[1], VvcL1[2]]
+        Vc[:, :3, 1] = [VacL2[0], VacL2[1], VacL2[2], VvcL2[0], VvcL2[1], VvcL2[2]]
+        Vc[:, :3, 2] = [VacL3[0], VacL3[1], VacL3[2], VvcL3[0], VvcL3[1], VvcL3[2]]
+        Vc[:, :3, 3] = [VacS1[0], VacS1[1], VacS1[2], VvcS1[0], VvcS1[1], VvcS1[2]]
+        Vc[:, :3, 4] = [VacL4[0], VacL4[1], VacL4[2], VvcL4[0], VvcL4[1], VvcL4[2]]
+        Vc[:, :3, 5] = [VacR1[0], VacR1[1], VacR1[2], VvcR1[0], VvcR1[1], VvcR1[2]]
+        Vc[:, :3, 6] = [VacR2[0], VacR2[1], VacR2[2], VvcR2[0], VvcR2[1], VvcR2[2]]
+        Vc[:, :3, 7] = [VacS2[0], VacS2[1], VacS2[2], VvcS2[0], VvcS2[1], VvcS2[2]]
+
+        # Assigns values
+        self.Vc = Vc
+        self.Cc = Cc
 
     def get_coronary_pos(self):
         """Gets the coronary position vector
@@ -1974,6 +2096,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         self._init_coronary_pos()
         self._get_coronary_resistance()
+        self._get_coronary_compliance()
 
     def Windkessel_5elem(self):
         """Wraps around the external 5 element Windkessel Model flow distribution
