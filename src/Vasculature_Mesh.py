@@ -1575,7 +1575,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     m += 1
 
         else:
-            coronary_vec = np.array([])
+            self.coronary_vec = np.array([])
 
         # Sets up the coronary Windkessel vector
         not_order = np.arange(np.max(self.order))
@@ -1818,6 +1818,83 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self._get_hepport_resistance()
 
         return True
+
+    def _init_coronary_pos(self):
+        """Initialises values for the coronary position vector
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        # Initialises variables
+        k = self.coronary_vec.shape[2]
+        no_cor_elem = k * 17
+        self.cor_vec = np.zeros((1, 2, no_cor_elem))
+        P_cor_vec = np.zeros((16, 1, k))
+        self.Q_cor_vec = np.zeros((no_cor_elem * 2, 1))
+        self.Vc = np.zeros((2, 1, k))
+        j = np.max(self.liver_pos) + 1
+
+        self.bc_cor = np.zeros((8, 1, k))
+        self.cor5_6 = np.zeros((2, 1, k))
+        self.cor1_2 = np.zeros((2, 1, k))
+        self.cor1_6 = np.zeros((2, 1, k))
+
+        no_q = np.arange(0, no_cor_elem * 2, 2)
+        self.cor_vec_Q = np.zeros((1, 2, no_q.size))
+        self.cor_vec_Q[0, 0, :] = no_q
+        self.cor_vec_Q[0, 1, :] = no_q + 1
+
+        NP = np.arange(16)
+        node1 = np.array([0, 0, 2, 2, 4, 4, 0, 7, 7, 9, 9, 0, 11, 11, 13, 13, 7])
+        node2 = np.array([1, 2, 3, 4, 5, 6, 7, 9, 10, 6, 11, 12, 13, 14, 6, 15])
+
+        # Gets the coronary boundary condition positions
+        for np in range(k):
+
+            P_cor_vec[NP[0], 0, np] = self.coronary_vec[0, 0, np]
+            P_cor_vec[NP[1] : NP[6], 0, np] = np.arange(j, j + 5)
+            P_cor_vec[NP[7] :, 0, np] = np.arange(j + 5, j + 13)
+            P_cor_vec[NP[6], 0, np] = self.coronary_vec[0, 1, np]
+
+            self.bc_cor[:, 0, np] = [
+                P_cor_vec[1, 0, np],
+                P_cor_vec[3, 0, np],
+                P_cor_vec[5, 0, np],
+                P_cor_vec[8, 0, np],
+                P_cor_vec[10, 0, np],
+                P_cor_vec[12, 0, np],
+                P_cor_vec[14, 0, np],
+                P_cor_vec[15, 0, np],
+            ]
+
+            self.cor5_6[:, 0, np] = [P_cor_vec[3, 0, np], P_cor_vec[5, 0, np]]
+            self.cor1_2[:, 0, np] = [P_cor_vec[8, 0, np], P_cor_vec[11, 0, np]]
+            self.cor1_6[:, 0, np] = [P_cor_vec[12, 0, np], P_cor_vec[14, 0, np]]
+
+            j += 14
+
+        # Gets the coronary vector positions
+        elem = np.arange(17)
+        for np in range(k):
+            self.cor_vec[0, 0, elem] = P_cor_vec[node1, 0, np]
+            self.cor_vec[0, 1, elem] = P_cor_vec[node2, 0, np]
+            elem += 17
+
+        # Reference volumes
+        self.Vc1 = np.ones((3, 1, 3)) * 2.5 / 3
+        self.Vc2 = np.zeros((3, 1, 3)) * 8 / 3
+
+        return True
+
+    def get_coronary_pos(self):
+        """Gets the coronary position vector
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        self._init_coronary_pos()
 
     def Windkessel_5elem(self):
         """Wraps around the external 5 element Windkessel Model flow distribution
