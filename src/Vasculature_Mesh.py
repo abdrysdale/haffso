@@ -1531,8 +1531,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         R, R_liver = _get_vascbed_value(self.vascbed_dat_R)
 
         # Updates internal variables
-        self.ven_C = ven_C / mmHg_TO_BARYE
-        self.art_C = art_C / mmHg_TO_BARYE
+        self.Cv = ven_C / mmHg_TO_BARYE
+        self.Ca = art_C / mmHg_TO_BARYE
         self.R = R * mmHg_TO_BARYE
 
         self.liver_lumped = np.concatenate(
@@ -1652,16 +1652,17 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         """
 
         # Assigns initial variables
-        unique_connection = np.unique(self.connection)
-        self.Rz_art = np.zeros((1, 1, unique_connection.size))
-        self.Rz_ven = np.zeros((1, 1, unique_connection.size))
-        self.Rz_hepport = np.zeros((1, 1, unique_connection.size))
+        self.unique_connection = np.unique(self.connection)
+        self.Rz_art = np.zeros((1, 1, self.unique_connection.shape[0]))
+        self.Rz_ven = np.zeros((1, 1, self.unique_connection.shape[0]))
+        self.Rz_hepport = np.zeros((1, 1, self.unique_connection.shape[0]))
+        self.vascular = np.zeros((1, 1, self.unique_connection.shape[0]), dtype=str)
 
         # Loops over unique connections calculating resistance contribution
         # for characteristic impedance
-        for i in range(unique_connection.shape[0]):
+        for i in range(self.unique_connection.shape[0]):
 
-            m = unique_connection[i, unique_connection[i, :] > 0]
+            m = self.unique_connection[i, self.unique_connection[i, :] > 0]
 
             Rz_a = 0  # Arteries
             Rz_v = 0  # Veins
@@ -1703,9 +1704,85 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     logger.critical(f"Vessel {m[j]} not connected to any other vessel")
                     raise ValueError
 
-            self.Rz_art[:, :, i] = 1 / Rz_a  # Arteries
-            self.Rz_ven[:, :, i] = 1 / Rz_v  # Veins (not hepatic portal)
-            self.Rz_hepport[:, :, i] = 1 / Rz_hp  # Hepatic portal veins
+            self.Rz_art[0, 0, i] = 1 / Rz_a  # Arteries
+            self.Rz_ven[0, 0, i] = 1 / Rz_v  # Veins (not hepatic portal)
+            self.Rz_hepport[0, 0, i] = 1 / Rz_hp  # Hepatic portal veins
+            self.vascular[0, 0, i] = self.VB[m[0]]
+
+        return True
+
+    def _get_hepport_resistance(self):
+        """Gets the resistance of the hepatic portal system
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        # Gets initial indexes
+        idx = 0
+        idx_liv = np.where(self.vascular, "Liver")[0]
+        idx_spl = np.where(self.vascular, "Spleen")[0]
+        idx_sto = np.where(self.vascular, "Stomach")[0]
+        idx_int = np.where(self.vascular, "Intestines")[0]
+
+        # Assigns initial variables
+        RT = np.zeros((1, 1, self.unique_connection.shape[0]))
+        max_j = self.unique_connection.shape[0] - np.sum(
+            self.vascular == "Liver"
+            or self.vascular[0, 0, i] == "Lvmyo1"
+            or self.vascular[0, 0, i] == "Lvmyo2"
+            or self.vascular[0, 0, i] == "Lvmyo3"
+            or self.vascular[0, 0, i] == "Lvmyo4"
+            or self.vascular[0, 0, i] == "Rvmyo1"
+            or self.vascular[0, 0, i] == "Rvmyo2"
+            or self.vascular[0, 0, i] == "Septalvmyo1"
+            or self.vascular[0, 0, i] == "Septalvmyo2"
+        )
+        R1 = np.zeros((max_j, 1))
+
+        # Adds capillary resistance contribution
+        j = 0
+        for i in range(self.unique_connection.shape[0]):
+
+            m = self.unique_connection[i, self.unique_connection[i, :] > 0]
+
+            if self.vascular[0, 0, i] == "Liver":
+                pass
+
+            elif (
+                self.vascular[0, 0, i] == "Spleen"
+                or self.vascular[0, 0, i] == "Stomach"
+                or self.vascular[0, 0, i] == "Intestines"
+            ):
+                RT[0, 0, i] = (
+                    self.R[j]
+                    - self.Rz_art[0, 0, i]
+                    - self.Rz_ven[0, 0, i]
+                    - self.Rz_hepport[0, 0, i]
+                )
+                R1[j, 0] = RT[0, 0, i]
+                j += 1
+
+            elif (
+                self.vascular[0, 0, i] == "Lvmyo1"
+                or self.vascular[0, 0, i] == "Lvmyo2"
+                or self.vascular[0, 0, i] == "Lvmyo3"
+                or self.vascular[0, 0, i] == "Lvmyo4"
+                or self.vascular[0, 0, i] == "Rvmyo1"
+                or self.vascular[0, 0, i] == "Rvmyo2"
+                or self.vascular[0, 0, i] == "Septalvmyo1"
+                or self.vascular[0, 0, i] == "Septalvmyo2"
+            ):
+                pass
+
+            else:
+                RT[0, 0, i] = self.R[j] - self.Rz_art[0, 0, i] - self.Rz_ven[0, 0, i]
+                R1[j, 0] = RT[0, 0, i]
+                j += 1
+
+        self.R = R1
+
+        # Unused variables: mliv, mpsl, msto, mint, Ra, Rb, RLiver, RT
 
         return True
 
