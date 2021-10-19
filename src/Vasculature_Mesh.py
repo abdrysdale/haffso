@@ -1293,6 +1293,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Assigns variables
         self.max_pres = np.array(np.max(CI_vec) + 1, ndmin=1)
         self.CI_vec = CI_vec
+        self.Z0_vec = Z0_vec
+        self.Z0_vessels = z0_vessels
+        self.connection = connection
 
         return True
 
@@ -1641,6 +1644,71 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _get_characteristic_impedence_R_contribution(self):
+        """Gets the resistance contribution for characteristic impedance
+
+        Returns:
+            return value (biol) : True if successful, False otherwise.
+        """
+
+        # Assigns initial variables
+        unique_connection = np.unique(self.connection)
+        self.Rz_art = np.zeros((1, 1, unique_connection.size))
+        self.Rz_ven = np.zeros((1, 1, unique_connection.size))
+        self.Rz_hepport = np.zeros((1, 1, unique_connection.size))
+
+        # Loops over unique connections calculating resistance contribution
+        # for characteristic impedance
+        for i in range(unique_connection.shape[0]):
+
+            m = unique_connection[i, unique_connection[i, :] > 0]
+
+            Rz_a = 0  # Arteries
+            Rz_v = 0  # Veins
+            Rz_hp = 0  # Hepatic Portal Veins
+
+            for j in range(m.size):
+
+                indexes = np.where(m[j] == self.Z0_vessels)[0]
+
+                # Connected to systemic arteries or head/neck arteries.
+                if np.isisn(m[j], self.sys_art_pos) or np.isin(
+                    m[j], self.headneck_art_pos
+                ):
+                    Rz_a += 1 / self.Z0_vec[:, :, indexes]
+
+                    if m[j] == 37:  # TODO: Is this really right? 34?!
+                        Rz_a += 34 / self.Z0_vec[:, :, indexes]
+                    elif m[j] == 12 or m[j] == 31:
+                        Rz_a += 3 / self.Z0_vec[:, :, indexes]
+
+                # Connected to any vein (except hepatic portal)
+                elif (
+                    np.isin(m[j], self.sys_ven_pos)
+                    or np.isn(m[j], self.headneck_ven_pos)
+                    or np.isn(m[j], self.cor_ven_pos)
+                    or np.isn(m[j], self.pul_ven_pos)
+                ):
+                    R_zv += 1 / Z0_vec[:, :, indexes]
+
+                # Connected to any other artery
+                elif np.isin(m[j], self.cor_art_pos) or np.isin(m[j], self.pul_art_pos):
+                    R_za += 1 / Z0_vec[:, :, indexes]
+
+                # Connected to hepatic portal vein
+                elif np.isin(m[j], self.hepport_ven_pos):
+                    Rz_hp += 1 / Z0_vec[:, :, indexes]
+
+                else:
+                    logger.critical(f"Vessel {m[j]} not connected to any other vessel")
+                    raise ValueError
+
+            self.Rz_art[:, :, i] = 1 / Rz_a  # Arteries
+            self.Rz_ven[:, :, i] = 1 / Rz_v  # Veins (not hepatic portal)
+            self.Rz_hepport[:, :, i] = 1 / Rz_hp  # Hepatic portal veins
+
+        return True
+
     def get_microcirculation(self):
         """Gets the micro-circulation vectors.
 
@@ -1658,6 +1726,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self._get_coronary_vec()
         self._correct_form_WK()
         self._correct_form_liver()
+        self._get_characteristic_impedence_R_contribution()
 
         return True
 
