@@ -1597,7 +1597,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Each element individually with the order: Ca, Rvb, Cv
 
         Returns:
-            return value (bool) : True if successful, False otherwise.
+                    # Flow
+        WKvec_rtn = np.zeros((1, 2, max_step))
         """
 
         self.ila = np.arange(self.WKvec.shape[2])
@@ -1608,10 +1609,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         WKvec_rtn = np.zeros((1, 2, max_step))
 
         WKvec_rtn[:, :, ilb] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 1, :]))
-        WKvec_rtn[:, :, ilc] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 3, :]))
+        WKvec_rtn[:, :] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 3, :]))
         WKvec_rtn[:, :, ild] = np.array((self.WKvec[0, 3, :], self.WKvec[0, 2, :]))
 
-        self.WKvec = WKvec_rtn
+        self.WKvec = Q_V
 
         return True
 
@@ -1887,6 +1888,83 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _get_coronary_resistance(self):
+        """Gets the coronary resistance
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        # Initial parameters
+        Rc = np.zeros((9, 1, 8))
+        Cc = np.zeros((8, 1, 8))
+
+        # Resistance positions
+        rmpos = np.array([1, 4, 7])
+        r1pos = np.array([0, 3, 6])
+        r2pos = np.array([2, 5, 8])
+
+        # Resistance in LVmyo
+        RLVmyo1 = 1 / 0.2085 * self.coronary_wk[:, 0, 0]
+        RLVmyo2 = 1 / 0.3529 * self.coronary_wk[:, 0, 0]
+        RLVmyo3 = 1 / 0.1781 * self.coronary_wk[:, 0, 0]
+        RLVmyo4 = 1 / 0.2605 * self.coronary_wk[:, 0, 0]
+
+        RLVmyo1m = RLVmyo1 / 2.7
+        RLVmyo2m = RLVmyo2 / 2.7
+        RLVmyo3m = RLVmyo3 / 2.7
+        RLVmyo4m = RLVmyo4 / 2.7
+
+        Rc[rmpos, 0, 0] = RLVmyo1m
+        Rc[r1pos, 0, 0] = RLVmyo1m * 1.2
+        Rc[r2pos, 0, 0] = RLVmyo1m * 0.5
+
+        Rc[rmpos, 0, 1] = RLVmyo2m
+        Rc[r1pos, 0, 1] = RLVmyo2m * 1.2
+        Rc[r2pos, 0, 1] = RLVmyo2m * 0.5
+
+        Rc[rmpos, 0, 2] = RLVmyo3m
+        Rc[r1pos, 0, 2] = RLVmyo3m * 1.2
+        Rc[r2pos, 0, 2] = RLVmyo3m * 0.5
+
+        Rc[rmpos, 0, 4] = RLVmyo4m
+        Rc[r1pos, 0, 4] = RLVmyo4m * 1.2
+        Rc[r2pos, 0, 4] = RLVmyo4m * 0.5
+
+        # Resistance in RVmyo
+        RRVmyo1 = 1 / 0.2928 * self.coronary_wk[3:6, 0, 0]
+        RRVmyo2 = 1 / 0.7072 * self.coronary_wk[3:6, 0, 0]
+
+        RRVmyo1m = RRVmyo1 / 2.7
+        RRVmyo2m = RRVmyo2 / 2.7
+
+        Rc[rmpos, 0, 5] = RRVmyo1m
+        Rc[r1pos, 0, 5] = RRVmyo1m * 1.2
+        Rc[r2pos, 0, 5] = RRVmyo1m * 0.5
+
+        Rc[rmpos, 0, 6] = RRVmyo2m
+        Rc[r1pos, 0, 6] = RRVmyo2m * 1.2
+        Rc[r2pos, 0, 6] = RRVmyo2m * 0.5
+
+        # Resistance in Septmyo
+        RSeptmyo1 = 1 / 0.6307 * self.coronary_wk[6:9, 0, 0]
+        RSeptmyo2 = 1 / 0.3693 * self.coronary_wk[6:9, 0, 0]
+
+        RSeptmyo1m = RSeptmyo1 / 2.7
+        RSeptmyo2m = RSeptmyo2 / 2.7
+
+        Rc[rmpos, 0, 3] = RSeptmyo1m
+        Rc[r1pos, 0, 3] = RSeptmyo1m * 1.2
+        Rc[r2pos, 0, 3] = RSeptmyo1m * 0.5
+
+        Rc[rmpos, 0, 7] = RSeptmyo2m
+        Rc[r1pos, 0, 7] = RSeptmyo2m * 1.2
+        Rc[r2pos, 0, 7] = RSeptmyo2m * 0.5
+
+        self.Rc = Rc
+
+        return True
+
     def get_coronary_pos(self):
         """Gets the coronary position vector
 
@@ -1895,6 +1973,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         """
 
         self._init_coronary_pos()
+        self._get_coronary_resistance()
 
     def Windkessel_5elem(self):
         """Wraps around the external 5 element Windkessel Model flow distribution
