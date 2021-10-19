@@ -1709,8 +1709,19 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
-    def get_microcirculation(self):
+    def get_microcirculation(
+        self,
+        VB_filename="data/closed_loop/mesh.xlsx",
+        VB_sheet=2,
+    ):
         """Gets the micro-circulation vectors.
+
+        Args:
+            VB_filename (str, optional) : The path to the vascular bed data file.
+                Defaults to "data/closed_loop/mesh.xlsx".
+            VB_sheet (int, optional) : The sheet number for the vascular bed data within
+                the excel file. If VB_filename is csv file, VB_sheet will be ignored.
+                Defaults to 2.
 
         Returns:
 
@@ -1721,12 +1732,13 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self._vasc_bed_character_impedence()
         self._microcirculation_windkessel()
         self._liver_model()
-        self.load_vasc_bed_data(filename="data/closed_loop/mesh.xlsx", sheet=2)
+        self.load_vasc_bed_data(filename=VB_filename, sheet=VB_sheet)
         self._order_vasc_bed_names()
         self._get_coronary_vec()
         self._correct_form_WK()
         self._correct_form_liver()
         self._get_characteristic_impedence_R_contribution()
+        self._get_hepport_resistance()
 
         return True
 
