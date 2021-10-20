@@ -92,7 +92,7 @@ def main():
     )
 
     # Gets spacial mesh
-    vasc_mesh.spatial_mesh()
+    vasc_mesh.spatial_mesh(linear_area=True)
 
     # Gets temporal mesh
     vasc_mesh.temporal_mesh(load_boundaries=False)
@@ -102,6 +102,11 @@ def main():
 
     # Gets the number of Lagrange multipliers
     vasc_mesh.N_Lagrange()
+
+    # Work around for incorrect MatLab indexing whilst still keeping ADAN56 operational
+    # TODO: Fix this.
+    vasc_mesh.global_nodes = vasc_mesh.global_nodes - 1
+    vasc_mesh.global_elems = vasc_mesh.global_elems - 1
 
     # Gets the elements for the arterial/venous groups
     vasc_mesh.get_elements_from_vessels()
@@ -113,10 +118,10 @@ def main():
     vasc_mesh.Init_Wavespeed()
 
     ## Gets the micro-circulation positions
-    # vasc_mesh.get_microcirculation()
+    vasc_mesh.get_microcirculation()
 
     # Gets the coronary resistance and compliance values
-    # vasc_mesh.get_coronary_values()
+    vasc_mesh.get_coronary_values()
 
     return True
 

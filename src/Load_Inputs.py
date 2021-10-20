@@ -593,11 +593,11 @@ class Load_Inputs:
         else:
             data = pd.read_excel(filename, sheet_name=sheet)
 
-        self.vascbed_dat_no = data["VascularBed"]
-        self.vascbed_dat_name = data["Name"]
-        self.vascbed_dat_abbrev = data["Abbreviation"]
-        self.vascbed_dat_R = data["Resistance"]
-        self.vascbed_dat_art_C = data["ArterialCompliance"]
-        self.vascbed_dat_ven_C = data["VenousCompliance"]
+        self.vascbed_dat_no = data["VascularBed"].to_numpy()
+        self.vascbed_dat_name = data["Name"].to_numpy()
+        self.vascbed_dat_abbrev = data["Abbreviation"].to_numpy()
+        self.vascbed_dat_R = data["Resistance"].to_numpy()
+        self.vascbed_dat_art_C = data["ArterialCompliance"].to_numpy()
+        self.vascbed_dat_ven_C = data["VenousCompliance"].to_numpy()
 
         return True

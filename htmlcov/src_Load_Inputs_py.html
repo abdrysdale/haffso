@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/Load_Inputs.py: 77%</title>
+    <title>Coverage for src/Load_Inputs.py: 82%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/Load_Inputs.py</b> :
-            <span class="pc_cov">77%</span>
+            <span class="pc_cov">82%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             195 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">151 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">44 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">160 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">35 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -642,25 +642,25 @@
     <p id="t588" class="pln"><span class="n"><a href="#t588">588</a></span><span class="t"><span class="str">        """</span>&nbsp;</span><span class="r"></span></p>
     <p id="t589" class="pln"><span class="n"><a href="#t589">589</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t590" class="pln"><span class="n"><a href="#t590">590</a></span><span class="t">        <span class="com"># Gets the vessel connection structure</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t591" class="mis show_mis"><span class="n"><a href="#t591">591</a></span><span class="t">        <span class="key">if</span> <span class="nam">filename</span><span class="op">.</span><span class="nam">split</span><span class="op">(</span><span class="str">"."</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="num">1</span><span class="op">]</span> <span class="op">==</span> <span class="str">"csv"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t591" class="run"><span class="n"><a href="#t591">591</a></span><span class="t">        <span class="key">if</span> <span class="nam">filename</span><span class="op">.</span><span class="nam">split</span><span class="op">(</span><span class="str">"."</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="num">1</span><span class="op">]</span> <span class="op">==</span> <span class="str">"csv"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t592" class="mis show_mis"><span class="n"><a href="#t592">592</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_csv</span><span class="op">(</span><span class="nam">filename</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t593" class="pln"><span class="n"><a href="#t593">593</a></span><span class="t">        <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t594" class="mis show_mis"><span class="n"><a href="#t594">594</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_excel</span><span class="op">(</span><span class="nam">filename</span><span class="op">,</span> <span class="nam">sheet_name</span><span class="op">=</span><span class="nam">sheet</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t594" class="run"><span class="n"><a href="#t594">594</a></span><span class="t">            <span class="nam">data</span> <span class="op">=</span> <span class="nam">pd</span><span class="op">.</span><span class="nam">read_excel</span><span class="op">(</span><span class="nam">filename</span><span class="op">,</span> <span class="nam">sheet_name</span><span class="op">=</span><span class="nam">sheet</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t595" class="pln"><span class="n"><a href="#t595">595</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t596" class="mis show_mis"><span class="n"><a href="#t596">596</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_no</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"VascularBed"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t597" class="mis show_mis"><span class="n"><a href="#t597">597</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_name</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Name"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t598" class="mis show_mis"><span class="n"><a href="#t598">598</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_abbrev</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Abbreviation"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t599" class="mis show_mis"><span class="n"><a href="#t599">599</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_R</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Resistance"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t600" class="mis show_mis"><span class="n"><a href="#t600">600</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_art_C</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"ArterialCompliance"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t601" class="mis show_mis"><span class="n"><a href="#t601">601</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_ven_C</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"VenousCompliance"</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t596" class="run"><span class="n"><a href="#t596">596</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_no</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"VascularBed"</span><span class="op">]</span><span class="op">.</span><span class="nam">to_numpy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t597" class="run"><span class="n"><a href="#t597">597</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_name</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Name"</span><span class="op">]</span><span class="op">.</span><span class="nam">to_numpy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t598" class="run"><span class="n"><a href="#t598">598</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_abbrev</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Abbreviation"</span><span class="op">]</span><span class="op">.</span><span class="nam">to_numpy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t599" class="run"><span class="n"><a href="#t599">599</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_R</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"Resistance"</span><span class="op">]</span><span class="op">.</span><span class="nam">to_numpy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t600" class="run"><span class="n"><a href="#t600">600</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_art_C</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"ArterialCompliance"</span><span class="op">]</span><span class="op">.</span><span class="nam">to_numpy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t601" class="run"><span class="n"><a href="#t601">601</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">vascbed_dat_ven_C</span> <span class="op">=</span> <span class="nam">data</span><span class="op">[</span><span class="str">"VenousCompliance"</span><span class="op">]</span><span class="op">.</span><span class="nam">to_numpy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t602" class="pln"><span class="n"><a href="#t602">602</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t603" class="mis show_mis"><span class="n"><a href="#t603">603</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t603" class="run"><span class="n"><a href="#t603">603</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
 </div>
 <div id="footer">
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v5.5</a>,
-            created at 2021-10-20 09:51 +0000
+            created at 2021-10-20 17:51 +0000
         </p>
     </div>
 </div>

@@ -143,7 +143,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         new_daughter_1 = np.zeros((new_total_vessels), dtype=int)
         new_daughter_2 = np.zeros((new_total_vessels), dtype=int)
         new_daughter_3 = np.zeros((new_total_vessels), dtype=int)
-        new_area_start = np.zeros((new_total_vessels), dtype=int)
+        new_area_start = np.zeros((new_total_vessels))
         new_area_end = np.zeros((new_total_vessels))
         new_terminal = np.zeros((new_total_vessels), dtype=int)
         new_VB = np.empty((new_total_vessels), dtype=self.VB.dtype)
@@ -413,27 +413,17 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         return True
 
     # Creates a spatial mesh
-    def spatial_mesh(self):
+    def spatial_mesh(self, linear_area=False):
         """Creates a spatial mesh
 
         Uses interpolation to sample radius at uniformly spaced intervals.
 
         Args:
-            a (dict) : A dictionary of each vessel's (element-wise) area.
-                Where the vessel's key is the vessel index.
-            L (dict float) : A dictionary of each vessel's (element-wise) length.
-                Where the vessel's key is the vessel index.
-            dx (float) : The spatial step in cm.
-            vessel_ttl_length (ndarry) : N by 1D float array of the total lengths of each vessel where N is the number of vessels.
+            linear_area (bool, optional) : If true, assumes A increases linearly with x.
+                If false, interpolates to obtain area.
 
         Returns:
-            x_uniform (ndarry) : A 1D float array of the uniformly spaced spatial mesh.
-            position (list) : A list of the uniformly spaced spatial meshes for each vessel.
-                Where each item in the list is a 1D float array of the vessel's spacial mesh.
-            rad (list) : A list of the interpolated radii at each point in position.
-                Where each item in the list is a 1D float array of the vessel's radii.
-            rad_all (list float) : A list of all the radii.
-            v (list int) : The number of spacial steps in each vessel.
+            return value (bool) : True if successful, False otherwise
 
         Todo:
             * @todo Change function to be 0 indexed @ts.
@@ -477,8 +467,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
             # Gets a at x_uniform points from interpolation
             a_array = np.asarray(a[i]).squeeze()
-            f = interpolate.PchipInterpolator(x, a_array)
-            a_uniform = f(x_uniform)
+            if linear_area:
+                a_uniform = np.linspace(
+                    a_array[0], a_array[-1], num=int(v[t]) + 1, endpoint=True
+                )
+
+            else:
+                f = interpolate.PchipInterpolator(x, a_array)
+                a_uniform = f(x_uniform)
 
             if t == 0:
                 position = [x_uniform]
@@ -837,7 +833,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         for i in range(vessel_index_list.size):
             ith_vessel_elems = np.arange(
                 self.global_nodes[vessel_index_list[i], 0],
-                self.global_nodes[vessel_index_list[i], 1],
+                self.global_nodes[vessel_index_list[i], 1] + 1,
             )
 
             if i == 0:
@@ -888,23 +884,23 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Gets the remain elements from the vessel group.
         self.cor_art_nodes = np.arange(  # Coronary arteries
             self.global_nodes[self.cor_art_pos[0], 0],
-            self.global_nodes[self.cor_art_pos[-1], 1],
+            self.global_nodes[self.cor_art_pos[-1], 1] + 1,
         )
         self.cor_ven_nodes = np.arange(  # Coronary veins
             self.global_nodes[self.cor_ven_pos[0], 0],
-            self.global_nodes[self.cor_ven_pos[-1], 1],
+            self.global_nodes[self.cor_ven_pos[-1], 1] + 1,
         )
         self.pul_art_nodes = np.arange(  # Pulmonary arteries
             self.global_nodes[self.pul_art_pos[0], 0],
-            self.global_nodes[self.pul_art_pos[-1], 1],
+            self.global_nodes[self.pul_art_pos[-1], 1] + 1,
         )
         self.pul_ven_nodes = np.arange(  # Pulmonary veins
             self.global_nodes[self.pul_ven_pos[0], 0],
-            self.global_nodes[self.pul_ven_pos[-1], 1],
+            self.global_nodes[self.pul_ven_pos[-1], 1] + 1,
         )
         self.hepport_ven_nodes = np.arange(  # Hepatic portal veins
             self.global_nodes[self.hepport_ven_pos[0], 0],
-            self.global_nodes[self.hepport_ven_pos[-1], 1],
+            self.global_nodes[self.hepport_ven_pos[-1], 1] + 1,
         )
 
         return True
@@ -941,7 +937,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
             """
 
-            k_return = np.zeros((self.global_nodes[-1, -1]))
+            k_return = np.zeros((self.global_nodes[-1, 1] + 1))
 
             k_return[self.sys_art_nodes] = k[0]  # Systemic arteries
             k_return[self.sys_ven_nodes] = k[1]  # Systemic veins
@@ -1491,23 +1487,25 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         """
 
-        unique_abbrev = np.unique(self.vascbed_dat_abbrev)
-
         m = 0
-        p = 0
+        p = -1
 
         self.order = np.zeros(self.vascbed_dat_abbrev.size, dtype=np.intc)
 
-        for abbrev in unique_abbrev:
+        for abbrev in self.unique_vb:
             vessels_with_VB = np.flatnonzero(self.vascbed_dat_abbrev == abbrev)
             if vessels_with_VB.size:
-                self.order[p : p + vessels_with_VB.size] = vessels_with_VB
                 p += 1
+                self.order[p : p + vessels_with_VB.size] = vessels_with_VB
 
                 if vessels_with_VB.size > 1:
                     self.liver_connections = vessels_with_VB  # Liver connection
-                    self.liver_vb_pos = p
+                    self.liver_vb_pos = np.arange(p, p + vessels_with_VB.size)
                     p += 1
+
+        self.order = self.order[: p + 1]
+
+        return True
 
     def _update_micocirculation_R_and_C(self):
         """Updates the micro-circulation to a standardised order.
@@ -1555,12 +1553,16 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 return value (bool) : True if successful, False otherwise.
         """
 
-        cor_art_VB = self.VB_no[self.attached_elem[self.cor_art_pos]]
+        cor_art_VB = self.VB_no[
+            self.cor_art_pos[self.attached[self.cor_art_pos]]
+        ].astype(int)
         m = 0
         self.coronary_vec = np.zeros((1, 2, cor_art_VB.size))
 
         if cor_art_VB.size:
-            for i, art_pos in enumerate(cor_art_VB):
+            for i in cor_art_VB:
+
+                # Vessels connected to the ith vascular bed
                 vbed = np.flatnonzero(self.VB_no == self.unique_VB_no[i])
                 vbed_art = vbed[np.isin(vbed, self.cor_art_pos)]
                 vbed_ven = vbed[np.isin(vbed, self.cor_ven_pos)]
@@ -1657,13 +1659,15 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.Rz_art = np.zeros((1, 1, self.unique_connection.shape[0]))
         self.Rz_ven = np.zeros((1, 1, self.unique_connection.shape[0]))
         self.Rz_hepport = np.zeros((1, 1, self.unique_connection.shape[0]))
-        self.vascular = np.zeros((1, 1, self.unique_connection.shape[0]), dtype=str)
+        self.vascular = np.empty(
+            (1, 1, self.unique_connection.shape[0]), dtype=self.VB.dtype
+        )
 
         # Loops over unique connections calculating resistance contribution
         # for characteristic impedance
         for i in range(self.unique_connection.shape[0]):
 
-            m = self.unique_connection[i, self.unique_connection[i, :] > 0]
+            m = self.unique_connection[i, self.unique_connection[i, :] > 0].astype(int)
 
             Rz_a = 0  # Arteries
             Rz_v = 0  # Veins
@@ -1705,9 +1709,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     logger.critical(f"Vessel {m[j]} not connected to any other vessel")
                     raise ValueError
 
-            self.Rz_art[0, 0, i] = 1 / Rz_a  # Arteries
-            self.Rz_ven[0, 0, i] = 1 / Rz_v  # Veins (not hepatic portal)
-            self.Rz_hepport[0, 0, i] = 1 / Rz_hp  # Hepatic portal veins
+            self.Rz_art[0, 0, i] = np.divide(1, Rz_a)  # Arteries
+            self.Rz_ven[0, 0, i] = np.divide(1, Rz_v)  # Veins (not hepatic portal)
+            self.Rz_hepport[0, 0, i] = np.divide(1, Rz_hp)  # Hepatic portal veins
             self.vascular[0, 0, i] = self.VB[m[0]]
 
         return True
@@ -1728,16 +1732,19 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Assigns initial variables
         RT = np.zeros((1, 1, self.unique_connection.shape[0]))
+        vb_list = [
+            "Liver",
+            "Lvmyo1",
+            "Lvmyo2",
+            "Lvmyo3",
+            "Lvmyo4",
+            "Rvmyo1",
+            "Rvmyo2",
+            "Septalvmyo1",
+            "Septalvmyo2",
+        ]
         max_j = self.unique_connection.shape[0] - np.sum(
-            self.vascular == "Liver"
-            or self.vascular[0, 0, i] == "Lvmyo1"
-            or self.vascular[0, 0, i] == "Lvmyo2"
-            or self.vascular[0, 0, i] == "Lvmyo3"
-            or self.vascular[0, 0, i] == "Lvmyo4"
-            or self.vascular[0, 0, i] == "Rvmyo1"
-            or self.vascular[0, 0, i] == "Rvmyo2"
-            or self.vascular[0, 0, i] == "Septalvmyo1"
-            or self.vascular[0, 0, i] == "Septalvmyo2"
+            np.isin(self.vascular, vb_list)
         )
         R1 = np.zeros((max_j, 1))
 
@@ -1771,8 +1778,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 or self.vascular[0, 0, i] == "Lvmyo4"
                 or self.vascular[0, 0, i] == "Rvmyo1"
                 or self.vascular[0, 0, i] == "Rvmyo2"
-                or self.vascular[0, 0, i] == "Septalvmyo1"
-                or self.vascular[0, 0, i] == "Septalvmyo2"
+                or self.vascular[0, 0, i] == "Septalmyo1"
+                or self.vascular[0, 0, i] == "Septalmyo2"
             ):
                 pass
 
@@ -1812,6 +1819,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self._liver_model()
         self.load_vasc_bed_data(filename=VB_filename, sheet=VB_sheet)
         self._order_vasc_bed_names()
+        self._update_micocirculation_R_and_C()
         self._get_coronary_vec()
         self._correct_form_WK()
         self._correct_form_liver()
@@ -1847,39 +1855,39 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.cor_vec_Q[0, 1, :] = no_q + 1
 
         NP = np.arange(16)
-        node1 = np.array([0, 0, 2, 2, 4, 4, 0, 7, 7, 9, 9, 0, 11, 11, 13, 13, 7])
-        node2 = np.array([1, 2, 3, 4, 5, 6, 7, 9, 10, 6, 11, 12, 13, 14, 6, 15])
+        node1 = np.array([0, 0, 2, 2, 4, 4, 0, 7, 7, 9, 9, 0, 11, 11, 13, 13, 6])
+        node2 = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 6, 11, 12, 13, 14, 6, 15])
 
         # Gets the coronary boundary condition positions
-        for np in range(k):
+        for i in range(k):
 
-            P_cor_vec[NP[0], 0, np] = self.coronary_vec[0, 0, np]
-            P_cor_vec[NP[1] : NP[6], 0, np] = np.arange(j, j + 5)
-            P_cor_vec[NP[7] :, 0, np] = np.arange(j + 5, j + 13)
-            P_cor_vec[NP[6], 0, np] = self.coronary_vec[0, 1, np]
+            P_cor_vec[NP[0], 0, i] = self.coronary_vec[0, 0, i]
+            P_cor_vec[NP[1] : NP[6], 0, i] = np.arange(j, j + 5)
+            P_cor_vec[NP[7] :, 0, i] = np.arange(j + 5, j + 14)
+            P_cor_vec[NP[6], 0, i] = self.coronary_vec[0, 1, i]
 
-            self.bc_cor[:, 0, np] = [
-                P_cor_vec[1, 0, np],
-                P_cor_vec[3, 0, np],
-                P_cor_vec[5, 0, np],
-                P_cor_vec[8, 0, np],
-                P_cor_vec[10, 0, np],
-                P_cor_vec[12, 0, np],
-                P_cor_vec[14, 0, np],
-                P_cor_vec[15, 0, np],
+            self.bc_cor[:, 0, i] = [
+                P_cor_vec[1, 0, i],
+                P_cor_vec[3, 0, i],
+                P_cor_vec[5, 0, i],
+                P_cor_vec[8, 0, i],
+                P_cor_vec[10, 0, i],
+                P_cor_vec[12, 0, i],
+                P_cor_vec[14, 0, i],
+                P_cor_vec[15, 0, i],
             ]
 
-            self.cor5_6[:, 0, np] = [P_cor_vec[3, 0, np], P_cor_vec[5, 0, np]]
-            self.cor1_2[:, 0, np] = [P_cor_vec[8, 0, np], P_cor_vec[11, 0, np]]
-            self.cor1_6[:, 0, np] = [P_cor_vec[12, 0, np], P_cor_vec[14, 0, np]]
+            self.cor5_6[:, 0, i] = [P_cor_vec[3, 0, i], P_cor_vec[5, 0, i]]
+            self.cor1_2[:, 0, i] = [P_cor_vec[8, 0, i], P_cor_vec[11, 0, i]]
+            self.cor1_6[:, 0, i] = [P_cor_vec[12, 0, i], P_cor_vec[14, 0, i]]
 
             j += 14
 
         # Gets the coronary vector positions
         elem = np.arange(17)
-        for np in range(k):
-            self.cor_vec[0, 0, elem] = P_cor_vec[node1, 0, np]
-            self.cor_vec[0, 1, elem] = P_cor_vec[node2, 0, np]
+        for i in range(k):
+            self.cor_vec[0, 0, elem] = P_cor_vec[node1, 0, i]
+            self.cor_vec[0, 1, elem] = P_cor_vec[node2, 0, i]
             elem += 17
 
         # Reference volumes
@@ -1904,10 +1912,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         r2pos = np.array([2, 5, 8])
 
         # Resistance in LVmyo
-        RLVmyo1 = 1 / 0.2085 * self.coronary_wk[:, 0, 0]
-        RLVmyo2 = 1 / 0.3529 * self.coronary_wk[:, 0, 0]
-        RLVmyo3 = 1 / 0.1781 * self.coronary_wk[:, 0, 0]
-        RLVmyo4 = 1 / 0.2605 * self.coronary_wk[:, 0, 0]
+        RLVmyo1 = 1 / 0.2085 * self.coronary_wk[:3, 0, 0]
+        RLVmyo2 = 1 / 0.3529 * self.coronary_wk[:3, 0, 0]
+        RLVmyo3 = 1 / 0.1781 * self.coronary_wk[:3, 0, 0]
+        RLVmyo4 = 1 / 0.2605 * self.coronary_wk[:3, 0, 0]
 
         RLVmyo1m = RLVmyo1 / 2.7
         RLVmyo2m = RLVmyo2 / 2.7
@@ -2074,14 +2082,31 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Cc[cvpos, 0, 7] = 0.1 * np.sum(Cc[c2pos, 0, 1])
 
         # Reference volumes
-        Vc[:, :3, 0] = [VacL1[0], VacL1[1], VacL1[2], VvcL1[0], VvcL1[1], VvcL1[2]]
-        Vc[:, :3, 1] = [VacL2[0], VacL2[1], VacL2[2], VvcL2[0], VvcL2[1], VvcL2[2]]
-        Vc[:, :3, 2] = [VacL3[0], VacL3[1], VacL3[2], VvcL3[0], VvcL3[1], VvcL3[2]]
-        Vc[:, :3, 3] = [VacS1[0], VacS1[1], VacS1[2], VvcS1[0], VvcS1[1], VvcS1[2]]
-        Vc[:, :3, 4] = [VacL4[0], VacL4[1], VacL4[2], VvcL4[0], VvcL4[1], VvcL4[2]]
-        Vc[:, :3, 5] = [VacR1[0], VacR1[1], VacR1[2], VvcR1[0], VvcR1[1], VvcR1[2]]
-        Vc[:, :3, 6] = [VacR2[0], VacR2[1], VacR2[2], VvcR2[0], VvcR2[1], VvcR2[2]]
-        Vc[:, :3, 7] = [VacS2[0], VacS2[1], VacS2[2], VvcS2[0], VvcS2[1], VvcS2[2]]
+        Vc = np.zeros((2, 3, self.coronary_vec.shape[2]))
+        Vc[:, :, 0] = np.array(
+            [[VacL1[0], VacL1[1], VacL1[2]], [VvcL1[0], VvcL1[1], VvcL1[2]]]
+        )
+        Vc[:, :, 1] = np.array(
+            [[VacL2[0], VacL2[1], VacL2[2]], [VvcL2[0], VvcL2[1], VvcL2[2]]]
+        )
+        Vc[:, :, 2] = np.array(
+            [[VacL3[0], VacL3[1], VacL3[2]], [VvcL3[0], VvcL3[1], VvcL3[2]]]
+        )
+        Vc[:, :, 3] = np.array(
+            [[VacS1[0], VacS1[1], VacS1[2]], [VvcS1[0], VvcS1[1], VvcS1[2]]]
+        )
+        Vc[:, :, 4] = np.array(
+            [[VacL4[0], VacL4[1], VacL4[2]], [VvcL4[0], VvcL4[1], VvcL4[2]]]
+        )
+        Vc[:, :, 5] = np.array(
+            [[VacR1[0], VacR1[1], VacR1[2]], [VvcR1[0], VvcR1[1], VvcR1[2]]]
+        )
+        Vc[:, :, 6] = np.array(
+            [[VacR2[0], VacR2[1], VacR2[2]], [VvcR2[0], VvcR2[1], VvcR2[2]]]
+        )
+        Vc[:, :, 7] = np.array(
+            [[VacS2[0], VacS2[1], VacS2[2]], [VvcS2[0], VvcS2[1], VvcS2[2]]]
+        )
 
         # Assigns values
         self.Vc = Vc
