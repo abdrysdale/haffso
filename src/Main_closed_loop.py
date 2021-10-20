@@ -79,9 +79,16 @@ def main():
 
     # Adds valves
     vasc_mesh.add_valves(
-        threshold_length=4,
-        valves_per_cm=4,
-        omit_valves=[165, 167, 190, 192, 194, 199],
+        threshold_length=4,  # Only vessels above threshold_length (cm) will have valves
+        valves_per_cm=4,  # How many valves per cm
+        omit_valves=[
+            165,
+            167,
+            190,
+            192,
+            194,
+            199,
+        ],  # Vessels to be omitted from having valves
     )
 
     # Gets spacial mesh
@@ -107,6 +114,9 @@ def main():
 
     ## Gets the micro-circulation positions
     # vasc_mesh.get_microcirculation()
+
+    # Gets the coronary resistance and compliance values
+    # vasc_mesh.get_coronary_values()
 
     return True
 

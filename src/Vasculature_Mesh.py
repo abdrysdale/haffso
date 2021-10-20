@@ -146,7 +146,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         new_area_start = np.zeros((new_total_vessels), dtype=int)
         new_area_end = np.zeros((new_total_vessels))
         new_terminal = np.zeros((new_total_vessels), dtype=int)
-        new_VB = np.zeros((new_total_vessels), dtype=str)
+        new_VB = np.empty((new_total_vessels), dtype=self.VB.dtype)
         new_vessel_type = np.zeros((new_total_vessels), dtype=int)
         new_heart = np.zeros((new_total_vessels), dtype=int)
         new_vessel_names = np.zeros((new_total_vessels), dtype=str)
@@ -235,17 +235,19 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         new_Daughter3 = np.zeros((new_daughter_3.size))
         for i in range(old.size):
             # Daughter1
-            n = np.where(new_daughter_1 == old[i])[0]
+            n = np.flatnonzero(new_daughter_1 == old[i])
             new_Daughter1[n] = new[i]
             # Daughter2
-            n = np.where(new_daughter_2 == old[i])[0]
+            n = np.flatnonzero(new_daughter_2 == old[i])
             new_Daughter2[n] = new[i]
             # Daughter3
-            n = np.where(new_daughter_3 == old[i])[0]
+            n = np.flatnonzero(new_daughter_3 == old[i])
             new_Daughter3[n] = new[i]
 
         # Updates vales
-        new_valves_2[np.where(new_valves_2 > 0)[0]] = np.where(new_valves_1 > 0)[0]
+        new_valves_2[np.flatnonzero(new_valves_2 > 0)] = np.flatnonzero(
+            new_valves_1 > 0
+        )
 
         # Assigns outputs
         self.valves = new_valves_2
@@ -314,11 +316,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Finds vessels to add valves
         vessel_pos = np.arange(self.Vessel_Indexes.size)
-        systemic_veins = np.where(
+        systemic_veins = np.flatnonzero(
             np.isin(vessel_pos, self.sys_ven_pos)
             + np.isin(vessel_pos, self.headneck_ven_pos)
-        )[0]
-        valve_vessels = np.where(self.Length[systemic_veins] > threshold_length)[0]
+        )
+        valve_vessels = np.flatnonzero(self.Length[systemic_veins] > threshold_length)
         valves = np.zeros((self.Length.size))
 
         # Calculates the number of valves for each vessel
@@ -334,6 +336,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Re-creates vessel indexing
         self._create_area_and_length_dict()
+
+        # Re-gets vessel positions
+        self.get_vessel_types(self.vessel_type)
 
         return True
 
@@ -789,7 +794,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Gets the position of the junction parents
         no_lagrange_mult = 0
         for i in range(idx.size):
-            parents = TP[np.where(i == rev_idx)]
+            parents = TP[np.flatnonzero(i == rev_idx)]
             if parents.size == 1:  # 1 parent
                 no_lagrange_mult += np.sum(Dau[i, :] > 0)
             elif parents.size == 2:  # 2 parents
@@ -980,7 +985,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Gets number of vascular beds
         unique_vb = np.unique(self.VB.astype(str))
-        unique_vb = np.delete(unique_vb, np.where(unique_vb == "0")[0])
+        unique_vb = np.delete(unique_vb, np.flatnonzero(unique_vb == "0"))
 
         # Gets a truth array mapping each vessel to each vascular bed
         terminal_vessels = np.zeros((self.VB.size, unique_vb.size))
@@ -996,11 +1001,13 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Finds the position of each vessel connected to vascular beds
         attached = self.VB != "0"  # Elements attached to a vascular bed.
         exclude_liver = self.VB != "Liver"  # Elements not connected to the liver.
-        attached_elem = np.where(attached == True)[0]
-        liver_elem = np.where(exclude_liver == False)[0]
+        attached_elem = np.flatnonzero(attached == True)
+        liver_elem = np.flatnonzero(exclude_liver == False)
         VB_attached = self.VB[attached]
         VB_no = np.zeros(self.VB.size)
         VB_no[attached] = terminal_vessels
+
+        self.LIVER_pos = np.flatnonzero(unique_vb == "Liver") + 1
 
         VB_hepport = self.VB[self.hepport_ven_pos]  # Hepatic portal veins
         VB_hepport_no = VB_no[self.hepport_ven_pos]  # Hepatic portal veins
@@ -1086,8 +1093,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         connections_dict = {}
         z0_vessels = np.zeros((1, 1, self.terminal_vessels.size))
 
-        # Changed to array for later concatenation with another array
-        max_pres = np.array(np.max(self.Pvec) + 1)[..., None]
+        # Assigns as an array for later concatenation
+        max_pres = np.array(np.max(self.Pvec) + 1, ndmin=1)
 
         # Groups vessels for easy checking
         arteries = np.concatenate(
@@ -1111,9 +1118,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Calculates characteristic impedance
         for i in range(self.terminal_vessels.size):
 
-            current_vessels = np.where(self.VB_no == self.VB_no[self.attached_elem[i]])[
-                0
-            ]
+            current_vessels = np.flatnonzero(
+                self.VB_no == self.VB_no[self.attached_elem[i]]
+            )
             connection[i, : current_vessels.size] = current_vessels
 
             if self.attached_elem[i] in arteries:  # Is an artery
@@ -1141,12 +1148,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     max_pres += 1
 
                 elif current_vessels[0] < self.attached_elem[i]:
-                    p = np.where(self.attached_elem == current_vessels[0])[0]
+                    p = np.flatnonzero(self.attached_elem == current_vessels[0])
                     CI_vec[0, :, i] = np.concatenate(
-                        (
+                        [
                             self.Pvec[self.global_nodes[self.attached_elem[i], 1]],
                             CI_vec[0, 1, p],
-                        )
+                        ]
                     )
                     Z0_vec[0, :, i] = self.Z0[
                         self.Pvec[self.global_nodes[self.attached_elem[i], 1]]
@@ -1158,9 +1165,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     )
                     raise ValueError
 
-            elif (
-                self.attached_elem[i] in veins
-                and self.attached_elem[i] not in self.hepport_ven_pos
+            elif (self.attached_elem[i] in veins) and (
+                self.attached_elem[i] not in self.hepport_ven_pos
             ):  # Is a vein (but not hepatic portal vein)
 
                 # Removes arteries and hepatic portal veins
@@ -1188,13 +1194,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     max_pres += 1
 
                 elif current_vessels[0] < self.attached_elem[i]:
-                    p = np.where(self.attached_elem == current_vessels[0])[0]
-                    CI_vec[0, :, i] = np.concatenate(
-                        (
-                            CI_vec[0, 0, p],
-                            self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
-                        )
-                    )
+                    p = np.flatnonzero(self.attached_elem == current_vessels[0])
+                    CI_vec[0, :, i] = [
+                        CI_vec[0, 0, p],
+                        self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
+                    ]
                     Z0_vec[0, :, i] = self.Z0[
                         self.Pvec[self.global_nodes[self.attached_elem[i], 0]]
                     ]
@@ -1236,13 +1240,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                         max_pres += 1
 
                     elif current_vessels[0] < self.attached_elem[i]:
-                        p = np.where(self.attached_elem == current_vessels[0])[0]
-                        CI_vec[0, :, i] = np.concatenate(
-                            (
-                                self.Pvec[self.global_nodes[self.attached_elem[i], 1]],
-                                CI_vec[0, 1, p],
-                            )
-                        )
+                        p = np.flatnonzero(self.attached_elem == current_vessels[0])
+                        CI_vec[0, :, i] = [
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 1]],
+                            CI_vec[0, 1, p],
+                        ]
                         Z0_vec[0, :, i] = self.Z0[
                             self.Pvec[self.global_nodes[self.attached_elem[i], 1]]
                         ]
@@ -1272,13 +1274,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                         max_pres += 1
 
                     elif current_vessels[0] < self.attached_elem[i]:
-                        p = np.where(self.attached_elem == current_vessels[0])[0]
-                        CI_vec[0, :, i] = np.concatenate(
-                            (
-                                CI_vec[0, 0, p],
-                                self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
-                            )
-                        )
+                        p = np.flatnonzero(self.attached_elem == current_vessels[0])
+                        CI_vec[0, :, i] = [
+                            CI_vec[0, 0, p],
+                            self.Pvec[self.global_nodes[self.attached_elem[i], 0]],
+                        ]
                         Z0_vec[0, :, i] = self.Z0[
                             self.Pvec[self.global_nodes[self.attached_elem[i], 0]]
                         ]
@@ -1304,16 +1304,16 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Assigns variables for method use.
         max_pres = self.max_pres
-        unique_VB_no = np.unique(self.VB_no)
+        self.unique_VB_no = np.unique(self.VB_no)[1:]
 
         j = 0
-        for VB in unique_VB_no:
-            if VB in self.port_liver_connection:  # Ignores the liver connection
+        for VB in self.unique_VB_no:
+            if VB in self.LIVER_pos:  # Ignores the liver connection
                 pass
-            elif VB not in self.port_liver_connection:
+            elif VB not in self.LIVER_pos:
 
                 # Vessels connected to the ith Vascular bed
-                vbed = np.where(self.VB_no == VB)[0]
+                vbed = np.flatnonzero(self.VB_no == VB)
 
                 vbed_art = vbed[
                     np.isin(vbed, self.sys_art_pos)
@@ -1329,8 +1329,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
                 if vbed_art.size and vbed_ven.size:
 
-                    p = np.where(self.attached_elem == vbed_art[0])[0]
-                    q = np.where(self.attached_elem == vbed_ven[0])[0]
+                    p = np.flatnonzero(self.attached_elem == vbed_art[0])
+                    q = np.flatnonzero(self.attached_elem == vbed_ven[0])
 
                     # Defined but unused: VBname, bcwk, evec
                     self.WKvec[0, :, j] = np.concatenate(
@@ -1347,7 +1347,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 elif (
                     vbed_ven.size
                 ):  # No arteries (veins connected to passive Windkessel)
-                    q = np.where(self.attached_elem == vbed_ven[0])[0]
+                    q = np.flatnonzero(self.attached_elem == vbed_ven[0])
 
                     self.WKvec[0, :, j] = np.concatenate(
                         (
@@ -1363,7 +1363,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 elif (
                     vbed_art.size
                 ):  # No veins (arteries connected to passive Windkessel)
-                    p = np.where(self.attached_elem == vbed_art[0])[0]
+                    p = np.flatnonzero(self.attached_elem == vbed_art[0])
 
                     self.WKvec[0, :, j] = np.concatenate(
                         (
@@ -1381,6 +1381,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 logger.critical("Vascular bed {VB} unknown!")
                 raise ValueError
 
+        return True
+
     def _liver_model(self):
         """Gets the position of the liver model
 
@@ -1389,7 +1391,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         """
 
         max_pres = np.array(np.max(self.WKvec) + 1, ndmin=1)
-        vbed = np.where(self.VB_no == self.hepport_liver_ven_pos)[0]
+        vbed = np.flatnonzero(self.VB_no == self.LIVER_pos)
 
         liver_art_pos = vbed[
             np.isin(vbed, self.sys_art_pos)
@@ -1409,9 +1411,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         if liver_art_pos.size and liver_hepport_pos.size and liver_ven_pos.size:
 
-            p = np.where(self.attached_elem == liver_art_pos)[0]
-            q = np.where(self.attached_elem == liver_hepport_pos)[0]
-            r = np.where(self.attached_elem == liver_ven_pos)[0]
+            p = np.flatnonzero(self.attached_elem == liver_art_pos[0])
+            q = np.flatnonzero(self.attached_elem == liver_hepport_pos[0])
+            r = np.flatnonzero(self.attached_elem == liver_ven_pos[0])
 
             liver_pos = np.concatenate(
                 (
@@ -1433,7 +1435,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             not liver_art_pos.size and not liver_hepport_pos.size and liver_ven_pos.size
         ):
 
-            r = np.where(self.attached_elem == liver_ven_pos)[0]
+            r = np.flatnonzero(self.attached_elem == liver_ven_pos[0])
 
             liver_pos = np.concatenate(
                 (
@@ -1453,7 +1455,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             liver_art_pos.size and not liver_hepport_pos.size and not liver_ven_pos.size
         ):
 
-            p = np.where(self.attached_elem == liver_art_pos)[0]
+            p = np.flatnonzero(self.attached_elem == liver_art_pos[0])
 
             liver_pos = np.concatenate(
                 (
@@ -1494,10 +1496,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         m = 0
         p = 0
 
-        self.order = np.zeros(self.vascbed_dat_abbrev.size)
+        self.order = np.zeros(self.vascbed_dat_abbrev.size, dtype=np.intc)
 
         for abbrev in unique_abbrev:
-            vessels_with_VB = np.where(self.vascbed_dat_abbrev == abbrev)[0]
+            vessels_with_VB = np.flatnonzero(self.vascbed_dat_abbrev == abbrev)
             if vessels_with_VB.size:
                 self.order[p : p + vessels_with_VB.size] = vessels_with_VB
                 p += 1
@@ -1535,12 +1537,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.Ca = art_C / mmHg_TO_BARYE
         self.R = R * mmHg_TO_BARYE
 
-        self.liver_lumped = np.concatenate(
-            (
+        self.liver_lumped = np.array(
+            [
                 R_liver * mmHg_TO_BARYE,
                 art_C_liver / mmHg_TO_BARYE,
                 ven_C_liver / mmHg_TO_BARYE,
-            )
+            ]
         )
         self.liver_lumped = self.liver_lumped[self.liver_lumped != 0]
 
@@ -1559,26 +1561,24 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         if cor_art_VB.size:
             for i, art_pos in enumerate(cor_art_VB):
-                vbed = np.where(self.VB_no == self.unique_VB_no[i])[0]
+                vbed = np.flatnonzero(self.VB_no == self.unique_VB_no[i])
                 vbed_art = vbed[np.isin(vbed, self.cor_art_pos)]
                 vbed_ven = vbed[np.isin(vbed, self.cor_ven_pos)]
 
                 if vbed_art.size:
-                    p = np.where(self.attached_elem == vbed_art[0])[0]
-                    q = np.where(self.attached_elem == vbed_ven[0])[0]
-                    self.coronary_vec[0, :, m] = np.concatenate(
-                        (
-                            self.CI_vec[0, 1, p],
-                            self.CI_vec[0, 0, q],
-                        )
-                    )
+                    p = np.flatnonzero(self.attached_elem == vbed_art[0])
+                    q = np.flatnonzero(self.attached_elem == vbed_ven[0])
+                    self.coronary_vec[0, :, m] = [
+                        self.CI_vec[0, 1, p],
+                        self.CI_vec[0, 0, q],
+                    ]
                     m += 1
 
         else:
             self.coronary_vec = np.array([])
 
         # Sets up the coronary Windkessel vector
-        not_order = np.arange(np.max(self.order))
+        not_order = np.arange(np.max(self.order) + 1)
         not_order = np.delete(not_order, self.order)
         coronary_Cv = self.vascbed_dat_ven_C[not_order] / mmHg_TO_BARYE
         coronary_Ca = self.vascbed_dat_art_C[not_order] / mmHg_TO_BARYE
@@ -1608,11 +1608,11 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.ild = np.arange(2, max_step, 3)
         WKvec_rtn = np.zeros((1, 2, max_step))
 
-        WKvec_rtn[:, :, ilb] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 1, :]))
-        WKvec_rtn[:, :] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 3, :]))
-        WKvec_rtn[:, :, ild] = np.array((self.WKvec[0, 3, :], self.WKvec[0, 2, :]))
+        WKvec_rtn[:, :, self.ilb] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 1, :]))
+        WKvec_rtn[:, :, self.ilc] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 3, :]))
+        WKvec_rtn[:, :, self.ild] = np.array((self.WKvec[0, 3, :], self.WKvec[0, 2, :]))
 
-        self.WKvec = Q_V
+        self.WKvec = WKvec_rtn
 
         return True
 
@@ -1641,7 +1641,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             liver_pos_rtn[0, :, 1] = [self.liver_pos[0, 0, 0], self.liver_pos[0, 3, 0]]
             liver_pos_rtn[0, :, 2] = [self.liver_pos[0, 3, 0], self.liver_pos[0, 2, 0]]
 
-        self.liver_pos = self.liver_pos_rtn
+        self.liver_pos = liver_pos_rtn
 
         return True
 
@@ -1653,7 +1653,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         """
 
         # Assigns initial variables
-        self.unique_connection = np.unique(self.connection)
+        self.unique_connection = np.unique(self.connection, axis=0)
         self.Rz_art = np.zeros((1, 1, self.unique_connection.shape[0]))
         self.Rz_ven = np.zeros((1, 1, self.unique_connection.shape[0]))
         self.Rz_hepport = np.zeros((1, 1, self.unique_connection.shape[0]))
@@ -1671,10 +1671,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
             for j in range(m.size):
 
-                indexes = np.where(m[j] == self.Z0_vessels)[0]
+                indexes = np.flatnonzero(m[j] == self.Z0_vessels)
 
                 # Connected to systemic arteries or head/neck arteries.
-                if np.isisn(m[j], self.sys_art_pos) or np.isin(
+                if np.isin(m[j], self.sys_art_pos) or np.isin(
                     m[j], self.headneck_art_pos
                 ):
                     Rz_a += 1 / self.Z0_vec[:, :, indexes]
@@ -1687,19 +1687,19 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 # Connected to any vein (except hepatic portal)
                 elif (
                     np.isin(m[j], self.sys_ven_pos)
-                    or np.isn(m[j], self.headneck_ven_pos)
-                    or np.isn(m[j], self.cor_ven_pos)
-                    or np.isn(m[j], self.pul_ven_pos)
+                    or np.isin(m[j], self.headneck_ven_pos)
+                    or np.isin(m[j], self.cor_ven_pos)
+                    or np.isin(m[j], self.pul_ven_pos)
                 ):
-                    R_zv += 1 / Z0_vec[:, :, indexes]
+                    Rz_v += 1 / self.Z0_vec[:, :, indexes]
 
                 # Connected to any other artery
                 elif np.isin(m[j], self.cor_art_pos) or np.isin(m[j], self.pul_art_pos):
-                    R_za += 1 / Z0_vec[:, :, indexes]
+                    Rz_a += 1 / self.Z0_vec[:, :, indexes]
 
                 # Connected to hepatic portal vein
                 elif np.isin(m[j], self.hepport_ven_pos):
-                    Rz_hp += 1 / Z0_vec[:, :, indexes]
+                    Rz_hp += 1 / self.Z0_vec[:, :, indexes]
 
                 else:
                     logger.critical(f"Vessel {m[j]} not connected to any other vessel")
@@ -1721,10 +1721,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Gets initial indexes
         idx = 0
-        idx_liv = np.where(self.vascular, "Liver")[0]
-        idx_spl = np.where(self.vascular, "Spleen")[0]
-        idx_sto = np.where(self.vascular, "Stomach")[0]
-        idx_int = np.where(self.vascular, "Intestines")[0]
+        idx_liv = np.flatnonzero(self.vascular == "Liver")
+        idx_spl = np.flatnonzero(self.vascular == "Spleen")
+        idx_sto = np.flatnonzero(self.vascular == "Stomach")
+        idx_int = np.flatnonzero(self.vascular == "Intestines")
 
         # Assigns initial variables
         RT = np.zeros((1, 1, self.unique_connection.shape[0]))
@@ -2087,7 +2087,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.Vc = Vc
         self.Cc = Cc
 
-    def get_coronary_pos(self):
+    def get_coronary_values(self):
         """Gets the coronary position vector
 
         Returns:

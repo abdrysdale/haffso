@@ -161,6 +161,25 @@ class Load_Inputs:
 
         return True
 
+    def get_vessel_types(self, vessel_type):
+        """Gets the position of the various vessel types
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        self.sys_art_pos = np.where(vessel_type == 1)[0]  # Systemic arteries
+        self.cor_art_pos = np.where(vessel_type == 2)[0]  # Coronary arteries
+        self.headneck_art_pos = np.where(vessel_type == 3)[0]  # Head/Neck arteries
+        self.sys_ven_pos = np.where(vessel_type == 4)[0]  # Systemic veins
+        self.hepport_ven_pos = np.where(vessel_type == 5)[0]  # Hepatic Portal veins
+        self.cor_ven_pos = np.where(vessel_type == 6)[0]  # Coronary veins
+        self.headneck_ven_pos = np.where(vessel_type == 7)[0]  # Head/Neck veins
+        self.pul_art_pos = np.where(vessel_type == 8)[0]  # Pulmonary arteries
+        self.pul_ven_pos = np.where(vessel_type == 9)[0]  # Pulmonary veins
+
+        return True
+
     def Load_Closed_Loop_Params(self, data):
         """Loads the closed loop vessel types and parameters
 
@@ -180,23 +199,15 @@ class Load_Inputs:
         self.orientation = data["Orientation"].to_numpy()
 
         # Gets the position of the vessel types
-        vessel_type = np.copy(self.vessel_type)
-        self.sys_art_pos = np.where(vessel_type == 1)[0]  # Systemic arteries
-        self.cor_art_pos = np.where(vessel_type == 2)[0]  # Coronary arteries
-        self.headneck_art_pos = np.where(vessel_type == 3)[0]  # Head/Neck arteries
-        self.sys_ven_pos = np.where(vessel_type == 4)[0]  # Systemic veins
-        self.hepport_ven_pos = np.where(vessel_type == 5)[0]  # Hepatic Portal veins
-        self.cor_ven_pos = np.where(vessel_type == 6)[0]  # Coronary veins
-        self.headneck_ven_pos = np.where(vessel_type == 7)[0]  # Head/Neck veins
-        self.pul_art_pos = np.where(vessel_type == 8)[0]  # Pulmonary arteries
-        self.pul_ven_pos = np.where(vessel_type == 9)[0]  # Pulmonary veins
+        self.get_vessel_types(self.vessel_type)
 
         # Angle Calculations
         # TODO: The below line changes all orientations to a number to vessel type 10.
         # Is this right?
         # In essence, any orientation that is a true number doesn't get updated.
-        vessel_type[np.where(np.isnan(self.orientation) == False)] = 10
-        angle_change = np.logical_or(vessel_type == 4, vessel_type == 7)
+        vessel_type_temp = np.copy(self.vessel_type)
+        vessel_type_temp[np.where(np.isnan(self.orientation) == False)] = 10
+        angle_change = np.logical_or(vessel_type_temp == 4, vessel_type_temp == 7)
         self.ref_orientation[angle_change] += 180
         self.orientation = self.ref_orientation * (
             np.pi / 180
