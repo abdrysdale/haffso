@@ -123,6 +123,9 @@ def main():
     # Gets the coronary resistance and compliance values
     vasc_mesh.get_coronary_values()
 
+    # Vectorises the elements
+    vasc_mesh.allelem()
+
     return True
 
 

@@ -1892,7 +1892,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Reference volumes
         self.Vc1 = np.ones((3, 1, 3)) * 2.5 / 3
-        self.Vc2 = np.zeros((3, 1, 3)) * 8 / 3
+        self.Vc2 = np.ones((3, 1, 3)) * 8 / 3
 
         return True
 
@@ -2083,30 +2083,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Reference volumes
         Vc = np.zeros((2, 3, self.coronary_vec.shape[2]))
-        Vc[:, :, 0] = np.array(
-            [[VacL1[0], VacL1[1], VacL1[2]], [VvcL1[0], VvcL1[1], VvcL1[2]]]
-        )
-        Vc[:, :, 1] = np.array(
-            [[VacL2[0], VacL2[1], VacL2[2]], [VvcL2[0], VvcL2[1], VvcL2[2]]]
-        )
-        Vc[:, :, 2] = np.array(
-            [[VacL3[0], VacL3[1], VacL3[2]], [VvcL3[0], VvcL3[1], VvcL3[2]]]
-        )
-        Vc[:, :, 3] = np.array(
-            [[VacS1[0], VacS1[1], VacS1[2]], [VvcS1[0], VvcS1[1], VvcS1[2]]]
-        )
-        Vc[:, :, 4] = np.array(
-            [[VacL4[0], VacL4[1], VacL4[2]], [VvcL4[0], VvcL4[1], VvcL4[2]]]
-        )
-        Vc[:, :, 5] = np.array(
-            [[VacR1[0], VacR1[1], VacR1[2]], [VvcR1[0], VvcR1[1], VvcR1[2]]]
-        )
-        Vc[:, :, 6] = np.array(
-            [[VacR2[0], VacR2[1], VacR2[2]], [VvcR2[0], VvcR2[1], VvcR2[2]]]
-        )
-        Vc[:, :, 7] = np.array(
-            [[VacS2[0], VacS2[1], VacS2[2]], [VvcS2[0], VvcS2[1], VvcS2[2]]]
-        )
+        Vc[:, :, 0] = np.array([VacL1, VvcL1])
+        Vc[:, :, 1] = np.array([VacL2, VvcL2])
+        Vc[:, :, 2] = np.array([VacL3, VvcL3])
+        Vc[:, :, 3] = np.array([VacS1, VvcS1])
+        Vc[:, :, 4] = np.array([VacL4, VvcL4])
+        Vc[:, :, 5] = np.array([VacR1, VvcR1])
+        Vc[:, :, 6] = np.array([VacR2, VvcR2])
+        Vc[:, :, 7] = np.array([VacS2, VvcS2])
 
         # Assigns values
         self.Vc = Vc
