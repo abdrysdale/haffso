@@ -2731,6 +2731,113 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def get_heart_pos(self):
+        """Gets the position of the heart
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        # Gets the heart chamber positions
+        LA = np.flatnonzero(self.heart == 4)  # Left atrium
+        LV = np.flatnonzero(self.heart == 1)[0]  # Left ventricle
+        RA = np.flatnonzero(self.heart == 2)  # Right atrium
+        RV = np.flatnonzero(self.heart == 3)[0]  # Right ventricle
+
+        # Number of resistances for end of veins (one per heart connection)
+        Rh = np.ones((LA.size + RA.size, 1))
+        Atriacon = np.concatenate((LA, RA))
+
+        # Number of extra pressure nodes and elements to consider for the heart
+        j = np.max(self.Ivv).astype(int) + 1
+        nh = np.arange(j, j + 16)[..., None]
+        ne = np.arange(Rh.size + 16)
+
+        # Sets up heart vector
+        self.hvec = np.zeros((1, 2, 23))
+        self.hvec[0, :, 0] = np.concatenate(
+            (self.Pvec[self.global_nodes[Atriacon[0], 1]], nh[0])
+        )
+        self.hvec[0, :, 1] = np.concatenate(
+            (self.Pvec[self.global_nodes[Atriacon[1], 1]], nh[0])
+        )
+        self.hvec[0, :, 2] = np.concatenate(
+            (self.Pvec[self.global_nodes[Atriacon[2], 1]], nh[0])
+        )
+        self.hvec[0, :, 3] = np.concatenate(
+            (self.Pvec[self.global_nodes[Atriacon[3], 1]], nh[0])
+        )
+
+        self.hvec[0, :, 4] = np.concatenate((nh[0], nh[1]))
+        self.hvec[0, :, 5] = np.concatenate((nh[1], nh[2]))
+        self.hvec[0, :, 6] = np.concatenate((nh[0], nh[3]))
+        self.hvec[0, :, 7] = np.concatenate((nh[3], nh[4]))
+        self.hvec[0, :, 8] = np.concatenate((nh[4], nh[5]))
+        self.hvec[0, :, 9] = np.concatenate((nh[5], nh[6]))
+        self.hvec[0, :, 10] = np.concatenate((nh[4], nh[7]))
+        self.hvec[0, :, 11] = np.concatenate(
+            (nh[7], self.Pvec[self.global_nodes[LV, 0]])
+        )
+
+        self.hvec[0, :, 12] = np.concatenate(
+            (self.Pvec[self.global_nodes[Atriacon[4], 1]], nh[8])
+        )
+        self.hvec[0, :, 13] = np.concatenate(
+            (self.Pvec[self.global_nodes[Atriacon[5], 1]], nh[8])
+        )
+        self.hvec[0, :, 14] = np.concatenate(
+            (self.Pvec[self.global_nodes[Atriacon[6], 1]], nh[8])
+        )
+
+        self.hvec[0, :, 15] = np.concatenate((nh[8], nh[9]))
+        self.hvec[0, :, 16] = np.concatenate((nh[9], nh[10]))
+        self.hvec[0, :, 17] = np.concatenate((nh[8], nh[11]))
+        self.hvec[0, :, 18] = np.concatenate((nh[11], nh[12]))
+        self.hvec[0, :, 19] = np.concatenate((nh[12], nh[13]))
+        self.hvec[0, :, 20] = np.concatenate((nh[13], nh[14]))
+        self.hvec[0, :, 21] = np.concatenate((nh[12], nh[15]))
+        self.hvec[0, :, 22] = np.concatenate(
+            (nh[15], self.Pvec[self.global_nodes[RV, 0]])
+        )
+
+        self.hvecq = np.array(
+            [
+                [np.arange(0, 2 * ne.size, 2)],
+                [np.arange(1, 2 * ne.size, 2)],
+            ],
+            ndmin=3,
+        )
+
+        self.IH = np.array(
+            [
+                self.hvec[0, 0, ne],
+                self.hvec[0, 1, ne],
+                self.hvec[0, 0, ne],
+                self.hvec[0, 1, ne],
+            ],
+            ndmin=3,
+        )
+        self.JH = np.array(
+            [
+                self.hvec[0, 0, ne],
+                self.hvec[0, 0, ne],
+                self.hvec[0, 1, ne],
+                self.hvec[0, 1, ne],
+            ],
+            ndmin=3,
+        )
+        self.HH = np.array(
+            [
+                self.hvec[0, 0, ne],
+                self.hvec[0, 1, ne],
+            ],
+            ndmin=3,
+        )
+
+        self.Qh = np.zeros((2 * ne.size, 1))
+
+        return True
+
     def lagrange_multipliers(self):
         """Calculates the Lagrange multipliers of the system.
 

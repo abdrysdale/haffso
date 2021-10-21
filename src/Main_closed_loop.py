@@ -130,6 +130,9 @@ def main():
     # Gets the valve positions
     vasc_mesh.get_valve_pos()
 
+    # Gets the heart positions
+    vasc_mesh.get_heart_pos()
+
     return True
 
 
