@@ -59,8 +59,11 @@ pres_ext = 0
 pres_out = 0
 
 # Initial arterial and venous pressures (Ba)
-p0_arterys=10e4
-p0_veins=0
+p0_artery_sys=10.66576e4
+p0_vein_sys=6.6661e4
+p0_artery_pul=1.466542e4
+p0_vein_pul=1.33322e4
+p0_vein_hep=1.066576e4
 
 # Maximum number of cardiac cycles
 # This allows overwriting of the first N cycles

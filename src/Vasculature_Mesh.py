@@ -3358,8 +3358,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         bc_cor1 = self.boundary_condition_cor1
         bc_cor2 = self.boundary_condition_cor2
         bc_cor3 = self.boundary_condition_cor3
-        p0arterys = self.p0_arterys
-        p0veins = self.p0_veins
+        p0arterys = self.p0_artery_sys
+        p0veins = self.p0_vein_sys
         R1 = self.R1
         R2 = self.R2
         R3 = self.R3
@@ -3456,8 +3456,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         KLM = self.KLM
         HLM = self.HLM
         IP = self.IP
-        p0arterys = self.p0_arterys
-        p0veins = self.p0_veins
+        p0arterys = self.p0_artery_sys
+        p0veins = self.p0_vein_sys
         bc_cor1 = self.boundary_condition_cor1
         bc_cor2 = self.boundary_condition_cor2
         bc_cor3 = self.boundary_condition_cor3

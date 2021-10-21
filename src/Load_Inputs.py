@@ -141,16 +141,23 @@ class Load_Inputs:
         self.mu = data["mu"]
         self.xi = data["xi"]
         self.eta = data["eta"]
+
         self.youngs_mod = data["youngs_mod"]
         self.wall_const_a = data["a"]
         self.wall_const_b = data["b"]
         self.wall_const_c = data["c"]
         self.wall_const_d = data["d"]
+
         self.pres_sys = data["pres_sys"]
         self.pres_ext = data["pres_ext"]
         self.pres_out = data["pres_out"]
-        self.p0_arterys = data["p0_arterys"]
-        self.p0_veins = data["p0_veins"]
+
+        self.p0_artery_sys = data["p0_artery_sys"]
+        self.p0_vein_sys = data["p0_vein_sys"]
+        self.p0_artery_pul = data["p0_artery_pul"]
+        self.p0_vein_pul = data["p0_vein_pul"]
+        self.p0_vein_hep = data["p0_vein_hep"]
+
         self.max_cycle = data["max_cycle"]
         self.ncycle = data["ncycle"]
         self.tol = data["tol"]
