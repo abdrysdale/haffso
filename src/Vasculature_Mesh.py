@@ -2669,6 +2669,68 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def get_valve_pos(self):
+        """Gets the valve positions
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        vva = np.flatnonzero(self.valves > 0)
+        vvb = self.valves[vva].astype(int)
+        max_pres = np.max(self.cor_vec).astype(int) + 1
+        ne = np.array([0, 1])
+
+        nvecpvv = np.zeros((1, 2, 2 * vva.size))
+
+        for i in range(vva.size):
+            nvecpvv[0, :, ne[0]] = [
+                self.nvec[0, 1, self.global_elems[vva[i], 1]],
+                max_pres,
+            ]
+            nvecpvv[0, :, ne[1]] = [
+                max_pres,
+                self.nvec[0, 1, self.global_elems[vvb[i], 0]],
+            ]
+
+            ne += 2
+            max_pres += 1
+
+        self.nvecqvv = np.zeros((1, 2, nvecpvv.shape[2]))
+        self.nvecqvv[0, 0, :] = np.arange(nvecpvv.shape[2]) - 1
+        self.nvecqvv[0, 1, :] = np.arange(nvecpvv.shape[2])
+
+        self.iv = np.arange(nvecpvv.shape[2])
+        self.Ivv = np.array(
+            [
+                [nvecpvv[0, 0, :]],
+                [nvecpvv[0, 1, :]],
+                [nvecpvv[0, 0, :]],
+                [nvecpvv[0, 1, :]],
+            ],
+            ndmin=3,
+        )
+        self.Jvv = np.array(
+            [
+                [nvecpvv[0, 0, :]],
+                [nvecpvv[0, 0, :]],
+                [nvecpvv[0, 1, :]],
+                [nvecpvv[0, 1, :]],
+            ],
+            ndmin=3,
+        )
+        self.Hvv = np.array(
+            [
+                [nvecpvv[0, 0, :]],
+                [nvecpvv[0, 1, :]],
+            ],
+            ndmin=3,
+        )
+
+        self.nvecpvv = nvecpvv
+
+        return True
+
     def lagrange_multipliers(self):
         """Calculates the Lagrange multipliers of the system.
 

@@ -127,6 +127,9 @@ def main():
     vasc_mesh.allelem()
     vasc_mesh.vectorise_wk()
 
+    # Gets the valve positions
+    vasc_mesh.get_valve_pos()
+
     return True
 
 
