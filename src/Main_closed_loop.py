@@ -125,6 +125,7 @@ def main():
 
     # Vectorises the elements
     vasc_mesh.allelem()
+    vasc_mesh.vectorise_wk()
 
     return True
 

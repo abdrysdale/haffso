@@ -110,6 +110,15 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # This is enabled after closed loop parameters are loaded.
         self.load_vessel_types = False
 
+        # This is enabled after a coronary model is loaded
+        self.use_coronary_model = False
+
+        # This is enabled after characteristic impedance is calculated
+        self.use_characteristic_impedence = False
+
+        # This is enabled after the liver model has been created
+        self.use_liver_model = False
+
         if load_params:
             super().__init__(
                 model_param_filename=model_param_filename,
@@ -1389,6 +1398,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 return value (bool) : True if successful, False otherwise.
         """
 
+        self.use_liver_model = True
+
         max_pres = np.array(np.max(self.WKvec) + 1, ndmin=1)
         vbed = np.flatnonzero(self.VB_no == self.LIVER_pos)
 
@@ -1619,6 +1630,33 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         self.WKvec = WKvec_rtn
 
+        # Vectorises Windkessel vector
+        self.Iwk = np.array(
+            [
+                [self.WKvec[0, 0, :]],
+                [self.WKvec[0, 1, :]],
+                [self.WKvec[0, 0, :]],
+                [self.WKvec[0, 1, :]],
+            ],
+            ndmin=3,
+        )
+        self.Jwk = np.array(
+            [
+                [self.WKvec[0, 0, :]],
+                [self.WKvec[0, 0, :]],
+                [self.WKvec[0, 1, :]],
+                [self.WKvec[0, 1, :]],
+            ],
+            ndmin=3,
+        )
+        self.Hwk = np.array(
+            [
+                [self.WKvec[0, 0, :]],
+                [self.WKvec[0, 1, :]],
+            ],
+            ndmin=3,
+        )
+
         return True
 
     def _correct_form_liver(self):
@@ -1749,7 +1787,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         max_j = self.unique_connection.shape[0] - np.sum(
             np.isin(self.vascular, vb_list)
         )
-        R1 = np.zeros((max_j, 1))
+        R1 = np.zeros((max_j))
 
         # Adds capillary resistance contribution
         j = 0
@@ -1771,7 +1809,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     - self.Rz_ven[0, 0, i]
                     - self.Rz_hepport[0, 0, i]
                 )
-                R1[j, 0] = RT[0, 0, i]
+                R1[j] = RT[0, 0, i]
                 j += 1
 
             elif (
@@ -1788,10 +1826,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
             else:
                 RT[0, 0, i] = self.R[j] - self.Rz_art[0, 0, i] - self.Rz_ven[0, 0, i]
-                R1[j, 0] = RT[0, 0, i]
+                R1[j] = RT[0, 0, i]
                 j += 1
 
-        self.R = R1
+        self.R = R1[:j]
 
         # Unused variables: mliv, mpsl, msto, mint, Ra, Rb, RLiver, RT
 
@@ -1815,6 +1853,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
             return value (bool) : True if successful, False otherwise.
         """
+
+        self.use_characteristic_impedence = True
 
         self._link_vessels_to_vasc_bed()
         self._vasc_bed_character_impedence()
@@ -2105,6 +2145,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Returns:
                 return value (bool) : True if successful, False otherwise.
         """
+
+        self.use_coronary_model = True
 
         self._init_coronary_pos()
         self._get_coronary_resistance()
@@ -2423,38 +2465,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         b = self.wall_const_b
         c = self.wall_const_c
         d = self.wall_const_d
-        R1 = self.R1
-        R2 = self.R2
-        R3 = self.R3
-        C1 = self.C1
-        C2 = self.C2
         ila = self.ila
         ilb = self.ilb
         ilc = self.ilc
         ild = self.ild
-        ile = self.ile
-        ilf = self.ilf
-        ilg = self.ilg
-
-        logger.debug(
-            "Function vectorise_wk called with arguments:\n"
-            f"A0:\t{A0.shape}\n"
-            f"no_ttl_elem:\t{no_ttl_elem}\n"
-            f"nvec:\t{nvec.shape}\n"
-            f"k:\t{k}\n"
-            f"R1:\t{R1.shape}\n"
-            f"R2:\t{R2.shape}\n"
-            f"R3:\t{R3.shape}\n"
-            f"C1:\t{C1.shape}\n"
-            f"C2:\t{C2.shape}\n"
-            f"ila:\t{len(ila)}\n"
-            f"ilb:\t{len(ilb)}\n"
-            f"ilc:\t{len(ilc)}\n"
-            f"ild:\t{len(ild)}\n"
-            f"ile:\t{len(ile)}\n"
-            f"ilf:\t{len(ilf)}\n"
-            f"ilg:\t{len(ilg)}\n"
-        )
 
         # Calculates beta and R0
         R0 = np.sqrt(A0 / np.pi)
@@ -2472,61 +2486,169 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         I = np.zeros((4, 1, no_ttl_elem), int)
         J = np.zeros((4, 1, no_ttl_elem), int)
         H = np.zeros((2, 1, no_ttl_elem), int)
-        I[:, :, i] = [
+        I[:, :, :] = [
             [nvec[0, 0, :]],
             [nvec[0, 1, :]],
             [nvec[0, 0, :]],
             [nvec[0, 1, :]],
         ]
-        J[:, :, i] = [
+        J[:, :, :] = [
             [nvec[0, 0, :]],
             [nvec[0, 0, :]],
             [nvec[0, 1, :]],
             [nvec[0, 1, :]],
         ]
-        H[:, :, i] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
+        H[:, :, :] = [[nvec[0, 0, :]], [nvec[0, 1, :]]]
 
-        # R1 Elements
-        Kwk = np.zeros((4, 1, np.max(ila) + 1))
-        Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
-        Kwk[1, 0, ilb] = -np.divide(1, R1[ilg])
-        Kwk[2, 0, ilb] = -np.divide(1, R1[ilg])
-        Kwk[3, 0, ilb] = np.divide(1, R1[ilg])
-        # R2 Elements
-        Kwk[0, 0, ilc] = np.divide(1, R2[ilg])
-        Kwk[1, 0, ilc] = -np.divide(1, R2[ilg])
-        Kwk[2, 0, ilc] = -np.divide(1, R2[ilg])
-        Kwk[3, 0, ilc] = np.divide(1, R2[ilg])
+        if self.use_coronary_model:
+            self.Ic = [
+                [self.cor_vec[0, 0, :]],
+                [self.cor_vec[0, 1, :]],
+                [self.cor_vec[0, 0, :]],
+                [self.cor_vec[0, 1, :]],
+            ]
+            self.Jc = [
+                [self.cor_vec[0, 0, :]],
+                [self.cor_vec[0, 0, :]],
+                [self.cor_vec[0, 1, :]],
+                [self.cor_vec[0, 1, :]],
+            ]
+            self.Hc = [
+                [self.cor_vec[0, 0, :]],
+                [self.cor_vec[0, 1, :]],
+            ]
 
-        if self.wk_model == 5:
-            # R3 Elements
-            Kwk[0, 0, ild] = np.divide(1, R3[ilg])
-            Kwk[1, 0, ild] = -np.divide(1, R3[ilg])
-            Kwk[2, 0, ild] = -np.divide(1, R3[ilg])
-            Kwk[3, 0, ild] = np.divide(1, R3[ilg])
-            # C1 Elements
-            Kwk[0, 0, ile] = np.multiply(k[0], C1[ilg])
-            Kwk[1, 0, ile] = -np.multiply(k[0], C1[ilg])
-            Kwk[2, 0, ile] = -np.multiply(k[0], C1[ilg])
-            Kwk[3, 0, ile] = np.multiply(k[0], C1[ilg])
-            # C2 Elements
-            Kwk[0, 0, ilf] = np.multiply(k[0], C2[ilg])
-            Kwk[1, 0, ilf] = -np.multiply(k[0], C2[ilg])
-            Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
-            Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
+        if self.use_characteristic_impedence:
 
-        elif self.wk_model == 3:
-            # C1 Elements
-            Kwk[0, 0, ild] = np.multiply(k[0], C1[ilg])
-            Kwk[1, 0, ild] = -np.multiply(k[0], C1[ilg])
-            Kwk[2, 0, ild] = -np.multiply(k[0], C1[ilg])
-            Kwk[3, 0, ild] = np.multiply(k[0], C1[ilg])
+            self.Iz = np.array(
+                [
+                    [self.CI_vec[0, 0, :]],
+                    [self.CI_vec[0, 1, :]],
+                    [self.CI_vec[0, 0, :]],
+                    [self.CI_vec[0, 1, :]],
+                ],
+                ndmin=3,
+            )
+            self.Jz = np.array(
+                [
+                    [self.CI_vec[0, 0, :]],
+                    [self.CI_vec[0, 0, :]],
+                    [self.CI_vec[0, 1, :]],
+                    [self.CI_vec[0, 1, :]],
+                ],
+                ndmin=3,
+            )
+            self.Kz = np.array(
+                [
+                    [np.divide(1, self.Z0)],
+                    [np.divide(-1, self.Z0)],
+                    [np.divide(-1, self.Z0)],
+                    [np.divide(1, self.Z0)],
+                ],
+                ndmin=3,
+            )
+
+        if self.use_liver_model:
+
+            self.IL = np.array(
+                [
+                    [self.liver_pos[0, 0, :]],
+                    [self.liver_pos[0, 1, :]],
+                    [self.liver_pos[0, 0, :]],
+                    [self.liver_pos[0, 1, :]],
+                ],
+                ndmin=3,
+            )
+            self.JL = np.array(
+                [
+                    [self.liver_pos[0, 0, :]],
+                    [self.liver_pos[0, 0, :]],
+                    [self.liver_pos[0, 1, :]],
+                    [self.liver_pos[0, 1, :]],
+                ],
+                ndmin=3,
+            )
+            self.HL = np.array(
+                [
+                    [self.liver_pos[0, 0, :]],
+                    [self.liver_pos[0, 1, :]],
+                ],
+                ndmin=3,
+            )
+
+        # Vectorises the Kwk vector
+        Kwk = np.zeros((4, 1, self.WKvec.shape[2]))
+        if self.load_vessel_types:
+
+            # Arterial compliance elements
+            Kwk[0, 0, ilb] = k[0] * self.Ca
+            Kwk[1, 0, ilb] = -k[0] * self.Ca
+            Kwk[2, 0, ilb] = -k[0] * self.Ca
+            Kwk[3, 0, ilb] = k[0] * self.Ca
+
+            # Vascular bed resistance
+            Kwk[0, 0, ilc] = np.divide(1, self.R)
+            Kwk[1, 0, ilc] = -np.divide(1, self.R)
+            Kwk[2, 0, ilc] = -np.divide(1, self.R)
+            Kwk[3, 0, ilc] = np.divide(1, self.R)
+
+            # Venous compliance elements
+            Kwk[0, 0, ild] = k[0] * self.Cv
+            Kwk[1, 0, ild] = -k[0] * self.Cv
+            Kwk[2, 0, ild] = -k[0] * self.Cv
+            Kwk[3, 0, ild] = k[0] * self.Cv
 
         else:
-            logger.critical(
-                f"A {self.wk_model} element model hasn't been implemented yet.\n"
-            )
-            raise NotImplementedError
+
+            R1 = self.R1
+            R2 = self.R2
+            R3 = self.R3
+            C1 = self.C1
+            C2 = self.C2
+            ile = self.ile
+            ilf = self.ilf
+            ilg = self.ilg
+
+            # R1 Elements
+            Kwk[0, 0, ilb] = np.divide(1, R1[ilg])
+            Kwk[1, 0, ilb] = -np.divide(1, R1[ilg])
+            Kwk[2, 0, ilb] = -np.divide(1, R1[ilg])
+            Kwk[3, 0, ilb] = np.divide(1, R1[ilg])
+            # R2 Elements
+            Kwk[0, 0, ilc] = np.divide(1, R2[ilg])
+            Kwk[1, 0, ilc] = -np.divide(1, R2[ilg])
+            Kwk[2, 0, ilc] = -np.divide(1, R2[ilg])
+            Kwk[3, 0, ilc] = np.divide(1, R2[ilg])
+
+            if self.wk_model == 5:
+                # R3 Elements
+                Kwk[0, 0, ild] = np.divide(1, R3[ilg])
+                Kwk[1, 0, ild] = -np.divide(1, R3[ilg])
+                Kwk[2, 0, ild] = -np.divide(1, R3[ilg])
+                Kwk[3, 0, ild] = np.divide(1, R3[ilg])
+                # C1 Elements
+                Kwk[0, 0, ile] = np.multiply(k[0], C1[ilg])
+                Kwk[1, 0, ile] = -np.multiply(k[0], C1[ilg])
+                Kwk[2, 0, ile] = -np.multiply(k[0], C1[ilg])
+                Kwk[3, 0, ile] = np.multiply(k[0], C1[ilg])
+                # C2 Elements
+                Kwk[0, 0, ilf] = np.multiply(k[0], C2[ilg])
+                Kwk[1, 0, ilf] = -np.multiply(k[0], C2[ilg])
+                Kwk[2, 0, ilf] = -np.multiply(k[0], C2[ilg])
+                Kwk[3, 0, ilf] = np.multiply(k[0], C2[ilg])
+
+            elif self.wk_model == 3:
+                # C1 Elements
+                Kwk[0, 0, ild] = np.multiply(k[0], C1[ilg])
+                Kwk[1, 0, ild] = -np.multiply(k[0], C1[ilg])
+                Kwk[2, 0, ild] = -np.multiply(k[0], C1[ilg])
+                Kwk[3, 0, ild] = np.multiply(k[0], C1[ilg])
+
+            else:
+                logger.critical(
+                    f"A {self.wk_model} element model hasn't been implemented yet.\n"
+                )
+                raise NotImplementedError
 
         # Updates internal values
         self.beta = beta
