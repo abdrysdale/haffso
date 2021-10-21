@@ -2889,12 +2889,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     def lagrange_multipliers(self):
         """Calculates the Lagrange multipliers of the system.
 
-        Args:
-
         Returns:
-        Todo:
-            * @todo Update parameter descriptions. @tl @eh
-
+            return value (bool) : True if successful, False otherwise.:
         """
 
         # Assigns internal variables
@@ -2942,6 +2938,14 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             no_c = np.size([n for n, val in enumerate(Dau[i, :]) if val])
             no_p = np.size([m for m, val in enumerate(Par[i, :]) if val])
 
+            # Checks max number of parents and child are 3
+            if no_c > 3 or no_p > 3:
+                logger.critical(
+                    "Max number of parents/daughters is 3.\n"
+                    f"Got {no_c} children and {no_p} parents and junction {i}"
+                )
+                raise ValueError("Incorrect number of parents/daughters.")
+
             # For 1 Daughter
             if no_c == 1:
 
@@ -2967,12 +2971,50 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     k = k + 1
                     l = l + 1
 
-                # For 2 and 3 Parents
-                else:
-                    logger.critical(
-                        f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
-                    )
-                    raise NotImplementedError
+                # For 2 Parents
+                elif no_p == 2:
+                    d = global_elems[Dau[i, 0] - 1, 0]
+                    par = global_elems[Par[i, :2] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Par[i, 1] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                    ]
+                    idy = [par[0] * 2, par[1] * 2, d * 2 - 1]
+
+                    KLM.append([1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1])
+                    JLM.append([idx[0], idx[1], idx[0], idx[2]])
+
+                    HLM.append([k, k + 1])
+                    FLMvecq.append([idy[0], idy[1], idy[0], idy[2]])
+                    FLMvecp.append([idx[0], idx[1], idx[0], idx[2]])
+                    j = j + 4
+                    k = k + 2
+                    l = l + 2
+
+                # For 3 Parents
+                elif no_p == 3:
+                    d = global_elems[Dau[i, 0] - 1, 0]
+                    par = global_elems[Par[i, :3] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Par[i, 1] - 1, 1],
+                        global_nodes[Par[i, 2] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                    ]
+                    idy = [par[0] * 2, par[1] * 2, par[2] * 2, d * 2 - 1]
+
+                    KLM.append([1, -1, 1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1, k + 2, k + 2])
+                    JLM.append([idx[0], idx[1], idx[0], idx[2], idx[0], idx[3]])
+
+                    HLM.append([k, k + 1, k + 2])
+                    FLMvecq.append([idy[0], idy[1], idy[0], idy[2], idy[0], idy[3]])
+                    FLMvecp.append([idx[0], idx[1], idx[0], idx[2], idx[0], idx[3]])
+                    j = j + 6
+                    k = k + 3
+                    l = l + 3
 
             # For 2 Daughters
             elif no_c == 2:
@@ -3004,16 +3046,268 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     k = k + 2
                     l = l + 2
 
-                else:
-                    logger.critical(
-                        f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
+                # 2 parents
+                elif no_p == 2:
+
+                    d = global_elems[Dau[i, :2] - 1, 0]
+                    par = global_elems[Par[i, :2] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Par[i, 1] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
+                    ]
+                    idy = [par[0] * 2, par[1] * 2, d[0] * 2 - 1, d[1] * 2 - 1]
+
+                    KLM.append([1, -1, 1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1, k + 2, k + 2])
+                    JLM.append([idx[0], idx[1], idx[0], idx[2], idx[0], idx[3]])
+
+                    HLM.append([k, k + 1, k + 2])
+                    FLMvecq.append([idy[0], idy[1], idy[0], idy[2], idy[0], idy[3]])
+                    FLMvecp.append([idx[0], idx[1], idx[0], idx[2], idx[0], idx[3]])
+
+                    j = j + 6
+                    k = k + 3
+                    l = l + 3
+
+                # 3 parents
+                elif no_p == 3:
+
+                    d = global_elems[Dau[i, :2] - 1, 0]
+                    par = global_elems[Par[i, :3] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Par[i, 1] - 1, 1],
+                        global_nodes[Par[i, 2] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
+                    ]
+                    idy = [
+                        par[0] * 2,
+                        par[1] * 2,
+                        par[2] * 2,
+                        d[0] * 2 - 1,
+                        d[1] * 2 - 1,
+                    ]
+
+                    KLM.append([1, -1, 1, -1, 1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1, k + 2, k + 2, k + 3, k + 3])
+                    JLM.append(
+                        [
+                            idx[0],
+                            idx[1],
+                            idx[0],
+                            idx[2],
+                            idx[0],
+                            idx[3],
+                            idx[0],
+                            idx[4],
+                        ]
                     )
-                    raise NotImplementedError
-            else:
-                logger.critical(
-                    f"A {no_p} parent to {no_c} daughter interface has not been implemented yet."
-                )
-                raise NotImplementedError
+
+                    HLM.append([k, k + 1, k + 2, k + 3])
+                    FLMvecq.append(
+                        [
+                            idy[0],
+                            idy[1],
+                            idy[0],
+                            idy[2],
+                            idy[0],
+                            idy[3],
+                            idy[0],
+                            idy[4],
+                        ]
+                    )
+                    FLMvecp.append(
+                        [
+                            idx[0],
+                            idx[1],
+                            idx[0],
+                            idx[2],
+                            idx[0],
+                            idx[3],
+                            idx[0],
+                            idx[4],
+                        ]
+                    )
+
+                    j = j + 8
+                    k = k + 4
+                    l = l + 4
+
+            # For 3 Daughters
+            elif no_c == 3:
+
+                # For 1 parent
+                if no_p == 1:
+
+                    d = global_elems[Dau[i, :3] - 1, 0]
+                    par = global_elems[Par[i, 0] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
+                        global_nodes[Dau[i, 2] - 1, 0],
+                    ]
+                    idy = [par * 2, d[0] * 2 - 1, d[1] * 2 - 1, d[2] * 2 - 1]
+
+                    KLM.append([1, -1, 1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1, k + 2, k + 2])
+                    JLM.append([idx[0], idx[1], idx[0], idx[2], idx[0], idx[3]])
+
+                    HLM.append([k, k + 1, k + 2])
+                    FLMvecq.append([idy[0], idy[1]])
+                    FLMvecq.append([idy[0], idy[2]])
+                    FLMvecq.append([idy[0], idy[3]])
+
+                    FLMvecp.append([idx[0], idx[1]])
+                    FLMvecp.append([idx[0], idx[2]])
+                    FLMvecp.append([idx[0], idx[3]])
+
+                    j = j + 6
+                    k = k + 3
+                    l = l + 3
+
+                # 2 parents
+                elif no_p == 2:
+
+                    d = global_elems[Dau[i, :3] - 1, 0]
+                    par = global_elems[Par[i, :2] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Par[i, 1] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
+                        global_nodes[Dau[i, 2] - 1, 0],
+                    ]
+                    idy = [
+                        par[0] * 2,
+                        par[1] * 2,
+                        d[0] * 2 - 1,
+                        d[1] * 2 - 1,
+                        d[2] * 2 - 1,
+                    ]
+
+                    KLM.append([1, -1, 1, -1, 1, -1, 1, -1])
+                    ILM.append([k, k, k + 1, k + 1, k + 2, k + 2, k + 3, k + 3])
+                    JLM.append(
+                        [
+                            idx[0],
+                            idx[1],
+                            idx[0],
+                            idx[2],
+                            idx[0],
+                            idx[3],
+                            idx[0],
+                            idx[4],
+                        ]
+                    )
+
+                    HLM.append([k, k + 1, k + 2, k + 3])
+                    FLMvecq.append(
+                        [
+                            idy[0],
+                            idy[1],
+                            idy[0],
+                            idy[2],
+                            idy[0],
+                            idy[3],
+                            idy[0],
+                            idy[4],
+                        ]
+                    )
+                    FLMvecp.append(
+                        [
+                            idx[0],
+                            idx[1],
+                            idx[0],
+                            idx[2],
+                            idx[0],
+                            idx[3],
+                            idx[0],
+                            idx[4],
+                        ]
+                    )
+
+                    j = j + 8
+                    k = k + 4
+                    l = l + 4
+
+                # 3 parents
+                elif no_p == 3:
+
+                    d = global_elems[Dau[i, :3] - 1, 0]
+                    par = global_elems[Par[i, :3] - 1, 1]
+                    idx = [
+                        global_nodes[Par[i, 0] - 1, 1],
+                        global_nodes[Par[i, 1] - 1, 1],
+                        global_nodes[Par[i, 2] - 1, 1],
+                        global_nodes[Dau[i, 0] - 1, 0],
+                        global_nodes[Dau[i, 1] - 1, 0],
+                        global_nodes[Dau[i, 2] - 1, 0],
+                    ]
+                    idy = [
+                        par[0] * 2,
+                        par[1] * 2,
+                        par[2] * 2,
+                        d[0] * 2 - 1,
+                        d[1] * 2 - 1,
+                        d[2] * 2 - 1,
+                    ]
+
+                    KLM.append([1, -1, 1, -1, 1, -1, 1, -1, 1, -1])
+                    ILM.append(
+                        [k, k, k + 1, k + 1, k + 2, k + 2, k + 3, k + 3, k + 4, k + 4]
+                    )
+                    JLM.append(
+                        [
+                            idx[0],
+                            idx[1],
+                            idx[0],
+                            idx[2],
+                            idx[0],
+                            idx[3],
+                            idx[0],
+                            idx[4],
+                            idx[0],
+                            idx[5],
+                        ]
+                    )
+
+                    HLM.append([k, k + 1, k + 2, k + 3, k + 4])
+                    FLMvecq.append(
+                        [
+                            idy[0],
+                            idy[1],
+                            idy[0],
+                            idy[2],
+                            idy[0],
+                            idy[3],
+                            idy[0],
+                            idy[4],
+                            idy[0],
+                            idy[5],
+                        ]
+                    )
+                    FLMvecp.append(
+                        [
+                            idx[0],
+                            idx[1],
+                            idx[0],
+                            idx[2],
+                            idx[0],
+                            idx[3],
+                            idx[0],
+                            idx[4],
+                            idx[0],
+                            idx[5],
+                        ]
+                    )
+
+                    j = j + 10
+                    k = k + 5
+                    l = l + 5
 
         # Unravels lists and converts to a numpy array
         KLM = [val for sublist in KLM for val in sublist]

@@ -133,6 +133,14 @@ def main():
     # Gets the heart positions
     vasc_mesh.get_heart_pos()
 
+    # Work around for incorrect MatLab indexing whilst still keeping ADAN56 operational
+    # TODO: Fix this.
+    vasc_mesh.global_nodes = vasc_mesh.global_nodes + 1
+    vasc_mesh.global_elems = vasc_mesh.global_elems + 1
+
+    # Gets the Lagrange multiplier values
+    vasc_mesh.lagrange_multipliers()
+
     return True
 
 
