@@ -2731,6 +2731,51 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         return True
 
+    def _lagrange_mult_heart(self):
+        """Gets the lagrange multipliers for the heart position
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        self.IHJ = np.array(
+            (
+                self.hvec[0, 1, 5],
+                self.hvec[0, 0, 15],
+                self.hvec[0, 1, 9],
+                self.hvec[0, 0, 19],
+                self.hvec[0, 1, 16],
+                self.hvec[0, 0, 4],
+                self.hvec[0, 1, 20],
+                self.hvec[0, 0, 8],
+            )
+        )
+
+        max_IH = np.max(self.IH)
+        self.IHI = np.array(
+            (
+                max_IH + 1,
+                max_IH + 1,
+                max_IH + 2,
+                max_IH + 2,
+                max_IH + 3,
+                max_IH + 3,
+                max_IH + 4,
+                max_IH + 4,
+            )
+        )
+
+        self.HIH = np.array(
+            (
+                max_IH + 1,
+                max_IH + 2,
+                max_IH + 3,
+                max_IH + 4,
+            )
+        )
+
+        return True
+
     def get_heart_pos(self):
         """Gets the position of the heart
 
@@ -2835,6 +2880,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         )
 
         self.Qh = np.zeros((2 * ne.size, 1))
+
+        # Gets the Lagrange multiplier positions for the heart
+        self._lagrange_mult_heart()
 
         return True
 
