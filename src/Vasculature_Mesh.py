@@ -107,6 +107,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # This is enabled when Load_Vessel_Properties is called.
         self.use_vessel_properties = False
 
+        # This is enabled after closed loop parameters are loaded.
+        self.load_vessel_types = False
+
         if load_params:
             super().__init__(
                 model_param_filename=model_param_filename,
@@ -2384,6 +2387,13 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Avec1[0, 1, :] = P2[0, 0, :, 0]
 
         A = A0[Avec1]
+
+        # Vectorises closed loop elements
+        if self.load_vessel_types:
+            self.orientation = self.orientation.reshape((1, 1, self.orientation.size))
+            self.c0sq = self.c0sq[Avec1]
+            self.dbdx = (self.c0sq[0, 1, :] - self.c0sq[0, 0, :]) / Le[0, 0, :]
+            self.da0dx = (A[0, 1, :] - A[0, 0, :]) / Le[0, 0, :]
 
         self.A0 = A
         self.elem_lengths = Le

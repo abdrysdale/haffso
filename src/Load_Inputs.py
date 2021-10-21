@@ -186,7 +186,7 @@ class Load_Inputs:
         Args:
             data (pandas dataframe) : A dataframe of the mesh spreadsheet containing the
                 closed loop parameters. data is expected to have the fields:
-                "terminal", "VB", "heart", "vessel_type", "ref_orientation", "oreitnation".
+                "terminal", "VB", "heart", "vessel_type", "ref_orientation", "orientation".
 
         """
 
