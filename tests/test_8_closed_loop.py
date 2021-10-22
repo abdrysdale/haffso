@@ -101,8 +101,8 @@ def test_CL_get_coronary_values():
     assert np.all(vasc_mesh.cor_vec_Q.shape == (1, 2, 136))
     # assert np.sum(vasc_mesh.cor_vec_Q) == 37128
 
-    assert np.all(vasc_mesh.Rc.shape == (9, 1, 8))
-    assert _get_diff(np.sum(vasc_mesh.Rc), 2.788205647029447e7) < tol
+    assert np.all(vasc_mesh.Rc0.shape == (9, 1, 8))
+    assert _get_diff(np.sum(vasc_mesh.Rc0), 2.788205647029447e7) < tol
 
     assert np.all(vasc_mesh.Cc.shape == (8, 1, 8))
     assert _get_diff(np.sum(vasc_mesh.Cc), 4.399829072026266e-4) < tol
@@ -119,8 +119,8 @@ def test_CL_get_coronary_values():
     assert np.all(vasc_mesh.cor1_6.shape == (2, 1, 8))
     # assert np.sum(vasc_mesh.cor1_6) == 67360
 
-    assert np.all(vasc_mesh.Vc.shape == (2, 3, 8))
-    assert _get_diff(np.sum(vasc_mesh.Vc), 31.499999999999993) < tol
+    assert np.all(vasc_mesh.Vc0.shape == (2, 3, 8))
+    assert _get_diff(np.sum(vasc_mesh.Vc0), 31.499999999999993) < tol
 
 
 def test_main():

@@ -107,6 +107,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # This is enabled when Load_Vessel_Properties is called.
         self.use_vessel_properties = False
 
+        # This is enabled after valves are added
+        self.use_valves = False
+
         # This is enabled after closed loop parameters are loaded.
         self.load_vessel_types = False
 
@@ -2026,7 +2029,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Rc[r2pos, 0, 7] = RSeptmyo2m * 0.5
 
         # Assigns output variables
-        self.Rc = Rc
+        self.Rc0 = Rc
         self.RLVmyo1 = RLVmyo1
         self.RLVmyo2 = RLVmyo2
         self.RLVmyo3 = RLVmyo3
@@ -2150,7 +2153,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Vc[:, :, 7] = np.array([VacS2, VvcS2])
 
         # Assigns values
-        self.Vc = Vc
+        self.Vc0 = Vc
         self.Cc = Cc
 
     def get_coronary_values(self):
@@ -3418,12 +3421,46 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         pp = np.zeros((np.shape(IP)[0], 2), int)
 
         if self.use_vessel_properties:
-            Enat, V0, V, Esept, mue, Ks = Parameter_Estimations.elastance_curve(
+            (
+                self.elast,
+                self.V0,
+                V,
+                self.dE,
+                self.mue,
+                self.Ks,
+            ) = Parameter_Estimations.elastance_curve(
                 self.period,
                 self.t,
             )
-            Vm1 = np.copy(V)
-            Vm2 = np.copy(Vm1)
+            self.Vm1 = np.copy(V)
+            self.Vm2 = np.copy(Vm1)
+
+        if self.use_valves:
+
+            # Aortic, tricuspid, pulmonary and mitral flow and valve opening
+            self.Qhm1 = np.copy(self.Qh)
+            self.Qhm2 = np.copy(self.Qhm1)
+            self.zetah = np.zeros((4, 1))
+            self.zetahm1 = np.copy(self.zetah)
+            self.zetahm1 = np.copy(self.zetah)
+
+            # Venous valve parameters
+            no_valves_loc = self.valves[self.valves > 0].size
+            self.zeta = np.ones((1, 1, no_valves_loc))
+            self.zetam1 = np.copy(self.zeta)
+            self.Ko = 0.03 * np.ones((1, 1, no_valves_loc))
+            self.Kc = 0.03 * np.ones((1, 1, no_valves_loc))
+            self.Av = self.A0[0, 1, self.global_elems[self.vva, 1]]
+
+            # Coronary interaction and heart valve parameters
+            self.alpha = 8.2
+            self.Kvo = np.array((0.02, 0.02, 0.03, 0.02))
+            self.Kvc = np.array((0.04, 0.02, 0.04, 0.02))
+            self.Ah = np.array((5.1, 6.9, 6.0, 5.7))
+
+            # Coronary volume
+            self.Vc = np.copy(self.Vc0)
+            self.Rc = np.copy(self.Rc0)
 
         for j in range(0, np.size(R1)):
             K = np.array(
