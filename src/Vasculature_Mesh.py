@@ -1301,9 +1301,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Assigns variables
         self.max_pres = np.array(np.max(CI_vec) + 1, ndmin=1)
-        self.CI_vec = CI_vec
-        self.Z0_vec = Z0_vec
-        self.Z0_vessels = z0_vessels
+        self.CI_vec = CI_vec.astype(int)
+        self.Z0_vec = Z0_vec.astype(int)
+        self.Z0_vessels = z0_vessels.astype(int)
         self.connection = connection
 
         return True
@@ -1315,7 +1315,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         max_pres = self.max_pres
         self.unique_VB_no = np.unique(self.VB_no)[1:]
         self.bcwk = np.zeros((1, 3, self.WKvec.shape[2]))
-        self.evec = np.zeros((1, 2, self.WKvec.shape[2]))
+        self.evec = np.zeros((1, 2, self.WKvec.shape[2]), dtype=int)
 
         j = 0
         for VB in self.unique_VB_no:
@@ -2817,7 +2817,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         ne = np.arange(Rh.size + 16)
 
         # Sets up heart vector
-        self.hvec = np.zeros((1, 2, 23))
+        self.hvec = np.zeros((1, 2, 23), dtype=int)
         self.hvec[0, :, 0] = np.concatenate(
             (self.Pvec[self.global_nodes[Atriacon[0], 1]], nh[0])
         )
@@ -3424,7 +3424,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             (
                 self.elast,
                 self.V0,
-                V,
+                self.V,
                 self.dE,
                 self.mue,
                 self.Ks,
@@ -3432,8 +3432,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 self.period,
                 self.t,
             )
-            self.Vm1 = np.copy(V)
-            self.Vm2 = np.copy(V)
+            self.Vm1 = np.copy(self.V)
+            self.Vm2 = np.copy(self.V)
 
         if self.use_valves:
 
@@ -3495,8 +3495,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         return True
 
     # Initialises the system
-    def initialise(self):
+    def initialise(self, mat_pres_file=None):
         """Initialises the system
+
+        Args:
+            mat_pres_file (str) : The path to the matlab file containing the pressure inputs.
+                Defaults to None.
 
         Returns:
 
@@ -3509,18 +3513,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         JLM = self.JLM
         KLM = self.KLM
         HLM = self.HLM
-        IP = self.IP
         p0arterys = self.p0_artery_sys
         p0veins = self.p0_vein_sys
-        bc_cor1 = self.boundary_condition_cor1
-        bc_cor2 = self.boundary_condition_cor2
-        bc_cor3 = self.boundary_condition_cor3
-        pp = self.pp
         Qvec = self.Qvec
         WKvec = self.WKvec
         wk_model = self.wk_model
         A0 = self.A0
-        beta = self.beta
         nvec = self.nvec
         I = self.I
         J = self.J
@@ -3530,69 +3528,272 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Hwk = self.Hwk
         Kwk = self.Kwk
         global_nodes = self.global_nodes
+        global_elems = self.global_elems
 
-        logger.debug(
-            "Initialising with arguments:\n"
-            f"ILM:\t{ILM.shape}\n"
-            f"JLM:\t{JLM.shape}\n"
-            f"KLM:\t{KLM.shape}\n"
-            f"HLM:\t{HLM.shape}\n"
-            f"IP:\t{IP.shape}\n"
-            f"p0arterys:\t{p0arterys}\n"
-            f"p0veins:\t{p0veins}\n"
-            f"bc_cor1:\t{bc_cor1.shape}\n"
-            f"bc_cor2:\t{bc_cor2.shape}\n"
-            f"bc_cor3:\t{bc_cor3.shape}\n"
-            f"pp:\t{pp.shape}\n"
-            f"Qvec:\t{Qvec.shape}\n"
-            f"WKvec:\t{WKvec.shape}\n"
-            f"A0:\t{A0.shape}\n"
-            f"beta:\t{beta.shape}\n"
-            f"nvec:\t{nvec.shape}\n"
-            f"I:\t{I.shape}\n"
-            f"J:\t{J.shape}\n"
-            f"H:\t{H.shape}\n"
-            f"Iwk:\t{Iwk.shape}\n"
-            f"Jwk:\t{Jwk.shape}\n"
-            f"Hwk:\t{Hwk.shape}\n"
-            f"Kwk:\t{Kwk.shape}\n"
-            f"global_nodes:\t{global_nodes.shape}\n"
-        )
+        if not self.use_vessel_properties:
+            beta = self.beta
+            pp = self.pp
+            bc_cor1 = self.boundary_condition_cor1
+            bc_cor2 = self.boundary_condition_cor2
+            bc_cor3 = self.boundary_condition_cor3
+            IP = self.IP
 
-        # Assigns pressure boundary conditions
-        artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
-        P = np.zeros((np.max(ILM) + 1, 1))
-        P[: np.max(WKvec)] = p0arterys
-        P[artc] = p0arterys
-        P[bc_cor1.flatten()] = 0
-        P[bc_cor2.flatten()] = 0
-        P[bc_cor3.flatten()] = p0veins
-        if wk_model == 5:
-            P[IP, 0] = pp
+            # Assigns pressure boundary conditions
+            artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
+            P = np.zeros((np.max(ILM) + 1, 1))
+            P[: np.max(WKvec)] = p0arterys
+            P[artc] = p0arterys
+            P[bc_cor1.flatten()] = 0
+            P[bc_cor2.flatten()] = 0
+            P[bc_cor3.flatten()] = p0veins
+
+            if wk_model == 5:
+                P[IP, 0] = pp
+
+        else:
+            P = np.zeros((int(np.max(self.IH) + 1), 1))  # Pressure at t_(n+1)
+            sys_cor_art_nodes = np.concatenate((self.sys_art_nodes, self.cor_art_nodes))
+            sys_cor_ven_nodes = np.concatenate((self.sys_ven_nodes, self.cor_ven_nodes))
+            P[sys_cor_art_nodes] = self.p0_artery_sys  # Pressure at t=0
+            P[sys_cor_ven_nodes] = self.p0_vein_sys  # Pressure at t=0
+            P[self.pul_art_nodes] = self.p0_artery_pul  # Pressure at t=0
+            P[self.pul_ven_nodes] = self.p0_vein_pul  # Pressure at t=0
+            P[self.hepport_ven_nodes] = self.p0_vein_hep  # Pressure at t=0
+
+            # Heart pressure
+            P[self.hvec[0, :, :8]] = self.elast[0, 0] * (self.V[0] - self.V0[0])
+            P[self.hvec[0, :, 8:11]] = self.elast[1, 0] * (self.V[1] - self.V0[1])
+            P[self.hvec[0, :, 12:19]] = self.elast[2, 0] * (self.V[2] - self.V0[2])
+            P[self.hvec[0, :, 19:22]] = self.elast[3, 0] * (self.V[3] - self.V0[3])
+            P[self.bcw] = 0
+
+            # Pressure in Windkessel
+            pos1b = np.flatnonzero(P[self.CI_vec[0, 0, :]] == 0)
+            pos2a = np.flatnonzero(P[self.CI_vec[0, 1, :]] > 0)
+            self.load_pressures(mat_pres_file)
+            P[self.PPa[:, 0], 0] = self.PPb[:, 0]
+            P[self.CI_vec[0, 0, pos1b]] = P[self.CI_vec[0, 0, pos2a]] * 1.2
+            self.Pzf = np.zeros(P[self.evec[0, 0, :]].shape) + 5 * mmHg_TO_BARYE
+            self.PzfL = 5 * mmHg_TO_BARYE
+
         p0 = np.copy(P)
         p_icycle = np.copy(P)
-        pext = p0 * 0
+        pext = np.zeros(p0.shape)
         Pm1 = np.copy(P)
         Pm2 = np.copy(P)
 
         # Assigns flow boundary conditions
         Q = np.zeros((int(Qvec[-1]) + 1, 1))
-        Qm1 = np.copy(Q)
-        Qm2 = np.copy(Q)
-        qext = np.zeros((np.max(ILM) + 1, 1))
+        Qm1 = np.copy(Q)  # Flow solutions at t_n
+        Qm2 = np.copy(Q)  # Flow solutions at t_n
+        qext = np.zeros((np.max(ILM) + 1, 1))  # External (prescribed) flows
         Qwk = np.zeros((np.size(WKvec, 2) * 2, 1))
         Qwkm1 = np.copy(Qwk)
         Qwkm2 = np.copy(Qwkm1)
 
-        # Inital Area and Compliance
-        A = (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)) ** 2
-        Ca = (
-            2
-            * A0
-            * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
-            / (beta ** 2)
-        )
-        Alm = A.flatten("F")
+        if self.use_vessel_properties:
+            self.Qv = np.zeros((self.nvecqvv.size, 1))
+            self.Qvm1 = np.copy(self.Qv)
+            self.Qvm2 = np.copy(self.Qv)
+
+            self.Qci = np.zeros((self.CI_vec.shape[2], 1))
+            self.Qcim1 = np.copy(self.Qci)
+            self.Qcim2 = np.copy(self.Qci)
+
+            self.Ql = np.zeros((self.liver_pos.shape[2], 1))
+            self.Qlm1 = np.copy(self.Ql)
+            self.Qlm2 = np.copy(self.Ql)
+
+            nq = np.arange(0, self.liver_pos.shape[2] * 2, 2)
+            self.nvecciq = np.array((nq, nq + 1), ndmin=3)
+
+            nq = np.arange(0, self.WKvec.shape[2] * 2, 2)
+            self.nvecwkq = np.array((nq, nq + 1), ndmin=3)
+
+            nq = np.arange(0, self.liver_pos.shape[2] * 2, 2)
+            self.nveclq = np.array((nq, nq + 1), ndmin=3)
+
+            # Collapse term
+            Pcollapse = -10 * mmHg_TO_BARYE
+            self.b = 2 * self.rho * self.c0sq / (p0[self.nvec, 0] - Pcollapse)
+
+            # Initial area and compliance
+            A = A0 * (
+                (P[nvec, 0] - pext[nvec, 0] - p0[nvec, 0])
+                * self.b
+                / (2 * self.rho * self.c0sq)
+                + 1
+            ) ** (2 / self.b)
+            Ca = (
+                A0
+                / (self.rho * self.c0sq)
+                * (
+                    (P[nvec, 0] - pext[nvec, 0] - p0[nvec, 0])
+                    * self.b
+                    / (2 * self.rho / self.c0sq)
+                    + 1
+                )
+                ** (2 / self.b - 1)
+            )
+
+            # Collapse (col) or does not collapse (ncol)
+            col = np.empty(0, dtype=int)
+            sysvenc = np.concatenate((self.sys_ven_pos, self.headneck_ven_pos))
+            for j in range(sysvenc.size):
+                col = np.append(
+                    col,
+                    np.arange(
+                        global_elems[sysvenc[j], 0], global_elems[sysvenc[j], 1] + 1
+                    ),
+                )
+            col = np.unique(col)
+            self.col = col
+            self.ncol = np.arange(np.max(global_elems))
+            self.ncol = np.delete(self.ncol, col)
+
+            # Numerically calculate compliance
+            self.epsilon = 1e-12
+            self.Pk = np.zeros((2, 2, np.max(col) + 1))
+            self.Pk[0, 0, col] = (  # Node 1 -delta epsilon
+                (2 * self.rho * self.c0sq[0, 0, col])
+                / self.b[0, 0, col]
+                * (
+                    ((A[0, 0, col] - self.epsilon) / A0[0, 0, col])
+                    ** (self.b[0, 0, col] / 2)
+                    - ((A[0, 0, col] - self.epsilon) / A0[0, 0, col])
+                    ** (-3 / 2 + 3 / self.b[0, 0, col])
+                )
+            )
+            self.Pk[0, 1, col] = (  # Node 1 +delta epsilon
+                (2 * self.rho * self.c0sq[0, 0, col])
+                / self.b[0, 0, col]
+                * (
+                    ((A[0, 0, col] + self.epsilon) / A0[0, 0, col])
+                    ** (self.b[0, 0, col] / 2)
+                    - ((A[0, 0, col] + self.epsilon) / A0[0, 0, col])
+                    ** (-3 / 2 + 3 / self.b[0, 0, col])
+                )
+            )
+            self.Pk[1, 0, col] = (  # Node 2 -delta epsilon
+                (2 * self.rho * self.c0sq[0, 1, col])
+                / self.b[0, 1, col]
+                * (
+                    ((A[0, 1, col] - self.epsilon) / A0[0, 1, col])
+                    ** (self.b[0, 1, col] / 2)
+                    - ((A[0, 1, col] - self.epsilon) / A0[0, 1, col])
+                    ** (-3 / 2 + 3 / self.b[0, 1, col])
+                )
+            )
+            self.Pk[1, 1, col] = (  # Node 2 +delta epsilon
+                (2 * self.rho * self.c0sq[0, 1, col])
+                / self.b[0, 1, col]
+                * (
+                    ((A[0, 1, col] + self.epsilon) / A0[0, 1, col])
+                    ** (self.b[0, 1, col] / 2)
+                    - ((A[0, 1, col] + self.epsilon) / A0[0, 1, col])
+                    ** (-3 / 2 + 3 / self.b[0, 1, col])
+                )
+            )
+
+            Ca[0, 0, col] = (
+                (A[0, 0, col] + self.epsilon) - (A[0, 0, col] - self.epsilon)
+            ) / (self.Pk[0, 1, col] - self.Pk[0, 0, col])
+            Ca[0, 1, col] = (
+                (A[0, 1, col] + self.epsilon) - (A[0, 1, col] - self.epsilon)
+            ) / (self.Pk[1, 1, col] - self.Pk[1, 0, col])
+
+            # Updates areas
+            self.Am1 = np.copy(A)
+            self.Am2 = np.copy(A)
+            Alm = np.copy(A)
+
+            # Extra vessels
+            ExtraVstart = global_nodes[[12, 31, 37], 0] - 1
+            ExtraVend = global_nodes[[12, 31, 37], 1] - 1
+            number = np.array([3, 3, 34]) - 1
+
+            # Initialises variables for for loop
+            numberVB = np.zeros(ExtraVend.size, dtype=int)
+            element = np.zeros(ExtraVend.size, dtype=int)
+            element_vascular = np.zeros(ExtraVend.size, dtype=int)
+            self.JE = np.zeros((2, 1, ExtraVend.size))
+            self.IE = np.zeros((2, 1, ExtraVend.size))
+            self.HE = np.zeros((1, 1, ExtraVend.size))
+            self.JEvb = np.zeros((2, 1, ExtraVend.size))
+            self.IEvb = np.zeros((2, 1, ExtraVend.size))
+            self.HEvb = np.zeros((1, 1, ExtraVend.size))
+
+            for j in range(ExtraVend.size):
+
+                numberVB[j] = np.flatnonzero(self.CI_vec == ExtraVend[j]) + 1
+                element[j] = (np.flatnonzero(self.H == ExtraVstart[j]) + 1) / 2
+                element_vascular[j] = numberVB[j] / 2
+                self.JE[:, 0, j] = np.array(
+                    (self.nvec[0, 0, element[j]], self.nvec[0, 1, element[j]])
+                )
+                self.IE[:, 0, j] = np.array(
+                    (self.nvec[0, 0, element[j]], self.nvec[0, 0, element[j]])
+                )
+                self.HE[:, 0, 0] = self.nvec[0, 0, element[j]]
+                self.JEvb[:, 0, j] = np.array(
+                    (self.CI_vec[0, 0, element[j]], self.CI_vec[0, 1, element[j]])
+                )
+                self.IEvb[:, 0, j] = np.array(
+                    (self.CI_vec[0, 0, element[j]], self.CI_vec[0, 0, element[j]])
+                )
+                self.HEvb[:, 0, 0] = self.CI_vec[0, 0, element[j]]
+
+            self.numberV = number.reshape(1, 1, number.size)
+
+            # Total volume (mass conservation check)
+            # TODO: These are set to 0 for some reason...
+            self.V1De = np.zeros((1, 1, A.shape[2]))
+            self.Vwk = np.zeros((1, 1, self.WKvec.shape[2]))  # Windkessel volume
+            self.Vci = np.zeros(
+                (1, 1, self.CI_vec.shape[2])
+            )  # Characteristic impedance
+            self.VL = np.zeros((1, 1, 5))  # Liver volume
+            self.Vh = np.sum(self.V)  # Heart volume
+            self.V1Dem1 = np.copy(self.V1De)
+            self.Vwkm1 = np.copy(self.Vwk)
+            self.Vcim1 = np.copy(self.Vci)
+            self.VLm1 = np.copy(self.VL)
+            self.vc1 = np.zeros((1, 1, int(self.WKvec.shape[2] / 3)))
+            self.vc2 = np.zeros((1, 1, int(self.WKvec.shape[2] / 3)))
+            self.vc1m1 = np.copy(self.vc1)
+            self.vc1m2 = np.copy(self.vc2)
+
+            # Arterial compliance elements
+            self.Kwk[0, 0, self.ilb] = self.k[0] * self.Ca
+            self.Kwk[1, 0, self.ilb] = -self.k[0] * self.Ca
+            self.Kwk[2, 0, self.ilb] = -self.k[0] * self.Ca
+            self.Kwk[3, 0, self.ilb] = self.k[0] * self.Ca
+
+            # Vascular bed resistance
+            self.Kwk[0, 0, self.ilc] = np.divide(1, self.R)
+            self.Kwk[1, 0, self.ilc] = -np.divide(1, self.R)
+            self.Kwk[2, 0, self.ilc] = -np.divide(1, self.R)
+            self.Kwk[3, 0, self.ilc] = np.divide(1, self.R)
+
+            # Venous compliance elements
+            self.Kwk[0, 0, self.ild] = self.k[0] * self.Cv
+            self.Kwk[1, 0, self.ild] = -self.k[0] * self.Cv
+            self.Kwk[2, 0, self.ild] = -self.k[0] * self.Cv
+            self.Kwk[3, 0, self.ild] = self.k[0] * self.Cv
+
+        else:
+
+            # Inital Area and Compliance
+            A = (
+                A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) / beta + np.sqrt(A0)
+            ) ** 2
+            Ca = (
+                2
+                * A0
+                * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
+                / (beta ** 2)
+            )
+            Alm = A.flatten("F")
 
         # Flatten indices
         I = I.flatten("F")

@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import scipy
 import toml
+from scipy.io import loadmat
 from loguru import logger
 
 from src import log
@@ -613,5 +614,21 @@ class Load_Inputs:
         self.vascbed_dat_R = data["Resistance"].to_numpy()
         self.vascbed_dat_art_C = data["ArterialCompliance"].to_numpy()
         self.vascbed_dat_ven_C = data["VenousCompliance"].to_numpy()
+
+        return True
+
+    def load_pressures(self, matfile):
+        """Loads in matlab input pressures
+
+        Args:
+            matfile (str) : Path to the matlab pressure input file.
+
+        Returns:
+                return value (bool) : True if successful, False otherwise.
+        """
+
+        mat_dict = loadmat(matfile)
+        self.PPa = mat_dict["PPa"]
+        self.PPb = mat_dict["PPb"]
 
         return True

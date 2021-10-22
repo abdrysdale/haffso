@@ -144,6 +144,9 @@ def main():
     # Gets boundary conditions
     vasc_mesh.boundary_conditions()
 
+    # Initialises the system
+    vasc_mesh.initialise(mat_pres_file="data/closed_loop/IPressures2.mat")
+
     return True
 
 
