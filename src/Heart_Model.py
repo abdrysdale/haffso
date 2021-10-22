@@ -9,8 +9,11 @@ import matplotlib
 import matplotlib.pyplot as plt
 import skimage.filters
 from loguru import logger
+from src import Parameter_Estimations
 
+# Global parameters
 matplotlib.use("TKAgg")
+mmHg_TO_BARYE = Parameter_Estimations.mmHg_TO_BARYE
 
 
 def smooth_disconuities(
@@ -145,3 +148,112 @@ def generate_myocardium_pressure(
     pres_ventrical = smooth_disconuities(pres_ventrical.flatten("F"))
 
     return pres_ventrical
+
+
+def elastance_curve(T, t):
+    """Heart model elastance curve calculation which takes into account period
+
+    Args:
+        T (float) : Period of heart (s).
+        t (ndarray) : Time axis (s).
+
+    Returns:
+        Enat
+        V0
+        Vstart
+        Esept
+        mue
+        Ks
+    """
+
+    for chamber in range(4):
+
+        if chamber == 0:
+            V0lv = 10
+            v0lv = 136
+            Emin = 0.07 * mmHg_TO_BARYE
+            Emax = 2.8 * mmHg_TO_BARYE
+            tau1 = 0.26875 * T
+            tau1 = 0.4525 * T
+            m1 = 1.32
+            m2 = 21.9
+            Kslv = 0.5e-3
+            onset = 0
+            mulv = 0
+        elif chamber == 1:
+            V0la = 3
+            v0la = 71
+            Emin = 0.09 * mmHg_TO_BARYE
+            Emax = 0.13 * mmHg_TO_BARYE
+            tau1 = 0.0525 * T
+            tau1 = 0.1725 * T
+            m1 = 1.99
+            m2 = 11.2
+            Ksla = 0.25e-3
+            onset = 0
+            mula = 0
+        elif chamber == 2:
+            V0rv = 40
+            v0rv = 172
+            Emin = 0.035 * mmHg_TO_BARYE
+            Emax = 0.450 * mmHg_TO_BARYE
+            tau1 = 0.26875 * T
+            tau1 = 0.4525 * T
+            m1 = 1.32
+            m2 = 21.9
+            Ksla = 1e-3
+            onset = 0
+            murv = 0
+        elif chamber == 3:
+            V0ra = 7
+            v0ra = 67
+            Emin = 0.045 * mmHg_TO_BARYE
+            Emax = 0.09 * mmHg_TO_BARYE
+            tau1 = 0.0525 * T
+            tau1 = 0.1725 * T
+            m1 = 1.99
+            m2 = 11.2
+            Ksla = 0.5 - 3
+            onset = 0.8125 * T
+            mula = 0.05
+
+        # Begins elastance curve
+        g1 = t / tau1 * m1
+        g2 = t / tau2 * m2
+        k = (Emax - Emin) / np.max(g1 / ((1 + g1) * (1 + g2)))
+        E = k * g1 / ((1 + g1) * (1 + g2)) + Emin
+        time = np.max(np.flatnonzero(t <= onset))
+        nt = t.size
+        I = np.flatnonzero(t <= (T - onset))
+        E = np.concatenate((E[I[-1] + 1 :], E[: I.size]))
+        if chamber == 0:
+            Elv = E
+        elif chamber == 1:
+            Ela = E
+        elif chamber == 2:
+            Erv = E
+        elif chamber == 3:
+            Era = E
+
+    elast = np.array((Ela, Elv, Era, Erv))
+    V0 = np.array((V0la, V0lv, V0ra, V0rv))
+    Vstart = np.array((v0la, v0lv, v0ra, v0rv))
+    Ks = np.array((Ksla, Kslv, Ksra, Ksra, Ksrv))
+    kLv = 6
+    kRv = 6
+    kLa = a
+    kRa = a
+    Esept = np.array(
+        (
+            kLa * Ela + kRa * Era,
+            kLv * Elv + KRv * Erv,
+            kLa * Ela + kRa * Era,
+            kLv * Elv + KRv * Erv,
+        ),
+    )
+    Enat = elast * Esept / (elast + Esept)
+    dE = Enat / Esept
+    mue = np.array((mula, mulv, mura, murv))
+    Esept = np.concatenate((Esept[:, -1], Esept[:, :-1]))
+
+    return Enat, V0, Vstart, Esept, mue, Ks

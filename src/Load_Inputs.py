@@ -83,38 +83,45 @@ class Load_Inputs:
         wk_model=5,
         load_wk_values=False,
     ):
-        # Loads in model parameters
-        self.Load_Model_Params_From_TOML(filename=model_param_filename)
 
         # Sets the Windkessel Parameters
         self.wk_model = wk_model
         self.load_wk = load_wk_values
-        if load_wk_values:
-            self.Load_Windkessel(
-                filename="data/ADAN56/Adan56.xls",
-                no_elemements=wk_model,
-                R1_header="Z",
-                R2_header="R",
-                C1_header="C",
-            )
 
-        if scenario == "ADAN56":
-            # Loads in mesh parameters
-            self.Load_Mesh_From_excel(
-                filename=mesh_filename, dx=self.dx, load_names=load_names
-            )
+        if scenario:
 
-            # Loads in inflow parameters (for ADAN inflow is excepted in sheet 3 of the mesh excel sheet).
-            self.Load_Inflow_Params(filename=inflow_filename)
+            # Loads in model parameters
+            self.Load_Model_Params_From_TOML(filename=model_param_filename)
 
-            # Sets the dtau/dx parameter
-            self.tau_const = -8
+            # Loads Windkessel values
+            if load_wk_values:
+                self.Load_Windkessel(
+                    filename="data/ADAN56/Adan56.xls",
+                    no_elemements=wk_model,
+                    R1_header="Z",
+                    R2_header="R",
+                    C1_header="C",
+                )
+
+            if scenario == "ADAN56":
+                # Loads in mesh parameters
+                self.Load_Mesh_From_excel(
+                    filename=mesh_filename, dx=self.dx, load_names=load_names
+                )
+
+                # Loads in inflow parameters (for ADAN inflow is excepted in sheet 3 of the mesh excel sheet).
+                self.Load_Inflow_Params(filename=inflow_filename)
+
+                # Sets the dtau/dx parameter
+                self.tau_const = -8
+
+            else:
+                logger.warning(
+                    f"Scenario {scenario} not recognised! Load parameters manually."
+                )
 
         else:
-            logger.warning(
-                f"Scenario {scenario} not recognised.\n"
-                "Please manually load in mesh, model and inflow parameters."
-            )
+            logger.info("Please manually load in mesh, model and inflow parameters.")
 
     # Loads in model parameters from a TOML file
     def Load_Model_Params_From_TOML(self, filename="data/ADAN56/model_parameters.toml"):

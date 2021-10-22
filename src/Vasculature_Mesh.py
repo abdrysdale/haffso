@@ -100,7 +100,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         scenario="ADAN56",
         wk_model=5,
         load_wk_values=False,
-        load_params=True,
+        load_params=False,  # Currently does nothing
     ):
 
         # Defaults to not using vessel properties for k1, k2 and k3
@@ -119,18 +119,15 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # This is enabled after the liver model has been created
         self.use_liver_model = False
 
-        if load_params:
-            super().__init__(
-                model_param_filename=model_param_filename,
-                mesh_filename=mesh_filename,
-                inflow_filename=inflow_filename,
-                load_names=load_names,
-                scenario=scenario,
-                wk_model=wk_model,
-                load_wk_values=load_wk_values,
-            )
-        else:
-            logger.info("Parameters not loaded and must be created manually.")
+        super().__init__(
+            model_param_filename=model_param_filename,
+            mesh_filename=mesh_filename,
+            inflow_filename=inflow_filename,
+            load_names=load_names,
+            scenario=scenario,
+            wk_model=wk_model,
+            load_wk_values=load_wk_values,
+        )
 
     def _split_vessels(self, valves):
         """Splits the vessels according the valve position.
@@ -1313,6 +1310,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         # Assigns variables for method use.
         max_pres = self.max_pres
         self.unique_VB_no = np.unique(self.VB_no)[1:]
+        self.bcwk = np.zeros((1, 3, self.WKvec.shape[2]))
+        self.evec = np.zeros((1, 2, self.WKvec.shape[2]))
 
         j = 0
         for VB in self.unique_VB_no:
@@ -1340,7 +1339,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     p = np.flatnonzero(self.attached_elem == vbed_art[0])
                     q = np.flatnonzero(self.attached_elem == vbed_ven[0])
 
-                    # Defined but unused: VBname, bcwk, evec
+                    # Defined but unused: VBname, evec
                     self.WKvec[0, :, j] = np.concatenate(
                         (
                             self.CI_vec[0, 1, p],
@@ -1348,6 +1347,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                             max_pres + 1,
                             self.CI_vec[0, 0, q],
                         )
+                    )
+                    self.bcwk[0, :2, j] = np.concatenate((max_pres, max_pres + 1))
+                    self.evec[0, :, j] = np.concatenate(
+                        (self.CI_vec[0, 1, p], self.CI_vec[0, 0, q])
                     )
                     max_pres += 2
                     j += 1
@@ -1365,6 +1368,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                             self.CI_vec[0, 0, q],
                         )
                     )
+                    self.bcwk[0, :, j] = np.concatenate(
+                        (max_pres, max_pres + 1, max_pres + 2)
+                    )
+                    self.evec[0, :, j] = np.concatenate(
+                        (max_pres, self.CI_vec[0, 0, q])
+                    )
                     max_pres += 3
                     j += 1
 
@@ -1381,6 +1390,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                             max_pres + 2,
                         )
                     )
+                    self.bcwk[0, :, j] = np.concatenate(
+                        (max_pres, max_pres + 1, max_pres + 2)
+                    )
+                    self.evec[0, :, j] = np.concatenate(
+                        (self.CI_vec[0, 1, p], max_pres + 2)
+                    )
 
                     max_pres += 3
                     j += 1
@@ -1388,6 +1403,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             else:
                 logger.critical("Vascular bed {VB} unknown!")
                 raise ValueError
+
+        # Removes third dimension if it isn't used
+        if np.all(self.bcwk[0, 2, :] == 0):
+            self.bcwk = self.bcwk[:, :2, :]
 
         return True
 
@@ -1419,6 +1438,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             + np.isin(vbed, self.headneck_ven_pos)
         ]
 
+        self.bc_liver = np.arange(max_pres, max_pres + 3).reshape(1, 3, 1)
+
         if liver_art_pos.size and liver_hepport_pos.size and liver_ven_pos.size:
 
             p = np.flatnonzero(self.attached_elem == liver_art_pos[0])
@@ -1436,8 +1457,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 )
             )
             self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
-
-            self.bc_liver = np.arange(max_pres, max_pres + 3)
             self.evec_liver = self.CI_vec[0, 1, q]
 
         # Only veins (no hepatic portal veins or arteries)
@@ -1446,7 +1465,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         ):
 
             r = np.flatnonzero(self.attached_elem == liver_ven_pos[0])
-
             liver_pos = np.concatenate(
                 (
                     max_pres,
@@ -1456,8 +1474,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 )
             )
             self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
-
-            self.bc_liver = np.arange(max_pres, max_pres + 3)
             self.evec_liver = max_pres
 
         # Only arteries (no veins)
@@ -1476,8 +1492,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 )
             )
             self.liver_pos = liver_pos.reshape(1, liver_pos.size, 1)
-
-            self.bc_liver = np.arange(max_pres, max_pres + 3)
             self.evec_liver = max_pres
 
         else:
@@ -3355,55 +3369,61 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         """
 
         # Assigns internal variables
-        bc_cor1 = self.boundary_condition_cor1
-        bc_cor2 = self.boundary_condition_cor2
-        bc_cor3 = self.boundary_condition_cor3
         p0arterys = self.p0_artery_sys
         p0veins = self.p0_vein_sys
-        R1 = self.R1
-        R2 = self.R2
-        R3 = self.R3
-        C1 = self.C1
-        C2 = self.C2
         WKvec = self.WKvec
         wk_elem = self.wk_model
         no_lagrange_mult = self.no_lagrange_mult
-        IP = self.IP
 
-        logger.debug(
-            "Setting up boundary conditions:\n"
-            f"bc_cor1:\t{bc_cor1.shape}\n"
-            f"bc_cor2:\t{bc_cor2.shape}\n"
-            f"bc_cor3:\t{bc_cor3.shape}\n"
-            f"R1:\t{R1.shape}\n"
-            f"R2:\t{R2.shape}\n"
-            f"R3:\t{R3.shape}\n"
-            f"C1:\t{C1.shape}\n"
-            f"C2:\t{C2.shape}\n"
-            f"WKvec:\t{WKvec.shape}\n"
-            f"no_lagrange_mult:\t{no_lagrange_mult.shape}\n"
-            f"IP:\t{IP.shape}\n"
-        )
-
-        if wk_elem == 5:
-            bcw = np.sort(
-                np.concatenate(
-                    ([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten())
+        if self.use_vessel_properties:
+            bcw = np.concatenate(
+                (
+                    self.bcwk.flatten(),
+                    self.bc_liver.flatten(),
+                    self.bc_cor.flatten(),
                 )
-            )
-        elif wk_elem == 3:
-            bcw = np.sort(np.concatenate((bc_cor1.flatten(), bc_cor2.flatten())))
+            ).astype(int)
+            pn = np.arange(np.max(self.IH) + no_lagrange_mult + 4)
+
         else:
-            logger.critical(
-                f"A {wk_elem} element Windkessel model hasn't been implemented yet.\n"
-                "Also, something should have failed by now. What gives?!\n"
-            )
-            raise NotImplementedError
+            # Loads in params
+            bc_cor1 = self.boundary_condition_cor1
+            bc_cor2 = self.boundary_condition_cor2
+            bc_cor3 = self.boundary_condition_cor3
+            R1 = self.R1
+            R2 = self.R2
+            R3 = self.R3
+            C1 = self.C1
+            C2 = self.C2
+            IP = self.IP
 
-        pn = np.arange(np.max(WKvec) + no_lagrange_mult + 1)
+            if wk_elem == 5:
+                bcw = np.sort(
+                    np.concatenate(
+                        ([0], bc_cor1.flatten(), bc_cor2.flatten(), bc_cor3.flatten())
+                    )
+                )
+            elif wk_elem == 3:
+                bcw = np.sort(np.concatenate((bc_cor1.flatten(), bc_cor2.flatten())))
+            else:
+                logger.critical(
+                    f"A {wk_elem} element Windkessel model hasn't been implemented yet.\n"
+                    "Also, something should have failed by now. What gives?!\n"
+                )
+                raise NotImplementedError
+
+            pn = np.arange(np.max(WKvec) + no_lagrange_mult + 1)
+
         pn = np.delete(pn, bcw, 0)
-
         pp = np.zeros((np.shape(IP)[0], 2), int)
+
+        if self.use_vessel_properties:
+            Enat, V0, V, Esept, mue, Ks = Parameter_Estimations.elastance_curve(
+                self.period,
+                self.t,
+            )
+            Vm1 = np.copy(V)
+            Vm2 = np.copy(Vm1)
 
         for j in range(0, np.size(R1)):
             K = np.array(

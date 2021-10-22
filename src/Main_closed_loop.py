@@ -62,7 +62,7 @@ def main():
     """
 
     # load_params is disabled to manually load the parameters
-    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
+    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(scenario=False)
 
     # Loads in model parameters
     vasc_mesh.Load_Model_Params_From_TOML(
@@ -140,6 +140,9 @@ def main():
 
     # Gets the Lagrange multiplier values
     vasc_mesh.lagrange_multipliers()
+
+    # Gets boundary conditions
+    # vasc_mesh.boundary_conditions()
 
     return True
 
