@@ -142,7 +142,7 @@ def main():
     vasc_mesh.lagrange_multipliers()
 
     # Gets boundary conditions
-    # vasc_mesh.boundary_conditions()
+    vasc_mesh.boundary_conditions()
 
     return True
 

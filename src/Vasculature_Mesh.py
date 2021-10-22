@@ -13,6 +13,7 @@ from scipy import interpolate
 # Local imports
 from src import Load_Inputs
 from src import Parameter_Estimations
+from src import Heart_Model
 from src import log
 
 # Global Values
@@ -3418,7 +3419,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             pn = np.arange(np.max(WKvec) + no_lagrange_mult + 1)
 
         pn = np.delete(pn, bcw, 0)
-        pp = np.zeros((np.shape(IP)[0], 2), int)
 
         if self.use_vessel_properties:
             (
@@ -3428,12 +3428,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                 self.dE,
                 self.mue,
                 self.Ks,
-            ) = Parameter_Estimations.elastance_curve(
+            ) = Heart_Model.elastance_curve(
                 self.period,
                 self.t,
             )
             self.Vm1 = np.copy(V)
-            self.Vm2 = np.copy(Vm1)
+            self.Vm2 = np.copy(V)
 
         if self.use_valves:
 
@@ -3462,39 +3462,36 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             self.Vc = np.copy(self.Vc0)
             self.Rc = np.copy(self.Rc0)
 
-        for j in range(0, np.size(R1)):
-            K = np.array(
-                [
-                    [1 / R1[j], -1 / R1[j], 0, 0],
-                    [-1 / R1[j], 1 / R1[j] + 1 / R2[j], -1 / R2[j], 0],
-                    [0, -1 / R2[j], 1 / R2[j] + 1 / R3[j], -1 / R3[j]],
-                    [0, 0, -1 / R3[j], 1 / R3[j]],
-                ]
-            )
-        f = np.zeros((4, 1))
-        f = f - np.matmul(K[:, [0, 3]], [[p0arterys], [p0veins]])
-        f = np.delete(f, [0, 3], 0)
-        K = np.delete(K, [0, 3], 0)
-        K = np.delete(K, [0, 3], 1)
-        pp1 = np.linalg.solve(K, f)
-        pp[j, 0] = pp1[0]
-        pp[j, 1] = pp1[1]
+        if not self.use_vessel_properties:
+
+            pp = np.zeros((np.shape(IP)[0], 2), int)
+
+            for j in range(0, np.size(R1)):
+                K = np.array(
+                    [
+                        [1 / R1[j], -1 / R1[j], 0, 0],
+                        [-1 / R1[j], 1 / R1[j] + 1 / R2[j], -1 / R2[j], 0],
+                        [0, -1 / R2[j], 1 / R2[j] + 1 / R3[j], -1 / R3[j]],
+                        [0, 0, -1 / R3[j], 1 / R3[j]],
+                    ]
+                )
+            f = np.zeros((4, 1))
+            f = f - np.matmul(K[:, [0, 3]], [[p0arterys], [p0veins]])
+            f = np.delete(f, [0, 3], 0)
+            K = np.delete(K, [0, 3], 0)
+            K = np.delete(K, [0, 3], 1)
+            pp1 = np.linalg.solve(K, f)
+            pp[j, 0] = pp1[0]
+            pp[j, 1] = pp1[1]
+
+            self.pp = pp
+            self.f = f
+            self.K = K
 
         # Updates internal variables
         self.bcw = bcw
         self.pn = pn
-        self.pp = pp
-        self.f = f
-        self.K = K
 
-        logger.info(
-            "boundary_conditions finished, updating...:\n"
-            f"bcw:\t{bcw.shape}\n"
-            f"pn:\t{pn.shape}\n"
-            f"pp:\t{pp.shape}\n"
-            f"f:\t{f.shape}\n"
-            f"K:\t{K.shape}\n"
-        )
         return True
 
     # Initialises the system

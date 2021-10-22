@@ -174,7 +174,7 @@ def elastance_curve(T, t):
             Emin = 0.07 * mmHg_TO_BARYE
             Emax = 2.8 * mmHg_TO_BARYE
             tau1 = 0.26875 * T
-            tau1 = 0.4525 * T
+            tau2 = 0.4525 * T
             m1 = 1.32
             m2 = 21.9
             Kslv = 0.5e-3
@@ -186,7 +186,7 @@ def elastance_curve(T, t):
             Emin = 0.09 * mmHg_TO_BARYE
             Emax = 0.13 * mmHg_TO_BARYE
             tau1 = 0.0525 * T
-            tau1 = 0.1725 * T
+            tau2 = 0.1725 * T
             m1 = 1.99
             m2 = 11.2
             Ksla = 0.25e-3
@@ -198,10 +198,10 @@ def elastance_curve(T, t):
             Emin = 0.035 * mmHg_TO_BARYE
             Emax = 0.450 * mmHg_TO_BARYE
             tau1 = 0.26875 * T
-            tau1 = 0.4525 * T
+            tau2 = 0.4525 * T
             m1 = 1.32
             m2 = 21.9
-            Ksla = 1e-3
+            Ksrv = 1e-3
             onset = 0
             murv = 0
         elif chamber == 3:
@@ -210,12 +210,12 @@ def elastance_curve(T, t):
             Emin = 0.045 * mmHg_TO_BARYE
             Emax = 0.09 * mmHg_TO_BARYE
             tau1 = 0.0525 * T
-            tau1 = 0.1725 * T
+            tau2 = 0.1725 * T
             m1 = 1.99
             m2 = 11.2
-            Ksla = 0.5 - 3
+            Ksra = 0.5 - 3
             onset = 0.8125 * T
-            mula = 0.05
+            mura = 0.05
 
         # Begins elastance curve
         g1 = t / tau1 * m1
@@ -238,22 +238,22 @@ def elastance_curve(T, t):
     elast = np.array((Ela, Elv, Era, Erv))
     V0 = np.array((V0la, V0lv, V0ra, V0rv))
     Vstart = np.array((v0la, v0lv, v0ra, v0rv))
-    Ks = np.array((Ksla, Kslv, Ksra, Ksra, Ksrv))
+    Ks = np.array((Ksla, Kslv, Ksra, Ksrv))
     kLv = 6
     kRv = 6
-    kLa = a
-    kRa = a
+    kLa = 2
+    kRa = 2
     Esept = np.array(
         (
             kLa * Ela + kRa * Era,
-            kLv * Elv + KRv * Erv,
+            kLv * Elv + kRv * Erv,
             kLa * Ela + kRa * Era,
-            kLv * Elv + KRv * Erv,
+            kLv * Elv + kRv * Erv,
         ),
     )
     Enat = elast * Esept / (elast + Esept)
     dE = Enat / Esept
     mue = np.array((mula, mulv, mura, murv))
-    Esept = np.concatenate((Esept[:, -1], Esept[:, :-1]))
+    Esept = np.roll(Esept, 1, axis=1)
 
     return Enat, V0, Vstart, Esept, mue, Ks
