@@ -64,7 +64,7 @@ Installation (Singularity)
 
         singularity shell -w --bind "$(pwd)":/app centos-nix.sif
 
-* From within the docker image, change to the `/app` directory and spawn the poetry shell with::
+* From within the singularity container, change to the `/app` directory and spawn the poetry shell with::
 
         poetry shell
 
