@@ -250,13 +250,17 @@ def solver(vasc_mesh):
         bc_cor1 = vasc_mesh.boundary_condition_cor1
         bc_cor2 = vasc_mesh.boundary_condition_cor2
         bc_cor3 = vasc_mesh.boundary_condition_cor3
-        tau_const = vasc_mesh.tau_const
+
+    else:
+        R = vasc_mesh.R
+        R0 = vasc_mesh.R0
 
     mu = vasc_mesh.mu
     rho = vasc_mesh.rho
     max_cycle = vasc_mesh.max_cycle
     tol = vasc_mesh.tol
     ncycle = vasc_mesh.ncycle
+    tau_const = vasc_mesh.tau_const
     L = vasc_mesh.elem_lengths
     Q = vasc_mesh.Q
     t = vasc_mesh.t
@@ -346,6 +350,16 @@ def solver(vasc_mesh):
                 Pm1[bcw] = np.copy(P[bcw])
                 Pm2[bcw] = np.copy(P[bcw])
                 fLMvecq -= 1
+
+            # Vascular bed resistance
+            if vasc_mesh.use_vessel_properties:
+                pos = np.flatnonzero(P[vasc_mesh.evec[0, 0, :]] > vasc_mesh.Pzf)
+                pos1 = np.flatnonzero(P[vasc_mesh.evec[0, 0, :]] <= vasc_mesh.Pzf)
+                DP = (vasc_mesh.p0[vasc_mesh.evec[0, 0, pos]] - vasc_mesh.Pzf[pos]) / (
+                    P[vasc_mesh.evec[0, 0, pos]] - vasc_mesh.Pzf[pos]
+                )
+                R[pos] = R0[pos] * DP[:, 0]
+                R[pos1] = np.inf
 
             dqdx = (Qm1.flatten()[nvecq] ** 2) / (A)
             dqdx = (dqdx[0, 1, :] - dqdx[0, 0, :]) / L[0, 0, :]

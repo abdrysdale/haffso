@@ -3774,6 +3774,9 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             self.vc1m1 = np.copy(self.vc1)
             self.vc1m2 = np.copy(self.vc2)
 
+            # Changes capillary resistance and compliance
+            self.R0 = np.copy(self.R)
+
             # Arterial compliance elements
             self.Kwk[0, 0, self.ilb] = self.k[0] * self.Ca
             self.Kwk[1, 0, self.ilb] = -self.k[0] * self.Ca

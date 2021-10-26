@@ -117,11 +117,14 @@ class Load_Inputs:
                 self.tau_const = -8
 
             else:
+
                 logger.warning(
                     f"Scenario {scenario} not recognised! Load parameters manually."
                 )
 
         else:
+            # Sets the dtau/dx parameter
+            self.tau_const = -22
             logger.info("Please manually load in mesh, model and inflow parameters.")
 
     # Loads in model parameters from a TOML file
