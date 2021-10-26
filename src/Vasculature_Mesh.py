@@ -1640,7 +1640,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.ilb = np.arange(0, max_step, 3)
         self.ilc = np.arange(1, max_step, 3)
         self.ild = np.arange(2, max_step, 3)
-        WKvec_rtn = np.zeros((1, 2, max_step))
+        WKvec_rtn = np.zeros((1, 2, max_step), dtype=int)
 
         WKvec_rtn[:, :, self.ilb] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 1, :]))
         WKvec_rtn[:, :, self.ilc] = np.array((self.WKvec[0, 0, :], self.WKvec[0, 3, :]))
@@ -3336,8 +3336,19 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         ILM = np.array(ILM).flatten()
         JLM = np.array(JLM).flatten() - 1
         HLM = np.array(HLM).flatten()
-        FLMvecq = np.array(FLMvecq)
-        FLMvecp = np.array(FLMvecp)
+
+        # Puts into format:
+        # idx_0[0], idx_0[1]
+        # ...       ...
+        # idx_0[0], idx_0[i]
+        # ...       ...
+        # idx_n[0], idx_n[j]
+        # For n junctions with i and j Lagrange multipliers for the 1st and last junctions
+        # respectively
+        FLMvecq = np.array([val for sublist in FLMvecq for val in sublist])
+        FLMvecq = FLMvecq.reshape(int(FLMvecq.size / 2), 2, order="C")
+        FLMvecp = np.array([val for sublist in FLMvecp for val in sublist])
+        FLMvecp = FLMvecp.reshape(int(FLMvecp.size / 2), 2, order="C")
 
         # Updates internal variables
         self.KLM = KLM

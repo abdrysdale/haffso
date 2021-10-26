@@ -147,6 +147,9 @@ def main():
     # Initialises the system
     vasc_mesh.initialise(mat_pres_file="data/closed_loop/IPressures2.mat")
 
+    # Solves the system
+    # Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
+
     return True
 
 

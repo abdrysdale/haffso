@@ -232,8 +232,26 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
 # Main solver function
 def solver(vasc_mesh):
 
-    # Loads in input parameters from Vascular_Mesh object.
-    inlet_pres = vasc_mesh.inlet_pres
+    ### Loads in input parameters from Vascular_Mesh object ##
+    # This is done for increased speed in the main loop.
+
+    # Loads in ADANspecific parameters
+    if not vasc_mesh.use_vessel_properties:
+        inlet_pres = vasc_mesh.inlet_pres
+        C1 = vasc_mesh.C1
+        C2 = vasc_mesh.C2
+        R1 = vasc_mesh.R1
+        R2 = vasc_mesh.R2
+        ile = vasc_mesh.ild
+        ilf = vasc_mesh.ilf
+        ilg = vasc_mesh.ilg
+        inflow = vasc_mesh.inflow
+        outlet_pres = vasc_mesh.outlet_pres
+        bc_cor1 = vasc_mesh.boundary_condition_cor1
+        bc_cor2 = vasc_mesh.boundary_condition_cor2
+        bc_cor3 = vasc_mesh.boundary_condition_cor3
+        tau_const = vasc_mesh.tau_const
+
     mu = vasc_mesh.mu
     rho = vasc_mesh.rho
     max_cycle = vasc_mesh.max_cycle
@@ -256,23 +274,11 @@ def solver(vasc_mesh):
     Ca = vasc_mesh.Ca
     nvec = vasc_mesh.nvec
     k = vasc_mesh.k
-    C1 = vasc_mesh.C1
-    C2 = vasc_mesh.C2
-    R1 = vasc_mesh.R1
-    R2 = vasc_mesh.R2
     WKvec = vasc_mesh.WKvec
-    ile = vasc_mesh.ild
-    ilf = vasc_mesh.ilf
-    ilg = vasc_mesh.ilg
     fLMvecq = vasc_mesh.fLMvecq
     Alm = vasc_mesh.Alm
     Kwk = vasc_mesh.Kwk
     KLM = vasc_mesh.KLM
-    inflow = vasc_mesh.inflow
-    bc_cor1 = vasc_mesh.boundary_condition_cor1
-    bc_cor2 = vasc_mesh.boundary_condition_cor2
-    bc_cor3 = vasc_mesh.boundary_condition_cor3
-    outlet_pres = vasc_mesh.outlet_pres
     A0 = vasc_mesh.A0
     p0 = vasc_mesh.p0
     pext = vasc_mesh.pext
@@ -287,7 +293,6 @@ def solver(vasc_mesh):
     i = vasc_mesh.i
     Qwkm1 = vasc_mesh.Qwkm1
     Qwk = vasc_mesh.Qwk
-    tau_const = vasc_mesh.tau_const
 
     # Start code for time loop
     eps = 2
