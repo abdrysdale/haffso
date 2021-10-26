@@ -1343,7 +1343,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
                     p = np.flatnonzero(self.attached_elem == vbed_art[0])
                     q = np.flatnonzero(self.attached_elem == vbed_ven[0])
 
-                    # Defined but unused: VBname, evec
+                    # Defined but unused: VBname
                     self.WKvec[0, :, j] = np.concatenate(
                         (
                             self.CI_vec[0, 1, p],
@@ -1575,6 +1575,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             ]
         )
         self.liver_lumped = self.liver_lumped[self.liver_lumped != 0]
+        self.liver_lumped0 = np.copy(self.liver_lumped)
 
         return True
 
@@ -3809,11 +3810,12 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             )
             Alm = A.flatten("F")
 
+            Kwk = Kwk.flatten("F")
+
         # Flatten indices
         I = I.flatten("F")
         J = J.flatten("F")
         H = H.flatten("F")
-        Kwk = Kwk.flatten("F")
         Iwk = Iwk.flatten("F")
         Jwk = Jwk.flatten("F")
         Hwk = Hwk.flatten("F")

@@ -252,6 +252,7 @@ def solver(vasc_mesh):
         bc_cor3 = vasc_mesh.boundary_condition_cor3
 
     else:
+        ilc = vasc_mesh.ilc
         R = vasc_mesh.R
         R0 = vasc_mesh.R0
 
@@ -355,11 +356,24 @@ def solver(vasc_mesh):
             if vasc_mesh.use_vessel_properties:
                 pos = np.flatnonzero(P[vasc_mesh.evec[0, 0, :]] > vasc_mesh.Pzf)
                 pos1 = np.flatnonzero(P[vasc_mesh.evec[0, 0, :]] <= vasc_mesh.Pzf)
-                DP = (vasc_mesh.p0[vasc_mesh.evec[0, 0, pos]] - vasc_mesh.Pzf[pos]) / (
+                DP = (p0[vasc_mesh.evec[0, 0, pos]] - vasc_mesh.Pzf[pos]) / (
                     P[vasc_mesh.evec[0, 0, pos]] - vasc_mesh.Pzf[pos]
                 )
                 R[pos] = R0[pos] * DP[:, 0]
                 R[pos1] = np.inf
+
+                Kwk[0, 0, ilc] = 1 / R
+                Kwk[1, 0, ilc] = -1 / R
+                Kwk[2, 0, ilc] = -1 / R
+                Kwk[3, 0, ilc] = 1 / R
+
+                pos = np.flatnonzero(P[vasc_mesh.evec_liver] > vasc_mesh.PzfL)
+                pos1 = np.flatnonzero(P[vasc_mesh.evec_liver] <= vasc_mesh.PzfL)
+                DP = (p0[vasc_mesh.evec_liver] - vasc_mesh.PzfL) / (
+                    P[vasc_mesh.evec_liver] - vasc_mesh.PzfL
+                )
+                vasc_mesh.liver_lumped[pos] = vasc_mesh.liver_lumped0[pos] * DP
+                vasc_mesh.liver_lumped[pos1] = np.inf
 
             dqdx = (Qm1.flatten()[nvecq] ** 2) / (A)
             dqdx = (dqdx[0, 1, :] - dqdx[0, 0, :]) / L[0, 0, :]
