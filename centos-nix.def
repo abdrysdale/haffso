@@ -41,4 +41,4 @@ From: xsede/centos-nix-base:latest
 %help
     This is a container for converting a base CentOS Nix
     docker image into a singularity container.
-	This then sets up the container for the renal analysis.
+	This then sets up the container for the analysis.
