@@ -1,36 +1,22 @@
-# Dockerfile to create an environment that contains the Nix package manager.
-FROM alpine
+# Dockerfile to create python 3.8.8 environment
+FROM python:3.8.8
 
-# Enable HTTPS support in wget and set nsswitch.conf to make resolution work within containers
-RUN apk add --no-cache --update openssl \
-  && echo hosts: dns files > /etc/nsswitch.conf
+# Sets up the /app/ directory with the correct scripts
+RUN mkdir -p /app/src
+RUN mkdir -p /app/data
+COPY pyproject.toml /app/
+COPY poetry.lock /app/
+COPY src/ /app/src/
+COPY data/ /app/data/
 
-# Download Nix and install it into the system.
-RUN wget https://nixos.org/releases/nix/nix-2.3/nix-2.3-x86_64-linux.tar.xz \
-  && tar xf nix-2.3-x86_64-linux.tar.xz \
-  && addgroup -g 30000 -S nixbld \
-  && for i in $(seq 1 30); do adduser -S -D -h /var/empty -g "Nix build user $i" -u $((30000 + i)) -G nixbld nixbld$i ; done \
-  && mkdir -m 0755 /etc/nix \
-  && echo 'sandbox = false' > /etc/nix/nix.conf \
-  && mkdir -m 0755 /nix && USER=root sh nix-*-x86_64-linux/install \
-  && ln -s /nix/var/nix/profiles/default/etc/profile.d/nix.sh /etc/profile.d/ \
-  && rm -r /nix-*-x86_64-linux* \
-  && rm -rf /var/cache/apk/* \
-  && /nix/var/nix/profiles/default/bin/nix-collect-garbage --delete-old \
-  && /nix/var/nix/profiles/default/bin/nix-store --optimise \
-  && /nix/var/nix/profiles/default/bin/nix-store --verify --check-contents
+# Sets up the environment
+WORKDIR /app
+ENV PYTHONPATH=${PYTHONPATH}:${PWD}
 
-ONBUILD ENV \
-    ENV=/etc/profile \
-    USER=root \
-    PATH=/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:/bin:/sbin:/usr/bin:/usr/sbin \
-    GIT_SSL_CAINFO=/nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt \
-    NIX_SSL_CERT_FILE=/nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt
+# Installs the packages
+RUN pip3 install poetry
+RUN poetry config virtualenvs.create false
+RUN poetry install --no-interaction
 
-ENV \
-    ENV=/etc/profile \
-    USER=root \
-    PATH=/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:/bin:/sbin:/usr/bin:/usr/sbin \
-    GIT_SSL_CAINFO=/nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt \
-    NIX_SSL_CERT_FILE=/nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt \
-    NIX_PATH=/nix/var/nix/profiles/per-user/root/channels
+# Runs the a script in the poetry shell
+CMD ["cd", "/app;", "poetry", "shell", "$@"]
