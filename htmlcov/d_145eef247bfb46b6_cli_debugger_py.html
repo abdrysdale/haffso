@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/cli_debugger.py: 7%</title>
+    <title>Coverage for src/cli_debugger.py: 14%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/cli_debugger.py</b> :
-            <span class="pc_cov">7%</span>
+            <span class="pc_cov">14%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             181 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">12 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">169 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">25 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">156 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -73,10 +73,10 @@
     <p id="t19" class="run"><span class="n"><a href="#t19">19</a></span><span class="t"><span class="key">from</span> <span class="nam">src</span> <span class="key">import</span> <span class="nam">Main_ADAN56</span>&nbsp;</span><span class="r"></span></p>
     <p id="t20" class="pln"><span class="n"><a href="#t20">20</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t21" class="pln"><span class="n"><a href="#t21">21</a></span><span class="t"><span class="com"># Sets use of graphical backend for matplotlib</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t22" class="mis show_mis"><span class="n"><a href="#t22">22</a></span><span class="t"><span class="nam">matplotlib</span><span class="op">.</span><span class="nam">use</span><span class="op">(</span><span class="str">"TKAgg"</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t22" class="run"><span class="n"><a href="#t22">22</a></span><span class="t"><span class="nam">matplotlib</span><span class="op">.</span><span class="nam">use</span><span class="op">(</span><span class="str">"TKAgg"</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t23" class="pln"><span class="n"><a href="#t23">23</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t24" class="pln"><span class="n"><a href="#t24">24</a></span><span class="t"><span class="com"># Class for the network object.</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t25" class="mis show_mis"><span class="n"><a href="#t25">25</a></span><span class="t"><span class="key">class</span> <span class="nam">network_variables</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t25" class="run"><span class="n"><a href="#t25">25</a></span><span class="t"><span class="key">class</span> <span class="nam">network_variables</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t26" class="pln"><span class="n"><a href="#t26">26</a></span><span class="t">    <span class="str">"""Class to store the network variables</span>&nbsp;</span><span class="r"></span></p>
     <p id="t27" class="pln"><span class="n"><a href="#t27">27</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t28" class="pln"><span class="n"><a href="#t28">28</a></span><span class="t"><span class="str">    Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -100,7 +100,7 @@
     <p id="t46" class="pln"><span class="n"><a href="#t46">46</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t47" class="pln"><span class="n"><a href="#t47">47</a></span><span class="t"><span class="str">    """</span>&nbsp;</span><span class="r"></span></p>
     <p id="t48" class="pln"><span class="n"><a href="#t48">48</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t49" class="mis show_mis"><span class="n"><a href="#t49">49</a></span><span class="t">    <span class="key">def</span> <span class="nam">__init__</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">Q</span><span class="op">,</span> <span class="nam">P</span><span class="op">,</span> <span class="nam">t</span><span class="op">,</span> <span class="nam">x</span><span class="op">,</span> <span class="nam">global_nodes</span><span class="op">,</span> <span class="nam">vessel_names</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t49" class="run"><span class="n"><a href="#t49">49</a></span><span class="t">    <span class="key">def</span> <span class="nam">__init__</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">Q</span><span class="op">,</span> <span class="nam">P</span><span class="op">,</span> <span class="nam">t</span><span class="op">,</span> <span class="nam">x</span><span class="op">,</span> <span class="nam">global_nodes</span><span class="op">,</span> <span class="nam">vessel_names</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t50" class="pln"><span class="n"><a href="#t50">50</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t51" class="pln"><span class="n"><a href="#t51">51</a></span><span class="t">        <span class="com"># Assigns the variables to internal properties</span>&nbsp;</span><span class="r"></span></p>
     <p id="t52" class="mis show_mis"><span class="n"><a href="#t52">52</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">Q</span> <span class="op">=</span> <span class="nam">Q</span>&nbsp;</span><span class="r"></span></p>
@@ -120,7 +120,7 @@
     <p id="t66" class="pln"><span class="n"><a href="#t66">66</a></span><span class="t">        <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t67" class="pln"><span class="n"><a href="#t67">67</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t68" class="pln"><span class="n"><a href="#t68">68</a></span><span class="t">    <span class="com"># Returns the pressure and flow arrays from the type of query</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t69" class="mis show_mis"><span class="n"><a href="#t69">69</a></span><span class="t">    <span class="key">def</span> <span class="nam">get_array_from_query</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">vessel_index</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">t_pos</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">x_pos</span><span class="op">=</span><span class="key">None</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t69" class="run"><span class="n"><a href="#t69">69</a></span><span class="t">    <span class="key">def</span> <span class="nam">get_array_from_query</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">vessel_index</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">t_pos</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">x_pos</span><span class="op">=</span><span class="key">None</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t70" class="pln"><span class="n"><a href="#t70">70</a></span><span class="t">        <span class="str">"""Returns the pressure and flow arrays from the type of query.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t71" class="pln"><span class="n"><a href="#t71">71</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t72" class="pln"><span class="n"><a href="#t72">72</a></span><span class="t"><span class="str">        Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -186,7 +186,7 @@
     <p id="t132" class="pln"><span class="n"><a href="#t132">132</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t133" class="pln"><span class="n"><a href="#t133">133</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t134" class="pln"><span class="n"><a href="#t134">134</a></span><span class="t"><span class="com"># Reads in "true" network values</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t135" class="mis show_mis"><span class="n"><a href="#t135">135</a></span><span class="t"><span class="key">def</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">filename</span><span class="op">,</span> <span class="nam">variable_name</span><span class="op">=</span><span class="str">""</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t135" class="run"><span class="n"><a href="#t135">135</a></span><span class="t"><span class="key">def</span> <span class="nam">get_true_network_values</span><span class="op">(</span><span class="nam">filename</span><span class="op">,</span> <span class="nam">variable_name</span><span class="op">=</span><span class="str">""</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t136" class="pln"><span class="n"><a href="#t136">136</a></span><span class="t">    <span class="str">"""Gets the true network values from a file.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t137" class="pln"><span class="n"><a href="#t137">137</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t138" class="pln"><span class="n"><a href="#t138">138</a></span><span class="t"><span class="str">    Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -222,7 +222,7 @@
     <p id="t168" class="pln"><span class="n"><a href="#t168">168</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t169" class="pln"><span class="n"><a href="#t169">169</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t170" class="pln"><span class="n"><a href="#t170">170</a></span><span class="t"><span class="com"># Repeats periodics axis</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t171" class="mis show_mis"><span class="n"><a href="#t171">171</a></span><span class="t"><span class="key">def</span> <span class="nam">repeat_periodic_axis</span><span class="op">(</span><span class="nam">axis</span><span class="op">,</span> <span class="nam">periods</span><span class="op">,</span> <span class="nam">final_step</span><span class="op">=</span><span class="key">None</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t171" class="run"><span class="n"><a href="#t171">171</a></span><span class="t"><span class="key">def</span> <span class="nam">repeat_periodic_axis</span><span class="op">(</span><span class="nam">axis</span><span class="op">,</span> <span class="nam">periods</span><span class="op">,</span> <span class="nam">final_step</span><span class="op">=</span><span class="key">None</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t172" class="pln"><span class="n"><a href="#t172">172</a></span><span class="t">    <span class="str">"""Repeats an axis over a number of periods</span>&nbsp;</span><span class="r"></span></p>
     <p id="t173" class="pln"><span class="n"><a href="#t173">173</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t174" class="pln"><span class="n"><a href="#t174">174</a></span><span class="t"><span class="str">    Say a time axis is used to represent a single heart beat.</span>&nbsp;</span><span class="r"></span></p>
@@ -257,7 +257,7 @@
     <p id="t203" class="pln"><span class="n"><a href="#t203">203</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t204" class="pln"><span class="n"><a href="#t204">204</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t205" class="pln"><span class="n"><a href="#t205">205</a></span><span class="t"><span class="com"># Initialises variables</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t206" class="mis show_mis"><span class="n"><a href="#t206">206</a></span><span class="t"><span class="key">def</span> <span class="nam">init_variables</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t206" class="run"><span class="n"><a href="#t206">206</a></span><span class="t"><span class="key">def</span> <span class="nam">init_variables</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t207" class="pln"><span class="n"><a href="#t207">207</a></span><span class="t">    <span class="nam">main_function</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t208" class="pln"><span class="n"><a href="#t208">208</a></span><span class="t">    <span class="nam">true_value_filename</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t209" class="pln"><span class="n"><a href="#t209">209</a></span><span class="t">    <span class="nam">true_variable_name_pres</span><span class="op">=</span><span class="str">""</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -340,7 +340,7 @@
     <p id="t286" class="pln"><span class="n"><a href="#t286">286</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t287" class="pln"><span class="n"><a href="#t287">287</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t288" class="pln"><span class="n"><a href="#t288">288</a></span><span class="t"><span class="com"># Creates a comparison plot</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t289" class="mis show_mis"><span class="n"><a href="#t289">289</a></span><span class="t"><span class="key">def</span> <span class="nam">comparison_plot</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t289" class="run"><span class="n"><a href="#t289">289</a></span><span class="t"><span class="key">def</span> <span class="nam">comparison_plot</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t290" class="pln"><span class="n"><a href="#t290">290</a></span><span class="t">    <span class="nam">true_x</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t291" class="pln"><span class="n"><a href="#t291">291</a></span><span class="t">    <span class="nam">true_y_pres</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t292" class="pln"><span class="n"><a href="#t292">292</a></span><span class="t">    <span class="nam">true_y_flow</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -411,7 +411,7 @@
     <p id="t357" class="pln"><span class="n"><a href="#t357">357</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t358" class="pln"><span class="n"><a href="#t358">358</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t359" class="pln"><span class="n"><a href="#t359">359</a></span><span class="t"><span class="com"># Calculates some standard metrics</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t360" class="mis show_mis"><span class="n"><a href="#t360">360</a></span><span class="t"><span class="key">def</span> <span class="nam">metrics</span><span class="op">(</span><span class="nam">x</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t360" class="run"><span class="n"><a href="#t360">360</a></span><span class="t"><span class="key">def</span> <span class="nam">metrics</span><span class="op">(</span><span class="nam">x</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t361" class="pln"><span class="n"><a href="#t361">361</a></span><span class="t">    <span class="str">"""Calculates some default array metrics</span>&nbsp;</span><span class="r"></span></p>
     <p id="t362" class="pln"><span class="n"><a href="#t362">362</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t363" class="pln"><span class="n"><a href="#t363">363</a></span><span class="t"><span class="str">    Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -441,7 +441,7 @@
     <p id="t387" class="pln"><span class="n"><a href="#t387">387</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t388" class="pln"><span class="n"><a href="#t388">388</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t389" class="pln"><span class="n"><a href="#t389">389</a></span><span class="t"><span class="com"># Displays some comparison metrics for the two networks.</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t390" class="mis show_mis"><span class="n"><a href="#t390">390</a></span><span class="t"><span class="key">def</span> <span class="nam">comparison_metrics</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t390" class="run"><span class="n"><a href="#t390">390</a></span><span class="t"><span class="key">def</span> <span class="nam">comparison_metrics</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t391" class="pln"><span class="n"><a href="#t391">391</a></span><span class="t">    <span class="nam">true_array_pres</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t392" class="pln"><span class="n"><a href="#t392">392</a></span><span class="t">    <span class="nam">true_array_flow</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t393" class="pln"><span class="n"><a href="#t393">393</a></span><span class="t">    <span class="nam">calc_array_pres</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -543,7 +543,7 @@
     <p id="t489" class="pln"><span class="n"><a href="#t489">489</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t490" class="pln"><span class="n"><a href="#t490">490</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t491" class="pln"><span class="n"><a href="#t491">491</a></span><span class="t"><span class="com"># Lists vessel names</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t492" class="mis show_mis"><span class="n"><a href="#t492">492</a></span><span class="t"><span class="key">def</span> <span class="nam">list_vessel_names</span><span class="op">(</span><span class="nam">vessel_names</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t492" class="run"><span class="n"><a href="#t492">492</a></span><span class="t"><span class="key">def</span> <span class="nam">list_vessel_names</span><span class="op">(</span><span class="nam">vessel_names</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t493" class="pln"><span class="n"><a href="#t493">493</a></span><span class="t">    <span class="str">"""Lists the vessel names</span>&nbsp;</span><span class="r"></span></p>
     <p id="t494" class="pln"><span class="n"><a href="#t494">494</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t495" class="pln"><span class="n"><a href="#t495">495</a></span><span class="t"><span class="str">    Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -569,7 +569,7 @@
     <p id="t515" class="pln"><span class="n"><a href="#t515">515</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t516" class="pln"><span class="n"><a href="#t516">516</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t517" class="pln"><span class="n"><a href="#t517">517</a></span><span class="t"><span class="com"># Main loop for interactive querying</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t518" class="mis show_mis"><span class="n"><a href="#t518">518</a></span><span class="t"><span class="key">def</span> <span class="nam">main</span><span class="op">(</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t518" class="run"><span class="n"><a href="#t518">518</a></span><span class="t"><span class="key">def</span> <span class="nam">main</span><span class="op">(</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t519" class="pln"><span class="n"><a href="#t519">519</a></span><span class="t">    <span class="str">"""Main loop for interactive querying</span>&nbsp;</span><span class="r"></span></p>
     <p id="t520" class="pln"><span class="n"><a href="#t520">520</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t521" class="pln"><span class="n"><a href="#t521">521</a></span><span class="t"><span class="str">    Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -686,7 +686,7 @@
     <p id="t632" class="mis show_mis"><span class="n"><a href="#t632">632</a></span><span class="t">    <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t633" class="pln"><span class="n"><a href="#t633">633</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t634" class="pln"><span class="n"><a href="#t634">634</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t635" class="mis show_mis"><span class="n"><a href="#t635">635</a></span><span class="t"><span class="key">if</span> <span class="nam">__name__</span> <span class="op">==</span> <span class="str">"__main__"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t635" class="run"><span class="n"><a href="#t635">635</a></span><span class="t"><span class="key">if</span> <span class="nam">__name__</span> <span class="op">==</span> <span class="str">"__main__"</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t636" class="pln"><span class="n"><a href="#t636">636</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t637" class="mis show_mis"><span class="n"><a href="#t637">637</a></span><span class="t">    <span class="nam">main</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
 </div>
@@ -694,7 +694,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v6.0.2</a>,
-            created at 2021-10-27 10:12 +0000
+            created at 2021-10-29 10:06 +0000
         </p>
     </div>
 </div>

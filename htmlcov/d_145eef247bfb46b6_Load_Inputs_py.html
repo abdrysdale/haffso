@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/Load_Inputs.py: 2%</title>
+    <title>Coverage for src/Load_Inputs.py: 9%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/Load_Inputs.py</b> :
-            <span class="pc_cov">2%</span>
+            <span class="pc_cov">9%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             138 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">3 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">135 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">12 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">126 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -58,12 +58,12 @@
     <p id="t4" class="pln"><span class="n"><a href="#t4">4</a></span><span class="t"><span class="com"># Module imports</span>&nbsp;</span><span class="r"></span></p>
     <p id="t5" class="run"><span class="n"><a href="#t5">5</a></span><span class="t"><span class="key">import</span> <span class="nam">numpy</span> <span class="key">as</span> <span class="nam">np</span>&nbsp;</span><span class="r"></span></p>
     <p id="t6" class="run"><span class="n"><a href="#t6">6</a></span><span class="t"><span class="key">import</span> <span class="nam">pandas</span> <span class="key">as</span> <span class="nam">pd</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t7" class="mis show_mis"><span class="n"><a href="#t7">7</a></span><span class="t"><span class="key">import</span> <span class="nam">scipy</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t8" class="mis show_mis"><span class="n"><a href="#t8">8</a></span><span class="t"><span class="key">import</span> <span class="nam">toml</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t9" class="mis show_mis"><span class="n"><a href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">loguru</span> <span class="key">import</span> <span class="nam">logger</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t7" class="run"><span class="n"><a href="#t7">7</a></span><span class="t"><span class="key">import</span> <span class="nam">scipy</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t8" class="run"><span class="n"><a href="#t8">8</a></span><span class="t"><span class="key">import</span> <span class="nam">toml</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t9" class="run"><span class="n"><a href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">loguru</span> <span class="key">import</span> <span class="nam">logger</span>&nbsp;</span><span class="r"></span></p>
     <p id="t10" class="pln"><span class="n"><a href="#t10">10</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t11" class="pln"><span class="n"><a href="#t11">11</a></span><span class="t"><span class="com"># Class for model</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t12" class="mis show_mis"><span class="n"><a href="#t12">12</a></span><span class="t"><span class="key">class</span> <span class="nam">Load_Inputs</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t12" class="run"><span class="n"><a href="#t12">12</a></span><span class="t"><span class="key">class</span> <span class="nam">Load_Inputs</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t13" class="pln"><span class="n"><a href="#t13">13</a></span><span class="t">    <span class="str">"""Model parameters</span>&nbsp;</span><span class="r"></span></p>
     <p id="t14" class="pln"><span class="n"><a href="#t14">14</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t15" class="pln"><span class="n"><a href="#t15">15</a></span><span class="t"><span class="str">    Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -125,7 +125,7 @@
     <p id="t71" class="pln"><span class="n"><a href="#t71">71</a></span><span class="t"><span class="str">        load_wk (bool) : Whether to read in Windkessel values from an excel sheet.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t72" class="pln"><span class="n"><a href="#t72">72</a></span><span class="t"><span class="str">    """</span>&nbsp;</span><span class="r"></span></p>
     <p id="t73" class="pln"><span class="n"><a href="#t73">73</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t74" class="mis show_mis"><span class="n"><a href="#t74">74</a></span><span class="t">    <span class="key">def</span> <span class="nam">__init__</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t74" class="run"><span class="n"><a href="#t74">74</a></span><span class="t">    <span class="key">def</span> <span class="nam">__init__</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t75" class="pln"><span class="n"><a href="#t75">75</a></span><span class="t">        <span class="nam">self</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t76" class="pln"><span class="n"><a href="#t76">76</a></span><span class="t">        <span class="nam">model_param_filename</span><span class="op">=</span><span class="str">"data/ADAN56/model_parameters.toml"</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t77" class="pln"><span class="n"><a href="#t77">77</a></span><span class="t">        <span class="nam">mesh_filename</span><span class="op">=</span><span class="str">"data/ADAN56/mesh.xlsx"</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -169,7 +169,7 @@
     <p id="t115" class="pln"><span class="n"><a href="#t115">115</a></span><span class="t">            <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t116" class="pln"><span class="n"><a href="#t116">116</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t117" class="pln"><span class="n"><a href="#t117">117</a></span><span class="t">    <span class="com"># Loads in model parameters from a TOML file</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t118" class="mis show_mis"><span class="n"><a href="#t118">118</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Model_Params_From_TOML</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">filename</span><span class="op">=</span><span class="str">"data/ADAN56/model_parameters.toml"</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t118" class="run"><span class="n"><a href="#t118">118</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Model_Params_From_TOML</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">filename</span><span class="op">=</span><span class="str">"data/ADAN56/model_parameters.toml"</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t119" class="pln"><span class="n"><a href="#t119">119</a></span><span class="t">        <span class="str">"""Loads in model parameters from a TOML file.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t120" class="pln"><span class="n"><a href="#t120">120</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t121" class="pln"><span class="n"><a href="#t121">121</a></span><span class="t"><span class="str">        Loads in general variables related to properties of the solver and blood.</span>&nbsp;</span><span class="r"></span></p>
@@ -224,7 +224,7 @@
     <p id="t170" class="mis show_mis"><span class="n"><a href="#t170">170</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t171" class="pln"><span class="n"><a href="#t171">171</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t172" class="pln"><span class="n"><a href="#t172">172</a></span><span class="t">    <span class="com"># Loads in vessels from a spread sheet</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t173" class="mis show_mis"><span class="n"><a href="#t173">173</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Mesh_From_excel</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t173" class="run"><span class="n"><a href="#t173">173</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Mesh_From_excel</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t174" class="pln"><span class="n"><a href="#t174">174</a></span><span class="t">        <span class="nam">self</span><span class="op">,</span> <span class="nam">filename</span><span class="op">=</span><span class="str">"data/ADAN56/mesh.xlsx"</span><span class="op">,</span> <span class="nam">dx</span><span class="op">=</span><span class="num">0.5</span><span class="op">,</span> <span class="nam">load_names</span><span class="op">=</span><span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t175" class="pln"><span class="n"><a href="#t175">175</a></span><span class="t">    <span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t176" class="pln"><span class="n"><a href="#t176">176</a></span><span class="t">        <span class="str">"""Loads vessels from an excel file.</span>&nbsp;</span><span class="r"></span></p>
@@ -380,7 +380,7 @@
     <p id="t326" class="mis show_mis"><span class="n"><a href="#t326">326</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t327" class="pln"><span class="n"><a href="#t327">327</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t328" class="pln"><span class="n"><a href="#t328">328</a></span><span class="t">    <span class="com"># Loads inflow parameters from an excel sheet.</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t329" class="mis show_mis"><span class="n"><a href="#t329">329</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Inflow_Params</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">filename</span><span class="op">=</span><span class="str">"data/ADAN56/mesh.xlsx"</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t329" class="run"><span class="n"><a href="#t329">329</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Inflow_Params</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">filename</span><span class="op">=</span><span class="str">"data/ADAN56/mesh.xlsx"</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t330" class="pln"><span class="n"><a href="#t330">330</a></span><span class="t">        <span class="str">"""Loads input parameters from an excel file.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t331" class="pln"><span class="n"><a href="#t331">331</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t332" class="pln"><span class="n"><a href="#t332">332</a></span><span class="t"><span class="str">        Loads in total time at each interval, inflow rate.</span>&nbsp;</span><span class="r"></span></p>
@@ -426,7 +426,7 @@
     <p id="t372" class="mis show_mis"><span class="n"><a href="#t372">372</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t373" class="pln"><span class="n"><a href="#t373">373</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t374" class="pln"><span class="n"><a href="#t374">374</a></span><span class="t">    <span class="com"># Loads in Windkessel parameters</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t375" class="mis show_mis"><span class="n"><a href="#t375">375</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Windkessel</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t375" class="run"><span class="n"><a href="#t375">375</a></span><span class="t">    <span class="key">def</span> <span class="nam">Load_Windkessel</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t376" class="pln"><span class="n"><a href="#t376">376</a></span><span class="t">        <span class="nam">self</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t377" class="pln"><span class="n"><a href="#t377">377</a></span><span class="t">        <span class="nam">filename</span><span class="op">=</span><span class="str">"data/ADAN56/mesh.xlsx"</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t378" class="pln"><span class="n"><a href="#t378">378</a></span><span class="t">        <span class="nam">sheet</span><span class="op">=</span><span class="num">0</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -512,7 +512,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v6.0.2</a>,
-            created at 2021-10-27 10:12 +0000
+            created at 2021-10-29 10:06 +0000
         </p>
     </div>
 </div>

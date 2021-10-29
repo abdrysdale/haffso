@@ -3,7 +3,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=emulateIE7" />
-    <title>Coverage for src/Vasculature_Mesh.py: 1%</title>
+    <title>Coverage for src/Vasculature_Mesh.py: 4%</title>
     <link rel="icon" sizes="32x32" href="favicon_32.png">
     <link rel="stylesheet" href="style.css" type="text/css">
     <script type="text/javascript" src="jquery.min.js"></script>
@@ -18,13 +18,13 @@
 <div id="header">
     <div class="content">
         <h1>Coverage for <b>src/Vasculature_Mesh.py</b> :
-            <span class="pc_cov">1%</span>
+            <span class="pc_cov">4%</span>
         </h1>
         <img id="keyboard_icon" src="keybd_closed.png" alt="Show keyboard shortcuts" />
         <h2 class="stats">
             604 statements &nbsp;
-            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">9 run</button>
-            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">595 missing</button>
+            <button type="button" class="run shortkey_r button_toggle_run" title="Toggle lines run">25 run</button>
+            <button type="button" class="mis show_mis shortkey_m button_toggle_mis" title="Toggle lines missing">579 missing</button>
             <button type="button" class="exc show_exc shortkey_x button_toggle_exc" title="Toggle lines excluded">0 excluded</button>
         </h2>
     </div>
@@ -68,10 +68,10 @@
     <p id="t14" class="run"><span class="n"><a href="#t14">14</a></span><span class="t"><span class="nam">BASE_PATH</span> <span class="op">=</span> <span class="nam">os</span><span class="op">.</span><span class="nam">path</span><span class="op">.</span><span class="nam">dirname</span><span class="op">(</span><span class="nam">os</span><span class="op">.</span><span class="nam">path</span><span class="op">.</span><span class="nam">dirname</span><span class="op">(</span><span class="nam">os</span><span class="op">.</span><span class="nam">path</span><span class="op">.</span><span class="nam">abspath</span><span class="op">(</span><span class="nam">__file__</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t15" class="run"><span class="n"><a href="#t15">15</a></span><span class="t"><span class="nam">sys</span><span class="op">.</span><span class="nam">path</span><span class="op">.</span><span class="nam">append</span><span class="op">(</span><span class="nam">BASE_PATH</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t16" class="run"><span class="n"><a href="#t16">16</a></span><span class="t"><span class="key">from</span> <span class="nam">src</span> <span class="key">import</span> <span class="nam">Load_Inputs</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t17" class="mis show_mis"><span class="n"><a href="#t17">17</a></span><span class="t"><span class="key">from</span> <span class="nam">src</span> <span class="key">import</span> <span class="nam">Parameter_Estimations</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t17" class="run"><span class="n"><a href="#t17">17</a></span><span class="t"><span class="key">from</span> <span class="nam">src</span> <span class="key">import</span> <span class="nam">Parameter_Estimations</span>&nbsp;</span><span class="r"></span></p>
     <p id="t18" class="pln"><span class="n"><a href="#t18">18</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t19" class="pln"><span class="n"><a href="#t19">19</a></span><span class="t"><span class="com"># Class for vasculature mesh</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t20" class="mis show_mis"><span class="n"><a href="#t20">20</a></span><span class="t"><span class="key">class</span> <span class="nam">Vasculature_Mesh</span><span class="op">(</span><span class="nam">Load_Inputs</span><span class="op">.</span><span class="nam">Load_Inputs</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t20" class="run"><span class="n"><a href="#t20">20</a></span><span class="t"><span class="key">class</span> <span class="nam">Vasculature_Mesh</span><span class="op">(</span><span class="nam">Load_Inputs</span><span class="op">.</span><span class="nam">Load_Inputs</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t21" class="pln"><span class="n"><a href="#t21">21</a></span><span class="t">    <span class="str">"""Vasculature Mesh class</span>&nbsp;</span><span class="r"></span></p>
     <p id="t22" class="pln"><span class="n"><a href="#t22">22</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t23" class="pln"><span class="n"><a href="#t23">23</a></span><span class="t"><span class="str">    Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -143,7 +143,7 @@
     <p id="t89" class="pln"><span class="n"><a href="#t89">89</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t90" class="pln"><span class="n"><a href="#t90">90</a></span><span class="t"><span class="str">    """</span>&nbsp;</span><span class="r"></span></p>
     <p id="t91" class="pln"><span class="n"><a href="#t91">91</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t92" class="mis show_mis"><span class="n"><a href="#t92">92</a></span><span class="t">    <span class="key">def</span> <span class="nam">__init__</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t92" class="run"><span class="n"><a href="#t92">92</a></span><span class="t">    <span class="key">def</span> <span class="nam">__init__</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t93" class="pln"><span class="n"><a href="#t93">93</a></span><span class="t">        <span class="nam">self</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t94" class="pln"><span class="n"><a href="#t94">94</a></span><span class="t">        <span class="nam">model_param_filename</span><span class="op">=</span><span class="str">"data/ADAN56/model_parameters.toml"</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t95" class="pln"><span class="n"><a href="#t95">95</a></span><span class="t">        <span class="nam">mesh_filename</span><span class="op">=</span><span class="str">"data/ADAN56/Adan56.xls"</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -168,7 +168,7 @@
     <p id="t114" class="pln"><span class="n"><a href="#t114">114</a></span><span class="t">        <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t115" class="mis show_mis"><span class="n"><a href="#t115">115</a></span><span class="t">            <span class="nam">logger</span><span class="op">.</span><span class="nam">info</span><span class="op">(</span><span class="str">"Parameters not loaded and must be created manually."</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t116" class="pln"><span class="n"><a href="#t116">116</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t117" class="mis show_mis"><span class="n"><a href="#t117">117</a></span><span class="t">    <span class="key">def</span> <span class="nam">temporal_mesh</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t117" class="run"><span class="n"><a href="#t117">117</a></span><span class="t">    <span class="key">def</span> <span class="nam">temporal_mesh</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t118" class="pln"><span class="n"><a href="#t118">118</a></span><span class="t">        <span class="str">"""Creates a time uniform mesh from original data via interpolation</span>&nbsp;</span><span class="r"></span></p>
     <p id="t119" class="pln"><span class="n"><a href="#t119">119</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t120" class="pln"><span class="n"><a href="#t120">120</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -221,7 +221,7 @@
     <p id="t167" class="mis show_mis"><span class="n"><a href="#t167">167</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t168" class="pln"><span class="n"><a href="#t168">168</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t169" class="pln"><span class="n"><a href="#t169">169</a></span><span class="t">    <span class="com"># Creates a spatial mesh</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t170" class="mis show_mis"><span class="n"><a href="#t170">170</a></span><span class="t">    <span class="key">def</span> <span class="nam">spatial_mesh</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t170" class="run"><span class="n"><a href="#t170">170</a></span><span class="t">    <span class="key">def</span> <span class="nam">spatial_mesh</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t171" class="pln"><span class="n"><a href="#t171">171</a></span><span class="t">        <span class="str">"""Creates a spatial mesh</span>&nbsp;</span><span class="r"></span></p>
     <p id="t172" class="pln"><span class="n"><a href="#t172">172</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t173" class="pln"><span class="n"><a href="#t173">173</a></span><span class="t"><span class="str">        Uses interpolation to sample radius at uniformly spaced intervals.</span>&nbsp;</span><span class="r"></span></p>
@@ -316,7 +316,7 @@
     <p id="t262" class="mis show_mis"><span class="n"><a href="#t262">262</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t263" class="pln"><span class="n"><a href="#t263">263</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t264" class="pln"><span class="n"><a href="#t264">264</a></span><span class="t">    <span class="com"># Creates a nodal mesh</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t265" class="mis show_mis"><span class="n"><a href="#t265">265</a></span><span class="t">    <span class="key">def</span> <span class="nam">nodal_mesh</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t265" class="run"><span class="n"><a href="#t265">265</a></span><span class="t">    <span class="key">def</span> <span class="nam">nodal_mesh</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t266" class="pln"><span class="n"><a href="#t266">266</a></span><span class="t">        <span class="str">"""Creates a nodal mesh</span>&nbsp;</span><span class="r"></span></p>
     <p id="t267" class="pln"><span class="n"><a href="#t267">267</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t268" class="pln"><span class="n"><a href="#t268">268</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -475,7 +475,7 @@
     <p id="t421" class="pln"><span class="n"><a href="#t421">421</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t422" class="mis show_mis"><span class="n"><a href="#t422">422</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t423" class="pln"><span class="n"><a href="#t423">423</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t424" class="mis show_mis"><span class="n"><a href="#t424">424</a></span><span class="t">    <span class="key">def</span> <span class="nam">N_Lagrange</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t424" class="run"><span class="n"><a href="#t424">424</a></span><span class="t">    <span class="key">def</span> <span class="nam">N_Lagrange</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t425" class="pln"><span class="n"><a href="#t425">425</a></span><span class="t">        <span class="str">"""Calculates the number of Lagrange multipliers within the system.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t426" class="pln"><span class="n"><a href="#t426">426</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t427" class="pln"><span class="n"><a href="#t427">427</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -534,7 +534,7 @@
     <p id="t480" class="pln"><span class="n"><a href="#t480">480</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t481" class="mis show_mis"><span class="n"><a href="#t481">481</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t482" class="pln"><span class="n"><a href="#t482">482</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t483" class="mis show_mis"><span class="n"><a href="#t483">483</a></span><span class="t">    <span class="key">def</span> <span class="nam">Init_Wavespeed</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">k1</span><span class="op">=</span><span class="num">20</span><span class="op">,</span> <span class="nam">k2</span><span class="op">=</span><span class="op">-</span><span class="num">22.5</span><span class="op">,</span> <span class="nam">k3</span><span class="op">=</span><span class="num">86.5</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t483" class="run"><span class="n"><a href="#t483">483</a></span><span class="t">    <span class="key">def</span> <span class="nam">Init_Wavespeed</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">k1</span><span class="op">=</span><span class="num">20</span><span class="op">,</span> <span class="nam">k2</span><span class="op">=</span><span class="op">-</span><span class="num">22.5</span><span class="op">,</span> <span class="nam">k3</span><span class="op">=</span><span class="num">86.5</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t484" class="pln"><span class="n"><a href="#t484">484</a></span><span class="t">        <span class="str">"""Initialises wave speed</span>&nbsp;</span><span class="r"></span></p>
     <p id="t485" class="pln"><span class="n"><a href="#t485">485</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t486" class="pln"><span class="n"><a href="#t486">486</a></span><span class="t"><span class="str">        Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -586,7 +586,7 @@
     <p id="t532" class="pln"><span class="n"><a href="#t532">532</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t533" class="mis show_mis"><span class="n"><a href="#t533">533</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t534" class="pln"><span class="n"><a href="#t534">534</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t535" class="mis show_mis"><span class="n"><a href="#t535">535</a></span><span class="t">    <span class="key">def</span> <span class="nam">Windkessel_5elem</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t535" class="run"><span class="n"><a href="#t535">535</a></span><span class="t">    <span class="key">def</span> <span class="nam">Windkessel_5elem</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t536" class="pln"><span class="n"><a href="#t536">536</a></span><span class="t">        <span class="str">"""Wraps around the external 5 element Windkessel Model flow distribution</span>&nbsp;</span><span class="r"></span></p>
     <p id="t537" class="pln"><span class="n"><a href="#t537">537</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t538" class="pln"><span class="n"><a href="#t538">538</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -634,7 +634,7 @@
     <p id="t580" class="pln"><span class="n"><a href="#t580">580</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t581" class="mis show_mis"><span class="n"><a href="#t581">581</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t582" class="pln"><span class="n"><a href="#t582">582</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t583" class="mis show_mis"><span class="n"><a href="#t583">583</a></span><span class="t">    <span class="key">def</span> <span class="nam">Windkessel_Position</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t583" class="run"><span class="n"><a href="#t583">583</a></span><span class="t">    <span class="key">def</span> <span class="nam">Windkessel_Position</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t584" class="pln"><span class="n"><a href="#t584">584</a></span><span class="t">        <span class="str">"""Returns the position for the Windkessel models.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t585" class="pln"><span class="n"><a href="#t585">585</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t586" class="pln"><span class="n"><a href="#t586">586</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -802,7 +802,7 @@
     <p id="t748" class="pln"><span class="n"><a href="#t748">748</a></span><span class="t">        <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p id="t749" class="mis show_mis"><span class="n"><a href="#t749">749</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t750" class="pln"><span class="n"><a href="#t750">750</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t751" class="mis show_mis"><span class="n"><a href="#t751">751</a></span><span class="t">    <span class="key">def</span> <span class="nam">allelem</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t751" class="run"><span class="n"><a href="#t751">751</a></span><span class="t">    <span class="key">def</span> <span class="nam">allelem</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t752" class="pln"><span class="n"><a href="#t752">752</a></span><span class="t">        <span class="str">"""Converts variables into the correct format for vectorisation.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t753" class="pln"><span class="n"><a href="#t753">753</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t754" class="pln"><span class="n"><a href="#t754">754</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -873,7 +873,7 @@
     <p id="t819" class="mis show_mis"><span class="n"><a href="#t819">819</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">dnw</span> <span class="op">=</span> <span class="nam">downwind</span>&nbsp;</span><span class="r"></span></p>
     <p id="t820" class="pln"><span class="n"><a href="#t820">820</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t821" class="pln"><span class="n"><a href="#t821">821</a></span><span class="t">    <span class="com"># Vectorises the variables for the solver</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t822" class="mis show_mis"><span class="n"><a href="#t822">822</a></span><span class="t">    <span class="key">def</span> <span class="nam">vectorise_wk</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t822" class="run"><span class="n"><a href="#t822">822</a></span><span class="t">    <span class="key">def</span> <span class="nam">vectorise_wk</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t823" class="pln"><span class="n"><a href="#t823">823</a></span><span class="t">        <span class="str">"""Vectorises Windkessel variables for the solver</span>&nbsp;</span><span class="r"></span></p>
     <p id="t824" class="pln"><span class="n"><a href="#t824">824</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t825" class="pln"><span class="n"><a href="#t825">825</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -1016,7 +1016,7 @@
     <p id="t962" class="pln"><span class="n"><a href="#t962">962</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t963" class="mis show_mis"><span class="n"><a href="#t963">963</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t964" class="pln"><span class="n"><a href="#t964">964</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p id="t965" class="mis show_mis"><span class="n"><a href="#t965">965</a></span><span class="t">    <span class="key">def</span> <span class="nam">lagrange_multipliers</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t965" class="run"><span class="n"><a href="#t965">965</a></span><span class="t">    <span class="key">def</span> <span class="nam">lagrange_multipliers</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t966" class="pln"><span class="n"><a href="#t966">966</a></span><span class="t">        <span class="str">"""Calculates the Lagrange multipliers of the system.</span>&nbsp;</span><span class="r"></span></p>
     <p id="t967" class="pln"><span class="n"><a href="#t967">967</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t968" class="pln"><span class="n"><a href="#t968">968</a></span><span class="t"><span class="str">        Args:</span>&nbsp;</span><span class="r"></span></p>
@@ -1177,7 +1177,7 @@
     <p id="t1123" class="mis show_mis"><span class="n"><a href="#t1123">1123</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1124" class="pln"><span class="n"><a href="#t1124">1124</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t1125" class="pln"><span class="n"><a href="#t1125">1125</a></span><span class="t">    <span class="com"># Sets up the boundary conditions</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t1126" class="mis show_mis"><span class="n"><a href="#t1126">1126</a></span><span class="t">    <span class="key">def</span> <span class="nam">boundary_conditions</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t1126" class="run"><span class="n"><a href="#t1126">1126</a></span><span class="t">    <span class="key">def</span> <span class="nam">boundary_conditions</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1127" class="pln"><span class="n"><a href="#t1127">1127</a></span><span class="t">        <span class="nam">self</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1128" class="pln"><span class="n"><a href="#t1128">1128</a></span><span class="t">    <span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1129" class="pln"><span class="n"><a href="#t1129">1129</a></span><span class="t">        <span class="str">"""Sets up the boundary conditions</span>&nbsp;</span><span class="r"></span></p>
@@ -1277,7 +1277,7 @@
     <p id="t1223" class="mis show_mis"><span class="n"><a href="#t1223">1223</a></span><span class="t">        <span class="key">return</span> <span class="key">True</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1224" class="pln"><span class="n"><a href="#t1224">1224</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t1225" class="pln"><span class="n"><a href="#t1225">1225</a></span><span class="t">    <span class="com"># Initialises the system</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t1226" class="mis show_mis"><span class="n"><a href="#t1226">1226</a></span><span class="t">    <span class="key">def</span> <span class="nam">initialise</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t1226" class="run"><span class="n"><a href="#t1226">1226</a></span><span class="t">    <span class="key">def</span> <span class="nam">initialise</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1227" class="pln"><span class="n"><a href="#t1227">1227</a></span><span class="t">        <span class="str">"""Initialises the system</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1228" class="pln"><span class="n"><a href="#t1228">1228</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t1229" class="pln"><span class="n"><a href="#t1229">1229</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -1422,7 +1422,7 @@
     <p id="t1368" class="mis show_mis"><span class="n"><a href="#t1368">1368</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">global_nodes</span> <span class="op">=</span> <span class="nam">global_nodes</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1369" class="pln"><span class="n"><a href="#t1369">1369</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t1370" class="pln"><span class="n"><a href="#t1370">1370</a></span><span class="t">    <span class="com"># Sets up the mesh</span>&nbsp;</span><span class="r"></span></p>
-    <p id="t1371" class="mis show_mis"><span class="n"><a href="#t1371">1371</a></span><span class="t">    <span class="key">def</span> <span class="nam">setup</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p id="t1371" class="run"><span class="n"><a href="#t1371">1371</a></span><span class="t">    <span class="key">def</span> <span class="nam">setup</span><span class="op">(</span><span class="nam">self</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1372" class="pln"><span class="n"><a href="#t1372">1372</a></span><span class="t">        <span class="str">"""Sets up the network for the solver</span>&nbsp;</span><span class="r"></span></p>
     <p id="t1373" class="pln"><span class="n"><a href="#t1373">1373</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p id="t1374" class="pln"><span class="n"><a href="#t1374">1374</a></span><span class="t"><span class="str">        Returns:</span>&nbsp;</span><span class="r"></span></p>
@@ -1471,7 +1471,7 @@
     <div class="content">
         <p>
             <a class="nav" href="index.html">&#xab; index</a> &nbsp; &nbsp; <a class="nav" href="https://coverage.readthedocs.io">coverage.py v6.0.2</a>,
-            created at 2021-10-27 10:12 +0000
+            created at 2021-10-29 10:06 +0000
         </p>
     </div>
 </div>
