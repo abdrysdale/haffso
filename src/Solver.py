@@ -254,7 +254,7 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
 
 
 # Main solver function
-def solver(vasc_mesh):
+def solver(vasc_mesh, progress_bar=True):
 
     # Loads in input parameters from Vascular_Mesh object.
     inlet_pres = vasc_mesh.inlet_pres
@@ -343,10 +343,11 @@ def solver(vasc_mesh):
     spsolve = scipy.sparse.linalg.spsolve
 
     # Sets up a progress bar
-    pbar = tqdm(
-        total=(max_cycle * t.size),
-        desc="Solving system",
-    )
+    if progress_bar:
+        pbar = tqdm(
+            total=(max_cycle * t.size),
+            desc="Solving system",
+        )
 
     start = time.time()
     # Will break from the main loop if the solution has converged
@@ -359,7 +360,8 @@ def solver(vasc_mesh):
         for j in range(0, t.size):
 
             # Updates the progress bar
-            pbar.update(1)
+            if progress_bar:
+                pbar.update(1)
 
             if cnt == 0 and j == 0:
                 Pm1[bcw] = np.copy(P[bcw])
@@ -499,8 +501,9 @@ def solver(vasc_mesh):
             if convergence < tol:
 
                 # Updates progress bar and breaks
-                pbar.n = pbar.total
-                pbar.refresh()
+                if progress_bar:
+                    pbar.n = pbar.total
+                    pbar.refresh()
                 break
 
             # Updates previous pressure and flow values
@@ -513,7 +516,8 @@ def solver(vasc_mesh):
     end = time.time()
 
     # Closes the progress bar
-    pbar.close()
+    if progress_bar:
+        pbar.close()
 
     # Converts from Ba to kPa
     sol_P = sol_P / 1e4

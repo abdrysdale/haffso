@@ -43,6 +43,9 @@ bpm = 60
 # Ejection time (s)
 ejection_time = 2e-1
 
+# Scales the vessel lengths
+vessel_length_scale = 1.0
+
 # Systolic blood pressure (Ba)
 pres_sys = 10e4
 
