@@ -14,7 +14,7 @@ import scipy.io
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from scripts import Main_ADAN56
+from scripts import ADAN56
 
 
 def test_main():
@@ -50,7 +50,7 @@ def test_main():
     )
 
     # Gets the Q, P and FFR values
-    Q, P, FFR, t, global_nodes, global_elems, vessel_names = Main_ADAN56.main()
+    Q, P, FFR, t, global_nodes, global_elems, vessel_names = ADAN56.main()
 
     # Only looks at whole network not Windkessels
     mat_pres = mat_pres[: global_nodes[-1, -1], :]

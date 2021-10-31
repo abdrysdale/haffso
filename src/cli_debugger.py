@@ -16,7 +16,7 @@ from terminaltables import AsciiTable
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from scripts import Main_ADAN56
+from scripts import ADAN56
 
 # Sets use of graphical backend for matplotlib
 matplotlib.use("TKAgg")
@@ -524,7 +524,7 @@ def main():
     """
 
     # Sets up the main function
-    main_function = Main_ADAN56.main
+    main_function = ADAN56.main
 
     # Specifies the filenames for the true vales
     filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
