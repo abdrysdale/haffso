@@ -6,15 +6,13 @@ RUN mkdir -p /app/src
 RUN mkdir -p /app/data
 COPY pyproject.toml /app/
 COPY poetry.lock /app/
-COPY src/ /app/src/
-COPY data/ /app/data/
 
 # Sets up the environment
 WORKDIR /app
 ENV PYTHONPATH=${PYTHONPATH}:${PWD}
 
 # Installs the packages
-RUN pip3 install poetry
+RUN python -m pip install poetry
 RUN poetry config virtualenvs.create false
 RUN poetry install --no-interaction
 
