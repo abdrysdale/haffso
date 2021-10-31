@@ -146,6 +146,7 @@ class Load_Inputs:
         self.pres_out = data["pres_out"]
         self.p0_arterys = data["p0_arterys"]
         self.p0_veins = data["p0_veins"]
+        self.scale = data["vessel_length_scale"]
         self.max_cycle = data["max_cycle"]
         self.ncycle = data["ncycle"]
         self.tol = data["tol"]
@@ -218,7 +219,7 @@ class Load_Inputs:
         Daughter3_str = data["Daughter 3"].to_numpy()
 
         # Gets the indexes, lengths, initial radius and final radius
-        Length = data["Length (cm)"].to_numpy()
+        Length = data["Length (cm)"].to_numpy() * self.scale
         Vessel_Indexes_str = data["Vessel"].to_numpy()
         rads_init = data["Initial radius (cm)"].to_numpy()
         rads_fin = data["Final radius (cm)"].to_numpy()
