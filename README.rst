@@ -24,25 +24,17 @@ Installation (Docker)
 
 * Build the docker image::
 
-        docker build -t al/alpine-nix .
+        docker build -t CONTAINER_NAME .
 
 * Check that the image has been built::
 
-	docker image ls
+        docker image ls
 
-Under the `REPOSITORY` there should be an image named `al/alphine-nix`.
+Under the `REPOSITORY` there should be an image named `CONTAINER_NAME`.
 
 * Enter an interactive shell within the docker container mounting the current directory to the `/app` directory within the container::
 
-	docker run -it -v "$(pwd)":/app al/alpine-nix sh
-
-* From within the docker image, change to the `/app` directory and set up the nix-shell with::
-
-	nix-shell
-
-* The poetry shell should have already been spawned. You should then install the poetry dependencies with::
-
-    poetry install
+        docker run -it -v "$(pwd)":/mnt CONTAINER_NAME sh
 
 For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language>`_ or `poetry <https://python-poetry.org/>`_ see their official documentation.
 
@@ -50,29 +42,19 @@ For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language
 Installation (Singularity)
 --------------------------
 
+* Follow the steps to build the docker image as described in the section above.
+
 * Following the `official documentation <https://singularity.hpcng.org/user-docs/master/quick_start.html>`_, install singularity.
-
-* Clone this repository and change directory into the repository::
-
-        git clone https://gitlab.com/abdrysdale/ffr-cfd.git
-
-* Build the singularity container with::
-
-        singularity build --sandbox --fix-perms centos-nix.sif centos-nix.def
-
-* Enter an interactive shell within the singularity container mounting the current directory to the `/app` directory within the container::
-
-        singularity shell -w --bind "$(pwd)":/app centos-nix.sif
-
-* From within the singularity container, change to the `/app` directory and spawn the poetry shell with::
-
-        poetry shell
-
-* You should then install the poetry dependencies with::
-
-        poetry install
-
 For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language>`_ or `poetry <https://python-poetry.org/>`_ see their official documentation.
+
+* Build the singularity container from the docker image with::
+
+        singularity build python.sif docker-daemon://CONTAINER_NAME:latest
+
+
+* Enter an interactive container with::
+
+        singularity shell --bind "$(pwd)":/mnt python.sif
 
 -----
 Usage
