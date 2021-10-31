@@ -389,7 +389,12 @@ def generate_vpd(
 
     # Iterates over each patient calculating their flows and pressures
     time_start = time.time()
-    process_map(solve_patient, patient_dir_list, max_workers=no_workers)
+    process_map(
+	solve_patient, 
+	patient_dir_list, 
+	max_workers=no_workers, 
+	desc=f"Building VPD ({no_workers} workers)",
+    )
     time_end = time.time()
 
     print(
