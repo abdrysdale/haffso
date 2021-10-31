@@ -392,7 +392,7 @@ def generate_vpd(
     process_map(solve_patient, patient_dir_list, max_workers=no_workers)
     time_end = time.time()
 
-    logger.info(
+    print(
         f"A {no_patients} patient VPD has been created in {VPD_dir}!\n"
         f"Total time: {time_end - time_start:.3f}s\n"
     )
