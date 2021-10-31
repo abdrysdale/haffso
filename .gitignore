@@ -4,3 +4,5 @@ figures/
 **patient_*
 .coverage*
 *.sif
+SBATCH*
+*.log
