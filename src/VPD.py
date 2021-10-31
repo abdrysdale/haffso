@@ -16,6 +16,7 @@ import toml
 import h5py
 from loguru import logger
 from tqdm import tqdm
+from tqdm.contrib.concurrent import process_map
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -320,7 +321,9 @@ def solve_patient(
     vasc_mesh.setup()
 
     # Solves the system
-    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
+    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(
+        vasc_mesh, progress_bar=False
+    )
 
     # Saves the result
     output_path = os.path.join(patient_dir, output_file)
@@ -382,12 +385,11 @@ def generate_vpd(
 
     # Sets up multiprocessing
     no_workers = mp.cpu_count() - 1
-    pool = mp.Pool(no_workers)
     logger.info(f"Beginning creation of VPD with {no_workers} workers.")
 
     # Iterates over each patient calculating their flows and pressures
     time_start = time.time()
-    pool.map(solve_patient, patient_dir_list)
+    process_map(solve_patient, patient_dir_list, max_workers=no_workers)
     time_end = time.time()
 
     logger.info(
