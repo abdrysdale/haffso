@@ -14,7 +14,7 @@ import scipy.io
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Main_ADAN56
+from scripts import Main_ADAN56
 
 
 def test_main():

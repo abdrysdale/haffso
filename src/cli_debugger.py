@@ -16,7 +16,7 @@ from terminaltables import AsciiTable
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Main_ADAN56
+from scripts import Main_ADAN56
 
 # Sets use of graphical backend for matplotlib
 matplotlib.use("TKAgg")
