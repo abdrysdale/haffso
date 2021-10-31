@@ -220,6 +220,8 @@ def generate_vpd_input_files(
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
     no_patients=10,
     VPD_dir="data/VPD_ADAN56/",
+    ntask=1,
+    max_task=1,
 ):
     """Generates virtual patient database input files from global files
 
@@ -232,6 +234,10 @@ def generate_vpd_input_files(
             Defaults to 10.
         VPD_dir (string) : Path to the VPD output directory.
             Defaults to "data/VPD_ADAN56/".
+        ntask (int, optional) : Current task number (used for batch processing).
+            Defaults to 1.
+        max_task (int, optional) : Maximum task number (used for batch processing).
+            Defaults to 1.
 
     Returns
         patient_dir_list (list) : A list of the paths to the patient directories.
@@ -251,7 +257,10 @@ def generate_vpd_input_files(
     no_workers = mp.cpu_count() - 1
     pool = mp.Pool(no_workers)
     logger.info(f"Generating initial patient files using {no_workers} workers.\n")
-    patient_indexes = range(no_patients)
+    patients_per_task = int(no_patients / max_task)
+    patient_indexes = range(
+        (ntask - 1) * patients_per_task, ntask * patients_per_task, 1
+    )
     pool.starmap(
         generate_patient_files,
         zip(
@@ -267,7 +276,7 @@ def generate_vpd_input_files(
     # Gets the list of patient directories
     # This should be very quick so it's okay to run outside of the main loop
     patient_dir_list = []
-    for i in range(no_patients):
+    for i in patient_indexes:
         patient_dir_name = f"patient_{str(i+1).zfill(len(str(no_patients)))}"
         patient_dir_path = os.path.join(VPD_dir, patient_dir_name)
         patient_dir_list.append(patient_dir_path)
@@ -344,6 +353,8 @@ def generate_vpd(
     patient_dirs=False,
     global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    ntask=1,
+    max_task=1,
 ):
     """Generates a virtual patient database
 
@@ -359,6 +370,10 @@ def generate_vpd(
             Defaults to "data/VPD_ADAN56/global_model_params.toml".
         global_mesh_file (string, optional) : Path to global mesh xls file.
             Defaults to "data/VPD_ADAN56/global_mesh.xls".
+        ntask (int, optional) : Current task number (used for batch processing).
+            Defaults to 1.
+        max_task (int, optional) : Maximum task number (used for batch processing).
+            Defaults to 1.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -381,6 +396,8 @@ def generate_vpd(
             global_mesh_file=global_mesh_file,
             no_patients=no_patients,
             VPD_dir=VPD_dir,
+            ntask=ntask,
+            max_task=max_task,
         )
 
     # Sets up multiprocessing
@@ -390,10 +407,10 @@ def generate_vpd(
     # Iterates over each patient calculating their flows and pressures
     time_start = time.time()
     process_map(
-	solve_patient, 
-	patient_dir_list, 
-	max_workers=no_workers, 
-	desc=f"Building VPD ({no_workers} workers)",
+        solve_patient,
+        patient_dir_list,
+        max_workers=no_workers,
+        desc=f"Building VPD ({no_workers} workers)",
     )
     time_end = time.time()
 
