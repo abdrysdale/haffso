@@ -12,7 +12,7 @@ from loguru import logger
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import cli_debugger
-from src import Main_ADAN56
+from scripts import ADAN56
 
 
 def test_get_true_network_values():
@@ -56,7 +56,7 @@ def test_repeat_periodic_axis():
 def test_init_variables():
 
     # Sets up the main function
-    main_function = Main_ADAN56.main
+    main_function = ADAN56.main
 
     # Specifies the filenames for the true vales
     filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
