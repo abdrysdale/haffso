@@ -4,3 +4,6 @@ figures/
 **patient_*
 .coverage*
 *.sif
+*.log
+*.err*
+*.out*

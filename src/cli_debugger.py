@@ -18,8 +18,6 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from scripts import ADAN56
 
-# Sets use of graphical backend for matplotlib
-matplotlib.use("TKAgg")
 
 # Class for the network object.
 class network_variables:
@@ -235,6 +233,9 @@ def init_variables(
         network_vals_true (obj) : A network_variables object of the true values.
         network_vals_calc (obj) : A network_variables object of the calculated values.
     """
+
+    # Sets use of graphical backend for matplotlib
+    matplotlib.use("TKAgg")
 
     # Gets the calculated network values
     (
