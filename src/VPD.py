@@ -411,6 +411,7 @@ def generate_vpd(
         patient_dir_list,
         max_workers=no_workers,
         desc=f"Building VPD ({no_workers} workers)",
+        chunksize=1,
     )
     time_end = time.time()
 
