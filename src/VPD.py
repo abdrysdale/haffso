@@ -421,3 +421,163 @@ def generate_vpd(
     )
 
     return True
+
+
+def get_patient_data(patient_dir):
+    """Gets the patient data from a directory
+
+    Args:
+        patient_dir (str) : Path to the patient directory.
+    Returns:
+        patient_outputs (tuple) : A tuple containing the
+            patient mesh, patient model parameters and
+            pressure and flow solutions.
+    """
+
+    # Gets the mesh
+    mesh_filename = os.path.join(patient_dir, "mesh.csv")
+    patient_mesh = pd.read_csv(mesh_filename)
+
+    # Gets the model parameters
+    mp_filename = os.path.join(patient_dir, "model_params.toml")
+    patient_model_params = toml.load(mp_filename)
+
+    # Gets the solutions
+    soln_filename = os.path.join(patient_dir, "solution.hdf5")
+    patient_solns = {}
+    with h5py.File(soln_filename, mode="r") as f:
+        patient_solns["Q"] = np.array(f["Q"][:])
+        patient_solns["P"] = np.array(f["P"][:])
+        patient_solns["t"] = np.array(f["t"][:])
+        patient_solns["global_nodes"] = np.array(f["global_nodes"][:])
+        patient_solns["global_elems"] = np.array(f["global_elems"][:])
+
+    return patient_mesh, patient_model_params, patient_solns
+
+
+def convert_patient_data_to_linear_entries(patient_data, patient_idx):
+    """Converts the loaded patient data into appropriate format for csv
+
+    Args:
+        patient_data (tuple) : A tuple containing the patient mesh, model parameters
+            and solutions.
+        patient_idx (int) : Index of the patient.
+
+    Returns:
+        patient_df (pandas dataframe) : A pandas dataframe of the patient.
+    """
+
+    # Linearises the mesh
+    patient_mesh = patient_data[0].copy()
+    drop_cols = [
+        "Unnamed: 0",
+        "Vessel",
+        "Vessel name",
+        "Daughter 1",
+        "Daughter 2",
+        "Daughter 3",
+        "Beta_start",
+        "Beta_end",
+        "Vnelem",
+        "Terminal",
+        "Fraction",
+        "Valve",
+        "BP",
+        "RA",
+        "Vein",
+        "Type",
+    ]
+    patient_mesh = patient_mesh.drop(drop_cols, axis=1)  # Deletes redundant columns
+    mesh_array = patient_mesh.to_numpy()
+    mesh_flat = mesh_array.flatten("C")  # Flattens the mesh
+    mesh_headers = []
+    for i in range(mesh_array.shape[0]):  # Flattens the list of headers
+        mesh_headers.append([f"{header}_{i}" for header in patient_mesh.columns.values])
+    mesh_headers = [x for sublist in mesh_headers for x in sublist]
+
+    # Flattens model parameters
+    mp_headers = [header for header in patient_data[1].keys()]
+    mp_flat = np.array([elem for elem in patient_data[1].values()])
+
+    # Formats solution
+    nodes = patient_data[2]["global_nodes"]
+    elems = patient_data[2]["global_elems"]
+    Q = patient_data[2]["Q"][: nodes[-1, -1] + 1, :]  # Ignores Windkessel
+    P = patient_data[2]["P"][: elems[-1, -1] + 1, :]
+    t = patient_data[2]["t"]
+
+    P_headers = [f"P_{i}" for i in range(P.shape[0])]
+    Q_headers = [f"Q_{i}" for i in range(Q.shape[0])]
+
+    Q = np.rot90(np.fliplr(Q))
+    P = np.rot90(np.fliplr(P))
+
+    # Concatenates results
+    headers = (
+        ["Time"] + ["Patient Index"] + mesh_headers + mp_headers + P_headers + Q_headers
+    )
+    patient_array = np.concatenate(
+        (
+            t[:, None],  # Time
+            np.zeros((t.size, 1)) + patient_idx,  # Patient index
+            np.zeros((t.size, mesh_flat.size)) + mesh_flat,  # Mesh values
+            np.zeros((t.size, mp_flat.size)) + mp_flat,  # Model parameter values
+            P,  # Pressure values
+            Q,  # Flow values
+        ),
+        axis=1,
+    )
+    patient_df = pd.DataFrame(data=patient_array, columns=headers)
+
+    return patient_df
+
+
+def append_patient_data_to_csv(patient_data, patient_idx, csv_path):
+    """Appends patient data to a csv file
+
+    Args:
+        patient_data (tuple) : A tuple containing the patient mesh,
+            patient model parameters and patient solutions.
+        patient_idx (int) : Index of the patient.
+        csv_path (str) : Path to the csv output file.
+
+    Returns
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    # Gets the data as a data frame
+    patient_df = convert_patient_data_to_linear_entries(patient_data, patient_idx)
+
+    # Writes/appends to file
+    if os.path.exists(csv_path):
+        patient_df.to_csv(csv_path, mode="a", header=False)
+    else:
+        patient_df.to_csv(csv_path, mode="w", header=True)
+
+    return True
+
+
+def gen_csv_from_dirs(csv_path, path_to_dirs="data/VPD_ADAN56/"):
+    """Generates a single csv from a directory of patients
+
+    Args:
+        csv_path (str) : Name of the csv file. It will be stored as
+            path_to_dirs/csv_name.
+        path_to_dirs (str, optional) : Path to the patient directories.
+            Defaults to 'data/VPD_ADAN56/'.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    dir_list = [
+        _dir
+        for _dir, _, _, in os.walk(path_to_dirs)
+        if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs)
+    ]
+
+    for i, directory in enumerate(tqdm(dir_list)):
+        patient_data = get_patient_data(directory)
+        append_patient_data_to_csv(patient_data, i, csv_path)
+
+    return True
