@@ -34,7 +34,7 @@ Under the `REPOSITORY` there should be an image named `CONTAINER_NAME`.
 
 * Enter an interactive shell within the docker container mounting the current directory to the `/app` directory within the container::
 
-        docker run -it -v "$(pwd)":/mnt CONTAINER_NAME sh
+        docker run -it -v "$(pwd)":/app CONTAINER_NAME sh
 
 For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language>`_ or `poetry <https://python-poetry.org/>`_ see their official documentation.
 
@@ -54,7 +54,7 @@ For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language
 
 * Enter an interactive container with::
 
-        singularity shell --bind "$(pwd)":/mnt python.sif
+        singularity shell --bind "$(pwd)":/app python.sif
 
 -----
 Usage
