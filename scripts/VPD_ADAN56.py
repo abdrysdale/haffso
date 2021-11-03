@@ -8,13 +8,17 @@ import sys
 
 # Module imports
 from loguru import logger
+import click
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src import VPD
 
-if __name__ == "__main__":
+@click.command()
+@click.option("-n", "--ntask", default=1, help="Current task number")
+@click.option("-m", "--max_task", default=1, help="Max number of tasks.")
+def main(ntask, max_task):
 
     # Sets log level
     logger.remove()
@@ -28,9 +32,15 @@ if __name__ == "__main__":
 
     # Generates VPD
     VPD.generate_vpd(
-            no_patients=2,
+            no_patients=10,
             VPD_dir="data/VPD_ADAN56/",
             patient_dirs=False,
             global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
             global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+            ntask=ntask,
+            max_task=max_task,
     )
+
+if __name__ == "__main__":
+
+    main()
