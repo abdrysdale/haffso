@@ -1,5 +1,34 @@
-057bc43 (HEAD -> main) Updated git hooks
+461f65e (HEAD -> enhance/optimise_for_hpc) Updated README with correct mount instructions
+01f94a0 Moved TKAgg usable into main function
+8d49e77 Added batch processing to main script
+2ac0c84 Added batch processing capabilities
+dd7d33c Ignores logs and SBATCH scripts
+cff6331 Added build description to VPD
+089c7f4 (origin/main, main) Manually added missing packages when building containers
+0543a78 Removed src/ and data/ dockerfile copies
+adf9f33 Merge branch 'rework/improve_vpd_creation' into 'main'
+7c1f290 Fixed progress bar and scaling VPD issues
+1b68993 Merge branch 'feature/streamline-singularity' into 'main'
+7e89c2f Streamline singularity and docker usage
+281866c Merge branch 'feature/singularity' into 'main'
+bb0edb8 Feature/singularity
+ad77ce7 Merge branch 'feature/#7-convergence' into 'main'
+0611f8e Solver finishes after max number of cycles or after convergence (whichever comes first)
+6e8d6fb Merge branch 'feature/VPD-variables' into 'main'
+b9beebb Added (simple) virtual patient databse capabilities
+fe1aec6 Merge branch 'feature/#5-heart-model' into 'main'
+93cc66c Feature/#5 heart model
+4995888 Merge branch 'docs/update-documentation' into 'main'
+0310a64 (origin/docs/update-documentation) Updated documentation
+f10988e Updated hooks
+315df67 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged
+dfd3070 Fixed table formatting in CONTRIBUTING
+3ca5955 Corrected mesh.xlsx spreadsheet for ADAN
+ca193f0 Updated coverage and changelog
+e6cbedb Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged.
+057bc43 Updated git hooks
 83a25bb Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd
+b2382d2 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd
 360fd8e Merge branch 'feature/adan56' into 'main'
 1f852e0 Added ADAN56 network capabilities and removed FFR
 28befb2 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Added changelog
