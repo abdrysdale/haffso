@@ -68,7 +68,7 @@ p0_veins=0
 max_cycle = 10
 
 # Number of cardiac cycles
-ncycle = 10
+ncycle = 1
 
 # convergence tolerance
 tol = 1e-3
