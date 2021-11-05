@@ -1,5 +1,5 @@
 #! /usr/bin/env python
-"""Converts VPD directories into a csv"""
+"""Converts VPD directories into a single hdf5 file"""
 
 # Python imports
 import os
@@ -12,9 +12,9 @@ from src import VPD
 
 def main():
 
-    csv_path = "/mnt/veracrypt1/VPD_ADAN56/ADAN56.csv"
+    hdf5_path = "/mnt/veracrypt1/VPD_ADAN56/ADAN56.hdf5"
     dir_path = "/mnt/veracrypt1/VPD_ADAN56/"
-    VPD.gen_csv_from_dirs(csv_path, dir_path)
+    VPD.gen_hdf5_from_dirs(hdf5_path, dir_path, single_cardiac_cycle=True, vessel=76)
 
     return True
 
