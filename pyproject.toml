@@ -23,6 +23,7 @@ scikit-image = "^0.18.2"
 h5py = "^3.4.0"
 xlrd = "^2.0.1"
 openpyxl = "^3.0.9"
+dask = "^2021.10.0"
 
 
 [tool.pytest.ini_options]

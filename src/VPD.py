@@ -456,10 +456,10 @@ def get_patient_data(patient_dir):
 
 
 def convert_patient_data_to_linear_entries(
-        patient_data,
-        patient_idx,
-        single_cardiac_cycle=False,
-        vessel=0,
+    patient_data,
+    patient_idx,
+    single_cardiac_cycle=False,
+    vessel=0,
 ):
     """Converts the loaded patient data into appropriate format for hdf5
 
@@ -513,17 +513,19 @@ def convert_patient_data_to_linear_entries(
 
     # Extracts a single cardiac cycle only
     if single_cardiac_cycle:
-        t_start = - int(patient_data[2]["t"].size/patient_data[1]["ncycle"])
+        t_start = -int(patient_data[2]["t"].size / patient_data[1]["ncycle"])
     else:
         t_start = 0
 
     # Formats solution
     nodes = patient_data[2]["global_nodes"]
     elems = patient_data[2]["global_elems"]
-    vessel_mid_Q = int(nodes[vessel, 0]/2 + nodes[vessel, 1]/2)
-    vessel_mid_P = int(elems[vessel, 0]/2 + elems[vessel, 1]/2)
+    vessel_mid_Q = int(nodes[vessel, 0] / 2 + nodes[vessel, 1] / 2)
+    vessel_mid_P = int(elems[vessel, 0] / 2 + elems[vessel, 1] / 2)
 
-    Q = patient_data[2]["Q"][vessel_mid_Q, t_start:]  # Gets midpoint of selected vessel only
+    Q = patient_data[2]["Q"][
+        vessel_mid_Q, t_start:
+    ]  # Gets midpoint of selected vessel only
     P = patient_data[2]["P"][vessel_mid_P, t_start:]
     t = patient_data[2]["t"][t_start:]
 
@@ -550,11 +552,11 @@ def convert_patient_data_to_linear_entries(
 
 
 def append_patient_data_to_hdf5(
-        patient_data, 
-        patient_idx, 
-        file_path, 
-        single_cardiac_cycle=False,
-        vessel=0,
+    patient_data,
+    patient_idx,
+    file_path,
+    single_cardiac_cycle=False,
+    vessel=0,
 ):
     """Appends patient data to a hdf5 file
 
@@ -576,23 +578,23 @@ def append_patient_data_to_hdf5(
 
     # Gets the data as a data frame
     patient_array, headers = convert_patient_data_to_linear_entries(
-            patient_data, 
-            patient_idx, 
-            single_cardiac_cycle=single_cardiac_cycle,
+        patient_data,
+        patient_idx,
+        single_cardiac_cycle=single_cardiac_cycle,
     )
 
     # Writes/appends to file
     if patient_idx > 0:
         with h5py.File(file_path, "a") as f:
             f["data"].resize((f["data"].shape[0] + patient_array.shape[0]), axis=0)
-            f["data"][-patient_array.shape[0]:, :] = patient_array
+            f["data"][-patient_array.shape[0] :, :] = patient_array
     else:
         with h5py.File(file_path, "w") as f:
             dset = f.create_dataset(
-                    "data", 
-                    data=patient_array, 
-                    chunks=True, 
-                    maxshape=(None, patient_array.shape[1])
+                "data",
+                data=patient_array,
+                chunks=True,
+                maxshape=(None, patient_array.shape[1]),
             )
             dset = f.create_dataset("headers", data=headers)
 
@@ -600,11 +602,11 @@ def append_patient_data_to_hdf5(
 
 
 def gen_hdf5_from_dirs(
-        filename, 
-        path_to_dirs="data/VPD_ADAN56/", 
-        no_patients=None,
-        single_cardiac_cycle=False,
-        vessel=0,
+    filename,
+    path_to_dirs="data/VPD_ADAN56/",
+    no_patients=None,
+    single_cardiac_cycle=False,
+    vessel=0,
 ):
     """Generates a hdf5 file from a directory of patients
 
@@ -643,10 +645,10 @@ def gen_hdf5_from_dirs(
     for i, directory in enumerate(tqdm(dir_list)):
         patient_data = get_patient_data(directory)
         append_patient_data_to_hdf5(
-                patient_data, 
-                i, 
-                filename, 
-                single_cardiac_cycle=single_cardiac_cycle,
+            patient_data,
+            i,
+            filename,
+            single_cardiac_cycle=single_cardiac_cycle,
         )
 
     return True
