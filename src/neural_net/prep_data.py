@@ -23,8 +23,8 @@ def scale_norm_array(array, headers=None, rm_cols=True):
         return_dict (dict) : A diction containing:
             array (ndarray) A mean normalised and feature scaled version of the input.
             headers (ndarray, optional) : The list of headers with columns removed.
-            means (ndarray) : An array of column means. 
-            ranges (ndarray) : An array of column ranges. 
+            means (ndarray) : An array of column means.
+            ranges (ndarray) : An array of column ranges.
     """
 
     logger.debug("Performing feature scaling and mean normalisation")
@@ -60,9 +60,9 @@ def scale_norm_array(array, headers=None, rm_cols=True):
 
     # Creates return dictionary
     return_dict = {
-            "scaled_data" : return_array,
-            "means" : means,
-            "ranges" : ranges,
+        "scaled_data": return_array,
+        "means": means,
+        "ranges": ranges,
     }
 
     if np.any(headers):
