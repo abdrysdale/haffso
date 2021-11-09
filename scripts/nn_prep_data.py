@@ -30,8 +30,12 @@ def main():
 
         # Saves the result
         logger.debug(f"Saving the result to {file_path}.")
+        loc = "scaled_data"
+        if loc in f: del f[loc]
         array.to_hdf5(file_path, "scaled_data")
-        f.create_dataset('scaled_headers', data=headers) 
+        loc = 'scaled_headers'
+        if loc in f: del f[loc]
+        f.create_dataset(loc, data=headers) 
         print("Done!")
 
 if __name__ == "__main__":

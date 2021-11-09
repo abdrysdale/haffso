@@ -34,7 +34,7 @@ def scale_norm_array(array, headers=None, rm_cols=True):
         array[:, i] = da.compute(array[:, i] - da.mean(array[:, i]))
 
         # Feature scaling
-        array_range = da.compute(da.max(array[:, i]) - da.min(array[:, i]))
+        array_range = da.compute(da.max(array[:, i]) - da.min(array[:, i]))[0]
         if array_range != 0:  # Avoids dividing by zero errors
             array[:, i] = da.divide(array[:, i], array_range).compute()
         else:
@@ -42,14 +42,16 @@ def scale_norm_array(array, headers=None, rm_cols=True):
 
     logger.info("Feature scaling and mean normalisation successful.")
 
-    if rm_cols:
+    if rm_cols and indexes:
         logger.debug("Removing redundant columns...")
         indexes_keep = np.ones(array.shape[1], dtype=bool)  # Creates a boolean mask
         indexes_keep[indexes] = False
         return_array = array[:, indexes_keep]
+    else:
+        return_array = array
 
-        if np.any(headers):
-            headers = headers[indexes_keep]
-            return return_array, headers
+    if np.any(headers):
+        headers = headers[indexes_keep]
+        return return_array, headers
 
     return array
