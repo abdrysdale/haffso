@@ -48,9 +48,13 @@ def main():
     )
 
     # Evaluates the model
-    train_score = train.train_model(model, X_train, Y_train, model_str="model")
-    cv_score = train.cv_model(model, X_cv, Y_cv, model_str="model")
-    test_score = train.test_model(model, X_test, Y_test, model_str="model")
+    train_score = train.test_model(model, X_train, Y_train)
+    cv_score = train.test_model(model, X_cv, Y_cv)
+    test_score = train.test_model(model, X_test, Y_test)
+
+    # Saves the model
+    model_path = "data/models/adan_simple.pth"
+    torch.save(model, model_path)
 
 if __name__ == "__main__":
 

@@ -13,8 +13,14 @@ from src import VPD
 def main():
 
     hdf5_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_1000.hdf5"
-    dir_path = "/mnt/veracrypt1/VPD_ADAN56/"
-    VPD.gen_hdf5_from_dirs(hdf5_path, dir_path, single_cardiac_cycle=True, vessel=76)
+    dir_path = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
+    VPD.gen_hdf5_from_dirs(
+            hdf5_path, 
+            dir_path, 
+            no_patients=100,
+            single_cardiac_cycle=True, 
+            vessel=76,
+    )
 
     return True
 

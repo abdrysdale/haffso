@@ -603,7 +603,7 @@ def append_patient_data_to_hdf5(
 
 def gen_hdf5_from_dirs(
     filename,
-    path_to_dirs="data/VPD_ADAN56/",
+    path_to_dirs="data/VPD_ADAN56_SIMPLE/",
     no_patients=None,
     single_cardiac_cycle=False,
     vessel=0,
@@ -631,17 +631,24 @@ def gen_hdf5_from_dirs(
     """
 
     # Gets a list of directories
-    dir_list = [
-        _dir
-        for _dir, _, _, in os.walk(path_to_dirs)
-        if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs)
-    ]
+    logger.debug("Getting list of directories...")
+    dir_list = []
+    for (
+        _dir,
+        _,
+        _,
+    ) in os.walk(path_to_dirs):
+        if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs):
+            dir_list.append(_dir)
+        if len(dir_list) == no_patients:
+            break
 
     # Limits directories to no_patients (if needed)
     if no_patients and no_patients < len(dir_list):
         dir_list = dir_list[:no_patients]
 
     # Converts to hdf5 file
+    logger.debug("Converting to hdf5...")
     for i, directory in enumerate(tqdm(dir_list)):
         patient_data = get_patient_data(directory)
         append_patient_data_to_hdf5(

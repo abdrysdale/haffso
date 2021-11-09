@@ -174,25 +174,23 @@ def train_model(
 
 
 # Function for testing the model
-def test_model(model, X_test, Y_test, model_str="model"):
+def test_model(model, X_test, Y_test):
     """Function for testing the model
 
     Args:
         model (torch nn model) : Trained torch nn model
         X_test (torch tensor) : Input feature matrix of the test samples
         Y_test (torch tensor) : Vector of the correct labels for the test samples
-        model_str (str, optional) : The name of the testing set. Defaults to 'model'.
 
     Returns:
         test_score (float) : Test score for the test examples
     """
 
-    logger.info(f"Testing {model_str}...")
+    logger.debug(f"Testing model...")
     X_test, Y_test = X_test.float(), Y_test.long()
 
     with torch.no_grad():
         outputs = model(X_test)
-        print(outputs.shape)
         _, predicted = torch.max(outputs, 1)
         total = Y_test.shape[0]
         correct = (predicted == Y_test).sum().item()
