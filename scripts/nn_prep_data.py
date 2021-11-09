@@ -31,7 +31,7 @@ def main():
         # Saves the result
         logger.debug(f"Saving the result to {file_path}.")
         array.to_hdf5(file_path, "scaled_data")
-        # Need to save the headers too
+        f.create_dataset('scaled_headers', data=headers) 
         print("Done!")
 
 if __name__ == "__main__":
