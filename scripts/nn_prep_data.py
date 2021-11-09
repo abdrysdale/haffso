@@ -25,17 +25,17 @@ def main():
 
         # Prepares data
         logger.debug("Beginning mean normalisation and feature scaling...")
-        array, headers = prep_data.scale_norm_array(array, headers=headers, rm_cols=True)
+        rtn_dict = prep_data.scale_norm_array(array, headers=None, rm_cols=False)
         logger.info("Data has been feature scaled and mean normalised!")
 
         # Saves the result
         logger.debug(f"Saving the result to {file_path}.")
-        loc = "scaled_data"
-        if loc in f: del f[loc]
-        array.to_hdf5(file_path, "scaled_data")
-        loc = 'scaled_headers'
-        if loc in f: del f[loc]
-        f.create_dataset(loc, data=headers) 
+        for key in list(rtn_dict.keys()):
+            if key in f: del f[key]
+            if not isinstance(rtn_dict[key], da.core.Array):
+                f.create_dataset(key, data=rtn_dict[key]) 
+            else:
+                rtn_dict[key].to_hdf5(file_path, key)
         print("Done!")
 
 if __name__ == "__main__":

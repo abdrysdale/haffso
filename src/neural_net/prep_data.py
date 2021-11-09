@@ -20,38 +20,52 @@ def scale_norm_array(array, headers=None, rm_cols=True):
             Defaults to None.
 
     Returns:
-        array (numpy array): A mean normalised and feature scaled version of the input.
+        return_dict (dict) : A diction containing:
+            array (ndarray) A mean normalised and feature scaled version of the input.
+            headers (ndarray, optional) : The list of headers with columns removed.
+            means (ndarray) : An array of column means. 
+            ranges (ndarray) : An array of column ranges. 
     """
 
     logger.debug("Performing feature scaling and mean normalisation")
 
     # For loop for handling of very large arrays
     indexes = []
+    means = np.zeros(array.shape[1])
+    ranges = np.zeros(array.shape[1])
+    indexes_keep = np.ones(array.shape[1], dtype=bool)
     for i in tqdm(
         range(array.shape[1]), desc="Feature scaling and mean normalisation: "
     ):
         # Mean normalisation
-        array[:, i] = da.compute(array[:, i] - da.mean(array[:, i]))
+        means[i] = da.mean(array[:, i])
+        array[:, i] = da.compute(array[:, i] - means[i])
 
         # Feature scaling
-        array_range = da.compute(da.max(array[:, i]) - da.min(array[:, i]))[0]
-        if array_range != 0:  # Avoids dividing by zero errors
-            array[:, i] = da.divide(array[:, i], array_range).compute()
+        ranges[i] = da.compute(da.max(array[:, i]) - da.min(array[:, i]))[0]
+        if ranges[i] != 0:  # Avoids dividing by zero errors
+            array[:, i] = da.divide(array[:, i], ranges[i]).compute()
         else:
-            indexes.append(i)
+            indexes_keep[i] = False
 
     logger.info("Feature scaling and mean normalisation successful.")
 
     if rm_cols and indexes:
         logger.debug("Removing redundant columns...")
-        indexes_keep = np.ones(array.shape[1], dtype=bool)  # Creates a boolean mask
-        indexes_keep[indexes] = False
         return_array = array[:, indexes_keep]
+        means = means[indexes_keep]
+        ranges = ranges[indexes_keep]
     else:
         return_array = array
 
-    if np.any(headers):
-        headers = headers[indexes_keep]
-        return return_array, headers
+    # Creates return dictionary
+    return_dict = {
+            "scaled_data" : return_array,
+            "means" : means,
+            "ranges" : ranges,
+    }
 
-    return array
+    if np.any(headers):
+        return_dict["scaled_headers"] = headers[indexes_keep]
+
+    return return_dict
