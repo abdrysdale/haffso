@@ -38,9 +38,9 @@ def main():
     model = train.train_model(
         X_train,
         Y_train,
-        criterion=nn.CrossEntropyLoss(),
-        lr=1e-3,
-        epochs=100,
+        criterion=nn.MSELoss(),
+        lr=1e-2,
+        epochs=1000,
         hidden_size=X_train.shape[1],
         hidden_layers=5,
         p=0,

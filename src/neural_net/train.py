@@ -94,7 +94,7 @@ def split_data(data, labels, split_frac=None, seed=0):
 def train_model(
     X,
     Y,
-    criterion=nn.CrossEntropyLoss(),
+    criterion=nn.MSELoss(),
     lr=0.01,
     epochs=100000,
     hidden_size=36,
@@ -120,7 +120,7 @@ def train_model(
         model (torch nn model) : the final trained model.
     """
 
-    X, Y = X.float(), Y.long()
+    X, Y = X.float(), Y.float()
 
     # Checks if cuda is available
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -128,10 +128,9 @@ def train_model(
 
     # Initialises model
     in_features = X.shape[1]
-    out_features = torch.unique(Y).shape[0]
+    out_features = 1
     logger.debug(
-        "Initialising a {} class classification model with {} input features.",
-        out_features,
+        "Initialising a regression model with {} input features.",
         in_features,
     )
     model = NeuralNetwork(
@@ -187,13 +186,13 @@ def test_model(model, X_test, Y_test):
     """
 
     logger.debug(f"Testing model...")
-    X_test, Y_test = X_test.float(), Y_test.long()
+    X_test, Y_test = X_test.float(), Y_test.float()
 
     with torch.no_grad():
         outputs = model(X_test)
-        _, predicted = torch.max(outputs, 1)
-        total = Y_test.shape[0]
-        correct = (predicted == Y_test).sum().item()
+        score = torch.abs(outputs - Y_test)
+        score[Y_test != 0] /= Y_test[Y_test != 0]
+        score = score.sum().item()
 
-    logger.info(f"Model accuracy: {100 * correct / total:.4f}%")
-    return correct / total
+    logger.info(f"Model accuracy: {score:.4f}%")
+    return score
