@@ -640,9 +640,9 @@ def gen_hdf5_from_dirs(
     ) in os.walk(path_to_dirs):
         if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs):
             dir_list.append(_dir)
-	if no_patients:
-		if len(dir_list) == no_patients:
-		    break
+        if no_patients:
+            if len(dir_list) == no_patients:
+                break
 
     # Limits directories to no_patients (if needed)
     if no_patients and no_patients < len(dir_list):
