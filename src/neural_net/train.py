@@ -10,32 +10,6 @@ import tqdm
 import h5py
 from loguru import logger
 
-class Dataset(torch.utils.data.Dataset):
-    """Characterises a dataset for pytorch"""
-
-    def __init__(self, data, labels, indexes):
-        """Initialisation
-
-        Args:
-            data (dask array) : A dask array of the dataset.
-            labels (dask array) : A dask array of the labels.
-        """
-        self.data = data
-        self.labels = labels
-        self.indexes = indexes
-
-    def __len__(self):
-        """Denotes the total number of samples"""
-        return self.indexes.shape[0]
-
-    def __getitem__(self, index):
-        """Generates one sample of data"""
-        idx = self.indexes[index]
-        x, y =  da.compute(self.data[idx, :], self.labels[idx])
-        X = torch.from_numpy(x).float()
-        Y = torch.tensor(y, dtype=torch.float)
-        return X, Y
-
 class NeuralNetwork(nn.Module):
     """ Defines the neural network class
 
@@ -118,13 +92,12 @@ def split_data(total_length, split_frac=None, seed=0):
         f"Samples in test set {split_sizes[2]}\n"
     )
 
-    return train_idx, cv_idx, test_idx
+    return np.sort(train_idx), np.sort(cv_idx), np.sort(test_idx)
 
 
 def train_model(
     X,
     Y,
-    indexes=None,
     criterion=nn.MSELoss(),
     lr=0.01,
     epochs=100000,
@@ -141,9 +114,6 @@ def train_model(
     Args:
         X (dask array) : Input feature matrix.
         Y (dask array) : Correct labels.
-        indexes (ndarray) : Order in which to index the data (for splitting data etc).
-            If None, the data will be indexes from 0,1,2,...,N.
-            Defaults to None.
         criterion (torch loss object, optional) : The loss criterion.
             Defaults to torch.nn.CrossEntropyLoss()
         lr (float, optional) : The learning rate. Defaults to 0.01
@@ -162,17 +132,6 @@ def train_model(
     Returns:
         model (torch nn model) : the final trained model.
     """
-
-    # Sets up data generator
-    params = {
-            'batch_size' : batch_size,
-            'shuffle' : shuffle,
-            'num_workers' : num_workers,
-    }
-    if indexes is None:
-        raise NotImplementedError("None indexes aren't supported yet!")
-    data_set = Dataset(X, Y, indexes)
-    data_generator = torch.utils.data.DataLoader(data_set, **params)
 
     # Checks if cuda is available
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -204,10 +163,11 @@ def train_model(
     print("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
     for i in t:
-        for local_batch, local_labels in data_generator:
+        for j in range(X.blocks.shape[0]):
 
             # Transfers to device (hopefully GPU)
-            local_batch, local_labels = local_batch.to(device), local_labels.to(device)
+            local_batch = torch.from_numpy(X.blocks[j, :].compute()).float().to(device)
+            local_labels = torch.from_numpy(Y.blocks[j].compute()).float().to(device)
 
             # Model computations
             optimiser.zero_grad()
@@ -216,15 +176,16 @@ def train_model(
             loss.backward()
             optimiser.step()
 
-            # Displays loss
-            running_loss += loss.item()
-            if i % update_loss_freq == update_loss_freq - 1:
-                loss = running_loss / update_loss_freq
-                t.set_description(f"Loss: {loss:.4f} ")
-                t.refresh()
-                running_loss = 0
-                if loss < tol: # Breaks if within tolerance
-                    break
+            running_loss += np.abs(loss.item() / local_labels.mean())
+
+        # Displays loss
+        if i % update_loss_freq == update_loss_freq - 1:
+            loss = running_loss / (update_loss_freq * X.blocks.shape[0])
+            t.set_description(f"Loss: {100 * loss:.4}%")
+            t.refresh()
+            running_loss = 0
+            if loss < tol: # Breaks if within tolerance
+                break
 
     print(f"Finished training with loss: {loss}")
 
@@ -232,41 +193,28 @@ def train_model(
 
 
 # Function for testing the model
-def test_model(model, X_test, Y_test, batch_size=64, shuffle=True, num_workers=6):
+def test_model(model, X_test, Y_test):
     """Function for testing the model
 
     Args:
         model (torch nn model) : Trained torch nn model
         X_test (dask array) : Input feature matrix of the test samples
         Y_test (dask array) : Vector of the correct labels for the test samples
-        batch_size (int, optional) : Batch size passed into DataLoader.
-            Defaults to 64.
-        shuffle (bool, optional) : Whether to shuffle the dataset between epochs.
-            Defaults to True.
-        num_workers (int, optional) : Number of processes to generate batches in parallel.
-            Defaults to 6.
 
     Returns:
         test_score (float) : Test score for the test examples
     """
-    # Sets up data generator
-    params = {
-            'batch_size' : batch_size,
-            'shuffle' : shuffle,
-            'num_workers' : num_workers,
-    }
-    data_set = Dataset(X_test, Y_test)
-    data_generator = torch.utils.data.DataLoader(data_set, **params)
-
     logger.debug(f"Testing model...")
-    X_test, Y_test = X_test.float(), Y_test.float()
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    logger.info("Using {} device", device)
 
     scores = []
     with torch.no_grad():
-        for local_batch, local_labels in data_generator:
+        for i in range(X_test.blocks.shape[0]):
 
             # Transfers to device (hopefully GPU)
-            local_batch, local_labels = local_batch.to(device), local_labels.to(device)
+            local_batch = torch.from_numpy(X_test.blocks[i, :].compute()).float().to(device)
+            local_labels = torch.from_numpy(Y_test.blocks[i].compute()).float().to(device)
 
             outputs = model(local_batch)
             score = torch.abs(outputs - local_labels)
