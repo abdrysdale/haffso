@@ -11,8 +11,21 @@ from loguru import logger
 
 # Defines the Neural network class
 class NeuralNetwork(nn.Module):
+    """ Defines the neural network class
+
+    Attributes:
+        in_features (int) : Number of input features.
+        out_features (int, optional) : Number of output features.
+        hidden_size (int, optional) : Number of nodes per hidden layer.
+            Defaults to 512.
+        hidden_layers (int, optional) : Number of hidden layers.
+            Defaults to 5.
+        p (float, optional) : Drop out probability applied to each hidden layer.
+            Expected values are between 0 (no drop out) and 1 (drops every node).
+            Defaults to 0.
+    """
     def __init__(
-        self, in_features=492, out_features=1, hidden_size=512, hidden_layers=5, p=0
+        self, in_features, out_features=1, hidden_size=512, hidden_layers=5, p=0
     ):
         super(NeuralNetwork, self).__init__()
         self.flatten = nn.Flatten()
