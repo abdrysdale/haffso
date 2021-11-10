@@ -7,3 +7,4 @@ figures/
 *.log
 *.err*
 *.out*
+*sbatch_out*
