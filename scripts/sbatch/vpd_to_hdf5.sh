@@ -1,11 +1,11 @@
 #!/bin/bash --login
 
 # Job name
-#SBATCH --job-name=NN_TRAIN
+#SBATCH --job-name=VPD_TO_HDF5
 # Job stdout file
-#SBATCH --output=nn_train%J
+#SBATCH --output=sbatch_out_hdf5.out.%J
 # Job stderr file
-#SBATCH --error=nn_train%J
+#SBATCH --error=sbatch_out_hdf5.err.%J
 # Number of tasks
 #SBATCH --ntasks=1
 # Account name
@@ -15,4 +15,4 @@
 #SBATCH --mail-user=2026353@swansea.ac.uk
 #SBATCH --mail-type=ALL
 
-srun singularity run --bind "$(pwd)":/app python.sif python scripts/nn_train.py
+srun singularity run --bind "$(pwd)":/app python.sif python scripts/VPD_to_hdf5.py
