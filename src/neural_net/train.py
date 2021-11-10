@@ -12,7 +12,7 @@ from loguru import logger
 # Defines the Neural network class
 class NeuralNetwork(nn.Module):
     def __init__(
-        self, in_features=492, out_features=2, hidden_size=492, hidden_layers=5, p=0
+        self, in_features=492, out_features=1, hidden_size=512, hidden_layers=5, p=0
     ):
         super(NeuralNetwork, self).__init__()
         self.flatten = nn.Flatten()
@@ -28,7 +28,6 @@ class NeuralNetwork(nn.Module):
 
         # Output layer
         layers.append(nn.Linear(hidden_size, out_features))
-        layers.append(nn.ReLU())
 
         self.linear_relu_stack = nn.Sequential(*layers)
 
@@ -147,6 +146,7 @@ def train_model(
 
     loss = 0
     running_loss = 0
+    update_loss_freq = 100
 
     print("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
@@ -159,9 +159,9 @@ def train_model(
         optimiser.step()
 
         running_loss += loss.item()
-        if i % 100 == 99:
-            loss = running_loss / 100
-            t.set_description(f"Loss: {loss:.4f}")
+        if i % update_loss_freq == update_loss_freq - 1:
+            loss = running_loss / update_loss_freq
+            t.set_description(f"Loss: {loss:.4f} ")
             t.refresh()
             running_loss = 0
             if loss < tol:
@@ -191,8 +191,8 @@ def test_model(model, X_test, Y_test):
     with torch.no_grad():
         outputs = model(X_test)
         score = torch.abs(outputs - Y_test)
-        score[Y_test != 0] /= Y_test[Y_test != 0]
-        score = score.sum().item()
+        score[Y_test != 0] /= torch.abs(Y_test[Y_test != 0])
+        score = 1 - score.mean().item()
 
-    logger.info(f"Model accuracy: {score:.4f}%")
+    logger.info(f"Model accuracy: {100 * score:.4f}%")
     return score

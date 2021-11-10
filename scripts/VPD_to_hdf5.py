@@ -12,12 +12,13 @@ from src import VPD
 
 def main():
 
-    hdf5_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_1000.hdf5"
+    no_patients=1000
+    hdf5_path = f"/mnt/veracrypt1/VPD_HDF5_files/ADAN56_{no_patients}.hdf5"
     dir_path = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
     VPD.gen_hdf5_from_dirs(
             hdf5_path, 
             dir_path, 
-            no_patients=100,
+            no_patients=no_patients,
             single_cardiac_cycle=True, 
             vessel=76,
     )

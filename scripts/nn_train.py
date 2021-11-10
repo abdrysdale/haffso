@@ -21,11 +21,11 @@ from src.neural_net import train
 def main():
 
     # Loads in data
-    print("Loading in data...")
-    data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_1000.hdf5"
+    logger.debug("Loading in data...")
+    data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
     with h5py.File(data_path, mode="r") as f:
         data = np.array(f["scaled_data"])
-        headers = np.array(f["scaled_headers"])
+        headers = np.array(f["headers"])
     data = torch.from_numpy(data)
 
     # Splits data
@@ -37,22 +37,23 @@ def main():
     # Sets training parameters
     model = train.train_model(
         X_train,
-        Y_train,
+        Y_train[:, None],
         criterion=nn.MSELoss(),
-        lr=1e-2,
-        epochs=1000,
-        hidden_size=X_train.shape[1],
-        hidden_layers=5,
+        lr=1e-3,
+        epochs=10000,
+        hidden_size=32,
+        hidden_layers=4,
         p=0,
         tol=1e-4,
     )
 
     # Evaluates the model
-    train_score = train.test_model(model, X_train, Y_train)
-    cv_score = train.test_model(model, X_cv, Y_cv)
-    test_score = train.test_model(model, X_test, Y_test)
+    train_score = train.test_model(model, X_train, Y_train[:, None])
+    cv_score = train.test_model(model, X_cv, Y_cv[:, None])
+    test_score = train.test_model(model, X_test, Y_test[:, None])
 
     # Saves the model
+    logger.debug("Saving model...")
     model_path = "data/models/adan_simple.pth"
     torch.save(model, model_path)
 
