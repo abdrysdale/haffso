@@ -8,3 +8,4 @@ figures/
 *.err*
 *.out*
 *sbatch_out*
+data/*.hdf5
