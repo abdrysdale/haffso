@@ -44,14 +44,19 @@ def main():
 
         # Splits data
         split_frac = [0.8, 0.1, 0.1]
-        X, Y = train.split_data(data[:, :-2], data[:, -2], split_frac=split_frac, seed=42)
-        X_train, X_cv, X_test = X
-        Y_train, Y_cv, Y_test = Y
+        train_idx, cv_idx, test_idx = train.split_data(
+                data.shape[0], 
+                split_frac=split_frac, 
+                seed=42
+        )
+        X = data[:, :-2]
+        Y = data[:, -2]
 
         # Sets training parameters
         model = train.train_model(
-            X_train,
-            Y_train[:, None],
+            X,
+            Y,
+            indexes=train_idx,
             criterion=criterion,
             lr=learning_rate,
             epochs=epochs,
@@ -67,24 +72,24 @@ def main():
         # Evaluates the model
         train_score = train.test_model(
             model, 
-            X_train, 
-            Y_train[:, None],
+            X, 
+            Y,
             batch_size=batch_size,
             shuffle=shuffle,
             num_workers=num_workers,
         )
         cv_score = train.test_model(
             model, 
-            X_cv, 
-            Y_cv[:, None],
+            X, 
+            Y,
             batch_size=batch_size,
             shuffle=shuffle,
             num_workers=num_workers,
         )
         test_score = train.test_model(
             model, 
-            X_test, 
-            Y_test[:, None],
+            X, 
+            Y,
             batch_size=batch_size,
             shuffle=shuffle,
             num_workers=num_workers,

@@ -13,7 +13,7 @@ from loguru import logger
 class Dataset(torch.utils.data.Dataset):
     """Characterises a dataset for pytorch"""
 
-    def __init__(self, data, labels):
+    def __init__(self, data, labels, indexes):
         """Initialisation
 
         Args:
@@ -22,16 +22,18 @@ class Dataset(torch.utils.data.Dataset):
         """
         self.data = data
         self.labels = labels
+        self.indexes = indexes
 
     def __len__(self):
         """Denotes the total number of samples"""
-        return self.data.shape[0]
+        return self.indexes.shape[0]
 
     def __getitem__(self, index):
         """Generates one sample of data"""
-        x, y =  da.compute(self.data[index, :], self.labels[index])
+        idx = self.indexes[index]
+        x, y =  da.compute(self.data[idx, :], self.labels[idx])
         X = torch.from_numpy(x).float()
-        Y = torch.from_numpy(y).float()
+        Y = torch.tensor(y, dtype=torch.float)
         return X, Y
 
 class NeuralNetwork(nn.Module):
@@ -74,12 +76,11 @@ class NeuralNetwork(nn.Module):
         return logits
 
 
-def split_data(data, labels, split_frac=None, seed=0):
+def split_data(total_length, split_frac=None, seed=0):
     """Splits the data (and headers) according to the split fraction
 
     Args:
-        data (torch tensor) : A numpy array of the training data to split
-        labels (ndarray) : A numpy array of labels.
+        total_length (int) : The total number of indexes for the complete dataset.
         split_frac (ndarray, optional) : A numpy array of the split fractions in the order:
             [training, cross validation, test].
             If None, defaults to [0.8, 0.1, 0.1].
@@ -88,7 +89,9 @@ def split_data(data, labels, split_frac=None, seed=0):
             Defaults to 0.
 
     Returns
-        X, Y (torch tensor) : A pytorch tensor of the split data.
+        train_idx (ndarray) : An ndarray of the train indexes.
+        cv_idx (ndarray) : An ndarray of the cv indexes.
+        test_idx (ndarray) : An ndarray of the test indexes.
     """
 
     if not np.any(split_frac):
@@ -100,22 +103,14 @@ def split_data(data, labels, split_frac=None, seed=0):
     torch.manual_seed(seed)
 
     # Gets the split sizes
-    split_sizes = split_frac * data.shape[0]
-    split_sizes = split_sizes.astype(np.int32)
-    split_sizes[2] = data.shape[0] - split_sizes[0] - split_sizes[1]
+    split_sizes = (split_frac * total_length).astype(np.int32)
+    split_sizes[2] = total_length - split_sizes[0] - split_sizes[1]
 
-    # Splits the labels
-    rand_perm = torch.randperm(len(labels)).numpy()
-    labels = labels[rand_perm]
-    Y_train = labels[: split_sizes[0]]
-    Y_cv = labels[split_sizes[0] : split_sizes[0] + split_sizes[1]]
-    Y_test = labels[split_sizes[0] + split_sizes[1] :]
-
-    # Splits the data
-    data = data[rand_perm, :]
-    X_train = data[: split_sizes[0], :]
-    X_cv = data[split_sizes[0] : split_sizes[0] + split_sizes[1], :]
-    X_test = data[split_sizes[0] + split_sizes[1] :, :]
+    # Splits the indexes
+    rand_perm = torch.randperm(total_length).numpy()
+    train_idx = rand_perm[: split_sizes[0]]
+    cv_idx = rand_perm[split_sizes[0] : split_sizes[0] + split_sizes[1]]
+    test_idx = rand_perm[split_sizes[0] + split_sizes[1] :]
 
     logger.debug(
         f"Samples in training set {split_sizes[0]}\n"
@@ -123,15 +118,13 @@ def split_data(data, labels, split_frac=None, seed=0):
         f"Samples in test set {split_sizes[2]}\n"
     )
 
-    X = (X_train, X_cv, X_test)
-    Y = (Y_train, Y_cv, Y_test)
-
-    return X, Y
+    return train_idx, cv_idx, test_idx
 
 
 def train_model(
     X,
     Y,
+    indexes=None,
     criterion=nn.MSELoss(),
     lr=0.01,
     epochs=100000,
@@ -148,6 +141,9 @@ def train_model(
     Args:
         X (dask array) : Input feature matrix.
         Y (dask array) : Correct labels.
+        indexes (ndarray) : Order in which to index the data (for splitting data etc).
+            If None, the data will be indexes from 0,1,2,...,N.
+            Defaults to None.
         criterion (torch loss object, optional) : The loss criterion.
             Defaults to torch.nn.CrossEntropyLoss()
         lr (float, optional) : The learning rate. Defaults to 0.01
@@ -173,7 +169,9 @@ def train_model(
             'shuffle' : shuffle,
             'num_workers' : num_workers,
     }
-    data_set = Dataset(X, Y)
+    if indexes is None:
+        raise NotImplementedError("None indexes aren't supported yet!")
+    data_set = Dataset(X, Y, indexes)
     data_generator = torch.utils.data.DataLoader(data_set, **params)
 
     # Checks if cuda is available
