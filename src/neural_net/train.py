@@ -1,8 +1,12 @@
 #! /usr/bin/env python
 """Trains a neural network to replace the physics solver."""
 
+# Python Imports
+import os
+
 # Module imports
 import numpy as np
+import pandas as pd
 import dask.array as da
 import torch
 from torch import nn
@@ -225,3 +229,21 @@ def test_model(model, X_test, Y_test):
     
     logger.info(f"Model accuracy: {100 * final_score:.4f}%")
     return final_score
+
+def save_model_stats(filename, stats):
+    """ Saves model statistics to a file.
+
+    Args:
+        filename (str) : Filename of the csv file to save the stats to
+        stats (dict) : A dictionary of the statistics to save.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    new_file = not os.path.exists(filename)
+
+    df = pd.DataFrame(stats, index=[0])
+    df.to_csv(filename, mode="a", header=new_file, index=False)
+
+    return True
