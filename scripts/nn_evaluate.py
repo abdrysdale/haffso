@@ -23,7 +23,7 @@ def main():
 
     # Parameters
     data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
-    model_path = "data/models/2021-11-11_15-50-52.325900_simple_adan56.pth"
+    model_path = "data/models/2021-11-11_20-06-43.459960_simple_adan56.pth"
     patient_index = -0.5
 
     # Loads data
@@ -46,7 +46,24 @@ def main():
         model = torch.load(model_path)
 
         # Compares plots
-        evaluate.compare_plot(model, X, y, display=True, ylabel=headers[-2], scale_fn=scale_fn)
+        evaluate.compare_plot(
+            model, 
+            X, 
+            y, 
+            display=True, 
+            ylabel=headers[-2], 
+            scale_fn=scale_fn,
+        )
+
+        # Gets attribution scores
+        attributions = evaluate.explain_model(model, X)
+
+        ttl_attributions = np.sum(attributions, axis=0)
+        sort_indexes = np.argsort(ttl_attributions)
+        top_attr = ttl_attributions[sort_indexes[:50]]
+        top_headers = headers[sort_indexes[:50]]
+
+        evaluate.plot_total_attributions(top_attr, top_headers)
 
 if __name__ == "__main__":
     main()

@@ -25,6 +25,7 @@ xlrd = "^2.0.1"
 openpyxl = "^3.0.9"
 dask = "^2021.10.0"
 torch = "1.8.1"
+captum = "^0.4.1"
 
 
 [tool.pytest.ini_options]

@@ -2,9 +2,12 @@
 """ Compares the model results with the physics simulation"""
 
 # Module imports
+import numpy as np
 import matplotlib
 import matplotlib.pyplot as plt
 import torch
+from loguru import logger
+from captum.attr import IntegratedGradients
 
 matplotlib.use("TKAgg")
 
@@ -84,3 +87,31 @@ def compare_plot(model, X, y, display=True, ylabel=None, scale_fn=None):
         plt.show()
 
     return True
+
+def explain_model(model, X):
+    """Explains the model using feature attributions
+
+    Args:
+        model (torch nn model) : Trained torch nn model
+        X (torch tensor) : Input feature matrix of the test samples
+
+    Returns:
+        attributions (ndarray) : An array of model attributions.
+    """
+
+    logger.debug("Explaining model...")
+    X = X.float()
+    ig = IntegratedGradients(model)
+    attributions = ig.attribute(X)
+
+    return attributions.numpy()
+
+def plot_total_attributions(attributions, headers):
+
+    x = np.arange(attributions.size)
+    plt.scatter(x, attributions)
+    plt.xticks(x, headers, rotation=90)
+    plt.ylabel("Attribution score")
+    plt.xlabel("Feature")
+    plt.title("Total attribution score")
+    plt.show()

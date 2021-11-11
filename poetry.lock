@@ -70,6 +70,25 @@ colorama = ["colorama (>=0.4.3)"]
 d = ["aiohttp (>=3.3.2)", "aiohttp-cors"]
 
 [[package]]
+name = "captum"
+version = "0.4.1"
+description = "Model interpretability for PyTorch"
+category = "main"
+optional = false
+python-versions = ">=3.6"
+
+[package.dependencies]
+matplotlib = "*"
+numpy = "*"
+torch = ">=1.2"
+
+[package.extras]
+dev = ["flask", "ipython", "ipywidgets", "jupyter", "flask-compress", "pytest", "pytest-cov", "black (==21.4b2)", "flake8", "sphinx", "sphinx-autodoc-typehints", "mypy (>=0.760)", "usort (==0.6.4)", "ufmt", "scikit-learn"]
+insights = ["flask", "ipython", "ipywidgets", "jupyter", "flask-compress"]
+test = ["pytest", "pytest-cov"]
+tutorials = ["flask", "ipython", "ipywidgets", "jupyter", "flask-compress", "torchtext", "torchvision"]
+
+[[package]]
 name = "certifi"
 version = "2021.10.8"
 description = "Python package for providing Mozilla's CA Bundle."
@@ -879,7 +898,7 @@ test = ["pytest", "pytest-cov"]
 [metadata]
 lock-version = "1.1"
 python-versions = "3.8.*"
-content-hash = "e79caccacf8e20df1030d9862991a635acc334aded3beffddfe56491c704ff7a"
+content-hash = "f8f144d0f7649f69688ca867f01f2ef819781f647fa0aabb64f0378de3fe252a"
 
 [metadata.files]
 alabaster = [
@@ -904,6 +923,10 @@ babel = [
 ]
 black = [
     {file = "black-20.8b1.tar.gz", hash = "sha256:1c02557aa099101b9d21496f8a914e9ed2222ef70336404eeeac8edba836fbea"},
+]
+captum = [
+    {file = "captum-0.4.1-py3-none-any.whl", hash = "sha256:b6b09b6a21fa0eff1b19d24bcc22626b04e7da446cfc6ee702f438a7bbd9579f"},
+    {file = "captum-0.4.1.tar.gz", hash = "sha256:1e458921f8810ee6689b56c01e678b28afcaba72648241f0f9ef14583ab54993"},
 ]
 certifi = [
     {file = "certifi-2021.10.8-py2.py3-none-any.whl", hash = "sha256:d62a0163eb4c2344ac042ab2bdf75399a71a2d8c7d47eac2e2ee91b9d6339569"},
