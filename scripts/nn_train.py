@@ -74,9 +74,10 @@ def main():
         Y_cv = da.from_array(f["scaled_data"][cv_idx, -2][:, None], chunks=(batch_size, 1))
         X_test = da.from_array(f["scaled_data"][test_idx, :-2], chunks=(batch_size, -1))
         Y_test = da.from_array(f["scaled_data"][test_idx, -2][:, None], chunks=(batch_size, 1))
-        train_score = train.test_model(model, X_train, Y_train)
-        cv_score = train.test_model(model, X_cv, Y_cv)
-        test_score = train.test_model(model, X_test, Y_test)
+
+        train_score = train.test_model(model, X_train, Y_train, criterion=criterion())
+        cv_score = train.test_model(model, X_cv, Y_cv, criterion=criterion())
+        test_score = train.test_model(model, X_test, Y_test, criterion=criterion())
 
         # Saves the model
         logger.debug("Saving model...")

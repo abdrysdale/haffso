@@ -197,13 +197,15 @@ def train_model(
 
 
 # Function for testing the model
-def test_model(model, X_test, Y_test):
+def test_model(model, X_test, Y_test, criterion=nn.MSELoss()):
     """Function for testing the model
 
     Args:
         model (torch nn model) : Trained torch nn model
         X_test (dask array) : Input feature matrix of the test samples
         Y_test (dask array) : Vector of the correct labels for the test samples
+        criterion (torch loss object, optional) : The loss criterion.
+            Defaults to torch.nn.CrossEntropyLoss()
 
     Returns:
         test_score (float) : Test score for the test examples
@@ -221,9 +223,9 @@ def test_model(model, X_test, Y_test):
             local_labels = torch.from_numpy(Y_test.blocks[i].compute()).float().to(device)
 
             outputs = model(local_batch)
-            score = torch.abs(outputs - local_labels)
-            score[local_labels != 0] /= torch.abs(local_labels[local_labels != 0])
-            scores.append(1 - score.mean().item())
+            loss = criterion(outputs, local_labels)
+            score = np.abs(loss.item() / local_labels.mean())
+            scores.append(score)
 
     final_score = np.mean(scores)
     
