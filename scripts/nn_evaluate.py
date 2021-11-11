@@ -7,6 +7,7 @@ import sys
 
 # Module imports
 import numpy as np
+import dask.array as da
 import torch
 from torch import nn
 import h5py
@@ -16,30 +17,36 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src.neural_net import train
+from src.neural_net import evaluate
 
 def main():
 
+    # Parameters
+    data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
+    model_path = "data/models/2021-11-11_15-50-52.325900_simple_adan56.pth"
+    patient_index = -0.5
+
     # Loads data
     logger.debug("Loading in data...")
-    data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
     with h5py.File(data_path, mode="r") as f:
-        data = np.array(f["scaled_data"])
+        data = da.from_array(f["scaled_data"])
         headers = np.array(f["headers"])
-    data = torch.from_numpy(data)
+        means = np.array(f["means"])
+        ranges = np.array(f["ranges"])
 
-    # Splits data
-    split_frac = [0.8, 0.1, 0.1]
-    X, Y = train.split_data(data[:, :-2], data[:, -2], split_frac=split_frac, seed=42)
-    X_train, X_cv, X_test = X
-    Y_train, Y_cv, Y_test = Y
+        # Gets data for a specific patient
+        patient_loc = data[:, 1] == patient_index
+        X = torch.from_numpy(data[patient_loc, :-2].compute()).float()
+        y = data[patient_loc, -2][:, None].compute()
 
-    # Gets neural network results
-    model = torch.load("data/models/adan_simple.pth")
-    train_score = train.test_model(model, X_train, Y_train[:, None])
-    cv_score = train.test_model(model, X_cv, Y_cv[:, None])
-    test_score = train.test_model(model, X_test, Y_test[:, None])
+        # Gets scaling function
+        scale_fn = evaluate.scale_function(means[-2], ranges[-2])
 
+        # Loads model
+        model = torch.load(model_path)
+
+        # Compares plots
+        evaluate.compare_plot(model, X, y, display=True, ylabel=headers[-2], scale_fn=scale_fn)
 
 if __name__ == "__main__":
     main()

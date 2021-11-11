@@ -1,2 +1,2 @@
 date,name,model_path,data_path,batch_size,No features,Train size,CV size,Test size,epochs,Loss,learning_rate,hidden_size,hidden_layers,dropout_prob,tolerance,Train score,CV score,Test score
-2021-11-11 15:50:52.325900,simple_adan56,data/models/2021-11-11 15:50:52.325900_simple_adan56.pth,/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5,1024,490,16080,2010,2010,100,MSELoss,0.001,64,9,0,0.0001,14.658617,5.394127,4.003139
+2021-11-11_15-50-52.325900,simple_adan56,data/models/2021-11-11_15-50-52.325900_simple_adan56.pth,/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5,1024,490,16080,2010,2010,100,MSELoss,0.001,64,9,0,0.0001,14.658617,5.394127,4.003139

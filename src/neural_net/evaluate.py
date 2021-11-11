@@ -1,25 +1,86 @@
 #! /usr/bin/env python
 """ Compares the model results with the physics simulation"""
 
+# Module imports
+import matplotlib
+import matplotlib.pyplot as plt
+import torch
 
-def scale_norm_inputs(input_vec, means, ranges, inverse=False):
-    """Mean normalises and feature scales inputs from column means and ranges
+matplotlib.use("TKAgg")
+
+def scale_function(means, ranges):
+    """Returns a f function that mean normalises and feature scales inputs from means and ranges
 
     Args:
         input_vec (ndarray) : Input vector for the machine learning model.
         means (ndarray) : Column means.
         ranges (ndarray) : Column ranges.
-        inverse (bool, optional) : If true, calculates the inverse.
 
     Returns:
-        scaled_input_vec (ndarray) : A mean normalised and feature scaled input vector.
+        scale_norm_inputs (function) : A scale function.
     """
 
-    if not inverse:
-        input_vec -= means
-        input_vec[ranges != 0] /= ranges[ranges != 0]
-    else:
-        input_vec *= ranges
-        input_vec += means
+    def scale_norm_inputs(input_vec, inverse=False):
+        """Mean normalises and feature scales inputs from column means and ranges
 
-    return input_vec
+        Args:
+            input_vec (ndarray) : Input vector for the machine learning model.
+            means (ndarray) : Column means.
+            ranges (ndarray) : Column ranges.
+            inverse (bool, optional) : If true, calculates the inverse.
+
+        Returns:
+            scaled_input_vec (ndarray) : A mean normalised and feature scaled input vector.
+        """
+
+        if not inverse:
+            input_vec -= means
+            input_vec[ranges != 0] /= ranges[ranges != 0]
+        else:
+            input_vec *= ranges
+            input_vec += means
+
+        return input_vec
+
+    return scale_norm_inputs
+
+def compare_plot(model, X, y, display=True, ylabel=None, scale_fn=None):
+    """ Displays a graph comparing the model output to the labels
+
+    Args:
+        model (torch nn model) : A trained pytorch model.
+        X (tensor) : A tensor of input values.
+        y (tensor) : A tensor of labels.
+        display (bool, optional) : Whether to display the plot.
+            Defaults to True.
+        ylabel (str) : Label for the y axis.
+        scale_fn (function) : Function to scale outputs for plots.
+
+    Returns: 
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    t = X[:, 0]
+    with torch.no_grad():
+        y_pred = model(X).numpy()
+
+    # Scales outputs
+    if scale_fn:
+        y = scale_fn(y, inverse=True)
+        y_pred = scale_fn(y_pred, inverse=True)
+
+    # Plots
+    plt.plot(t, y, "b", label="data")
+    plt.plot(t, y_pred, "g", label="pred")
+
+    # Labels
+    plt.xlabel("Time (s)")
+    if ylabel:
+        plt.ylabel(ylabel)
+    plt.title("Comparison of neural network prediction vs data")
+    plt.legend()
+
+    if display:
+        plt.show()
+
+    return True

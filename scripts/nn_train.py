@@ -5,6 +5,7 @@
 import os
 import sys
 import datetime
+import re
 
 # Module imports
 import numpy as np
@@ -82,6 +83,8 @@ def main():
         # Saves the model
         logger.debug("Saving model...")
         date = datetime.datetime.now()
+        date = re.sub(" ", "_", f"{date}")
+        date = re.sub(":", "-", f"{date}")
         model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
         torch.save(model, model_path)
 
