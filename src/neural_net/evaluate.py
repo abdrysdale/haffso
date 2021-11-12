@@ -115,3 +115,23 @@ def plot_total_attributions(attributions, headers):
     plt.xlabel("Feature")
     plt.title("Total attribution score")
     plt.show()
+
+def top_total_attributions(attributions, headers, N=30):
+    """ Gets the top total attributions
+
+    Args:
+        attributions (ndarray) : Attribution scores.
+        headers (ndarray) : Feature headers.
+        N (int) : Top N elements to display.
+            Defaults to 30.
+    Returns:
+        top_attr (ndarray) : Top N attribution scores.
+        top_headers (ndarray) : Top N features with the highest attributions scores.
+    """
+
+    ttl_attributions = np.sum(attributions, axis=0)
+    sort_indexes = np.argsort(ttl_attributions)
+    top_attr = ttl_attributions[sort_indexes[-N:]]
+    top_headers = headers[sort_indexes[-N:]]
+
+    return top_attr, top_headers

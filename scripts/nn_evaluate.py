@@ -57,12 +57,7 @@ def main():
 
         # Gets attribution scores
         attributions = evaluate.explain_model(model, X)
-
-        ttl_attributions = np.sum(attributions, axis=0)
-        sort_indexes = np.argsort(ttl_attributions)
-        top_attr = ttl_attributions[sort_indexes[:50]]
-        top_headers = headers[sort_indexes[:50]]
-
+        top_attr, top_headers = evaluate.top_total_attributions(attributions, headers, N=30)
         evaluate.plot_total_attributions(top_attr, top_headers)
 
 if __name__ == "__main__":

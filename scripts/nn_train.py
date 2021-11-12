@@ -32,10 +32,10 @@ def main():
     # Sets training parameters
     criterion = nn.MSELoss
     learning_rate = 1e-3
-    epochs = 2000
+    epochs = 1000
 
-    hidden_size = 490
-    hidden_layers = 1
+    hidden_size = 220
+    hidden_layers = 9
     dropout_prob = 0
 
     tolerance = 1e-4
