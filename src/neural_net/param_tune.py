@@ -140,7 +140,7 @@ def get_combinations(d):
     for i, key in enumerate(d.keys()):
 
         repeated_key = np.empty((len(d[key]), len_prev), dtype=object)
-        repeated_key[:, :] = np.array(d[key])[:, None]
+        repeated_key[:, :] = np.array(d[key], ndmin=1)[:, None]
         repeated_key = repeated_key.flatten("C")
         len_prev = repeated_key.size
 

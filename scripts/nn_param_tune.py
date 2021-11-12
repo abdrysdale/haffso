@@ -23,15 +23,15 @@ def main(ntask, max_task):
     logger.remove()
     logger.add(
         sys.stderr,
-        level="ERROR",
+        level="DEBUG",
         colorize=True,
         backtrace=True,
         diagnose=True,
     )
 
     params = {
-        "data_path" : "data/ADNA56_1000.hdf5",
-        "epochs" : [16000],
+        "data_path" : ["data/ADAN56_1000.hdf5"],
+        "epochs" : [10000],
         "hidden_size" : [None],
         "hidden_layers" : [2,4,6,8,10,12,14,16],
         "learning_rate" : [1e-3, 1e-6],

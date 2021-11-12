@@ -157,7 +157,9 @@ def train_model(
     """
 
     # Checks if cuda is available
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    # Disabled as GPU implementation seg faults
+    # TODO: Fix GPU Segmentation fault (core dumped)
+    device = "cpu"
     logger.info("Using {} device", device)
 
     # Initialises model
@@ -199,7 +201,7 @@ def train_model(
             loss.backward()
             optimiser.step()
 
-            running_loss += np.abs(loss.item() / local_labels.mean())
+            running_loss += np.abs(loss.item() / local_labels.mean().cpu())
 
         # Displays loss
         if i % update_loss_freq == update_loss_freq - 1:
@@ -230,7 +232,11 @@ def test_model(model, X_test, Y_test, criterion=nn.MSELoss()):
         test_score (float) : Test score for the test examples
     """
     logger.debug(f"Testing model...")
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    # Checks if cuda is available
+    # Disabled as GPU implementation seg faults
+    # TODO: Fix GPU Segmentation fault (core dumped)
+    device = "cpu"
     logger.info("Using {} device", device)
 
     scores = []
@@ -243,7 +249,7 @@ def test_model(model, X_test, Y_test, criterion=nn.MSELoss()):
 
             outputs = model(local_batch)
             loss = criterion(outputs, local_labels)
-            score = np.abs(loss.item() / local_labels.mean())
+            score = np.abs(loss.item() / local_labels.mean().cpu())
             scores.append(score)
 
     final_score = np.mean(scores)
