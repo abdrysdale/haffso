@@ -1,5 +1,5 @@
 #! /usr/bin/env python
-"""Scripts to perform parameter tuning""" 
+"""Functions to perform parameter tuning""" 
 
 # Python imports
 import os
@@ -17,7 +17,7 @@ import h5py
 from loguru import logger
 
 # Local imports
-BASE_PATH = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src.neural_net import train
 
@@ -117,6 +117,7 @@ def run_training(**kwargs):
             "CV score" : cv_score,
             "Test score" : test_score,
         }
+        logger.debug(f"Parameters used:\n{stats}")
         train.save_model_stats(model_stats_file, stats)
 
 def get_combinations(d):
@@ -134,12 +135,12 @@ def get_combinations(d):
     for key in d.keys():
         no_combinations *= len(d[key])
 
-    combinations = np.zeros((len(d.keys()), no_combinations))
+    combinations = np.empty((len(d.keys()), no_combinations), dtype=object)
     len_prev = 1
     for i, key in enumerate(d.keys()):
 
-        repeated_key = np.zeros((len(d[key]), len_prev))
-        repeated_key += np.array(d[key])[:, None]
+        repeated_key = np.empty((len(d[key]), len_prev), dtype=object)
+        repeated_key[:, :] = np.array(d[key])[:, None]
         repeated_key = repeated_key.flatten("C")
         len_prev = repeated_key.size
 
@@ -175,18 +176,9 @@ def batch_train(params, node=0, max_nodes=1):
     indexes = np.arange(no_indexes) * max_nodes + node
 
     for idx in indexes:
-        for i, key in enumerate(d.keys()):
-            print(f"{key} : {combinations[i, idx]}")
-        print("---")
+        param_dict = {}
+        for i, key in enumerate(params.keys()):
+            param_dict[key] = combinations[i, idx]
+        run_training(**param_dict)
 
-    assert np.unique(combinations, axis=1).shape[1] == combinations.shape[1]
-
-if __name__ == "__main__":
-
-    d = {
-        "epochs" : [100, 1000, 2000],
-        "h_size" : [490, 220],
-        "h_layers" : [8, 4, 2],
-    }
-
-    batch_train(d)
+    return True
