@@ -16,6 +16,6 @@
 #SBATCH --mail-user=2026353@swansea.ac.uk
 #SBATCH --mail-type=ALL
 
-no=({1..25})
+no=({0..24})
 
 srun singularity run --bind "$(pwd)":/app python.sif python scripts/nn_param_tune.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
