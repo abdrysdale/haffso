@@ -23,7 +23,7 @@ def main():
 
     # Parameters
     data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
-    model_path = "data/models/2021-11-11_20-06-43.459960_simple_adan56.pth"
+    model_path = "data/models/2021-11-11_21-15-50.756296_simple_adan56.pth"
     patient_index = -0.5
 
     # Loads data
