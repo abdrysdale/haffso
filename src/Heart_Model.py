@@ -16,14 +16,14 @@ matplotlib.use("TKAgg")
 def fourier_series(x, a, b, w):
     """Generates a Fourier Series
 
-    Arg:
-    x (ndarray) : A 1D numpy array.
-    a (list) : A list of the cosine coefficients from a0 to aN.
-    b (list) : A list of the sine coefficients from b1 to bN.
-    w (float) : Angular frequency.
+    Args:
+        x (ndarray) : A 1D numpy array.
+        a (list) : A list of the cosine coefficients from a0 to aN.
+        b (list) : A list of the sine coefficients from b1 to bN.
+        w (float) : Angular frequency.
 
     Returns:
-    y (ndarray) : The Fourier series evaluated at x.
+        y (ndarray) : The Fourier series evaluated at x.
     """
 
     # Initialises output array
@@ -38,6 +38,28 @@ def fourier_series(x, a, b, w):
             y += a[i] * np.cos(i * x * w) + b[i - 1] * np.sin(i * x * w)
 
     return y
+
+
+def gen_inflow(a, b, w, heart_rate):
+    """Generates a Fourier series inflow from heart rate
+
+    Args:
+        a (list) : A list of the cosine coefficients from a0 to aN.
+        b (list) : A list of the sine coefficients from b1 to bN.
+        w (float) : Angular frequency.
+        heart_rate (float) : Heart rate in beats per minute.
+
+    Returns:
+        q_in (ndarray) : Inflow over one cardiac cycle.
+        t (ndarray) : Time axis for the inflow parameter.
+    """
+
+    x = np.arange(0, 1, 0.001)
+    q_in = fourier_series(x, a, b, w)
+
+    t = x * (60 / heart_rate)
+
+    return q_in, t
 
 
 if __name__ == "__main__":

@@ -1,12 +1,21 @@
 #! /usr/bin/env python
 """Code for loading in inputs."""
 
+# Python imports
+import os
+import sys
+
 # Module imports
 import numpy as np
 import pandas as pd
 import scipy
 import toml
 from loguru import logger
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import Heart_Model
 
 # Class for model
 class Load_Inputs:
@@ -136,11 +145,18 @@ class Load_Inputs:
         self.mu = data["mu"]
         self.xi = data["xi"]
         self.eta = data["eta"]
+
         self.youngs_mod = data["youngs_mod"]
         self.wall_const_a = data["a"]
         self.wall_const_b = data["b"]
         self.wall_const_c = data["c"]
         self.wall_const_d = data["d"]
+
+        self.fs_a = data["fs_a"]
+        self.fs_b = data["fs_b"]
+        self.fs_w = data["fs_w"]
+        self.bpm = data["bpm"]
+
         self.pres_sys = data["pres_sys"]
         self.pres_ext = data["pres_ext"]
         self.pres_out = data["pres_out"]
@@ -334,6 +350,9 @@ class Load_Inputs:
 
         Args:
             filename (str, optional) : Path to the input variables matlab file.
+                If filename is None, will load in a Fourier series inflow built from
+                parameters specified in "data/ADAN56/model_params.toml".
+                Defaults to "data/ADAN56/mesh.xlsx".
 
         Returns:
             bool
@@ -342,9 +361,17 @@ class Load_Inputs:
         logger.debug(f"Reading in inflow parameters from {filename}.\n")
 
         # Reads in inflow data from excel sheet
-        data = pd.read_excel(filename, sheet_name=2)
-        t = data["Time (s)"].to_numpy()
-        inflow = data["Flow rate (ml/s)"].to_numpy()
+        if filename:
+            data = pd.read_excel(filename, sheet_name=2)
+            t = data["Time (s)"].to_numpy()
+            inflow = data["Flow rate (ml/s)"].to_numpy()
+        else:  # If no filename is provided, loads in a Fourier series inflow from heart model
+            inflow, t = Heart_Model.gen_inflow(
+                self.fs_a,
+                self.fs_b,
+                self.fs_w,
+                self.bpm,
+            )
 
         # Updates internal variables
         self.t = t

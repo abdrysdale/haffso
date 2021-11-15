@@ -54,11 +54,33 @@ def get_sample_from_distribution_dict(distrubition_dict):
 
             # Currently, only values of length 1 or 2 make sense
             elif len(value) > 2:
-                logger.critical(
-                    f"{key} has value {value}\n"
-                    f"Expected size of 1 or 2 but got {len(value)}\n"
-                )
-                raise NotImplementedError
+                logger.warning(f"Trying {key} as a list of lists...")
+                value_list = []
+                for l in value:
+
+                    if isinstance(l, list):
+                        if len(l) == 2:
+                            value_list.append(
+                                np.random.default_rng().normal(
+                                    loc=l[0],
+                                    scale=l[1],
+                                    size=None,
+                                )
+                            )
+
+                        elif len(l) == 1:
+                            value_list.append(l)
+
+                        else:
+                            logger.critical(
+                                f"{key} has value {value}\n"
+                                f"Expected size of 1 or 2 but got {len(value)}\n"
+                            )
+                            raise NotImplementedError
+                    else:
+                        value_list.append(l)
+
+                sample_dict[key] = value_list
 
     return sample_dict
 
