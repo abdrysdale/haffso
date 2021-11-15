@@ -455,16 +455,28 @@ def get_patient_data(patient_dir):
     return patient_mesh, patient_model_params, patient_solns
 
 
-def convert_patient_data_to_linear_entries(patient_data, patient_idx):
-    """Converts the loaded patient data into appropriate format for csv
+def convert_patient_data_to_linear_entries(
+    patient_data,
+    patient_idx,
+    single_cardiac_cycle=False,
+    vessel=0,
+):
+    """Converts the loaded patient data into appropriate format for hdf5
 
     Args:
         patient_data (tuple) : A tuple containing the patient mesh, model parameters
             and solutions.
         patient_idx (int) : Index of the patient.
+        single_cardiac_cycle (bool, optional) : If true, extracts a single cardiac cycle only.
+            Else extracts full results from VPD dir.
+            Defaults to False.
+        vessel (int) : The vessel midpoint to extract pressure and flow information from.
+            This is due to only supporting single vessels at the current time.
+            Defaults to 0.
 
     Returns:
-        patient_df (pandas dataframe) : A pandas dataframe of the patient.
+        patient_array (ndarray) : A single numpy array of the patient values.
+        headers (ndarray) : A numpy array of the column headers.
     """
 
     # Linearises the mesh
@@ -499,18 +511,26 @@ def convert_patient_data_to_linear_entries(patient_data, patient_idx):
     mp_headers = [header for header in patient_data[1].keys()]
     mp_flat = np.array([elem for elem in patient_data[1].values()])
 
+    # Extracts a single cardiac cycle only
+    if single_cardiac_cycle:
+        t_start = -int(patient_data[2]["t"].size / patient_data[1]["ncycle"])
+    else:
+        t_start = 0
+
     # Formats solution
     nodes = patient_data[2]["global_nodes"]
     elems = patient_data[2]["global_elems"]
-    Q = patient_data[2]["Q"][: nodes[-1, -1] + 1, :]  # Ignores Windkessel
-    P = patient_data[2]["P"][: elems[-1, -1] + 1, :]
-    t = patient_data[2]["t"]
+    vessel_mid_Q = int(nodes[vessel, 0] / 2 + nodes[vessel, 1] / 2)
+    vessel_mid_P = int(elems[vessel, 0] / 2 + elems[vessel, 1] / 2)
 
-    P_headers = [f"P_{i}" for i in range(P.shape[0])]
-    Q_headers = [f"Q_{i}" for i in range(Q.shape[0])]
+    Q = patient_data[2]["Q"][
+        vessel_mid_Q, t_start:
+    ]  # Gets midpoint of selected vessel only
+    P = patient_data[2]["P"][vessel_mid_P, t_start:]
+    t = patient_data[2]["t"][t_start:]
 
-    Q = np.rot90(np.fliplr(Q))
-    P = np.rot90(np.fliplr(P))
+    P_headers = [f"P_{vessel}"]
+    Q_headers = [f"Q_{vessel}"]
 
     # Concatenates results
     headers = (
@@ -522,62 +542,121 @@ def convert_patient_data_to_linear_entries(patient_data, patient_idx):
             np.zeros((t.size, 1)) + patient_idx,  # Patient index
             np.zeros((t.size, mesh_flat.size)) + mesh_flat,  # Mesh values
             np.zeros((t.size, mp_flat.size)) + mp_flat,  # Model parameter values
-            P,  # Pressure values
-            Q,  # Flow values
+            P[:, None],  # Pressure values
+            Q[:, None],  # Flow values
         ),
         axis=1,
     )
-    patient_df = pd.DataFrame(data=patient_array, columns=headers)
 
-    return patient_df
+    return patient_array, headers
 
 
-def append_patient_data_to_csv(patient_data, patient_idx, csv_path):
-    """Appends patient data to a csv file
+def append_patient_data_to_hdf5(
+    patient_data,
+    patient_idx,
+    file_path,
+    single_cardiac_cycle=False,
+    vessel=0,
+):
+    """Appends patient data to a hdf5 file
 
     Args:
         patient_data (tuple) : A tuple containing the patient mesh,
             patient model parameters and patient solutions.
         patient_idx (int) : Index of the patient.
-        csv_path (str) : Path to the csv output file.
+        file_path (str) : Path to the hdf5 output file.
+        single_cardiac_cycle (bool, optional) : If true, extracts a single cardiac cycle only.
+            Else extracts full results from VPD dir.
+            Defaults to False.
+        vessel (int) : The vessel midpoint to extract pressure and flow information from.
+            This is due to only supporting single vessels at the current time.
+            Defaults to 0.
 
     Returns
         return value (bool) : True if successful, False otherwise.
     """
 
     # Gets the data as a data frame
-    patient_df = convert_patient_data_to_linear_entries(patient_data, patient_idx)
+    patient_array, headers = convert_patient_data_to_linear_entries(
+        patient_data,
+        patient_idx,
+        single_cardiac_cycle=single_cardiac_cycle,
+    )
 
     # Writes/appends to file
-    if os.path.exists(csv_path):
-        patient_df.to_csv(csv_path, mode="a", header=False)
+    if patient_idx > 0:
+        with h5py.File(file_path, "a") as f:
+            f["data"].resize((f["data"].shape[0] + patient_array.shape[0]), axis=0)
+            f["data"][-patient_array.shape[0] :, :] = patient_array
     else:
-        patient_df.to_csv(csv_path, mode="w", header=True)
+        with h5py.File(file_path, "w") as f:
+            dset = f.create_dataset(
+                "data",
+                data=patient_array,
+                chunks=True,
+                maxshape=(None, patient_array.shape[1]),
+            )
+            dset = f.create_dataset("headers", data=headers)
 
     return True
 
 
-def gen_csv_from_dirs(csv_path, path_to_dirs="data/VPD_ADAN56/"):
-    """Generates a single csv from a directory of patients
+def gen_hdf5_from_dirs(
+    filename,
+    path_to_dirs="data/VPD_ADAN56_SIMPLE/",
+    no_patients=None,
+    single_cardiac_cycle=False,
+    vessel=0,
+):
+    """Generates a hdf5 file from a directory of patients
 
     Args:
-        csv_path (str) : Name of the csv file. It will be stored as
-            path_to_dirs/csv_name.
+        filename (str) : Name of the hdf5 file. It will be stored as
+            path_to_dirs/filename.
         path_to_dirs (str, optional) : Path to the patient directories.
             Defaults to 'data/VPD_ADAN56/'.
+        no_patients (int) : Number of patients to generate include in the hdf5 file.
+            If None or if no_patients > number of patient directories, then will default
+            to all the patients in the directory.
+            Else just includes the first no_patient number of patients.
+        single_cardiac_cycle (bool, optional) : If true, extracts a single cardiac cycle only.
+            Else extracts full results from VPD dir.
+            Defaults to False.
+        vessel (int) : The vessel midpoint to extract pressure and flow information from.
+            This is due to only supporting single vessels at the current time.
+            Defaults to 0.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
 
-    dir_list = [
-        _dir
-        for _dir, _, _, in os.walk(path_to_dirs)
-        if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs)
-    ]
+    # Gets a list of directories
+    logger.debug("Getting list of directories...")
+    dir_list = []
+    for (
+        _dir,
+        _,
+        _,
+    ) in os.walk(path_to_dirs):
+        if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs):
+            dir_list.append(_dir)
+        if no_patients:
+            if len(dir_list) == no_patients:
+                break
 
+    # Limits directories to no_patients (if needed)
+    if no_patients and no_patients < len(dir_list):
+        dir_list = dir_list[:no_patients]
+
+    # Converts to hdf5 file
+    logger.debug("Converting to hdf5...")
     for i, directory in enumerate(tqdm(dir_list)):
         patient_data = get_patient_data(directory)
-        append_patient_data_to_csv(patient_data, i, csv_path)
+        append_patient_data_to_hdf5(
+            patient_data,
+            i,
+            filename,
+            single_cardiac_cycle=single_cardiac_cycle,
+        )
 
     return True

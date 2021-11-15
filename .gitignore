@@ -7,3 +7,6 @@ figures/
 *.log
 *.err*
 *.out*
+*sbatch_out*
+data/*.hdf5
+*.pth

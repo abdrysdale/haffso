@@ -1,10 +1,45 @@
-461f65e (HEAD -> enhance/optimise_for_hpc) Updated README with correct mount instructions
-01f94a0 Moved TKAgg usable into main function
-8d49e77 Added batch processing to main script
-2ac0c84 Added batch processing capabilities
-dd7d33c Ignores logs and SBATCH scripts
-cff6331 Added build description to VPD
-089c7f4 (origin/main, main) Manually added missing packages when building containers
+d843a5b (HEAD -> feature/nn_solver, origin/feature/compare_NN_to_physics, feature/compare_NN_to_physics) Updated model stats
+c5ea1d2 Added model comparison and explainable attributes
+05222cf Added linear networks if no hidden layers are passed
+b3bab53 Evaluate compares model vs data for a given patient
+88f4f0b Removed stats with incorrect scores
+45243dd Test scores reflect same loss criterion as training
+c726503 Added model log outputs
+1390197 Added CUDA support in nix shell
+d9bffa6 Changed script to reflect block usage
+49a1754 Switched to using dask blocks as inputs
+17d6f14 Uses on the flying indexes when performing data splits
+86f4e01 Added task implementation (very slow)
+17e72a2 Added docstring for NeuralNetwork
+357fc25 Converted tabs to spaces
+0d7af8e Set VPD to hdf5 to produce full patient output
+21d4983 Moved sbatch scripts into a separater directory
+1212ddd Merge branch 'feature/nn_solver' of gitlab.com:abdrysdale/ffr-cfd into feature/nn_solver
+36feae2 Added sbatch training script
+8300ba7 Removed tracking of hdf5 data files
+cdae12b Removed tracking of sbatch output files
+d17bba0 Removed tracking of models for now
+7d9b7d1 Modified loss update implementation and changed default network params
+ecd146d Evaluate just re-tests model
+9c9ea45 Smarter use of file naming
+250b785 Added second dimension to Y
+158ff62 Updated vpd sbatch script to be more efficient
+2826562 Fixed model training error
+dc83fc1 Added evaluate script with scaling input vec function
+c0a80da Trained a simple model
+7e59ec8 Allowed for mean normalisation and feature scaling after data has been prepared
+1e5056a Trained a simple NN
+9dd5491 Fixed removing columns bug
+b4ba29a Add basic (non-functional) training script
+d47c6bb Added data preparation scripts
+200bd12 Moved hdf5 files to a separate directory
+fa3c3ae Converts to hdf5 instead of csv
+fb2594e Converts to hdf5 instead of csv
+3f89f73 (main) Merge branch 'feature/get_csv_from_vpd_dirs' into 'main'
+82872f6 (origin/feature/get_csv_from_vpd_dirs) converts VPD dirs into a csv file
+b335e64 Merge branch 'enhance/optimise_for_hpc' into 'main'
+e9e403f Added batch generation of VPD
+089c7f4 Manually added missing packages when building containers
 0543a78 Removed src/ and data/ dockerfile copies
 adf9f33 Merge branch 'rework/improve_vpd_creation' into 'main'
 7c1f290 Fixed progress bar and scaling VPD issues
