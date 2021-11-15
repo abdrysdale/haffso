@@ -54,11 +54,33 @@ def get_sample_from_distribution_dict(distrubition_dict):
 
             # Currently, only values of length 1 or 2 make sense
             elif len(value) > 2:
-                logger.critical(
-                    f"{key} has value {value}\n"
-                    f"Expected size of 1 or 2 but got {len(value)}\n"
-                )
-                raise NotImplementedError
+                logger.warning(f"Trying {key} as a list of lists...")
+                value_list = []
+                for l in value:
+
+                    if isinstance(l, list):
+                        if len(l) == 2:
+                            value_list.append(
+                                np.random.default_rng().normal(
+                                    loc=l[0],
+                                    scale=l[1],
+                                    size=None,
+                                )
+                            )
+
+                        elif len(l) == 1:
+                            value_list.append(l)
+
+                        else:
+                            logger.critical(
+                                f"{key} has value {value}\n"
+                                f"Expected size of 1 or 2 but got {len(value)}\n"
+                            )
+                            raise NotImplementedError
+                    else:
+                        value_list.append(l)
+
+                sample_dict[key] = value_list
 
     return sample_dict
 
@@ -222,6 +244,10 @@ def generate_vpd_input_files(
     VPD_dir="data/VPD_ADAN56/",
     ntask=1,
     max_task=1,
+    variable_cols=[
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ],
 ):
     """Generates virtual patient database input files from global files
 
@@ -238,6 +264,15 @@ def generate_vpd_input_files(
             Defaults to 1.
         max_task (int, optional) : Maximum task number (used for batch processing).
             Defaults to 1.
+        variable_cols (list, optional) : A list of the columns to vary.
+            variable_cols is expected to have the format:
+                [mean_col_index, stdev_col_index].
+            Index can either be int or string.
+            Defaults to
+            [
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+            ]
 
     Returns
         patient_dir_list (list) : A list of the paths to the patient directories.
@@ -248,10 +283,6 @@ def generate_vpd_input_files(
 
     # Loads in mesh file
     global_mesh = pd.read_excel(global_mesh_file, sheet_name=0)
-    variable_cols = [
-        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
-        ["Final radius (cm)", "Final radius STDEV (cm)"],
-    ]
 
     # Generates VPD file list
     no_workers = mp.cpu_count() - 1
@@ -261,16 +292,17 @@ def generate_vpd_input_files(
     patient_indexes = range(
         (ntask - 1) * patients_per_task, ntask * patients_per_task, 1
     )
+    inputs = zip(
+        patient_indexes,
+        itertools.repeat(global_model_params),
+        itertools.repeat(global_mesh),
+        itertools.repeat(no_patients),
+        itertools.repeat(VPD_dir),
+        itertools.repeat(variable_cols),
+    )
     pool.starmap(
         generate_patient_files,
-        zip(
-            patient_indexes,
-            itertools.repeat(global_model_params),
-            itertools.repeat(global_mesh),
-            itertools.repeat(no_patients),
-            itertools.repeat(VPD_dir),
-            itertools.repeat(variable_cols),
-        ),
+        inputs,
     )
 
     # Gets the list of patient directories
@@ -288,6 +320,7 @@ def solve_patient(
     patient_dir,
     global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    inflow_filename=None,
     mesh_file="mesh.csv",
     model_params_file="model_params.toml",
     output_file="solution.hdf5",
@@ -301,6 +334,8 @@ def solve_patient(
             Defaults to "data/VPD_ADAN56/global_model_params.toml".
         global_mesh_file (string, optional) : Path to global mesh xls file.
             Defaults to "data/VPD_ADAN56/global_mesh.xls".
+        inflow_filename (string, optional) : Path to inflow filename.
+            Defaults to None.
         mesh_file (string, optional) : The name of the mesh file in the patient directory.
             Defaults to "mesh.csv".
         model_params_file (string, optional) : The name of the model parameters file in the patient directory.
@@ -317,7 +352,7 @@ def solve_patient(
     vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
         model_param_filename=model_params_path,
         mesh_filename=mesh_path,
-        inflow_filename="data/ADAN56/mesh.xlsx",
+        inflow_filename=inflow_filename,
         load_names=True,
         scenario="ADAN56",
         wk_model=5,
@@ -353,8 +388,13 @@ def generate_vpd(
     patient_dirs=False,
     global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    inflow_filename=None,
     ntask=1,
     max_task=1,
+    variable_cols=[
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ],
 ):
     """Generates a virtual patient database
 
@@ -374,6 +414,15 @@ def generate_vpd(
             Defaults to 1.
         max_task (int, optional) : Maximum task number (used for batch processing).
             Defaults to 1.
+        variable_cols (list, optional) : A list of the columns to vary.
+            variable_cols is expected to have the format:
+                [mean_col_index, stdev_col_index].
+            Index can either be int or string.
+            Defaults to
+            [
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+            ]
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -398,6 +447,7 @@ def generate_vpd(
             VPD_dir=VPD_dir,
             ntask=ntask,
             max_task=max_task,
+            variable_cols=variable_cols,
         )
 
     # Sets up multiprocessing

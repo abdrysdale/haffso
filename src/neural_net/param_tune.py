@@ -1,5 +1,5 @@
 #! /usr/bin/env python
-"""Functions to perform parameter tuning""" 
+"""Functions to perform parameter tuning"""
 
 # Python imports
 import os
@@ -21,6 +21,7 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src.neural_net import train
 
+
 def run_training(**kwargs):
     """Runs the main training and saving script
 
@@ -31,8 +32,12 @@ def run_training(**kwargs):
     # File parameters
     model_name = kwargs.get("model_name", "simple_adan56")
     model_save_dir = kwargs.get("model_save_dir", "data/models/")
-    model_stats_file = kwargs.get("model_stats_file", os.path.join("data", "models", "stats.csv"))
-    data_path = kwargs.get("data_path", "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5")
+    model_stats_file = kwargs.get(
+        "model_stats_file", os.path.join("data", "models", "stats.csv")
+    )
+    data_path = kwargs.get(
+        "data_path", "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
+    )
 
     # Sets training parameters
     criterion = kwargs.get("criterion", nn.MSELoss)
@@ -56,13 +61,15 @@ def run_training(**kwargs):
 
         # Splits data
         train_idx, cv_idx, test_idx = train.split_data(
-                no_samples,
-                split_frac=split_frac, 
-                seed=seed
+            no_samples, split_frac=split_frac, seed=seed
         )
         logger.debug("Loading in data...")
-        X_train = da.from_array(f["scaled_data"][train_idx, :-2], chunks=(batch_size, -1))
-        Y_train = da.from_array(f["scaled_data"][train_idx, -2][:, None], chunks=(batch_size, 1))
+        X_train = da.from_array(
+            f["scaled_data"][train_idx, :-2], chunks=(batch_size, -1)
+        )
+        Y_train = da.from_array(
+            f["scaled_data"][train_idx, -2][:, None], chunks=(batch_size, 1)
+        )
 
         # Sets training parameters
         model = train.train_model(
@@ -72,16 +79,20 @@ def run_training(**kwargs):
             lr=learning_rate,
             epochs=epochs,
             hidden_size=hidden_size,
-            hidden_layers=hidden_layers, 
-            p=dropout_prob, 
+            hidden_layers=hidden_layers,
+            p=dropout_prob,
             tol=tolerance,
         )
 
         # Evaluates the model
         X_cv = da.from_array(f["scaled_data"][cv_idx, :-2], chunks=(batch_size, -1))
-        Y_cv = da.from_array(f["scaled_data"][cv_idx, -2][:, None], chunks=(batch_size, 1))
+        Y_cv = da.from_array(
+            f["scaled_data"][cv_idx, -2][:, None], chunks=(batch_size, 1)
+        )
         X_test = da.from_array(f["scaled_data"][test_idx, :-2], chunks=(batch_size, -1))
-        Y_test = da.from_array(f["scaled_data"][test_idx, -2][:, None], chunks=(batch_size, 1))
+        Y_test = da.from_array(
+            f["scaled_data"][test_idx, -2][:, None], chunks=(batch_size, 1)
+        )
 
         train_score = train.test_model(model, X_train, Y_train, criterion=criterion())
         cv_score = train.test_model(model, X_cv, Y_cv, criterion=criterion())
@@ -97,31 +108,32 @@ def run_training(**kwargs):
 
         # Saves the stats
         stats = {
-            "date" : date,
-            "name" : model_name,
-            "model_path" : model_path,
-            "data_path" : data_path,
-            "batch_size" : batch_size,
-            "No features" : X_train.shape[1],
-            "Train size" : X_train.shape[0],
-            "CV size" : X_cv.shape[0],
-            "Test size" : X_test.shape[0],
-            "epochs" : epochs,
-            "Loss" : criterion.__name__,
-            "learning_rate" : learning_rate,
-            "hidden_size" : hidden_size,
-            "hidden_layers" : hidden_layers,
-            "dropout_prob" : dropout_prob,
-            "tolerance" : tolerance,
-            "Train score" : train_score,
-            "CV score" : cv_score,
-            "Test score" : test_score,
+            "date": date,
+            "name": model_name,
+            "model_path": model_path,
+            "data_path": data_path,
+            "batch_size": batch_size,
+            "No features": X_train.shape[1],
+            "Train size": X_train.shape[0],
+            "CV size": X_cv.shape[0],
+            "Test size": X_test.shape[0],
+            "epochs": epochs,
+            "Loss": criterion.__name__,
+            "learning_rate": learning_rate,
+            "hidden_size": hidden_size,
+            "hidden_layers": hidden_layers,
+            "dropout_prob": dropout_prob,
+            "tolerance": tolerance,
+            "Train score": train_score,
+            "CV score": cv_score,
+            "Test score": test_score,
         }
         logger.debug(f"Parameters used:\n{stats}")
         train.save_model_stats(model_stats_file, stats)
 
+
 def get_combinations(d):
-    """ Gets the combination of model parameters
+    """Gets the combination of model parameters
 
     Args:
         d (dict) : A dictionary of the parameters and values to use in the batch training.
@@ -151,7 +163,7 @@ def get_combinations(d):
 
 
 def batch_train(params, node=0, max_nodes=1):
-    """ Performs batch training of neural network
+    """Performs batch training of neural network
 
     Args:
 
@@ -160,10 +172,10 @@ def batch_train(params, node=0, max_nodes=1):
             recognised keyword argument to the run_training() function and ["List", "of", "values"]
             are the values of the parameter "key".
         node (int, optional) : The current node to perform the training (used for parallelisation).
-            Defaults to 0. 
-        max_nodes (int, optional) : The maximum number of nodes used in training (used for 
+            Defaults to 0.
+        max_nodes (int, optional) : The maximum number of nodes used in training (used for
             parallelisation).
-            Defaults to 1. 
+            Defaults to 1.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -172,7 +184,7 @@ def batch_train(params, node=0, max_nodes=1):
     combinations = get_combinations(params)
 
     no_combinations = combinations.shape[1]
-    no_indexes = int(no_combinations / max_nodes - node/max_nodes)
+    no_indexes = int(no_combinations / max_nodes - node / max_nodes)
     indexes = np.arange(no_indexes) * max_nodes + node
 
     for idx in indexes:

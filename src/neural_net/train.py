@@ -14,8 +14,9 @@ import tqdm
 import h5py
 from loguru import logger
 
+
 class NeuralNetwork(nn.Module):
-    """ Defines the neural network class
+    """Defines the neural network class
 
     Attributes:
         in_features (int) : Number of input features.
@@ -29,12 +30,12 @@ class NeuralNetwork(nn.Module):
             Expected values are between 0 (no drop out) and 1 (drops every node).
             Defaults to 0.
     """
+
     def __init__(
         self, in_features, out_features=1, hidden_size=512, hidden_layers=5, p=0
     ):
         super(NeuralNetwork, self).__init__()
         self.flatten = nn.Flatten()
-
 
         if hidden_size:
             # Initial layer
@@ -52,7 +53,7 @@ class NeuralNetwork(nn.Module):
             # Initial layer
             layers = [nn.Linear(in_features, in_features), nn.ReLU()]
 
-            layer_diff = int((in_features - out_features)/hidden_layers)
+            layer_diff = int((in_features - out_features) / hidden_layers)
             prev_layer_size = in_features
             for i in range(hidden_layers):
                 layer_size = in_features - i * layer_diff
@@ -63,7 +64,6 @@ class NeuralNetwork(nn.Module):
 
             # Output layer
             layers.append(nn.Linear(layer_size, out_features))
-
 
         self.linear_relu_stack = nn.Sequential(*layers)
 
@@ -209,7 +209,7 @@ def train_model(
             t.set_description(f"Loss: {100 * loss:.4}%")
             t.refresh()
             running_loss = 0
-            if loss < tol: # Breaks if within tolerance
+            if loss < tol:  # Breaks if within tolerance
                 break
 
     print(f"Finished training with loss: {loss}")
@@ -244,8 +244,12 @@ def test_model(model, X_test, Y_test, criterion=nn.MSELoss()):
         for i in range(X_test.blocks.shape[0]):
 
             # Transfers to device (hopefully GPU)
-            local_batch = torch.from_numpy(X_test.blocks[i, :].compute()).float().to(device)
-            local_labels = torch.from_numpy(Y_test.blocks[i].compute()).float().to(device)
+            local_batch = (
+                torch.from_numpy(X_test.blocks[i, :].compute()).float().to(device)
+            )
+            local_labels = (
+                torch.from_numpy(Y_test.blocks[i].compute()).float().to(device)
+            )
 
             outputs = model(local_batch)
             loss = criterion(outputs, local_labels)
@@ -253,12 +257,13 @@ def test_model(model, X_test, Y_test, criterion=nn.MSELoss()):
             scores.append(score)
 
     final_score = np.mean(scores)
-    
+
     logger.info(f"Model accuracy: {100 * final_score:.4f}%")
     return final_score
 
+
 def save_model_stats(filename, stats):
-    """ Saves model statistics to a file.
+    """Saves model statistics to a file.
 
     Args:
         filename (str) : Filename of the csv file to save the stats to
