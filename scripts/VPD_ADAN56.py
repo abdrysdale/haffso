@@ -30,6 +30,7 @@ def main(ntask, max_task):
         diagnose=True,
     )
 
+
     # Generates VPD
     VPD.generate_vpd(
             no_patients=10,
@@ -39,6 +40,13 @@ def main(ntask, max_task):
             global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
             ntask=ntask,
             max_task=max_task,
+            variable_cols=[
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+                ["Z", "Z STDEV"],
+                ["R", "R STDEV"],
+                ["C", "C STDEV"],
+            ],
     )
 
 if __name__ == "__main__":

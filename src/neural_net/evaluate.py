@@ -11,6 +11,7 @@ from captum.attr import IntegratedGradients
 
 matplotlib.use("TKAgg")
 
+
 def scale_function(means, ranges):
     """Returns a f function that mean normalises and feature scales inputs from means and ranges
 
@@ -47,8 +48,9 @@ def scale_function(means, ranges):
 
     return scale_norm_inputs
 
+
 def compare_plot(model, X, y, display=True, ylabel=None, scale_fn=None):
-    """ Displays a graph comparing the model output to the labels
+    """Displays a graph comparing the model output to the labels
 
     Args:
         model (torch nn model) : A trained pytorch model.
@@ -59,7 +61,7 @@ def compare_plot(model, X, y, display=True, ylabel=None, scale_fn=None):
         ylabel (str) : Label for the y axis.
         scale_fn (function) : Function to scale outputs for plots.
 
-    Returns: 
+    Returns:
         return value (bool) : True if successful, False otherwise.
     """
 
@@ -88,6 +90,7 @@ def compare_plot(model, X, y, display=True, ylabel=None, scale_fn=None):
 
     return True
 
+
 def explain_model(model, X):
     """Explains the model using feature attributions
 
@@ -106,6 +109,7 @@ def explain_model(model, X):
 
     return attributions.numpy()
 
+
 def plot_total_attributions(attributions, headers):
 
     x = np.arange(attributions.size)
@@ -116,8 +120,9 @@ def plot_total_attributions(attributions, headers):
     plt.title("Total attribution score")
     plt.show()
 
+
 def top_total_attributions(attributions, headers, N=30):
-    """ Gets the top total attributions
+    """Gets the top total attributions
 
     Args:
         attributions (ndarray) : Attribution scores.

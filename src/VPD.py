@@ -222,6 +222,10 @@ def generate_vpd_input_files(
     VPD_dir="data/VPD_ADAN56/",
     ntask=1,
     max_task=1,
+    variable_cols=[
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ],
 ):
     """Generates virtual patient database input files from global files
 
@@ -238,6 +242,15 @@ def generate_vpd_input_files(
             Defaults to 1.
         max_task (int, optional) : Maximum task number (used for batch processing).
             Defaults to 1.
+        variable_cols (list, optional) : A list of the columns to vary.
+            variable_cols is expected to have the format:
+                [mean_col_index, stdev_col_index].
+            Index can either be int or string.
+            Defaults to
+            [
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+            ]
 
     Returns
         patient_dir_list (list) : A list of the paths to the patient directories.
@@ -248,10 +261,6 @@ def generate_vpd_input_files(
 
     # Loads in mesh file
     global_mesh = pd.read_excel(global_mesh_file, sheet_name=0)
-    variable_cols = [
-        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
-        ["Final radius (cm)", "Final radius STDEV (cm)"],
-    ]
 
     # Generates VPD file list
     no_workers = mp.cpu_count() - 1
@@ -261,16 +270,17 @@ def generate_vpd_input_files(
     patient_indexes = range(
         (ntask - 1) * patients_per_task, ntask * patients_per_task, 1
     )
+    inputs = zip(
+        patient_indexes,
+        itertools.repeat(global_model_params),
+        itertools.repeat(global_mesh),
+        itertools.repeat(no_patients),
+        itertools.repeat(VPD_dir),
+        itertools.repeat(variable_cols),
+    )
     pool.starmap(
         generate_patient_files,
-        zip(
-            patient_indexes,
-            itertools.repeat(global_model_params),
-            itertools.repeat(global_mesh),
-            itertools.repeat(no_patients),
-            itertools.repeat(VPD_dir),
-            itertools.repeat(variable_cols),
-        ),
+        inputs,
     )
 
     # Gets the list of patient directories
@@ -355,6 +365,10 @@ def generate_vpd(
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
     ntask=1,
     max_task=1,
+    variable_cols=[
+        ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+        ["Final radius (cm)", "Final radius STDEV (cm)"],
+    ],
 ):
     """Generates a virtual patient database
 
@@ -374,6 +388,15 @@ def generate_vpd(
             Defaults to 1.
         max_task (int, optional) : Maximum task number (used for batch processing).
             Defaults to 1.
+        variable_cols (list, optional) : A list of the columns to vary.
+            variable_cols is expected to have the format:
+                [mean_col_index, stdev_col_index].
+            Index can either be int or string.
+            Defaults to
+            [
+                ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                ["Final radius (cm)", "Final radius STDEV (cm)"],
+            ]
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -398,6 +421,7 @@ def generate_vpd(
             VPD_dir=VPD_dir,
             ntask=ntask,
             max_task=max_task,
+            variable_cols=variable_cols,
         )
 
     # Sets up multiprocessing
