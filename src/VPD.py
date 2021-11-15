@@ -320,6 +320,7 @@ def solve_patient(
     patient_dir,
     global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    inflow_filename=None,
     mesh_file="mesh.csv",
     model_params_file="model_params.toml",
     output_file="solution.hdf5",
@@ -333,6 +334,8 @@ def solve_patient(
             Defaults to "data/VPD_ADAN56/global_model_params.toml".
         global_mesh_file (string, optional) : Path to global mesh xls file.
             Defaults to "data/VPD_ADAN56/global_mesh.xls".
+        inflow_filename (string, optional) : Path to inflow filename.
+            Defaults to None.
         mesh_file (string, optional) : The name of the mesh file in the patient directory.
             Defaults to "mesh.csv".
         model_params_file (string, optional) : The name of the model parameters file in the patient directory.
@@ -349,7 +352,7 @@ def solve_patient(
     vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
         model_param_filename=model_params_path,
         mesh_filename=mesh_path,
-        inflow_filename="data/ADAN56/mesh.xlsx",
+        inflow_filename=inflow_filename,
         load_names=True,
         scenario="ADAN56",
         wk_model=5,
@@ -385,6 +388,7 @@ def generate_vpd(
     patient_dirs=False,
     global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
     global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+    inflow_filename=None,
     ntask=1,
     max_task=1,
     variable_cols=[
