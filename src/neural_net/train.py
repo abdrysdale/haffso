@@ -142,7 +142,7 @@ class Dataset(torch.utils.data.Dataset):
         t_idx = int(
             idx
             - x_idx * self.t[p_idx].size
-            - p_idx * (culm_spp[p_idx] - self.no_samples_per_patient[p_idx])
+            - (culm_spp[p_idx] - self.no_samples_per_patient[p_idx])
         )
 
         # Uses previous patient if possible
@@ -166,7 +166,14 @@ class Dataset(torch.utils.data.Dataset):
             mesh_inputs -= self.mesh_dist[:, 0]
             mesh_inputs /= self.mesh_dist[:, 1]
 
-            inputs = np.concatenate((mp_inputs, mesh_inputs))
+            inputs = np.concatenate(
+                (
+                    mp_inputs,
+                    mesh_inputs,
+                    self.x[p_idx][[x_idx]],
+                    self.t[p_idx][[t_idx]],
+                )
+            )
 
             with h5py.File(soln_file, mode="r") as f:
                 patient_var = np.array(f[self.var])[: self.x[p_idx].size, :]
@@ -327,6 +334,30 @@ class NeuralNetwork(nn.Module):
         return logits
 
 
+def get_patient_dir_list(path_to_dirs, no_patients):
+    """Gets a list of patient directories.
+
+    Args:
+        path_to_dirs (str) : Path to the directory containing all the patient directories.
+        no_patients (int) : Number of patient directories to get.
+
+    Returns:
+        dir_list (list) : A list of patient directories.
+    """
+    dir_list = []
+    for (
+        _dir,
+        _,
+        _,
+    ) in os.walk(path_to_dirs):
+        if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs):
+            dir_list.append(_dir)
+        if len(dir_list) == no_patients:
+            break
+
+    return dir_list
+
+
 def split_data(total_length, split_frac=None, seed=0):
     """Splits the data (and headers) according to the split fraction
 
@@ -373,8 +404,9 @@ def split_data(total_length, split_frac=None, seed=0):
 
 
 def train_model(
-    X,
-    Y,
+    patient_dir_list,
+    global_model_params_path,
+    global_mesh_path,
     criterion=nn.MSELoss(),
     lr=0.01,
     epochs=100000,
@@ -389,8 +421,11 @@ def train_model(
     """Trains the neural network model
 
     Args:
-        X (dask array) : Input feature matrix.
-        Y (dask array) : Correct labels.
+        patient_dir_list (list) : A list of the patient directories in the dataset.
+        global_model_params_path (str) : Path to the global model parameters file - used
+            for mean normalisation and feature scaling.
+        global_mesh_path (str) : Path to the global mesh file - used for mean normalisation
+            and feature scaling.
         criterion (torch loss object, optional) : The loss criterion.
             Defaults to torch.nn.CrossEntropyLoss()
         lr (float, optional) : The learning rate. Defaults to 0.01
@@ -416,8 +451,21 @@ def train_model(
     device = "cpu"
     logger.info("Using {} device", device)
 
+    # Loads in data
+    dset = Dataset(
+        patient_dir_list,
+        global_model_params_path,
+        global_mesh_path,
+    )
+    dataloader = torch.utils.data.DataLoader(
+        dset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
+
     # Initialises model
-    in_features = X.shape[1]
+    in_features = dset[0][0].size
     out_features = 1
     logger.debug(
         "Initialising a regression model with {} input features.",
@@ -441,25 +489,24 @@ def train_model(
 
     print("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
-    for i in t:
-        for j in range(X.blocks.shape[0]):
+    for i, (X, Y) in enumerate(dataloader):
 
-            # Transfers to device (hopefully GPU)
-            local_batch = torch.from_numpy(X.blocks[j, :].compute()).float().to(device)
-            local_labels = torch.from_numpy(Y.blocks[j].compute()).float().to(device)
+        # Transfers to device (hopefully GPU)
+        local_batch = X.float().to(device)
+        local_labels = Y.float().to(device)
 
-            # Model computations
-            optimiser.zero_grad()
-            output = model(local_batch)
-            loss = criterion(output, local_labels)
-            loss.backward()
-            optimiser.step()
+        # Model computations
+        optimiser.zero_grad()
+        output = model(local_batch)
+        loss = criterion(output, local_labels)
+        loss.backward()
+        optimiser.step()
 
-            running_loss += np.abs(loss.item() / local_labels.mean().cpu())
+        running_loss += np.abs(loss.item() / local_labels.mean().cpu())
 
         # Displays loss
         if i % update_loss_freq == update_loss_freq - 1:
-            loss = running_loss / (update_loss_freq * X.blocks.shape[0])
+            loss = running_loss / update_loss_freq
             t.set_description(f"Loss: {100 * loss:.4}%")
             t.refresh()
             running_loss = 0
