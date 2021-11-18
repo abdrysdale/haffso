@@ -29,6 +29,7 @@ def test_dataset():
         v_pos = np.array(f["global_elems"][:])
         v_pos[:, 1] += 1
         P1 = np.array(f["P"][: v_pos[-1, 1], :])
+
     solns = os.path.join(patient_dirs[-1], "solution.hdf5")
     with h5py.File(solns, mode="r") as f:
         v_pos = np.array(f["global_elems"][:])
@@ -41,12 +42,18 @@ def test_dataset():
 
     # Tests items
     _, output = dset[0]
+    output *= 2 * dset.var_stdev
+    output += dset.var_mean
     assert P1[0, 0] == output
     _, output = dset[1]
+    output *= 2 * dset.var_stdev
+    output += dset.var_mean
     assert P1[0, 1] == output
 
     # Tests last entry
     _, output = dset[-1]
+    output *= 2 * dset.var_stdev
+    output += dset.var_mean
     assert P2[-1, -1] == output
 
 

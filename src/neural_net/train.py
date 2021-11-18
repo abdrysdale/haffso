@@ -113,6 +113,10 @@ class Dataset(torch.utils.data.Dataset):
                 # Gets the total number of pressure or flow points per patient.
                 self.no_samples_per_patient[i] = x.size * t.size
 
+                # Gets the mean and stdev for the first patient
+                self.var_mean = np.mean(f[self.var])
+                self.var_stdev = np.std(f[self.var])
+
         self.no_patients = len(patient_dir_list)
 
         # TODO:Saves the headers for later interpretation
@@ -171,6 +175,10 @@ class Dataset(torch.utils.data.Dataset):
             self.prev_p_idx = p_idx
             self.prev_inputs = np.copy(inputs)
             self.prev_p_var = np.copy(patient_var)
+
+        # Mean normalises and feature scales
+        output -= self.var_mean
+        output /= 2 * self.var_stdev
 
         return inputs, output
 
