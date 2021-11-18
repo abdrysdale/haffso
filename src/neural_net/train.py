@@ -33,6 +33,8 @@ class Dataset(torch.utils.data.Dataset):
             ["Initial radius (cm)", "Initial radius STDEV (cm)"],
             ["Final radius (cm)", "Final radius STDEV (cm)"],
         ],
+        var_mean=None,
+        var_stdev=None,
     ):
         """
         Args:
@@ -62,6 +64,12 @@ class Dataset(torch.utils.data.Dataset):
                     ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                     ["Final radius (cm)", "Final radius STDEV (cm)"],
                 ]
+            var_mean (float) : The mean for the variable output.
+                If None, will calculate the mean from the first patient.
+                Defaults to None.
+            var_stdev (float) : The standard deviation for the variable output.
+                If None, will calculate the standard deviation from the first patient.
+                Defaults to None.
         """
 
         # Assigns class parameters
@@ -114,8 +122,8 @@ class Dataset(torch.utils.data.Dataset):
                 self.no_samples_per_patient[i] = x.size * t.size
 
                 # Gets the mean and stdev for the first patient
-                self.var_mean = np.mean(f[self.var])
-                self.var_stdev = np.std(f[self.var])
+                self.var_mean = var_mean if var_mean else np.mean(f[self.var])
+                self.var_stdev = var_stdev if var_stdev else np.std(f[self.var])
 
         self.no_patients = len(patient_dir_list)
 
@@ -187,7 +195,7 @@ class Dataset(torch.utils.data.Dataset):
         output -= self.var_mean
         output /= 2 * self.var_stdev
 
-        return inputs, output
+        return inputs, np.array(output, ndmin=1)
 
     def get_distribution_from_toml(self, toml_file):
         """Gets mean and standard deviation form the global model parameters toml file.
@@ -489,43 +497,58 @@ def train_model(
 
     print("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
-    for i, (X, Y) in enumerate(dataloader):
+    for epoch in t:
+        for i, (X, Y) in enumerate(dataloader):
 
-        # Transfers to device (hopefully GPU)
-        local_batch = X.float().to(device)
-        local_labels = Y.float().to(device)
+            # Transfers to device (hopefully GPU)
+            local_batch = X.float().to(device)
+            local_labels = Y.float().to(device)
 
-        # Model computations
-        optimiser.zero_grad()
-        output = model(local_batch)
-        loss = criterion(output, local_labels)
-        loss.backward()
-        optimiser.step()
+            # Model computations
+            optimiser.zero_grad()
+            output = model(local_batch)
+            loss = criterion(output, local_labels)
+            loss.backward()
+            optimiser.step()
 
-        running_loss += np.abs(loss.item() / local_labels.mean().cpu())
+            running_loss += np.abs(loss.item() / local_labels.mean().cpu())
 
-        # Displays loss
-        if i % update_loss_freq == update_loss_freq - 1:
-            loss = running_loss / update_loss_freq
-            t.set_description(f"Loss: {100 * loss:.4}%")
-            t.refresh()
-            running_loss = 0
-            if loss < tol:  # Breaks if within tolerance
-                break
+            # Displays loss
+            if i % update_loss_freq == update_loss_freq - 1:
+                loss = running_loss / update_loss_freq
+                t.set_description(f"Loss: {100 * loss:.4}%")
+                t.refresh()
+                running_loss = 0
+                if loss < tol and epoch:  # Breaks if within tolerance
+                    break
 
     print(f"Finished training with loss: {loss}")
 
-    return model
+    return model, dset, epoch + 1
 
 
 # Function for testing the model
-def test_model(model, X_test, Y_test, criterion=nn.MSELoss()):
+def test_model(
+    model,
+    dset_train,
+    patient_dir_list,
+    global_model_params_path,
+    global_mesh_path,
+    criterion=nn.MSELoss(),
+    batch_size=64,
+    shuffle=True,
+    num_workers=6,
+):
     """Function for testing the model
 
     Args:
         model (torch nn model) : Trained torch nn model
-        X_test (dask array) : Input feature matrix of the test samples
-        Y_test (dask array) : Vector of the correct labels for the test samples
+        dset (torch custom dataset object) : A dataset object that was used to train the data.
+        patient_dir_list (list) : A list of the patient directories in the dataset.
+        global_model_params_path (str) : Path to the global model parameters file - used
+            for mean normalisation and feature scaling.
+        global_mesh_path (str) : Path to the global mesh file - used for mean normalisation
+            and feature scaling.
         criterion (torch loss object, optional) : The loss criterion.
             Defaults to torch.nn.CrossEntropyLoss()
 
@@ -540,17 +563,28 @@ def test_model(model, X_test, Y_test, criterion=nn.MSELoss()):
     device = "cpu"
     logger.info("Using {} device", device)
 
+    # Loads in data
+    dset = Dataset(
+        patient_dir_list,
+        global_model_params_path,
+        global_mesh_path,
+        var_mean=dset_train.var_mean,
+        var_stdev=dset_train.var_stdev,
+    )
+    dataloader = torch.utils.data.DataLoader(
+        dset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
+
     scores = []
     with torch.no_grad():
-        for i in range(X_test.blocks.shape[0]):
+        for i, (X, Y) in enumerate(dataloader):
 
             # Transfers to device (hopefully GPU)
-            local_batch = (
-                torch.from_numpy(X_test.blocks[i, :].compute()).float().to(device)
-            )
-            local_labels = (
-                torch.from_numpy(Y_test.blocks[i].compute()).float().to(device)
-            )
+            local_batch = X.float().to(device)
+            local_labels = Y.float().to(device)
 
             outputs = model(local_batch)
             loss = criterion(outputs, local_labels)

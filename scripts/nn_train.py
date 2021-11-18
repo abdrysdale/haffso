@@ -52,7 +52,7 @@ def main():
     patient_train_dirs = patient_dir_list[train_idx]
 
     # Sets training parameters
-    model = train.train_model(
+    model, dset_train, epochs = train.train_model(
         patient_train_dirs,
         toml_file,
         mesh_file,
@@ -69,6 +69,42 @@ def main():
     )
 
     # Evaluates the model
+    patient_cv_dirs = patient_dir_list[cv_idx]
+    patient_test_dirs = patient_dir_list[test_idx]
+    train_score = train.test_model(
+        model, 
+        dset_train, 
+        patient_train_dirs, 
+        toml_file, 
+        mesh_file,
+        criterion=criterion(),
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
+    cv_score = train.test_model(
+        model, 
+        dset_train, 
+        patient_cv_dirs, 
+        toml_file, 
+        mesh_file,
+        criterion=criterion(),
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
+    test_score = train.test_model(
+        model, 
+        dset_train, 
+        patient_train_dirs, 
+        toml_file, 
+        mesh_file,
+        criterion=criterion(),
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
+
 
     # Saves the model
     logger.debug("Saving model...")
@@ -78,17 +114,29 @@ def main():
     model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
     torch.save(model, model_path)
 
+    # Loads cv and test datasets to get sizes
+    dset_cv = train.Dataset(
+        patient_cv_dirs,
+        toml_file,
+        mesh_file,
+    )
+    dset_test = train.Dataset(
+        patient_test_dirs,
+        toml_file,
+        mesh_file,
+    )
+
     # Saves the stats
     stats = {
         "date" : date,
         "name" : model_name,
         "model_path" : model_path,
-        "data_path" : data_path,
+        "data_path" : f"{data_path} ({no_patients})",
         "batch_size" : batch_size,
-        "No features" : X_train.shape[1],
-        "Train size" : X_train.shape[0],
-        "CV size" : X_cv.shape[0],
-        "Test size" : X_test.shape[0],
+        "No features" : dset_train[0][0].size,
+        "Train size" : len(dset_train),
+        "CV size" : len(dset_cv),
+        "Test size" : len(dset_test),
         "epochs" : epochs,
         "Loss" : criterion.__name__,
         "learning_rate" : learning_rate,
