@@ -9,10 +9,256 @@ import numpy as np
 import pandas as pd
 import dask.array as da
 import torch
+import torch.utils.data
 from torch import nn
 import tqdm
 import h5py
+import toml
 from loguru import logger
+
+
+class Dataset(torch.utils.data.Dataset):
+    """Loads in point wise pressure/flow values."""
+
+    def __init__(
+        self,
+        patient_dir_list,
+        global_model_params_path,
+        global_mesh_path,
+        use_pressure=True,
+        model_params_file="model_params.toml",
+        mesh_file="mesh.csv",
+        solutions_file="solution.hdf5",
+        variable_cols=[
+            ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+            ["Final radius (cm)", "Final radius STDEV (cm)"],
+        ],
+    ):
+        """
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            global_model_params_path (str) : Path to the global model parameters file - used
+                for mean normalisation and feature scaling.
+            global_mesh_path (str) : Path to the global mesh file - used for mean normalisation
+                and feature scaling.
+            use_pressure (bool) : If true, loads pressure values, else loads flow values.
+                Defaults to True.
+            model_params_file (str) : The filename of the patient model parameters toml file in
+                the patient directory.
+                Defaults to "model_params_file".
+            mesh_file (str) : The filename of the patient mesh csv file in the patient
+                directory.
+                Defaults to "mesh.csv".
+            solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            variable_cols (list, optional) : A list of the variable columns.
+                List is expect to be a list of lists. That is, each item in
+                variable_cols is expected to have the format:
+                    [mean_col_index, stdev_col_index].
+                Index can either be int or string.
+                Defaults to
+                [
+                    ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                    ["Final radius (cm)", "Final radius STDEV (cm)"],
+                ]
+        """
+
+        # Assigns class parameters
+        self.patient_dir_list = patient_dir_list
+        self.toml_file = model_params_file
+        self.mesh_file = mesh_file
+        self.soln_file = solutions_file
+        self.variable_cols = np.array(variable_cols)
+
+        # Loads in model and mesh parameters
+        # Gets mean and stdev
+        self.mp_dist = self.get_distribution_from_toml(global_model_params_path)
+        self.mesh_dist = self.get_distribution_from_excel(
+            global_mesh_path, variable_cols
+        )
+
+        # Sets whether to predict pressure or flow and the accompanying vessel
+        # boundary positions
+        self.var, v_bound = (
+            ("P", "global_elems") if use_pressure else ("Q", "global_nodes")
+        )
+
+        # Loads in shapes for all patients
+        self.t = []
+        self.x = []
+        self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
+        for i, p_dir in enumerate(patient_dir_list):
+            patient_soln_file = os.path.join(p_dir, solutions_file)
+            with h5py.File(patient_soln_file, mode="r") as f:
+
+                # Gets t and normalise the time axis.
+                t = np.array(f["t"][:])
+                t -= np.mean(t)
+                t /= np.max(t) - np.min(t)
+                self.t.append(t)
+
+                # Gets x as continuous vector and then normalise.
+                # TODO: Figure out how to create a spatial vector for both P and Q.
+                v_pos = np.array(f[v_bound][:])
+                v_pos[:, 1] += 1
+                x = np.zeros((v_pos[-1, 1]))
+                for j in range(v_pos.shape[0]):
+                    no_v_pos = v_pos[j, 1] - v_pos[j, 0]
+                    x[v_pos[j, 0] : v_pos[j, 1]] = j + np.arange(no_v_pos) / no_v_pos
+                x -= np.mean(x)  # Mean normalises
+                x /= np.max(x) - np.min(x)  # Feature scales
+                self.x.append(x)
+
+                # Gets the total number of pressure or flow points per patient.
+                self.no_samples_per_patient[i] = x.size * t.size
+
+        self.no_patients = len(patient_dir_list)
+
+        # TODO:Saves the headers for later interpretation
+
+        # Stores previous patient data to avoid high I/O
+        self.prev_p_idx = None
+
+    def __len__(self):
+        return self.no_samples_per_patient.sum()
+
+    def __getitem__(self, idx):
+        # Gets patient, x and t indexes.
+        if idx < 0:
+            idx = self.__len__() + idx
+        culm_spp = np.cumsum(
+            self.no_samples_per_patient
+        )  # Cumulative samples per patient
+        p_idx = np.sum(idx - culm_spp >= 0)
+        x_idx = int(
+            (idx - culm_spp[p_idx] + self.no_samples_per_patient[p_idx])
+            / self.t[p_idx].size
+        )
+        t_idx = int(
+            idx
+            - x_idx * self.t[p_idx].size
+            - p_idx * (culm_spp[p_idx] - self.no_samples_per_patient[p_idx])
+        )
+
+        # Uses previous patient if possible
+        if p_idx == self.prev_p_idx:
+            inputs = np.copy(self.prev_inputs)
+            output = self.prev_p_var[x_idx, t_idx]
+
+        # Loads patient parameters from file
+        else:
+            toml_file = os.path.join(self.patient_dir_list[p_idx], self.toml_file)
+            mesh_file = os.path.join(self.patient_dir_list[p_idx], self.mesh_file)
+            soln_file = os.path.join(self.patient_dir_list[p_idx], self.soln_file)
+
+            mp_inputs = self.get_distribution_from_toml(toml_file)[:, 0]
+            mp_inputs -= self.mp_dist[:, 0]
+            mp_inputs /= 2 * self.mp_dist[:, 1]
+
+            mesh_inputs = self.get_distribution_from_excel(
+                mesh_file, self.variable_cols[:, 0]
+            )[:, 0]
+            mesh_inputs -= self.mesh_dist[:, 0]
+            mesh_inputs /= self.mesh_dist[:, 1]
+
+            inputs = np.concatenate((mp_inputs, mesh_inputs))
+
+            with h5py.File(soln_file, mode="r") as f:
+                patient_var = np.array(f[self.var])[: self.x[p_idx].size, :]
+            output = patient_var[x_idx, t_idx]
+
+            self.prev_p_idx = p_idx
+            self.prev_inputs = np.copy(inputs)
+            self.prev_p_var = np.copy(patient_var)
+
+        return inputs, output
+
+    def get_distribution_from_toml(self, toml_file):
+        """Gets mean and standard deviation form the global model parameters toml file.
+
+        Args:
+            toml_file (str) : Path to the toml file.
+
+        Returns:
+            dist_array (ndarray) : An array where each column is a [mean, stdev] pair and
+                for a given key.
+        """
+
+        dist_dict = toml.load(toml_file)
+        dist_list = []
+
+        for i, key in enumerate(dist_dict):
+            value = dist_dict[key]
+
+            # Checks if the value is a variable
+            if isinstance(value, list):
+                if len(value) == 2:
+                    dist_list.append(value)
+
+                elif len(value) == 1:
+                    # stdev could be any number as mean will be zero
+                    dist_list.append([item, 1])
+
+                # Assumes value is list of lists
+                else:
+                    for item in value:
+                        if isinstance(item, list):
+                            if len(item) == 2:
+                                dist_list.append(item)
+                            elif len(item) == 1:
+                                dist_list.append([item, 1])
+
+                            else:
+                                logger.critical(
+                                    f"{key} has value {value}\n"
+                                    f"Expected size of 1 or 2 but got {len(value)}\n"
+                                )
+                                raise NotImplementedError
+                        else:
+                            dist_list.append([item, 1])
+            else:
+                dist_list.append([value, 1])
+
+        return np.array(dist_list)
+
+    def get_distribution_from_excel(self, mesh_file, variable_cols, sheet=0):
+        """Gets a distribution of means and standard deviations from an excel file.
+
+        Args:
+            mesh_file (str) : Path to the global mesh file.
+            variable_cols (list) : A list of the variable columns where each item is of the format
+                [mean column name, associated standard deviation column name].
+            sheet (int) : Index of the mesh data in the excel file.
+                Defaults to 0.
+        Returns:
+            dist_array (ndarray) : An array where each column is a [mean, stdev] pair and
+                for a given feature.
+        """
+
+        if mesh_file.split(".")[-1] == "csv":
+            mesh = pd.read_csv(mesh_file)
+        else:
+            mesh = pd.read_excel(mesh_file, sheet_name=sheet)
+
+        v_indexes = np.array(mesh.index)
+
+        # Assumes list elements are all of the same size/length
+        dist_array = np.zeros(
+            (len(variable_cols), v_indexes.size, np.size(variable_cols[0]))
+        )
+
+        for i in range(len(variable_cols)):
+            dist_array[i, :, :] = np.array(mesh[variable_cols[i]]).reshape(
+                (dist_array.shape[1], dist_array.shape[2]),
+                order="C",
+            )
+        dist_array = dist_array.reshape(
+            (int(len(variable_cols) * v_indexes.size), np.size(variable_cols[0])),
+            order="C",
+        )
+
+        return dist_array
 
 
 class NeuralNetwork(nn.Module):
