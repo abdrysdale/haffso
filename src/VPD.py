@@ -571,7 +571,7 @@ def convert_patient_data_to_linear_entries(
     # TODO: Add flow output
     elems = patient_data[2]["global_elems"]
     elems[:, 1] += 1
-    P = patient_data[2]["P"][:elems[-1, 1], t_start:]
+    P = patient_data[2]["P"][: elems[-1, 1], t_start:]
     t = patient_data[2]["t"][t_start:]
     t_labels = (np.zeros((t.size, P.shape[0])) + t[:, None]).flatten("C")
     label_headers = ["Patient Index", "Time (s)", "Vessel", "P"]
@@ -579,10 +579,12 @@ def convert_patient_data_to_linear_entries(
     for i in range(elems.shape[0]):
         no_elems = elems[i, 1] - elems[i, 0]
         vessel_idx[elems[i, 0] : elems[i, 1]] = i + np.arange(no_elems) / no_elems
-    vessel_idx_flat = (np.zeros((vessel_idx.size, t.size)) + vessel_idx[:, None]).flatten("C")
+    vessel_idx_flat = (
+        np.zeros((vessel_idx.size, t.size)) + vessel_idx[:, None]
+    ).flatten("C")
     labels = np.concatenate(
         (
-            np.zeros((t_labels.size, 1)) + patient_idx, 
+            np.zeros((t_labels.size, 1)) + patient_idx,
             t_labels[:, None],
             vessel_idx_flat[:, None],
             P.flatten("C")[:, None],
@@ -590,9 +592,8 @@ def convert_patient_data_to_linear_entries(
         axis=1,
     )
 
-
     # Formats solution: data
-    data_headers = (["Patient Index"] + mesh_headers + mp_headers)
+    data_headers = ["Patient Index"] + mesh_headers + mp_headers
     patient_array = np.concatenate(
         (
             np.zeros((1, 1)) + patient_idx,  # Patient index
@@ -601,9 +602,9 @@ def convert_patient_data_to_linear_entries(
         ),
         axis=1,
     )
-   # t[:, None],  # Time
-   # P[:, None],  # Pressure values
-   # Q[:, None],  # Flow values
+    # t[:, None],  # Time
+    # P[:, None],  # Pressure values
+    # Q[:, None],  # Flow values
 
     return patient_array, headers
 
