@@ -352,17 +352,8 @@ def get_patient_dir_list(path_to_dirs, no_patients):
     Returns:
         dir_list (list) : A list of patient directories.
     """
-    dir_list = []
-    for (
-        _dir,
-        _,
-        _,
-    ) in os.walk(path_to_dirs):
-        if os.path.isdir(_dir) and not os.path.samefile(_dir, path_to_dirs):
-            dir_list.append(_dir)
-        if len(dir_list) == no_patients:
-            break
-
+    dirs = sorted(next(os.walk(path_to_dirs))[1])[:no_patients]
+    dir_list = [os.path.join(path_to_dirs, _dir) for _dir in dirs]
     return dir_list
 
 
