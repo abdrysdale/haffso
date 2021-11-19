@@ -1,0 +1,2 @@
+date,name,model_path,data_path,batch_size,No features,Train size,CV size,Test size,epochs,Loss,learning_rate,hidden_size,hidden_layers,dropout_prob,tolerance,Train score,CV score,Test score
+2021-11-19_17-23-23.324991,simple_adan56_full_network,data/models/2021-11-19_17-23-23.324991_simple_adan56_full_network.pth,data/models/2021-11-19_17-23-23.324991_simple_adan56_full_network.hdf5 (10),1024,182,719178,72159,87837,1,MSELoss,0.001,,2,0,0.0001,0.11610584,0.1184337,0.11608768

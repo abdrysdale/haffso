@@ -30,12 +30,15 @@ def main(ntask, max_task):
     )
 
     params = {
-        "data_path" : ["data/ADAN56_1000.hdf5"],
-        "epochs" : [10000],
+        "data_path" : ["/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"],
+        "model_stats_file" : ["data/models/full_network_stats.csv"],
+        "model_name" : ["simple_adan56_full_network"],
+        "no_patients" : [10],
+        "epochs" : [1],
         "hidden_size" : [None],
-        "hidden_layers" : [2,4,6,8,10,12,14,16],
-        "learning_rate" : [1e-3, 1e-6],
-        "batch_size" : [2048],
+        "hidden_layers" : [2],
+        "learning_rate" : [1e-3],
+        "batch_size" : [1024],
     }
 
     param_tune.batch_train(params, node=ntask, max_nodes=max_task)
