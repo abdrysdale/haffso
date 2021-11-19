@@ -32,10 +32,10 @@ def main():
     mesh_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
 
     # Sets training parameters
-    no_patients = 10
+    no_patients = 2
     criterion = nn.MSELoss
     learning_rate = 1e-3
-    epochs = 10
+    epochs = 1
 
     hidden_size = 220
     hidden_layers = 9
@@ -113,6 +113,10 @@ def main():
     date = re.sub(":", "-", f"{date}")
     model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
     torch.save(model, model_path)
+
+    # Saves the dataset
+    data_path = os.path.join(model_save_dir, f"{date}_{model_name}.hdf5")
+    dset_train.to_hdf5(data_path)
 
     # Loads cv and test datasets to get sizes
     dset_cv = train.Dataset(

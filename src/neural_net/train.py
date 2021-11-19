@@ -74,6 +74,9 @@ class Dataset(torch.utils.data.Dataset):
 
         # Assigns class parameters
         self.patient_dir_list = patient_dir_list
+        self.global_model_params_path = global_model_params_path
+        self.global_mesh_path = global_mesh_path
+        self.use_pressure = use_pressure
         self.toml_file = model_params_file
         self.mesh_file = mesh_file
         self.soln_file = solutions_file
@@ -282,6 +285,56 @@ class Dataset(torch.utils.data.Dataset):
         )
 
         return dist_array
+
+    def to_hdf5(self, filename, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Saves the following features to a hdf5 file:
+            - patient_dir_list
+            - global_model_params_path
+            - global_mesh_path
+            - use_pressure
+            - toml_file
+            - mesh_file
+            - soln_file
+            - variable_cols
+            - var_mean
+            - var_stdev
+
+        Args
+            filename (str) : Path of the hdf5 file to save.
+            save_attrs (list) : A list of attributes to save.
+                If None, loads the default save attributes.
+                Defaults to None.
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        if not save_attrs:  # Sets default save attributes
+            save_attrs = [
+                "patient_dir_list",
+                "global_model_params_path",
+                "global_mesh_path",
+                "use_pressure",
+                "toml_file",
+                "mesh_file",
+                "soln_file",
+                "variable_cols",
+                "var_mean",
+                "var_stdev",
+            ]
+
+        with h5py.File(filename, "w") as f:
+            for key in save_attrs:
+                data = self.__dict__[key]
+                if isinstance(data, np.ndarray):
+                    if np.any([isinstance(i, np.unicode) for i in data.flatten()]):
+                        data = np.char.encode(data, "utf-8")
+
+                f.create_dataset(key, data=data)
+
+        return True
 
 
 class NeuralNetwork(nn.Module):

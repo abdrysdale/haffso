@@ -22,7 +22,9 @@ from src.neural_net import evaluate
 def main():
 
     # Parameters
-    data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
+    data_path = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
+    toml_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml"
+    mesh_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
     model_path = "data/models/2021-11-12_14-02-29.462211_simple_adan56.pth"
     patient_index = -0.5
 
