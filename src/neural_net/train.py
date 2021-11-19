@@ -84,7 +84,9 @@ class Dataset(torch.utils.data.Dataset):
 
         # Loads in model and mesh parameters
         # Gets mean and stdev
-        self.mp_dist = self.get_distribution_from_toml(global_model_params_path)
+        self.mp_dist = self.get_distribution_from_toml(
+            global_model_params_path, get_headers=True
+        )
         self.mesh_dist = self.get_distribution_from_excel(
             global_mesh_path, variable_cols
         )
@@ -131,6 +133,7 @@ class Dataset(torch.utils.data.Dataset):
         self.no_patients = len(patient_dir_list)
 
         # TODO:Saves the headers for later interpretation
+        self.headers = self.get_headers()
 
         # Stores previous patient data to avoid high I/O
         self.prev_p_idx = None
@@ -200,11 +203,12 @@ class Dataset(torch.utils.data.Dataset):
 
         return inputs, np.array(output, ndmin=1)
 
-    def get_distribution_from_toml(self, toml_file):
+    def get_distribution_from_toml(self, toml_file, get_headers=False):
         """Gets mean and standard deviation form the global model parameters toml file.
 
         Args:
             toml_file (str) : Path to the toml file.
+            get_headers (bool) : Whether to get the distribution headers.
 
         Returns:
             dist_array (ndarray) : An array where each column is a [mean, stdev] pair and
@@ -214,21 +218,28 @@ class Dataset(torch.utils.data.Dataset):
         dist_dict = toml.load(toml_file)
         dist_list = []
 
-        for i, key in enumerate(dist_dict):
+        if get_headers:
+            dist_headers = []
+
+        for key in dist_dict:
             value = dist_dict[key]
 
             # Checks if the value is a variable
             if isinstance(value, list):
                 if len(value) == 2:
                     dist_list.append(value)
+                    if get_headers:
+                        dist_headers.append(key)
 
                 elif len(value) == 1:
                     # stdev could be any number as mean will be zero
-                    dist_list.append([item, 1])
+                    dist_list.append([value, 1])
+                    if get_headers:
+                        dist_headers.append(key)
 
                 # Assumes value is list of lists
                 else:
-                    for item in value:
+                    for i, item in enumerate(value):
                         if isinstance(item, list):
                             if len(item) == 2:
                                 dist_list.append(item)
@@ -243,9 +254,16 @@ class Dataset(torch.utils.data.Dataset):
                                 raise NotImplementedError
                         else:
                             dist_list.append([item, 1])
+
+                        if get_headers:
+                            dist_headers.append(f"{key}_{i}")
             else:
                 dist_list.append([value, 1])
+                if get_headers:
+                    dist_headers.append(key)
 
+        if get_headers:
+            self.mp_headers = np.array(dist_headers)
         return np.array(dist_list)
 
     def get_distribution_from_excel(self, mesh_file, variable_cols, sheet=0):
@@ -284,7 +302,44 @@ class Dataset(torch.utils.data.Dataset):
             order="C",
         )
 
+        self.vessel_indexes = v_indexes
+
         return dist_array
+
+    def get_mesh_headers(self, column_headers, vessel_indexes):
+        """Gets the mesh headers.
+
+        Args:
+            column_headers (ndarray) : Numpy array of the column headers.
+            vessel_indexes (ndarray) : Numpy array of the vessel_indexes.
+
+        Returns:
+            mesh_headers (ndarray) : Headers for mesh file
+        """
+
+        mesh_headers = []
+        for header in column_headers:
+            for idx in vessel_indexes:
+                mesh_headers.append(f"{header}_v{str(idx)}")
+
+        return np.array(mesh_headers)
+
+    def get_headers(self):
+        """Gets the input headers"""
+
+        mesh_headers = self.get_mesh_headers(
+            self.variable_cols[:, 0], self.vessel_indexes
+        )
+        headers = np.concatenate(
+            (
+                self.mp_headers,
+                mesh_headers,
+                np.array(["x"]),
+                np.array(["t"]),
+            )
+        )
+
+        return headers
 
     def to_hdf5(self, filename, save_attrs=None):
         """Saves dataset attributes to a hdf5 file
@@ -298,6 +353,7 @@ class Dataset(torch.utils.data.Dataset):
             - mesh_file
             - soln_file
             - variable_cols
+            - headers
             - var_mean
             - var_stdev
 
@@ -321,6 +377,7 @@ class Dataset(torch.utils.data.Dataset):
                 "mesh_file",
                 "soln_file",
                 "variable_cols",
+                "headers",
                 "var_mean",
                 "var_stdev",
             ]
