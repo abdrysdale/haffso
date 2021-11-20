@@ -7,60 +7,73 @@ import sys
 
 # Module imports
 import numpy as np
-import dask.array as da
 import torch
 from torch import nn
 import h5py
 from tqdm import tqdm
 from loguru import logger
+import matplotlib.pyplot as plt
+import matplotlib
+
+matplotlib.use("TKAgg")
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from src.neural_net import evaluate
+from src.neural_net import train
 
 def main():
 
-    # Parameters
+    # File Parameters
     data_path = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
-    toml_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml"
-    mesh_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
-    model_path = "data/models/2021-11-12_14-02-29.462211_simple_adan56.pth"
-    patient_index = -0.5
+    model_path = "data/models/2021-11-19_17-23-23.324991_simple_adan56_full_network.pth"
+    sep = "."
+    model_dataset_path = sep.join(model_path.split(sep)[:-1]) + ".hdf5"
 
-    # Loads data
+    # Patient parameters
+    patient_no = 11
+    vessel_pos = 100
+
+    # Loads in dataset
     logger.debug("Loading in data...")
-    with h5py.File(data_path, mode="r") as f:
-        data = da.from_array(f["scaled_data"])
-        headers = np.array(f["headers"])
-        means = np.array(f["means"])
-        ranges = np.array(f["ranges"])
+    patient_dir = np.array(train.get_patient_dir_list(data_path, patient_no))[[-1]]
 
-        # Gets data for a specific patient
-        patient_loc = data[:, 1] == patient_index
-        X = torch.from_numpy(data[patient_loc, :-2].compute()).float()
-        y = data[patient_loc, -2][:, None].compute()
+    dset = train.Dataset( # This step is redundant and only used to create a dataset object
+        patient_dir,
+        "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml",
+        "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls",
+    )
+    dset.from_hdf5(model_dataset_path, patient_dir)
 
-        # Gets scaling function
-        scale_fn = evaluate.scale_function(means[-2], ranges[-2])
+    vessel_t = np.arange(dset.t[0].size) * dset.x[0].size + vessel_pos
+    X = np.zeros((vessel_t.size, dset[0][0].size))
+    y = np.zeros((vessel_t.size))
+    for i in range(vessel_t.size):
+        X[i, :], y[i] = dset[vessel_t[i]]
+    X, y = torch.tensor(X).float(), torch.tensor(y).float()
 
-        # Loads model
-        model = torch.load(model_path)
+    # Gets scaling function
+    scale_fn = evaluate.scale_function(dset.var_mean, dset.var_stdev)
 
-        # Compares plots
-        evaluate.compare_plot(
-            model, 
-            X, 
-            y, 
-            display=True, 
-            ylabel=headers[-2], 
-            scale_fn=scale_fn,
-        )
+    # Loads model
+    model = torch.load(model_path)
 
-        # Gets attribution scores
-        attributions = evaluate.explain_model(model, X)
-        top_attr, top_headers = evaluate.top_total_attributions(attributions, headers, N=30)
-        evaluate.plot_total_attributions(top_attr, top_headers)
+    # Compares plots
+    evaluate.compare_plot(
+        model, 
+        X, 
+        y, 
+        t=dset.t[0],
+        display=True, 
+        ylabel="Pressure (kPa)",
+        scale_fn=scale_fn,
+    )
+
+    # Gets attribution scores
+    attributions = evaluate.explain_model(model, X)
+    top_attr, top_headers = evaluate.top_total_attributions(attributions, dset.headers, N=30)
+    evaluate.plot_total_attributions(top_attr, top_headers)
 
 if __name__ == "__main__":
     main()

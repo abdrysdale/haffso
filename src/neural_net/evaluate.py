@@ -49,13 +49,14 @@ def scale_function(means, ranges):
     return scale_norm_inputs
 
 
-def compare_plot(model, X, y, display=True, ylabel=None, scale_fn=None):
+def compare_plot(model, X, y, t, display=True, ylabel=None, scale_fn=None):
     """Displays a graph comparing the model output to the labels
 
     Args:
         model (torch nn model) : A trained pytorch model.
         X (tensor) : A tensor of input values.
         y (tensor) : A tensor of labels.
+        t (ndarray) : An array of the time points.
         display (bool, optional) : Whether to display the plot.
             Defaults to True.
         ylabel (str) : Label for the y axis.
@@ -65,7 +66,6 @@ def compare_plot(model, X, y, display=True, ylabel=None, scale_fn=None):
         return value (bool) : True if successful, False otherwise.
     """
 
-    t = X[:, 0]
     with torch.no_grad():
         y_pred = model(X).numpy()
 

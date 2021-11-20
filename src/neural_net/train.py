@@ -127,8 +127,9 @@ class Dataset(torch.utils.data.Dataset):
                 self.no_samples_per_patient[i] = x.size * t.size
 
                 # Gets the mean and stdev for the first patient
-                self.var_mean = var_mean if var_mean else np.mean(f[self.var])
-                self.var_stdev = var_stdev if var_stdev else np.std(f[self.var])
+                if i == 0:
+                    self.var_mean = var_mean if var_mean else np.mean(f[self.var])
+                    self.var_stdev = var_stdev if var_stdev else np.std(f[self.var])
 
         self.no_patients = len(patient_dir_list)
 
@@ -390,6 +391,52 @@ class Dataset(torch.utils.data.Dataset):
                         data = np.char.encode(data, "utf-8")
 
                 f.create_dataset(key, data=data)
+
+        return True
+
+    def from_hdf5(self, filename, patient_dir_list=None):
+        """Loads in dataset from a previous hdf5 file
+
+        Args:
+            filename (str) : Path to the hdf5 file.
+            patient_dir_list (list) : A list of patient directories to load.
+                If None, will load the directories used by saved dataset.
+                Defaults to None.
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        with h5py.File(filename, mode="r") as f:
+            if not patient_dir_list:
+                patient_dir_list = np.char.decode(f["patient_dir_list"][()])
+            global_model_params_path = str(
+                np.char.decode(f["global_model_params_path"][()])
+            )
+            global_mesh_path = str(np.char.decode(f["global_mesh_path"][()]))
+
+            use_pressure = f["use_pressure"][()]
+            toml_file = str(np.char.decode(f["toml_file"][()]))
+            mesh_file = str(np.char.decode(f["mesh_file"][()]))
+            soln_file = str(np.char.decode(f["soln_file"][()]))
+
+            variable_cols = np.char.decode(f["variable_cols"][()])
+
+            var_mean = f["var_mean"][()]
+            var_stdev = f["var_stdev"][()]
+
+        self.__init__(
+            patient_dir_list,
+            global_model_params_path,
+            global_mesh_path,
+            use_pressure=use_pressure,
+            model_params_file=toml_file,
+            mesh_file=mesh_file,
+            solutions_file=soln_file,
+            variable_cols=variable_cols,
+            var_mean=var_mean,
+            var_stdev=var_stdev,
+        )
 
         return True
 

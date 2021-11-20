@@ -77,14 +77,12 @@ def run_training(**kwargs):
     model_stats_file = kwargs.get(
         "model_stats_file", os.path.join("data", "models", "stats.csv")
     )
-    data_path = kwargs.get(
-        "data_path", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
-    )
+    data_path = kwargs.get("data_path", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/")
     toml_file = kwargs.get(
-            "toml_file", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml"
+        "toml_file", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml"
     )
     mesh_file = kwargs.get(
-            "mesh_file", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
+        "mesh_file", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
     )
 
     # Dataset parameters
@@ -120,8 +118,8 @@ def run_training(**kwargs):
         lr=learning_rate,
         epochs=epochs,
         hidden_size=hidden_size,
-        hidden_layers=hidden_layers, 
-        p=dropout_prob, 
+        hidden_layers=hidden_layers,
+        p=dropout_prob,
         tol=tolerance,
         batch_size=batch_size,
         shuffle=shuffle,
@@ -132,10 +130,10 @@ def run_training(**kwargs):
     patient_cv_dirs = patient_dir_list[cv_idx]
     patient_test_dirs = patient_dir_list[test_idx]
     train_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_train_dirs, 
-        toml_file, 
+        model,
+        dset_train,
+        patient_train_dirs,
+        toml_file,
         mesh_file,
         criterion=criterion(),
         batch_size=batch_size,
@@ -143,10 +141,10 @@ def run_training(**kwargs):
         num_workers=num_workers,
     )
     cv_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_cv_dirs, 
-        toml_file, 
+        model,
+        dset_train,
+        patient_cv_dirs,
+        toml_file,
         mesh_file,
         criterion=criterion(),
         batch_size=batch_size,
@@ -154,10 +152,10 @@ def run_training(**kwargs):
         num_workers=num_workers,
     )
     test_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_train_dirs, 
-        toml_file, 
+        model,
+        dset_train,
+        patient_train_dirs,
+        toml_file,
         mesh_file,
         criterion=criterion(),
         batch_size=batch_size,
@@ -191,25 +189,25 @@ def run_training(**kwargs):
 
     # Saves the stats
     stats = {
-        "date" : date,
-        "name" : model_name,
-        "model_path" : model_path,
-        "data_path" : f"{data_path} ({no_patients})",
-        "batch_size" : batch_size,
-        "No features" : dset_train[0][0].size,
-        "Train size" : len(dset_train),
-        "CV size" : len(dset_cv),
-        "Test size" : len(dset_test),
-        "epochs" : epochs,
-        "Loss" : criterion.__name__,
-        "learning_rate" : learning_rate,
-        "hidden_size" : hidden_size,
-        "hidden_layers" : hidden_layers,
-        "dropout_prob" : dropout_prob,
-        "tolerance" : tolerance,
-        "Train score" : train_score,
-        "CV score" : cv_score,
-        "Test score" : test_score,
+        "date": date,
+        "name": model_name,
+        "model_path": model_path,
+        "data_path": f"{data_path} ({no_patients})",
+        "batch_size": batch_size,
+        "No features": dset_train[0][0].size,
+        "Train size": len(dset_train),
+        "CV size": len(dset_cv),
+        "Test size": len(dset_test),
+        "epochs": epochs,
+        "Loss": criterion.__name__,
+        "learning_rate": learning_rate,
+        "hidden_size": hidden_size,
+        "hidden_layers": hidden_layers,
+        "dropout_prob": dropout_prob,
+        "tolerance": tolerance,
+        "Train score": train_score,
+        "CV score": cv_score,
+        "Test score": test_score,
     }
     train.save_model_stats(model_stats_file, stats)
 
