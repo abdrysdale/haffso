@@ -27,12 +27,15 @@ def main():
     model_name = "simple_adan56"
     model_save_dir = "data/models/"
     model_stats_file = os.path.join("data", "models", "stats.csv")
-    data_path = "/mnt/veracrypt1/VPD_HDF5_files/ADAN56_100.hdf5"
+    data_path = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
+    toml_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml"
+    mesh_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
 
     # Sets training parameters
+    no_patients = 2
     criterion = nn.MSELoss
     learning_rate = 1e-3
-    epochs = 1000
+    epochs = 1
 
     hidden_size = 220
     hidden_layers = 9
@@ -40,77 +43,116 @@ def main():
 
     tolerance = 1e-4
     batch_size = 1024
+    shuffle = False
+    num_workers = 7
 
-    # Loads in data
-    with h5py.File(data_path, mode="r") as f:
-        no_samples = f["scaled_data"].shape[0]
-        headers = np.array(f["headers"])
+    # Gets a list of patient directories
+    patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))
+    train_idx, cv_idx, test_idx = train.split_data(len(patient_dir_list))
+    patient_train_dirs = patient_dir_list[train_idx]
 
-        # Splits data
-        split_frac = [0.8, 0.1, 0.1]
-        train_idx, cv_idx, test_idx = train.split_data(
-                no_samples,
-                split_frac=split_frac, 
-                seed=42
-        )
-        logger.debug("Loading in data...")
-        X_train = da.from_array(f["scaled_data"][train_idx, :-2], chunks=(batch_size, -1))
-        Y_train = da.from_array(f["scaled_data"][train_idx, -2][:, None], chunks=(batch_size, 1))
+    # Sets training parameters
+    model, dset_train, epochs = train.train_model(
+        patient_train_dirs,
+        toml_file,
+        mesh_file,
+        criterion=criterion(),
+        lr=learning_rate,
+        epochs=epochs,
+        hidden_size=hidden_size,
+        hidden_layers=hidden_layers, 
+        p=dropout_prob, 
+        tol=tolerance,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
 
-        # Sets training parameters
-        model = train.train_model(
-            X_train,
-            Y_train,
-            criterion=criterion(),
-            lr=learning_rate,
-            epochs=epochs,
-            hidden_size=hidden_size,
-            hidden_layers=hidden_layers, 
-            p=dropout_prob, 
-            tol=tolerance,
-        )
+    # Evaluates the model
+    patient_cv_dirs = patient_dir_list[cv_idx]
+    patient_test_dirs = patient_dir_list[test_idx]
+    train_score = train.test_model(
+        model, 
+        dset_train, 
+        patient_train_dirs, 
+        toml_file, 
+        mesh_file,
+        criterion=criterion(),
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
+    cv_score = train.test_model(
+        model, 
+        dset_train, 
+        patient_cv_dirs, 
+        toml_file, 
+        mesh_file,
+        criterion=criterion(),
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
+    test_score = train.test_model(
+        model, 
+        dset_train, 
+        patient_train_dirs, 
+        toml_file, 
+        mesh_file,
+        criterion=criterion(),
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+    )
 
-        # Evaluates the model
-        X_cv = da.from_array(f["scaled_data"][cv_idx, :-2], chunks=(batch_size, -1))
-        Y_cv = da.from_array(f["scaled_data"][cv_idx, -2][:, None], chunks=(batch_size, 1))
-        X_test = da.from_array(f["scaled_data"][test_idx, :-2], chunks=(batch_size, -1))
-        Y_test = da.from_array(f["scaled_data"][test_idx, -2][:, None], chunks=(batch_size, 1))
 
-        train_score = train.test_model(model, X_train, Y_train, criterion=criterion())
-        cv_score = train.test_model(model, X_cv, Y_cv, criterion=criterion())
-        test_score = train.test_model(model, X_test, Y_test, criterion=criterion())
+    # Saves the model
+    logger.debug("Saving model...")
+    date = datetime.datetime.now()
+    date = re.sub(" ", "_", f"{date}")
+    date = re.sub(":", "-", f"{date}")
+    model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
+    torch.save(model, model_path)
 
-        # Saves the model
-        logger.debug("Saving model...")
-        date = datetime.datetime.now()
-        date = re.sub(" ", "_", f"{date}")
-        date = re.sub(":", "-", f"{date}")
-        model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
-        torch.save(model, model_path)
+    # Saves the dataset
+    data_path = os.path.join(model_save_dir, f"{date}_{model_name}.hdf5")
+    dset_train.to_hdf5(data_path)
 
-        # Saves the stats
-        stats = {
-            "date" : date,
-            "name" : model_name,
-            "model_path" : model_path,
-            "data_path" : data_path,
-            "batch_size" : batch_size,
-            "No features" : X_train.shape[1],
-            "Train size" : X_train.shape[0],
-            "CV size" : X_cv.shape[0],
-            "Test size" : X_test.shape[0],
-            "epochs" : epochs,
-            "Loss" : criterion.__name__,
-            "learning_rate" : learning_rate,
-            "hidden_size" : hidden_size,
-            "hidden_layers" : hidden_layers,
-            "dropout_prob" : dropout_prob,
-            "tolerance" : tolerance,
-            "Train score" : train_score,
-            "CV score" : cv_score,
-            "Test score" : test_score,
-        }
-        train.save_model_stats(model_stats_file, stats)
+    # Loads cv and test datasets to get sizes
+    dset_cv = train.Dataset(
+        patient_cv_dirs,
+        toml_file,
+        mesh_file,
+    )
+    dset_test = train.Dataset(
+        patient_test_dirs,
+        toml_file,
+        mesh_file,
+    )
+
+    # Saves the stats
+    stats = {
+        "date" : date,
+        "name" : model_name,
+        "model_path" : model_path,
+        "data_path" : f"{data_path} ({no_patients})",
+        "batch_size" : batch_size,
+        "No features" : dset_train[0][0].size,
+        "Train size" : len(dset_train),
+        "CV size" : len(dset_cv),
+        "Test size" : len(dset_test),
+        "epochs" : epochs,
+        "Loss" : criterion.__name__,
+        "learning_rate" : learning_rate,
+        "hidden_size" : hidden_size,
+        "hidden_layers" : hidden_layers,
+        "dropout_prob" : dropout_prob,
+        "tolerance" : tolerance,
+        "Train score" : train_score,
+        "CV score" : cv_score,
+        "Test score" : test_score,
+    }
+    train.save_model_stats(model_stats_file, stats)
 
 if __name__ == "__main__":
 

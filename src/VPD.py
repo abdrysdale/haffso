@@ -567,36 +567,44 @@ def convert_patient_data_to_linear_entries(
     else:
         t_start = 0
 
-    # Formats solution
-    nodes = patient_data[2]["global_nodes"]
+    # Formats solution: labels
+    # TODO: Add flow output
     elems = patient_data[2]["global_elems"]
-    vessel_mid_Q = int(nodes[vessel, 0] / 2 + nodes[vessel, 1] / 2)
-    vessel_mid_P = int(elems[vessel, 0] / 2 + elems[vessel, 1] / 2)
-
-    Q = patient_data[2]["Q"][
-        vessel_mid_Q, t_start:
-    ]  # Gets midpoint of selected vessel only
-    P = patient_data[2]["P"][vessel_mid_P, t_start:]
+    elems[:, 1] += 1
+    P = patient_data[2]["P"][: elems[-1, 1], t_start:]
     t = patient_data[2]["t"][t_start:]
-
-    P_headers = [f"P_{vessel}"]
-    Q_headers = [f"Q_{vessel}"]
-
-    # Concatenates results
-    headers = (
-        ["Time"] + ["Patient Index"] + mesh_headers + mp_headers + P_headers + Q_headers
-    )
-    patient_array = np.concatenate(
+    t_labels = (np.zeros((t.size, P.shape[0])) + t[:, None]).flatten("C")
+    label_headers = ["Patient Index", "Time (s)", "Vessel", "P"]
+    vessel_idx = np.zeros((elems[-1, 1]))
+    for i in range(elems.shape[0]):
+        no_elems = elems[i, 1] - elems[i, 0]
+        vessel_idx[elems[i, 0] : elems[i, 1]] = i + np.arange(no_elems) / no_elems
+    vessel_idx_flat = (
+        np.zeros((vessel_idx.size, t.size)) + vessel_idx[:, None]
+    ).flatten("C")
+    labels = np.concatenate(
         (
-            t[:, None],  # Time
-            np.zeros((t.size, 1)) + patient_idx,  # Patient index
-            np.zeros((t.size, mesh_flat.size)) + mesh_flat,  # Mesh values
-            np.zeros((t.size, mp_flat.size)) + mp_flat,  # Model parameter values
-            P[:, None],  # Pressure values
-            Q[:, None],  # Flow values
+            np.zeros((t_labels.size, 1)) + patient_idx,
+            t_labels[:, None],
+            vessel_idx_flat[:, None],
+            P.flatten("C")[:, None],
         ),
         axis=1,
     )
+
+    # Formats solution: data
+    data_headers = ["Patient Index"] + mesh_headers + mp_headers
+    patient_array = np.concatenate(
+        (
+            np.zeros((1, 1)) + patient_idx,  # Patient index
+            np.zeros((1, mesh_flat.size)) + mesh_flat,  # Mesh values
+            np.zeros((1, mp_flat.size)) + mp_flat,  # Model parameter values
+        ),
+        axis=1,
+    )
+    # t[:, None],  # Time
+    # P[:, None],  # Pressure values
+    # Q[:, None],  # Flow values
 
     return patient_array, headers
 
