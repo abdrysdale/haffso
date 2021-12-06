@@ -35,6 +35,8 @@ class Dataset(torch.utils.data.Dataset):
         ],
         var_mean=None,
         var_stdev=None,
+        vessels=None,
+        vessel_x_pos=None,
     ):
         """
         Args:
@@ -64,11 +66,17 @@ class Dataset(torch.utils.data.Dataset):
                     ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                     ["Final radius (cm)", "Final radius STDEV (cm)"],
                 ]
-            var_mean (float) : The mean for the variable output.
+            var_mean (float, optional) : The mean for the variable output.
                 If None, will calculate the mean from the first patient.
                 Defaults to None.
-            var_stdev (float) : The standard deviation for the variable output.
+            var_stdev (float, optional) : The standard deviation for the variable output.
                 If None, will calculate the standard deviation from the first patient.
+                Defaults to None.
+            vessels (list, optional) : A list of vessels indexes to include in the dataset.
+                If None, then uses all vessels.
+                Defaults to None.
+            vessel_x_pos (float) : Only gets x at a specific point along each vessel.
+                If None, then gets the entirety of the vessel.
                 Defaults to None.
         """
 
@@ -112,13 +120,24 @@ class Dataset(torch.utils.data.Dataset):
                 self.t.append(t)
 
                 # Gets x as continuous vector and then normalise.
-                # TODO: Figure out how to create a spatial vector for both P and Q.
                 v_pos = np.array(f[v_bound][:])
                 v_pos[:, 1] += 1
-                x = np.zeros((v_pos[-1, 1]))
-                for j in range(v_pos.shape[0]):
-                    no_v_pos = v_pos[j, 1] - v_pos[j, 0]
-                    x[v_pos[j, 0] : v_pos[j, 1]] = j + np.arange(no_v_pos) / no_v_pos
+                # TODO: Check if mean normalisation negates reproducibility?
+                if (
+                    vessel_x_pos
+                ):  # If vessel x position is specified then just get that point.
+                    x = np.arange(v_bound.shape[0])
+
+                else:  # Else get whole vessel
+                    x = np.zeros((v_pos[-1, 1]))
+                    for j in range(v_pos.shape[0]):
+                        # Either gets specific vessels or all vessels
+                        if not vessels or v_pos in vessels:
+                            no_v_pos = v_pos[j, 1] - v_pos[j, 0]
+                            x[v_pos[j, 0] : v_pos[j, 1]] = (
+                                j + np.arange(no_v_pos) / no_v_pos
+                            )
+
                 x -= np.mean(x)  # Mean normalises
                 x /= np.max(x) - np.min(x)  # Feature scales
                 self.x.append(x)
@@ -357,6 +376,8 @@ class Dataset(torch.utils.data.Dataset):
             - headers
             - var_mean
             - var_stdev
+            - vessels
+            - vessel_x_pos
 
         Args
             filename (str) : Path of the hdf5 file to save.
@@ -381,6 +402,8 @@ class Dataset(torch.utils.data.Dataset):
                 "headers",
                 "var_mean",
                 "var_stdev",
+                "vessels",
+                "vessel_x_pos",
             ]
 
         with h5py.File(filename, "w") as f:
@@ -424,6 +447,8 @@ class Dataset(torch.utils.data.Dataset):
 
             var_mean = f["var_mean"][()]
             var_stdev = f["var_stdev"][()]
+            vessels = f["vessels"][()]
+            vessel_x_pos = f["vessel_x_pos"][()]
 
         self.__init__(
             patient_dir_list,
@@ -436,6 +461,8 @@ class Dataset(torch.utils.data.Dataset):
             variable_cols=variable_cols,
             var_mean=var_mean,
             var_stdev=var_stdev,
+            vessels=vessels,
+            vessel_x_pos=vessel_x_pos,
         )
 
         return True

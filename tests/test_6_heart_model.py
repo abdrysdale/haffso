@@ -9,12 +9,9 @@ import matplotlib
 import matplotlib.pyplot as plt
 from loguru import logger
 
-matplotlib.use("TKAgg")
-
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-
 from src import Heart_Model
 
 

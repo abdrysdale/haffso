@@ -1,9 +1,11 @@
 #! /usr/bin/env bash
 # Pre commit hook
+set -x
 
 SOURCE_DIR="src/"
 TEST_DIR="tests/"
 LINT_FLAGS="-t py38"
+alias RUN_CMD=run # Defined in shell.nix
 
 # Lints the code
 echo "Linting ${SOURCE_DIR}..."
@@ -16,7 +18,7 @@ git add $(git diff --cached --name-only)
 
 # Tests the code
 echo "Testing code..."
-python -m pytest ${TEST_DIR}
+RUN_CMD python -m pytest ${TEST_DIR}
 return_code=$?
 
 # Adds the coverage files
