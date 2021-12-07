@@ -9,8 +9,6 @@ import torch
 from loguru import logger
 from captum.attr import IntegratedGradients
 
-matplotlib.use("TKAgg")
-
 
 def scale_function(means, ranges):
     """Returns a f function that mean normalises and feature scales inputs from means and ranges
