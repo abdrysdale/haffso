@@ -26,6 +26,7 @@ openpyxl = "^3.0.9"
 dask = "^2021.10.0"
 torch = "1.8.1"
 captum = "^0.4.1"
+jupyterlab = "^3.2.4"
 
 
 [tool.pytest.ini_options]
