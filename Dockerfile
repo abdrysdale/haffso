@@ -4,6 +4,7 @@ FROM python:3.8.11
 # Sets up the /app/ directory with the correct scripts
 RUN mkdir -p /app/src
 RUN mkdir -p /app/data
+RUN mkdir -p /data
 COPY pyproject.toml /app/
 COPY poetry.lock /app/
 
