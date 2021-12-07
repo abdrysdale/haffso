@@ -89,6 +89,8 @@ class Dataset(torch.utils.data.Dataset):
         self.mesh_file = mesh_file
         self.soln_file = solutions_file
         self.variable_cols = np.array(variable_cols)
+        self.vessels = vessels
+        self.vessel_x_pos = vessel_x_pos
 
         # Loads in model and mesh parameters
         # Gets mean and stdev
@@ -123,23 +125,29 @@ class Dataset(torch.utils.data.Dataset):
                 v_pos = np.array(f[v_bound][:])
                 v_pos[:, 1] += 1
                 # TODO: Check if mean normalisation negates reproducibility?
-                if (
-                    vessel_x_pos
-                ):  # If vessel x position is specified then just get that point.
-                    x = np.arange(v_bound.shape[0])
+                # If vessel x position is specified then just get that point.
+                if vessel_x_pos:
+                    if (
+                        not vessels
+                    ):  # Gets vessel_x_pos of each all vessels if vessels is None
+                        x = np.arange(v_bound.shape[0])
+                    else:  # Else just gets a single point of specified vessels
+                        x = np.array(vessels) + vessel_x_pos
 
                 else:  # Else get whole vessel
                     x = np.zeros((v_pos[-1, 1]))
                     for j in range(v_pos.shape[0]):
                         # Either gets specific vessels or all vessels
-                        if not vessels or v_pos in vessels:
+                        if not vessels or j in vessels:
                             no_v_pos = v_pos[j, 1] - v_pos[j, 0]
                             x[v_pos[j, 0] : v_pos[j, 1]] = (
                                 j + np.arange(no_v_pos) / no_v_pos
                             )
 
                 x -= np.mean(x)  # Mean normalises
-                x /= np.max(x) - np.min(x)  # Feature scales
+                x_range = np.max(x) - np.min(x)
+                if x_range != 0:
+                    x /= x_range
                 self.x.append(x)
 
                 # Gets the total number of pressure or flow points per patient.
@@ -600,6 +608,8 @@ def train_model(
     batch_size=64,
     shuffle=True,
     num_workers=6,
+    vessels=None,
+    vessel_x_pos=None,
 ):
     """Trains the neural network model
 
@@ -624,6 +634,12 @@ def train_model(
             Defaults to True.
         num_workers (int, optional) : Number of processes to generate batches in parallel.
             Defaults to 6.
+        vessels (list, optional) : A list of vessels indexes to include in the dataset.
+            If None, then uses all vessels.
+            Defaults to None.
+        vessel_x_pos (float) : Only gets x at a specific point along each vessel.
+            If None, then gets the entirety of the vessel.
+            Defaults to None.
     Returns:
         model (torch nn model) : the final trained model.
     """
@@ -639,6 +655,8 @@ def train_model(
         patient_dir_list,
         global_model_params_path,
         global_mesh_path,
+        vessels=vessels,
+        vessel_x_pos=vessel_x_pos,
     )
     dataloader = torch.utils.data.DataLoader(
         dset,
