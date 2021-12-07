@@ -1,13 +1,15 @@
 { pkgs ? import <nixpkgs> { } }:
 let
   container_name = "haffso:latest";
+  data_dir = "/mnt/veracrypt1/";
 in
 pkgs.mkShell {
   buildInputs = [
     pkgs.black
   ];
   shellHook = ''
-    alias run="docker run -v "$(pwd)":/app ${container_name}"
-    alias build="docker build -t ${container_name}"
+    alias build="docker build -t ${container_name} ."
+    alias run="docker run -v "$(pwd)":/app -v ${data_dir}:/data ${container_name}"
+    alias shell="docker run -it -v "$(pwd)":/app -v ${data_dir}:/data ${container_name} sh"
   '';
 }
