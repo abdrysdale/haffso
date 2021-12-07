@@ -127,8 +127,8 @@ class Dataset(torch.utils.data.Dataset):
                 # TODO: Check if mean normalisation negates reproducibility?
                 # If vessel x position is specified then just get that point.
                 if vessel_x_pos:
-                    if (
-                        not vessels
+                    if isinstance(
+                        vessels, type(None)
                     ):  # Gets vessel_x_pos of each all vessels if vessels is None
                         x = np.arange(v_bound.shape[0])
                     else:  # Else just gets a single point of specified vessels
@@ -138,7 +138,7 @@ class Dataset(torch.utils.data.Dataset):
                     x = np.zeros((v_pos[-1, 1]))
                     for j in range(v_pos.shape[0]):
                         # Either gets specific vessels or all vessels
-                        if not vessels or j in vessels:
+                        if isinstance(vessels, type(None)) or j in vessels:
                             no_v_pos = v_pos[j, 1] - v_pos[j, 0]
                             x[v_pos[j, 0] : v_pos[j, 1]] = (
                                 j + np.arange(no_v_pos) / no_v_pos
