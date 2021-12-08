@@ -7,6 +7,7 @@ in
 pkgs.mkShell {
   buildInputs = [
     pkgs.black
+    pkgs.nbstripout
   ];
   shellHook = ''
     alias build="docker build -t ${container_name} ."

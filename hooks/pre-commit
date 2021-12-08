@@ -3,6 +3,7 @@
 
 SOURCE_DIR="src/"
 TEST_DIR="tests/"
+SCRIPT_DIR="scripts/"
 LINT_FLAGS="-t py38"
 container_name="haffso:latest"
 
@@ -11,6 +12,10 @@ echo "Linting ${SOURCE_DIR}..."
 black ${LINT_FLAGS} $SOURCE_DIR
 echo "Linting ${TEST_DIR}..."
 black ${LINT_FLAGS} $TEST_DIR
+
+# Strips out ipynb files
+echo "Stripping out ipynb..."
+nbstripout ${SCRIPT_DIR}*.ipynb
 
 # Adds any changed files
 git add $(git diff --cached --name-only)
