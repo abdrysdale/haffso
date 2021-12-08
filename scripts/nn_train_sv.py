@@ -33,20 +33,20 @@ def main():
     # Sets network parameters
     vessels = [0]       # Aortic Arch I
     vessel_x_pos = 0.5  # Midpoint of vessel
-    no_patients = 10
+    no_patients = 100
 
     # Sets training parameters
     criterion = nn.MSELoss
     learning_rate = 1e-3
-    epochs = 1000
+    epochs = 100
 
     hidden_size = None
     hidden_layers = 3
     dropout_prob = 0
 
     tolerance = 1e-4
-    batch_size = 1024
-    shuffle = False
+    batch_size = 201
+    shuffle = True
     num_workers = 7
 
     # Gets a list of patient directories
@@ -86,6 +86,8 @@ def main():
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
+        vessels=vessels,
+        vessel_x_pos=vessel_x_pos,
     )
     cv_score = train.test_model(
         model, 
@@ -97,6 +99,8 @@ def main():
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
+        vessels=vessels,
+        vessel_x_pos=vessel_x_pos,
     )
     test_score = train.test_model(
         model, 
@@ -108,15 +112,17 @@ def main():
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
+        vessels=vessels,
+        vessel_x_pos=vessel_x_pos,
     )
 
 
     # Saves the model
-    logger.debug("Saving model...")
     date = datetime.datetime.now()
     date = re.sub(" ", "_", f"{date}")
     date = re.sub(":", "-", f"{date}")
     model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
+    logger.debug(f"Saving model to {model_path}")
     torch.save(model, model_path)
 
     # Saves the dataset

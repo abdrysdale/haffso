@@ -190,7 +190,7 @@ class Dataset(torch.utils.data.Dataset):
         # Uses previous patient if possible
         if p_idx == self.prev_p_idx:
             inputs = np.copy(self.prev_inputs)
-            output = self.prev_p_var[x_idx, t_idx]
+            output = self.prev_p_var[t_idx, x_idx]
 
         # Loads patient parameters from file
         else:
@@ -218,8 +218,8 @@ class Dataset(torch.utils.data.Dataset):
             )
 
             with h5py.File(soln_file, mode="r") as f:
-                patient_var = np.array(f[self.var])[: self.x[p_idx].size, :]
-            output = patient_var[x_idx, t_idx]
+                patient_var = np.array(f[self.var])[:, : self.x[p_idx].size]
+            output = patient_var[t_idx, x_idx]
 
             self.prev_p_idx = p_idx
             self.prev_inputs = np.copy(inputs)
@@ -684,9 +684,12 @@ def train_model(
     # Initialises optimiser
     optimiser = torch.optim.AdamW(model.parameters(), lr=lr)
 
+    # Sets up epoch output
     loss = 0
     running_loss = 0
-    update_loss_freq = 100
+    f = open("loss.log", "w")
+    f.close()
+    loss_log = open("loss.log", "a", buffering=1)
 
     print("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
@@ -706,15 +709,16 @@ def train_model(
 
             running_loss += np.abs(loss.item() / local_labels.mean().cpu())
 
-            # Displays loss
-            if i % update_loss_freq == update_loss_freq - 1:
-                loss = running_loss / update_loss_freq
-                t.set_description(f"Loss: {100 * loss:.4}%")
-                t.refresh()
-                running_loss = 0
-                if loss < tol and epoch:  # Breaks if within tolerance
-                    break
+        # Displays loss
+        loss = running_loss / len(dataloader)
+        t.set_description(f"Loss: {100 * loss:.4}%")
+        t.refresh()
+        running_loss = 0
+        loss_log.write(f"{loss.numpy()}\n")
+        if loss < tol and epoch:  # Breaks if within tolerance
+            break
 
+    loss_log.close()
     print(f"Finished training with loss: {loss}")
 
     return model, dset, epoch + 1
@@ -731,6 +735,8 @@ def test_model(
     batch_size=64,
     shuffle=True,
     num_workers=6,
+    vessels=None,
+    vessel_x_pos=None,
 ):
     """Function for testing the model
 
@@ -744,6 +750,12 @@ def test_model(
             and feature scaling.
         criterion (torch loss object, optional) : The loss criterion.
             Defaults to torch.nn.CrossEntropyLoss()
+        vessels (list, optional) : A list of vessels indexes to include in the dataset.
+            If None, then uses all vessels.
+            Defaults to None.
+        vessel_x_pos (float) : Only gets x at a specific point along each vessel.
+            If None, then gets the entirety of the vessel.
+            Defaults to None.
 
     Returns:
         test_score (float) : Test score for the test examples
@@ -763,6 +775,8 @@ def test_model(
         global_mesh_path,
         var_mean=dset_train.var_mean,
         var_stdev=dset_train.var_stdev,
+        vessels=vessels,
+        vessel_x_pos=vessel_x_pos,
     )
     dataloader = torch.utils.data.DataLoader(
         dset,
