@@ -6,6 +6,8 @@ import sys
 
 # Module imports
 from loguru import logger
+import numpy as np
+import matplotlib.pyplot as plt
 
 # Sets up a logger
 logger.remove()
@@ -47,3 +49,33 @@ def debug(func, time_it=False):
         return result
 
     return _debug
+
+def running_plot(filename, save_loc="running_plot.png", x_axis_max=1000, update_interval=10):
+    """Plots the running output of a file
+
+    Args:
+        filename (str) : Filename of the stored array data.
+        save_loc (str, optional) : The save location of the running plot.
+            Defaults to "running_plot.png".
+        x_axis_max (float, optional) : Maximum value of the x axis.
+            Defaults to 1000.
+        update_interval (float, optional): Time interval to update the graph (s).
+            Defaults to 10.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+    logger.info(f"Tracking {filename} and saving to {save_loc}...")
+    while True:
+        data = np.loadtxt(filename)
+        plt.plot(data)
+        plt.ylim(0, np.max(data))
+        plt.savefig(save_loc)
+        plt.clf()
+
+        time.sleep(update_interval)
+
+    return True
+
+if __name__ == "__main__":
+    running_plot("loss.log", update_interval=5)
