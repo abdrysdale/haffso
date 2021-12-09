@@ -7,7 +7,6 @@ import os
 # Module imports
 import numpy as np
 import pandas as pd
-import dask.array as da
 import torch
 import torch.utils.data
 from torch import nn
@@ -37,6 +36,7 @@ class Dataset(torch.utils.data.Dataset):
         var_stdev=None,
         vessels=None,
         vessel_x_pos=None,
+        patients_in_RAM=10,
     ):
         """
         Args:
@@ -75,9 +75,10 @@ class Dataset(torch.utils.data.Dataset):
             vessels (list, optional) : A list of vessels indexes to include in the dataset.
                 If None, then uses all vessels.
                 Defaults to None.
-            vessel_x_pos (float) : Only gets x at a specific point along each vessel.
+            vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
                 If None, then gets the entirety of the vessel.
                 Defaults to None.
+            patients_in_RAM (int, optional) :
         """
 
         # Assigns class parameters
@@ -110,6 +111,7 @@ class Dataset(torch.utils.data.Dataset):
         # Loads in shapes for all patients
         self.t = []
         self.x = []
+        self.x_pos = []
         self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
         for i, p_dir in enumerate(patient_dir_list):
             patient_soln_file = os.path.join(p_dir, solutions_file)
@@ -127,9 +129,8 @@ class Dataset(torch.utils.data.Dataset):
                 # TODO: Check if mean normalisation negates reproducibility?
                 # If vessel x position is specified then just get that point.
                 if vessel_x_pos:
-                    if isinstance(
-                        vessels, type(None)
-                    ):  # Gets vessel_x_pos of each all vessels if vessels is None
+                    # Gets vessel_x_pos of each all vessels if vessels is None
+                    if isinstance(vessels, type(None)):
                         x = np.arange(v_bound.shape[0])
                     else:  # Else just gets a single point of specified vessels
                         x = np.array(vessels) + vessel_x_pos
@@ -144,6 +145,7 @@ class Dataset(torch.utils.data.Dataset):
                                 j + np.arange(no_v_pos) / no_v_pos
                             )
 
+                self.x_pos.append(x.astype(int))
                 x -= np.mean(x)  # Mean normalises
                 x_range = np.max(x) - np.min(x)
                 if x_range != 0:
@@ -190,7 +192,9 @@ class Dataset(torch.utils.data.Dataset):
         # Uses previous patient if possible
         if p_idx == self.prev_p_idx:
             inputs = np.copy(self.prev_inputs)
-            output = self.prev_p_var[t_idx, x_idx]
+            inputs[-2] = self.x[p_idx][x_idx]
+            inputs[-1] = self.t[p_idx][t_idx]
+            output = self.prev_p_var[x_idx, t_idx]
 
         # Loads patient parameters from file
         else:
@@ -200,7 +204,7 @@ class Dataset(torch.utils.data.Dataset):
 
             mp_inputs = self.get_distribution_from_toml(toml_file)[:, 0]
             mp_inputs -= self.mp_dist[:, 0]
-            mp_inputs /= 2 * self.mp_dist[:, 1]
+            mp_inputs /= self.mp_dist[:, 1]
 
             mesh_inputs = self.get_distribution_from_excel(
                 mesh_file, self.variable_cols[:, 0]
@@ -218,8 +222,8 @@ class Dataset(torch.utils.data.Dataset):
             )
 
             with h5py.File(soln_file, mode="r") as f:
-                patient_var = np.array(f[self.var])[:, : self.x[p_idx].size]
-            output = patient_var[t_idx, x_idx]
+                patient_var = np.array(f[self.var])[self.x_pos[p_idx], :]
+            output = patient_var[x_idx, t_idx]
 
             self.prev_p_idx = p_idx
             self.prev_inputs = np.copy(inputs)
@@ -227,7 +231,7 @@ class Dataset(torch.utils.data.Dataset):
 
         # Mean normalises and feature scales
         output -= self.var_mean
-        output /= 2 * self.var_stdev
+        output /= self.var_stdev
 
         return inputs, np.array(output, ndmin=1)
 
