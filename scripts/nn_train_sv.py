@@ -31,9 +31,9 @@ def main():
     mesh_file = "/data/VPD_ADAN56_SIMPLE/global_mesh.xls"
 
     # Sets network parameters
-    vessels = [57]       # Aortic Arch I
+    vessels = [57]
     vessel_x_pos = 0.5  # Midpoint of vessel
-    no_patients = 2
+    no_patients = 100
 
     # Sets training parameters
     criterion = nn.MSELoss
@@ -44,10 +44,11 @@ def main():
     hidden_layers = 3
     dropout_prob = 0
 
-    tolerance = 1e-4
-    batch_size = 201
+    tolerance = 0
+    batch_size = 2010
     shuffle = True
     num_workers = 7
+    patients_in_RAM = 100
 
     # Gets a list of patient directories
     patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))
@@ -71,6 +72,7 @@ def main():
         num_workers=num_workers,
         vessels=vessels,
         vessel_x_pos=vessel_x_pos,
+        patients_in_RAM=patients_in_RAM,
     )
 
     # Evaluates the model
@@ -89,7 +91,7 @@ def main():
         vessels=vessels,
         vessel_x_pos=vessel_x_pos,
     )
-    if cv_idx:
+    if np.any(cv_idx):
         cv_score = train.test_model(
             model, 
             dset_train, 
@@ -106,7 +108,7 @@ def main():
     else:
         cv_score = None
 
-    if test_idx:
+    if np.any(test_idx):
         test_score = train.test_model(
             model, 
             dset_train, 
