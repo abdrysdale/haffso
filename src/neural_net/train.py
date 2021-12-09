@@ -125,18 +125,23 @@ class Dataset(torch.utils.data.Dataset):
 
                 # Gets x as continuous vector and then normalise.
                 v_pos = np.array(f[v_bound][:])
-                v_pos[:, 1] += 1
+                v_pos[:, 0] -= 1
                 # TODO: Check if mean normalisation negates reproducibility?
                 # If vessel x position is specified then just get that point.
                 if vessel_x_pos:
                     # Gets vessel_x_pos of each all vessels if vessels is None
                     if isinstance(vessels, type(None)):
-                        x = np.arange(v_bound.shape[0])
+                        x = np.arange(v_bound.shape[0]) + vessel_x_pos
+                        x_pos = v_pos[:, 0] + int(vessel_x_pos * (v[:, 1] - v[:, 0]))
                     else:  # Else just gets a single point of specified vessels
                         x = np.array(vessels) + vessel_x_pos
+                        x_pos = v_pos[vessels, 0] + int(
+                            vessel_x_pos * (v[vessels, 1] - v[vessels, 0])
+                        )
 
                 else:  # Else get whole vessel
-                    x = np.zeros((v_pos[-1, 1]))
+                    x = np.ones((v_pos[-1, 1])) * (-1)
+                    x_pos = np.arange((v_pos[-1, 1]))
                     for j in range(v_pos.shape[0]):
                         # Either gets specific vessels or all vessels
                         if isinstance(vessels, type(None)) or j in vessels:
@@ -145,11 +150,12 @@ class Dataset(torch.utils.data.Dataset):
                                 j + np.arange(no_v_pos) / no_v_pos
                             )
 
-                self.x_pos.append(x.astype(int))
-                x -= np.mean(x)  # Mean normalises
-                x_range = np.max(x) - np.min(x)
-                if x_range != 0:
-                    x /= x_range
+                    x_pos = np.delete(x_pos, x < 0)
+                    x = np.delete(x, x < 0)
+
+                self.x_pos.append(x_pos)
+                x /= v_pos.shape[0]
+                x -= 0.5
                 self.x.append(x)
 
                 # Gets the total number of pressure or flow points per patient.
