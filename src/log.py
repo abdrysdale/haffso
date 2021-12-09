@@ -52,7 +52,10 @@ def debug(func, time_it=False):
 
 
 def running_plot(
-    filename, save_loc="figures/running_plot.png", x_axis_max=1000, update_interval=10, stop=True,
+    filename,
+    save_loc="figures/running_plot.png",
+    update_interval=10,
+    stop=True,
 ):
     """Plots the running output of a file
 
@@ -60,8 +63,6 @@ def running_plot(
         filename (str) : Filename of the stored array data.
         save_loc (str, optional) : The save location of the running plot.
             Defaults to "figures/running_plot.png".
-        x_axis_max (float, optional) : Maximum value of the x axis.
-            Defaults to 1000.
         update_interval (float, optional): Time interval to update the graph (s).
             Defaults to 10.
         stop (bool, optional) : If True, will stop the function if the log file hasn't changed
@@ -80,13 +81,13 @@ def running_plot(
         data = np.loadtxt(filename)
         plt.plot(data)
         plt.ylim(0, np.max(data))
-        plt.xlim(0, x_axis_max)
+        plt.xlim(0, data.size)
         plt.savefig(save_loc)
         plt.clf()
 
         if stop:
             prev_data = np.copy(data)
-            data_has_changed = np.all(prev_data == data)
+            data_has_changed = np.any(prev_data != data)
 
         time.sleep(update_interval)
 
@@ -94,4 +95,4 @@ def running_plot(
 
 
 if __name__ == "__main__":
-    running_plot("loss.log", update_interval=5)
+    running_plot("loss.log", update_interval=5, stop=False)
