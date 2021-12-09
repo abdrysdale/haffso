@@ -78,7 +78,8 @@ class Dataset(torch.utils.data.Dataset):
             vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
                 If None, then gets the entirety of the vessel.
                 Defaults to None.
-            patients_in_RAM (int, optional) :
+            patients_in_RAM (int, optional) : Number of patients to store in RAM
+                Defaults to 10.
         """
 
         # Assigns class parameters
@@ -92,6 +93,7 @@ class Dataset(torch.utils.data.Dataset):
         self.variable_cols = np.array(variable_cols)
         self.vessels = vessels
         self.vessel_x_pos = vessel_x_pos
+        self.patients_in_RAM = patients_in_RAM
 
         # Loads in model and mesh parameters
         # Gets mean and stdev
@@ -131,13 +133,15 @@ class Dataset(torch.utils.data.Dataset):
                 if vessel_x_pos:
                     # Gets vessel_x_pos of each all vessels if vessels is None
                     if isinstance(vessels, type(None)):
-                        x = np.arange(v_bound.shape[0]) + vessel_x_pos
-                        x_pos = v_pos[:, 0] + int(vessel_x_pos * (v[:, 1] - v[:, 0]))
+                        x = np.arange(v_pos.shape[0]) + vessel_x_pos
+                        x_pos = v_pos[:, 0] + (
+                            vessel_x_pos * (v_pos[:, 1] - v_pos[:, 0])
+                        ).astype(int)
                     else:  # Else just gets a single point of specified vessels
                         x = np.array(vessels) + vessel_x_pos
-                        x_pos = v_pos[vessels, 0] + int(
-                            vessel_x_pos * (v[vessels, 1] - v[vessels, 0])
-                        )
+                        x_pos = v_pos[vessels, 0] + (
+                            vessel_x_pos * (v_pos[vessels, 1] - v_pos[vessels, 0])
+                        ).astype(int)
 
                 else:  # Else get whole vessel
                     x = np.ones((v_pos[-1, 1])) * (-1)
@@ -172,7 +176,9 @@ class Dataset(torch.utils.data.Dataset):
         self.headers = self.get_headers()
 
         # Stores previous patient data to avoid high I/O
-        self.prev_p_idx = None
+        self.prev_p_idx = []
+        self.prev_inputs = []
+        self.prev_p_var = []
 
     def __len__(self):
         return self.no_samples_per_patient.sum()
@@ -196,11 +202,12 @@ class Dataset(torch.utils.data.Dataset):
         )
 
         # Uses previous patient if possible
-        if p_idx == self.prev_p_idx:
-            inputs = np.copy(self.prev_inputs)
+        if p_idx in self.prev_p_idx:
+            list_idx = self.prev_p_idx.index(p_idx)
+            inputs = np.copy(self.prev_inputs[list_idx])
             inputs[-2] = self.x[p_idx][x_idx]
             inputs[-1] = self.t[p_idx][t_idx]
-            output = self.prev_p_var[x_idx, t_idx]
+            output = self.prev_p_var[list_idx][x_idx, t_idx]
 
         # Loads patient parameters from file
         else:
@@ -231,9 +238,16 @@ class Dataset(torch.utils.data.Dataset):
                 patient_var = np.array(f[self.var])[self.x_pos[p_idx], :]
             output = patient_var[x_idx, t_idx]
 
-            self.prev_p_idx = p_idx
-            self.prev_inputs = np.copy(inputs)
-            self.prev_p_var = np.copy(patient_var)
+            # Pops the list
+            if len(self.prev_p_idx) >= self.patients_in_RAM:
+                self.prev_p_idx.pop(0)
+                self.prev_inputs.pop(0)
+                self.prev_p_var.pop(0)
+
+            # Adds to list
+            self.prev_p_idx.append(p_idx)
+            self.prev_inputs.append(np.copy(inputs))
+            self.prev_p_var.append(np.copy(patient_var))
 
         # Mean normalises and feature scales
         output -= self.var_mean
@@ -620,6 +634,7 @@ def train_model(
     num_workers=6,
     vessels=None,
     vessel_x_pos=None,
+    patients_in_RAM=10,
 ):
     """Trains the neural network model
 
@@ -650,14 +665,14 @@ def train_model(
         vessel_x_pos (float) : Only gets x at a specific point along each vessel.
             If None, then gets the entirety of the vessel.
             Defaults to None.
+        patients_in_RAM (int, optional) : Number of patients to store in RAM
+            Defaults to 10.
     Returns:
         model (torch nn model) : the final trained model.
     """
 
     # Checks if cuda is available
-    # Disabled as GPU implementation seg faults
-    # TODO: Fix GPU Segmentation fault (core dumped)
-    device = "cpu"
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
     logger.info("Using {} device", device)
 
     # Loads in data
@@ -667,6 +682,7 @@ def train_model(
         global_mesh_path,
         vessels=vessels,
         vessel_x_pos=vessel_x_pos,
+        patients_in_RAM=patients_in_RAM,
     )
     dataloader = torch.utils.data.DataLoader(
         dset,
@@ -773,9 +789,7 @@ def test_model(
     logger.debug(f"Testing model...")
 
     # Checks if cuda is available
-    # Disabled as GPU implementation seg faults
-    # TODO: Fix GPU Segmentation fault (core dumped)
-    device = "cpu"
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
     logger.info("Using {} device", device)
 
     # Loads in data
