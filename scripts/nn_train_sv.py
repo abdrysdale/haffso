@@ -31,14 +31,14 @@ def main():
     mesh_file = "/data/VPD_ADAN56_SIMPLE/global_mesh.xls"
 
     # Sets network parameters
-    vessels = [0]       # Aortic Arch I
+    vessels = [57]       # Aortic Arch I
     vessel_x_pos = 0.5  # Midpoint of vessel
-    no_patients = 100
+    no_patients = 2
 
     # Sets training parameters
     criterion = nn.MSELoss
     learning_rate = 1e-3
-    epochs = 100
+    epochs = 1000
 
     hidden_size = None
     hidden_layers = 3
@@ -89,32 +89,39 @@ def main():
         vessels=vessels,
         vessel_x_pos=vessel_x_pos,
     )
-    cv_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_cv_dirs, 
-        toml_file, 
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        vessels=vessels,
-        vessel_x_pos=vessel_x_pos,
-    )
-    test_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_train_dirs, 
-        toml_file, 
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        vessels=vessels,
-        vessel_x_pos=vessel_x_pos,
-    )
+    if cv_idx:
+        cv_score = train.test_model(
+            model, 
+            dset_train, 
+            patient_cv_dirs, 
+            toml_file, 
+            mesh_file,
+            criterion=criterion(),
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+            vessels=vessels,
+            vessel_x_pos=vessel_x_pos,
+        )
+    else:
+        cv_score = None
+
+    if test_idx:
+        test_score = train.test_model(
+            model, 
+            dset_train, 
+            patient_train_dirs, 
+            toml_file, 
+            mesh_file,
+            criterion=criterion(),
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+            vessels=vessels,
+            vessel_x_pos=vessel_x_pos,
+        )
+    else:
+        test_score = None
 
 
     # Saves the model
