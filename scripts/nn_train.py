@@ -6,6 +6,7 @@ import os
 import sys
 import datetime
 import re
+import multiprocessing
 
 # Module imports
 import numpy as np
@@ -47,7 +48,7 @@ def main():
     tolerance = 0
     batch_size = 2010
     shuffle = True
-    num_workers = 7
+    num_workers = multiprocessing.cpu_count()
     patients_in_RAM = 10
 
     # Gets a list of patient directories
