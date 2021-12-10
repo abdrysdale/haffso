@@ -3,7 +3,9 @@
 
 SOURCE_DIR="src/"
 TEST_DIR="tests/"
+SCRIPT_DIR="scripts/"
 LINT_FLAGS="-t py38"
+container_name="haffso:latest"
 
 # Lints the code
 echo "Linting ${SOURCE_DIR}..."
@@ -11,12 +13,16 @@ black ${LINT_FLAGS} $SOURCE_DIR
 echo "Linting ${TEST_DIR}..."
 black ${LINT_FLAGS} $TEST_DIR
 
+# Strips out ipynb files
+echo "Stripping out ipynb..."
+nbstripout ${SCRIPT_DIR}*.ipynb
+
 # Adds any changed files
 git add $(git diff --cached --name-only)
 
 # Tests the code
 echo "Testing code..."
-python -m pytest ${TEST_DIR}
+docker run -v "$(pwd)":/app ${container_name} python -m pytest ${TEST_DIR}
 return_code=$?
 
 # Adds the coverage files

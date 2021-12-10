@@ -6,9 +6,8 @@ authors = ["Alex <adrysdale@protonmail.com>"]
 license = "AGPL-3.0-or-later"
 
 [tool.poetry.dependencies]
-python = "3.8.*"
+python = "3.8.11"
 scipy = "^1.6.2"
-black = "^20.8b1"
 loguru = "^0.5.3"
 matplotlib = "^3.4.1"
 tk = "^0.1.0"
@@ -23,9 +22,9 @@ scikit-image = "^0.18.2"
 h5py = "^3.4.0"
 xlrd = "^2.0.1"
 openpyxl = "^3.0.9"
-dask = "^2021.10.0"
 torch = "1.8.1"
 captum = "^0.4.1"
+jupyterlab = "^3.2.4"
 
 
 [tool.pytest.ini_options]

@@ -9,7 +9,7 @@ import Main
 
 
 def main():
-    """ Performs a profile of the main FFR code."""
+    """Performs a profile of the main code."""
 
     profile = cProfile.Profile()
     profile.runcall(Main.main)

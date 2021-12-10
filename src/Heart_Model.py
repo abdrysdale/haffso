@@ -10,8 +10,6 @@ import matplotlib.pyplot as plt
 import skimage.filters
 from loguru import logger
 
-matplotlib.use("TKAgg")
-
 
 def fourier_series(x, a, b, w):
     """Generates a Fourier Series
@@ -63,6 +61,8 @@ def gen_inflow(a, b, w, heart_rate):
 
 
 if __name__ == "__main__":
+
+    matplotlib.use("TKAgg")
 
     x = np.arange(0, 1, 0.001)
     a = [111.7, 91.26, -90.82, -69.79, -49.8, -45.65]

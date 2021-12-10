@@ -26,7 +26,7 @@ from src.neural_net import train
 def main():
 
     # File Parameters
-    data_path = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
+    data_path = "/data/VPD_ADAN56_SIMPLE/"
     model_path = "data/models/2021-11-19_17-23-23.324991_simple_adan56_full_network.pth"
     sep = "."
     model_dataset_path = sep.join(model_path.split(sep)[:-1]) + ".hdf5"

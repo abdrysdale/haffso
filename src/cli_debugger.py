@@ -234,9 +234,6 @@ def init_variables(
         network_vals_calc (obj) : A network_variables object of the calculated values.
     """
 
-    # Sets use of graphical backend for matplotlib
-    matplotlib.use("TKAgg")
-
     # Gets the calculated network values
     (
         flows,
@@ -523,6 +520,9 @@ def main():
         return value (bool) : True if successful, False otherwise.
 
     """
+
+    # Sets use of graphical backend for matplotlib
+    matplotlib.use("TKAgg")
 
     # Sets up the main function
     main_function = ADAN56.main
