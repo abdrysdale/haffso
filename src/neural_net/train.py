@@ -463,7 +463,7 @@ class Dataset(torch.utils.data.Dataset):
         """
 
         with h5py.File(filename, mode="r") as f:
-            if not patient_dir_list:
+            if isinstance(patient_dir_list, type(None)):
                 patient_dir_list = np.char.decode(f["patient_dir_list"][()])
             global_model_params_path = str(
                 np.char.decode(f["global_model_params_path"][()])
