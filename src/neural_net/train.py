@@ -421,7 +421,7 @@ class Dataset(torch.utils.data.Dataset):
             return value (bool) : True if successful, False otherwise.
         """
 
-        if not save_attrs:  # Sets default save attributes
+        if not np.any(save_attrs):  # Sets default save attributes
             save_attrs = [
                 "patient_dir_list",
                 "global_model_params_path",
@@ -444,6 +444,8 @@ class Dataset(torch.utils.data.Dataset):
                 if isinstance(data, np.ndarray):
                     if np.any([isinstance(i, np.unicode) for i in data.flatten()]):
                         data = np.char.encode(data, "utf-8")
+                elif isinstance(data, type(None)):
+                    data = False
 
                 f.create_dataset(key, data=data)
 
@@ -480,7 +482,9 @@ class Dataset(torch.utils.data.Dataset):
             var_mean = f["var_mean"][()]
             var_stdev = f["var_stdev"][()]
             vessels = f["vessels"][()]
+            vessels = None if np.all(vessels == False) else vessels
             vessel_x_pos = f["vessel_x_pos"][()]
+            vessel_x_pos = None if np.all(vessel_x_pos == False) else vessel_x_pos
 
         self.__init__(
             patient_dir_list,

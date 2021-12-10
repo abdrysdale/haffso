@@ -6,10 +6,10 @@ import os
 import sys
 import datetime
 import re
+import multiprocessing
 
 # Module imports
 import numpy as np
-import dask.array as da
 import torch
 from torch import nn
 from tqdm import tqdm
@@ -24,27 +24,32 @@ from src.neural_net import train
 def main():
 
     # File parameters
-    model_name = "simple_adan56"
-    model_save_dir = "data/models/"
-    model_stats_file = os.path.join("data", "models", "stats.csv")
-    data_path = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"
-    toml_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml"
-    mesh_file = "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
+    model_name = "simple_bifurcation"
+    model_save_dir = "/app/data/models/"
+    model_stats_file = f"/app/data/models/stats_{model_name}.csv"
+    data_path = "/data/VPD_bifurcation/"
+    toml_file = "/data/VPD_bifurcation/global_model_params.toml"
+    mesh_file = "/data/VPD_bifurcation/global_mesh.xls"
+
+    # Sets network parameters
+    vessels = None
+    vessel_x_pos = None
+    no_patients = 10
 
     # Sets training parameters
-    no_patients = 2
     criterion = nn.MSELoss
     learning_rate = 1e-3
-    epochs = 1
+    epochs = 10000
 
-    hidden_size = 220
-    hidden_layers = 9
+    hidden_size = None
+    hidden_layers = 3
     dropout_prob = 0
 
-    tolerance = 1e-4
-    batch_size = 1024
-    shuffle = False
-    num_workers = 7
+    tolerance = 0
+    batch_size = 2010
+    shuffle = True
+    num_workers = multiprocessing.cpu_count()
+    patients_in_RAM = 10
 
     # Gets a list of patient directories
     patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))
@@ -66,6 +71,9 @@ def main():
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
+        vessels=vessels,
+        vessel_x_pos=vessel_x_pos,
+        patients_in_RAM=patients_in_RAM,
     )
 
     # Evaluates the model
@@ -81,37 +89,50 @@ def main():
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
+        vessels=vessels,
+        vessel_x_pos=vessel_x_pos,
     )
-    cv_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_cv_dirs, 
-        toml_file, 
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-    )
-    test_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_train_dirs, 
-        toml_file, 
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-    )
+    if np.any(cv_idx):
+        cv_score = train.test_model(
+            model, 
+            dset_train, 
+            patient_cv_dirs, 
+            toml_file, 
+            mesh_file,
+            criterion=criterion(),
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+            vessels=vessels,
+            vessel_x_pos=vessel_x_pos,
+        )
+    else:
+        cv_score = None
+
+    if np.any(test_idx):
+        test_score = train.test_model(
+            model, 
+            dset_train, 
+            patient_train_dirs, 
+            toml_file, 
+            mesh_file,
+            criterion=criterion(),
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+            vessels=vessels,
+            vessel_x_pos=vessel_x_pos,
+        )
+    else:
+        test_score = None
 
 
     # Saves the model
-    logger.debug("Saving model...")
     date = datetime.datetime.now()
     date = re.sub(" ", "_", f"{date}")
     date = re.sub(":", "-", f"{date}")
     model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
+    logger.debug(f"Saving model to {model_path}")
     torch.save(model, model_path)
 
     # Saves the dataset
@@ -123,11 +144,20 @@ def main():
         patient_cv_dirs,
         toml_file,
         mesh_file,
+        patients_in_RAM=patients_in_RAM,
     )
     dset_test = train.Dataset(
         patient_test_dirs,
         toml_file,
         mesh_file,
+        patients_in_RAM=patients_in_RAM,
+    )
+
+    # Prints directory split
+    logger.debug(
+            f"Training patients:{patient_train_dirs}\n"
+            f"CV patients:{patient_cv_dirs}\n"
+            f"Test patients:{patient_test_dirs}\n"
     )
 
     # Saves the stats
@@ -157,3 +187,4 @@ def main():
 if __name__ == "__main__":
 
     main()
+
