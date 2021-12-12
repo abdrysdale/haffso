@@ -26,30 +26,6 @@ sys.path.append(BASE_PATH)
 from src import Load_Inputs
 from src import Parameter_Estimations
 
-# Slow windkessel model just to get stuff to work
-def slow_windkessel(C, R, Z, P1, P2, k):
-
-    Ce = np.zeros((4, 4))
-    Ce[1, 1] = C
-    Ce[1, 2] = -C
-    Ce[3, 1] = -C
-    Ce[3, 2] = C
-
-    Re = np.array(
-        [
-            [1 / Z, -1 / Z, 0, 0],
-            [-1 / Z, 1 / Z + 1 / R, 0, -1 / R],
-            [0, -1 / R, 0, 1 / R],
-            [0, 0, 0, 0],
-        ]
-    )
-
-    Ke = k[0] * Ce + Re
-    fe = np.matmul(Ce, -k[1] * P1 - k[2] * P2)
-
-    return Ke, fe
-
-
 # Stiffness Matrix
 def Stiffness_Matrix(
     L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, tau_const=-8, log=False
