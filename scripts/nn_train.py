@@ -34,12 +34,12 @@ def main():
     # Sets network parameters
     vessels = None
     vessel_x_pos = None
-    no_patients = 10
+    no_patients = 100
 
     # Sets training parameters
     criterion = nn.MSELoss
     learning_rate = 1e-3
-    epochs = 10000
+    epochs = 1000
 
     hidden_size = None
     hidden_layers = 3
@@ -49,7 +49,7 @@ def main():
     batch_size = 2010
     shuffle = True
     num_workers = multiprocessing.cpu_count()
-    patients_in_RAM = 10
+    patients_in_RAM = no_patients
 
     # Gets a list of patient directories
     patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))

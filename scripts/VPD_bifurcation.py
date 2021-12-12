@@ -32,12 +32,13 @@ def main(ntask, max_task):
 
 
     # Generates VPD
+    vpd_dir = "/data/VPD_bifurcation_E/"
     VPD.generate_vpd(
             no_patients=1000,
-            VPD_dir="/data/VPD_bifurcation/",
+            VPD_dir=vpd_dir,
             patient_dirs=False,
-            global_model_params_file="/data/VPD_bifurcation/global_model_params.toml",
-            global_mesh_file="/data/VPD_bifurcation/global_mesh.xls",
+            global_model_params_file=vpd_dir + "global_model_params.toml",
+            global_mesh_file=vpd_dir + "global_mesh.xls",
             inflow_filename=None,
             ntask=ntask,
             max_task=max_task,
