@@ -230,7 +230,7 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
 
 
 # Main solver function
-def solver(vasc_mesh, progress_bar=True):
+def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None):
 
     # Loads in input parameters from Vascular_Mesh object.
     inlet_pres = vasc_mesh.inlet_pres
@@ -248,10 +248,14 @@ def solver(vasc_mesh, progress_bar=True):
     all_I = vasc_mesh.all_I
     all_J = vasc_mesh.all_J
     bcw = vasc_mesh.bcw
-    Pm1 = vasc_mesh.Pm1
-    Pm2 = vasc_mesh.Pm2
-    Qm1 = vasc_mesh.Qm1
-    Qm2 = vasc_mesh.Qm2
+    if isinstance(Pm1, type(None)):
+        Pm1 = vasc_mesh.Pm1
+    if isinstance(Pm2, type(None)):
+        Pm2 = vasc_mesh.Pm2
+    if isinstance(Qm1, type(None)):
+        Qm1 = vasc_mesh.Qm1
+    if isinstance(Qm2, type(None)):
+        Qm2 = vasc_mesh.Qm2
     A = vasc_mesh.A
     Ca = vasc_mesh.Ca
     nvec = vasc_mesh.nvec
