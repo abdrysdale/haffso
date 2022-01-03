@@ -26,30 +26,6 @@ sys.path.append(BASE_PATH)
 from src import Load_Inputs
 from src import Parameter_Estimations
 
-# Slow windkessel model just to get stuff to work
-def slow_windkessel(C, R, Z, P1, P2, k):
-
-    Ce = np.zeros((4, 4))
-    Ce[1, 1] = C
-    Ce[1, 2] = -C
-    Ce[3, 1] = -C
-    Ce[3, 2] = C
-
-    Re = np.array(
-        [
-            [1 / Z, -1 / Z, 0, 0],
-            [-1 / Z, 1 / Z + 1 / R, 0, -1 / R],
-            [0, -1 / R, 0, 1 / R],
-            [0, 0, 0, 0],
-        ]
-    )
-
-    Ke = k[0] * Ce + Re
-    fe = np.matmul(Ce, -k[1] * P1 - k[2] * P2)
-
-    return Ke, fe
-
-
 # Stiffness Matrix
 def Stiffness_Matrix(
     L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, tau_const=-8, log=False
@@ -254,7 +230,7 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
 
 
 # Main solver function
-def solver(vasc_mesh, progress_bar=True):
+def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None):
 
     # Loads in input parameters from Vascular_Mesh object.
     inlet_pres = vasc_mesh.inlet_pres
@@ -272,10 +248,14 @@ def solver(vasc_mesh, progress_bar=True):
     all_I = vasc_mesh.all_I
     all_J = vasc_mesh.all_J
     bcw = vasc_mesh.bcw
-    Pm1 = vasc_mesh.Pm1
-    Pm2 = vasc_mesh.Pm2
-    Qm1 = vasc_mesh.Qm1
-    Qm2 = vasc_mesh.Qm2
+    if isinstance(Pm1, type(None)):
+        Pm1 = vasc_mesh.Pm1
+    if isinstance(Pm2, type(None)):
+        Pm2 = vasc_mesh.Pm2
+    if isinstance(Qm1, type(None)):
+        Qm1 = vasc_mesh.Qm1
+    if isinstance(Qm2, type(None)):
+        Qm2 = vasc_mesh.Qm2
     A = vasc_mesh.A
     Ca = vasc_mesh.Ca
     nvec = vasc_mesh.nvec
