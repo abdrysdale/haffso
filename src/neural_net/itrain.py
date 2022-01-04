@@ -34,9 +34,6 @@ class Dataset(torch.utils.data.Dataset):
         ],
         var_mean=None,
         var_stdev=None,
-        vessels=None,
-        vessel_x_pos=None,
-        patients_in_RAM=10,
     ):
         """
         Args:
@@ -72,14 +69,6 @@ class Dataset(torch.utils.data.Dataset):
             var_stdev (float, optional) : The standard deviation for the variable output.
                 If None, will calculate the standard deviation from the first patient.
                 Defaults to None.
-            vessels (list, optional) : A list of vessels indexes to include in the dataset.
-                If None, then uses all vessels.
-                Defaults to None.
-            vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
-                If None, then gets the entirety of the vessel.
-                Defaults to None.
-            patients_in_RAM (int, optional) : Number of patients to store in RAM
-                Defaults to 10.
         """
 
         # Assigns class parameters
@@ -91,9 +80,6 @@ class Dataset(torch.utils.data.Dataset):
         self.mesh_file = mesh_file
         self.soln_file = solutions_file
         self.variable_cols = np.array(variable_cols)
-        self.vessels = vessels
-        self.vessel_x_pos = vessel_x_pos
-        self.patients_in_RAM = patients_in_RAM
 
         # Loads in model and mesh parameters
         # Gets mean and stdev
@@ -111,149 +97,44 @@ class Dataset(torch.utils.data.Dataset):
         )
 
         # Loads in shapes for all patients
-        self.t = []
-        self.x = []
-        self.x_pos = []
         self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
-        for i, p_dir in enumerate(patient_dir_list):
-            patient_soln_file = os.path.join(p_dir, solutions_file)
-            with h5py.File(patient_soln_file, mode="r") as f:
-
-                # Gets t and normalise the time axis.
-                t = np.array(f["t"][:])
-                t -= np.mean(t)
-                t /= np.max(t) - np.min(t)
-                self.t.append(t)
-
-                # Gets x as continuous vector and then normalise.
-                v_pos = np.array(f[v_bound][:])
-                v_pos[:, 0] -= 1
-                # TODO: Check if mean normalisation negates reproducibility?
-                # If vessel x position is specified then just get that point.
-                if vessel_x_pos:
-                    # Gets vessel_x_pos of each all vessels if vessels is None
-                    if isinstance(vessels, type(None)):
-                        x = np.arange(v_pos.shape[0]) + vessel_x_pos
-                        x_pos = v_pos[:, 0] + (
-                            vessel_x_pos * (v_pos[:, 1] - v_pos[:, 0])
-                        ).astype(int)
-                    else:  # Else just gets a single point of specified vessels
-                        x = np.array(vessels) + vessel_x_pos
-                        x_pos = v_pos[vessels, 0] + (
-                            vessel_x_pos * (v_pos[vessels, 1] - v_pos[vessels, 0])
-                        ).astype(int)
-
-                else:  # Else get whole vessel
-                    x = np.ones((v_pos[-1, 1])) * (-1)
-                    x_pos = np.arange((v_pos[-1, 1]))
-                    for j in range(v_pos.shape[0]):
-                        # Either gets specific vessels or all vessels
-                        if isinstance(vessels, type(None)) or j in vessels:
-                            no_v_pos = v_pos[j, 1] - v_pos[j, 0]
-                            x[v_pos[j, 0] : v_pos[j, 1]] = (
-                                j + np.arange(no_v_pos) / no_v_pos
-                            )
-
-                    x_pos = np.delete(x_pos, x < 0)
-                    x = np.delete(x, x < 0)
-
-                self.x_pos.append(x_pos)
-                x /= v_pos.shape[0]
-                x -= 0.5
-                self.x.append(x)
-
-                # Gets the total number of pressure or flow points per patient.
-                self.no_samples_per_patient[i] = x.size * t.size
-
-                # Gets the mean and stdev for the first patient
-                if i == 0:
-                    self.var_mean = var_mean if var_mean else np.mean(f[self.var])
-                    self.var_stdev = var_stdev if var_stdev else np.std(f[self.var])
+        patient_soln_file = os.path.join(patient_dir_list[0], solutions_file)
+        with h5py.File(patient_soln_file, mode="r") as f:
+            # Gets the mean and stdev for the first patient
+            self.var_mean = var_mean if var_mean else np.mean(f[self.var])
+            self.var_stdev = var_stdev if var_stdev else np.std(f[self.var])
 
         self.no_patients = len(patient_dir_list)
 
         # TODO:Saves the headers for later interpretation
         self.headers = self.get_headers()
 
-        # Stores previous patient data to avoid high I/O
-        self.prev_p_idx = []
-        self.prev_inputs = []
-        self.prev_p_var = []
-
     def __len__(self):
-        return self.no_samples_per_patient.sum()
+        return self.no_patients
 
     def __getitem__(self, idx):
-        # Gets patient, x and t indexes.
-        if idx < 0:
-            idx = self.__len__() + idx
-        culm_spp = np.cumsum(
-            self.no_samples_per_patient
-        )  # Cumulative samples per patient
-        p_idx = np.sum(idx - culm_spp >= 0)
-        x_idx = int(
-            (idx - culm_spp[p_idx] + self.no_samples_per_patient[p_idx])
-            / self.t[p_idx].size
-        )
-        t_idx = int(
-            idx
-            - x_idx * self.t[p_idx].size
-            - (culm_spp[p_idx] - self.no_samples_per_patient[p_idx])
-        )
-
-        # Uses previous patient if possible
-        if p_idx in self.prev_p_idx:
-            list_idx = self.prev_p_idx.index(p_idx)
-            inputs = np.copy(self.prev_inputs[list_idx])
-            inputs[-2] = self.x[p_idx][x_idx]
-            inputs[-1] = self.t[p_idx][t_idx]
-            output = self.prev_p_var[list_idx][x_idx, t_idx]
 
         # Loads patient parameters from file
-        else:
-            toml_file = os.path.join(self.patient_dir_list[p_idx], self.toml_file)
-            mesh_file = os.path.join(self.patient_dir_list[p_idx], self.mesh_file)
-            soln_file = os.path.join(self.patient_dir_list[p_idx], self.soln_file)
+        soln_file = os.path.join(self.patient_dir_list[idx], self.soln_file)
 
-            mp_inputs = self.get_distribution_from_toml(toml_file)[:, 0]
-            mp_inputs -= self.mp_dist[:, 0]
-            mp_inputs /= self.mp_dist[:, 1]
-
-            mesh_inputs = self.get_distribution_from_excel(
-                mesh_file, self.variable_cols[:, 0]
-            )[:, 0]
-            mesh_inputs -= self.mesh_dist[:, 0]
-            mesh_inputs /= self.mesh_dist[:, 1]
-
-            inputs = np.concatenate(
-                (
-                    mp_inputs,
-                    mesh_inputs,
-                    self.x[p_idx][[x_idx]],
-                    self.t[p_idx][[t_idx]],
-                )
-            )
-
-            with h5py.File(soln_file, mode="r") as f:
-                patient_var = np.array(f[self.var])[self.x_pos[p_idx], :]
-            output = patient_var[x_idx, t_idx]
-
-            # Pops the list
-            if len(self.prev_p_idx) >= self.patients_in_RAM:
-                self.prev_p_idx.pop(0)
-                self.prev_inputs.pop(0)
-                self.prev_p_var.pop(0)
-
-            # Adds to list
-            self.prev_p_idx.append(p_idx)
-            self.prev_inputs.append(np.copy(inputs))
-            self.prev_p_var.append(np.copy(patient_var))
+        with h5py.File(soln_file, mode="r") as f:
+            p_input = np.array(f[self.var])
 
         # Mean normalises and feature scales
-        output -= self.var_mean
-        output /= self.var_stdev
+        p_input -= self.var_mean
+        p_input /= self.var_stdev
 
-        return inputs, np.array(output, ndmin=1)
+        # Gets the outputs
+        toml_file = os.path.join(self.patient_dir_list[idx], self.toml_file)
+        mp_output = toml.load(toml_file)
+
+        # Hard coded gets Young's Modulus
+        E_pos = [i for i, val in enumerate(mp_output) if val == "youngs_mod"]
+        p_output = mp_output["youngs_mod"]
+        p_output -= self.mp_dist[E_pos, 0]
+        p_output /= self.mp_dist[E_pos, 1]
+
+        return p_input, p_output
 
     def get_distribution_from_toml(self, toml_file, get_headers=False):
         """Gets mean and standard deviation form the global model parameters toml file.
