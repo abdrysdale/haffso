@@ -34,6 +34,7 @@ class Dataset(torch.utils.data.Dataset):
         ],
         var_mean=None,
         var_stdev=None,
+        fields=None,
     ):
         """
         Args:
@@ -69,6 +70,10 @@ class Dataset(torch.utils.data.Dataset):
             var_stdev (float, optional) : The standard deviation for the variable output.
                 If None, will calculate the standard deviation from the first patient.
                 Defaults to None.
+            fields (list, optional) : List of model parameter fields to include 
+                as an output.
+                If None, then includes all fields.
+                Defaults to None.
         """
 
         # Assigns class parameters
@@ -80,6 +85,9 @@ class Dataset(torch.utils.data.Dataset):
         self.mesh_file = mesh_file
         self.soln_file = solutions_file
         self.variable_cols = np.array(variable_cols)
+        if not isinstance(fields, type(list)) and not isinstance(fields, type(None)):
+            fields = [fields]
+        self.fields = fields
 
         # Loads in model and mesh parameters
         # Gets mean and stdev
@@ -126,13 +134,21 @@ class Dataset(torch.utils.data.Dataset):
 
         # Gets the outputs
         toml_file = os.path.join(self.patient_dir_list[idx], self.toml_file)
-        mp_output = toml.load(toml_file)
 
         # Hard coded gets Young's Modulus
-        E_pos = [i for i, val in enumerate(mp_output) if val == "youngs_mod"]
-        p_output = mp_output["youngs_mod"]
-        p_output -= self.mp_dist[E_pos, 0]
-        p_output /= self.mp_dist[E_pos, 1]
+        if isinstance(self.fields, type(None)):
+            p_output = self.get_distribution_from_toml(toml_file)[:, 0]
+            p_output -= self.mp_dist[:, 0]
+            p_output /= self.mp_dist[:, 1]
+
+        else:
+            mp_output = toml.load(toml_file)
+            p_output = np.array([mp_output[field] for field in self.fields])
+            E_pos = np.array(
+                    [i for i, val in enumerate(mp_output) if val in self.fields]
+            )
+            p_output -= self.mp_dist[E_pos, 0]
+            p_output /= self.mp_dist[E_pos, 1]
 
         return p_input, p_output
 
