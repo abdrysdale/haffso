@@ -505,7 +505,14 @@ class Dataset(torch.utils.data.Dataset):
 
 
 class Block(nn.Module):
+    """ Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))
+    """
     def __init__(self, in_ch, out_ch):
+        """
+        Args:
+            in_ch (int) : Number of input channels.
+            out_ch (int) : Output number of channels
+        """
         super().__init__()
         self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=3)
         self.relu = nn.ReLU()
@@ -516,6 +523,11 @@ class Block(nn.Module):
 
 class Encoder(nn.Module):
     def __init__(self, chs=(3, 64, 128, 256, 512, 1024)):
+        """ Encoder module
+
+        Args:
+            chs (tuple) : List of channels sizes in encoder.
+        """
         super().__init__()
         self.enc_blocks = nn.ModuleList([Block(chs[i], chs[i+1]) for i in range(len(chs)-1)])
         self.pool = nn.MaxPool2d(2)
@@ -527,52 +539,6 @@ class Encoder(nn.Module):
             ftrs.append(x)
             x = self.pool(x)
         return ftrs
-
-class NeuralNetwork(nn.Module):
-    """Defines the neural network class
-
-    Attributes:
-        in_features (int) : Number of input features.
-        out_features (int, optional) : Number of output features.
-        hidden_size (int, optional) : Number of nodes per hidden layer.
-            If None, linearly decreases hidden layer size from in_features to out_features.
-            Defaults to 512.
-        hidden_layers (int, optional) : Number of hidden layers.
-            Defaults to 5.
-        p (float, optional) : Drop out probability applied to each hidden layer.
-            Expected values are between 0 (no drop out) and 1 (drops every node).
-            Defaults to 0.
-    """
-
-    def __init__(self, in_dims, in_channels=1, out_dims=1):
-        super(NeuralNetwork, self).__init__()
-        # Architecture
-        # 2 3x3 conv, Relu
-        # max pool 2x2
-        # 2 3x3 conv, Relu
-        # max pool 2x2
-        # 2 3x3 conv, Relu
-        # max pool 2x2
-        # 2 3x3 conv, Relu
-
-        self.conv1_1 = nn.Conv2d(
-            in_channels=in_channels, out_channels=20, kernel_size=(3, 3)
-        )
-        self.relu1_1 = nn.ReLU()
-        self.conv1_2 = nn.Conv2d(in_channels=20, out_channels=50, kernel_size=(3, 3))
-        self.relu1_2 = nn.ReLU()
-
-        self.pool1 = nn.MaxPool2d(kernel_size=(2, 2), stride=(2, 2))
-
-        self.conv2_1 = nn.Conv2d(in_channels=50, out_channels=100, kernel_size=(3, 3))
-        self.relu2_1 = nn.ReLU()
-        self.conv2_2 = nn.Conv2d(in_channels=100, out_channels=200, kernel_size=(3, 3))
-        self.relu2_2 = nn.ReLU()
-
-    def forward(self, x):
-        x = self.flatten(x)
-        logits = self.linear_relu_stack(x)
-        return logits
 
 
 def train_model(
