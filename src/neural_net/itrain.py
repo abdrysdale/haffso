@@ -504,6 +504,16 @@ class Dataset(torch.utils.data.Dataset):
         return True
 
 
+class Block(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=3)
+        self.relu = nn.ReLU()
+        self.conv2 = nn.Conv2d(out_ch, out_ch, kernel_size=3)
+
+    def forward(self, x):
+        return self.relu(self.conv2(self.relu(self.conv1(x))))
+
 class NeuralNetwork(nn.Module):
     """Defines the neural network class
 
