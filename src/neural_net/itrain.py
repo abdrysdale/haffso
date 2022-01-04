@@ -425,7 +425,8 @@ class Encoder(nn.Module):
         """ Encoder module
 
         Args:
-            chs (tuple) : List of channels sizes in encoder.
+            chs (tuple, optional) : List of channels sizes in encoder.
+                Defaults to (3, 64, 128, 265, 512, 1024).
             kernel_size (int, optional) : Size of the kernel.
                 Defaults to 3. 
         """
@@ -443,24 +444,43 @@ class Encoder(nn.Module):
             x = self.pool(x)
         return ftrs
 
+class NeuralNet(nn.Module):
+    def __init__(self, 
+            in_dims, no_outputs=1, chs=(3, 64, 128, 256, 512, 1024), kernel_size=3
+        ):
+        """ Neural Network that includes encoder plus a fully connected layer
+
+        Args:
+            in_dims (list) : The input dimensions of the data passed to the NeuralNet.
+            no_outputs (int, optional) : The number of outputs.
+                Defaults to 1.
+            chs (tuple, optional) : List of channels sizes in encoder.
+                Defaults to (3, 64, 128, 265, 512, 1024).
+            kernel_size (int, optional) : Size of the kernel.
+                Defaults to 3. 
+        """
+        super().__init__()
+        self.encoder = Encoder(chs=chs, kernel_size=kernel_size)
+
+        self.flatten = nn.Flatten()
+
+        # Gets the size of the final encoded input
+        for i in range(len(chs) - 2):
+            in_dims = [int(dim/2) for dim in in_dims]
+        in_features = chs[-1] * np.prod(in_dims)
+        self.linear = nn.Linear(in_features, no_outputs)
+
+    def forward(self, x):
+        x = self.encoder(x)[-1]
+        x = self.linear(self.flatten(x))
+        return x
+
 
 def train_model(
     patient_dir_list,
     global_model_params_path,
     global_mesh_path,
-    criterion=nn.MSELoss(),
-    lr=0.01,
-    epochs=100000,
-    hidden_size=36,
-    hidden_layers=3,
-    p=0.2,
-    tol=1e-4,
-    batch_size=64,
-    shuffle=True,
-    num_workers=6,
-    vessels=None,
-    vessel_x_pos=None,
-    patients_in_RAM=10,
+    **kwargs,
 ):
     """Trains the neural network model
 
@@ -496,6 +516,15 @@ def train_model(
     Returns:
         model (torch nn model) : the final trained model.
     """
+
+    # Sets default kwargs
+    criterion = kwargs.get("criterion",nn.MSELoss())
+    lr = kwargs.get("lr",0.01)
+    epochs = kwargs.get("epochs",100000)
+    tol = kwargs.get("tol",1e-4)
+    batch_size = kwargs.get("batch_size",64)
+    shuffle = kwargs.get("shuffle",True)
+    num_workers = kwargs.get("num_workers",6)
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
