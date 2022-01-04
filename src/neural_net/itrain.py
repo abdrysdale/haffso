@@ -507,29 +507,35 @@ class Dataset(torch.utils.data.Dataset):
 class Block(nn.Module):
     """ Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))
     """
-    def __init__(self, in_ch, out_ch):
+    def __init__(self, in_ch, out_ch, kernel_size=3):
         """
         Args:
             in_ch (int) : Number of input channels.
             out_ch (int) : Output number of channels
+            kernel_size (int, optional) : Size of the kernel.
+                Defaults to 3. 
         """
         super().__init__()
-        self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=3)
+        self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=kernel_size)
         self.relu = nn.ReLU()
-        self.conv2 = nn.Conv2d(out_ch, out_ch, kernel_size=3)
+        self.conv2 = nn.Conv2d(out_ch, out_ch, kernel_size=kernel_size)
 
     def forward(self, x):
         return self.relu(self.conv2(self.relu(self.conv1(x))))
 
 class Encoder(nn.Module):
-    def __init__(self, chs=(3, 64, 128, 256, 512, 1024)):
+    def __init__(self, chs=(3, 64, 128, 256, 512, 1024), kernel_size=3):
         """ Encoder module
 
         Args:
             chs (tuple) : List of channels sizes in encoder.
+            kernel_size (int, optional) : Size of the kernel.
+                Defaults to 3. 
         """
         super().__init__()
-        self.enc_blocks = nn.ModuleList([Block(chs[i], chs[i+1]) for i in range(len(chs)-1)])
+        self.enc_blocks = nn.ModuleList(
+                [Block(chs[i], chs[i+1], kernel_size) for i in range(len(chs)-1)]
+        )
         self.pool = nn.MaxPool2d(2)
 
     def forward(self, x):
