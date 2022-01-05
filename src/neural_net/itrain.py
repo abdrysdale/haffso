@@ -465,9 +465,9 @@ class NeuralNet(nn.Module):
         self.flatten = nn.Flatten()
 
         # Gets the size of the final encoded input
-        for i in range(len(chs) - 2):
-            in_dims = [int(dim/2) for dim in in_dims]
-        in_features = chs[-1] * np.prod(in_dims)
+        in_features = np.prod(
+                self.encoder(torch.randn(1, 1, in_dims[0], in_dims[1]))[-1].shape
+        )
         self.linear = nn.Linear(in_features, no_outputs)
 
     def forward(self, x):
