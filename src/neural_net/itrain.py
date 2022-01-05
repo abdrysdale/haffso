@@ -135,7 +135,7 @@ class Dataset(torch.utils.data.Dataset):
         # Gets the outputs
         toml_file = os.path.join(self.patient_dir_list[idx], self.toml_file)
 
-        # Hard coded gets Young's Modulus
+        # Gets the relevant fields
         if isinstance(self.fields, type(None)):
             p_output = self.get_distribution_from_toml(toml_file)[:, 0]
             p_output -= self.mp_dist[:, 0]
@@ -144,11 +144,11 @@ class Dataset(torch.utils.data.Dataset):
         else:
             mp_output = toml.load(toml_file)
             p_output = np.array([mp_output[field] for field in self.fields])
-            E_pos = np.array(
+            field_pos = np.array(
                     [i for i, val in enumerate(mp_output) if val in self.fields]
             )
-            p_output -= self.mp_dist[E_pos, 0]
-            p_output /= self.mp_dist[E_pos, 1]
+            p_output -= self.mp_dist[field_pos, 0]
+            p_output /= self.mp_dist[field_pos, 1]
 
         return p_input, p_output
 
@@ -461,8 +461,8 @@ class NeuralNet(nn.Module):
         """
         super().__init__()
         self.encoder = Encoder(chs=chs, kernel_size=kernel_size)
-
         self.flatten = nn.Flatten()
+        self.relu = nn.ReLU()
 
         # Gets the size of the final encoded input
         in_features = np.prod(
@@ -472,7 +472,7 @@ class NeuralNet(nn.Module):
 
     def forward(self, x):
         x = self.encoder(x)[-1]
-        x = self.linear(self.flatten(x))
+        x = self.linear(self.flatten(self.relu(x)))
         return x
 
 
