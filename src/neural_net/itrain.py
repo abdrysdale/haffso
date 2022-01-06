@@ -132,6 +132,9 @@ class Dataset(torch.utils.data.Dataset):
         p_input -= self.var_mean
         p_input /= self.var_stdev
 
+        # Reshape to have a channel
+        p_input = p_input[None, : , :]
+
         # Gets the outputs
         toml_file = os.path.join(self.patient_dir_list[idx], self.toml_file)
 
@@ -331,8 +334,7 @@ class Dataset(torch.utils.data.Dataset):
                 "headers",
                 "var_mean",
                 "var_stdev",
-                "vessels",
-                "vessel_x_pos",
+                "fields", 
             ]
 
         with h5py.File(filename, "w") as f:
@@ -549,8 +551,8 @@ def train_model(
 
     # Transfers the model to the device
     # Initialises the neural network
-    model = itrain.NeuralNet(
-        dset[0][0].shape,
+    model = NeuralNet(
+        dset[0][0].shape[1:],
         no_outputs=1,
         chs=channels,
         kernel_size=kernel_size,
@@ -606,12 +608,7 @@ def test_model(
     patient_dir_list,
     global_model_params_path,
     global_mesh_path,
-    criterion=nn.MSELoss(),
-    batch_size=64,
-    shuffle=True,
-    num_workers=6,
-    vessels=None,
-    vessel_x_pos=None,
+    **kwargs,
 ):
     """Function for testing the model
 
@@ -637,6 +634,13 @@ def test_model(
     """
     logger.debug(f"Testing model...")
 
+    # Gets the default arguments
+    fields = kwargs.get("fields", None)
+    criterion = kwargs.get("criterion",nn.MSELoss())
+    batch_size = kwargs.get("batch_size",64)
+    shuffle = kwargs.get("shuffle",True)
+    num_workers = kwargs.get("num_workers",6)
+
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     logger.info("Using {} device", device)
@@ -648,8 +652,7 @@ def test_model(
         global_mesh_path,
         var_mean=dset_train.var_mean,
         var_stdev=dset_train.var_stdev,
-        vessels=vessels,
-        vessel_x_pos=vessel_x_pos,
+        fields=fields, 
     )
     dataloader = torch.utils.data.DataLoader(
         dset,
