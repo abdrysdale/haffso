@@ -11,43 +11,45 @@ import torch
 import tqdm
 import matplotlib.pyplot as plt
 from loguru import logger
+import click
 
 # Local imports
 BASE_PATH = os.path.dirname(os.getcwd())
 sys.path.append(BASE_PATH)
 from src.neural_net import itrain
 from src.neural_net import train
+from src.neural_net import param_tune
 
-def main():
+def itraining_fn(**kwargs):
 
     # Model saving parameters
-    model_name = "simple_bifurcation_E"
-    model_save_dir = "/app/data/models/"
-    model_stats_file = f"/app/data/models/stats_{model_name}.csv"
+    model_name = kwargs.get("model_name", "simple_bifurcation_E")
+    model_save_dir = kwargs.get("model_save_dir", "/app/data/models/")
+    model_stats_file = kwargs.get("model_stats_file", f"/app/data/models/stats_{model_name}.csv")
 
     # Dataset parameters
-    data_path = "/data/VPD_bifurcation_E/"
-    toml_file = "/data/VPD_bifurcation_E/global_model_params.toml"
-    mesh_file = "/data/VPD_bifurcation_E/global_mesh.xls"
-    fields = "youngs_mod"
-    no_patients = 10
-    split_frac = [0.8, 0.1, 0.1]
-    seed = 42
+    data_path = kwargs.get("data_path", "/data/VPD_bifurcation_E/")
+    toml_file = kwargs.get("toml_file", "/data/VPD_bifurcation_E/global_model_params.toml")
+    mesh_file = kwargs.get("mesh_file", "/data/VPD_bifurcation_E/global_mesh.xls")
+    fields = kwargs.get("fields", "youngs_mod")
+    no_patients = kwargs.get("no_patients", 10)
+    split_frac = kwargs.get("split_frac", [0.8, 0.1, 0.1])
+    seed = kwargs.get("seed", 42)
 
     # Model parameters
-    channels = (1, 2, 4, 8, 16)
-    kernel_size = (1, 6)
+    channels = kwargs.get("channels", (1, 2, 4, 8, 16))
+    kernel_size = kwargs.get("kernel_size", (1, 6))
 
     # Training parameters
-    epochs = 10
-    criterion = torch.nn.MSELoss
-    lr = 1e-2
-    tol = 1e-4
+    epochs = kwargs.get("epochs", 10)
+    criterion = kwargs.get("criterion", torch.nn.MSELoss)
+    lr = kwargs.get("lr", 1e-2)
+    tol = kwargs.get("tol", 1e-4)
 
     # Data loader parameters
-    batch_size = 1
-    shuffle = True
-    num_workers = 6
+    batch_size = kwargs.get("batch_size", 1)
+    shuffle = kwargs.get("shuffle", True)
+    num_workers = kwargs.get("num_workers", 6)
 
     # Gets the training, cv and test datasets
     patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))
@@ -114,6 +116,37 @@ def main():
         "Test score" : scores[2],
     }
     train.save_model_stats(model_stats_file, stats)
+
+@click.command()
+@click.option("-n", "--ntask", default=0, help="Current task number")
+@click.option("-m", "--max_task", default=1, help="Max number of tasks.")
+def main(ntask, max_task):
+
+    # Sets log level
+    logger.remove()
+    logger.add(
+        sys.stderr,
+        level="DEBUG",
+        colorize=True,
+        backtrace=True,
+        diagnose=True,
+    )
+
+    # Defines the tuning parameters
+    params = {
+        "epochs" : [10],
+        "no_patients" : [10],
+        "lr" : [1e-3, 1e-6],
+        "batch_size" : [1],
+        "channels" : [
+            (1, 2, 4, 8, 16), 
+        ],
+        "kernel_size" : [(1, 6)],
+    }
+
+    param_tune.batch_train(
+       params, node=ntask, max_nodes=max_task, training_fn=itraining_fn
+    ) 
 
 if __name__ == "__main__":
     main()
