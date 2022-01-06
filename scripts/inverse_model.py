@@ -19,7 +19,9 @@ sys.path.append(BASE_PATH)
 from src.neural_net import itrain
 from src.neural_net import train
 from src.neural_net import param_tune
+from src import log
 
+@log.debug
 def itraining_fn(**kwargs):
 
     # Model saving parameters
@@ -37,8 +39,14 @@ def itraining_fn(**kwargs):
     seed = kwargs.get("seed", 42)
 
     # Model parameters
-    channels = kwargs.get("channels", (1, 2, 4, 8, 16))
-    kernel_size = kwargs.get("kernel_size", (1, 6))
+    channels = kwargs.get("channels", [1, 2, 4, 8, 16])
+    channel_scale = kwargs.get("channel_scale", 1) # Used so channels can be scaled with a single number
+    kernel_size = kwargs.get("kernel_size", [1, 6])
+    kernel_1d = kwargs.get("kernel_1d", 0) # Used to set a 1D kernel with a single number
+
+    # Scales channels and kernel (if needed)
+    channels[1:] = [ chn * channel_scale for chn in channels[1:] ]
+    kernel_size[1] = kernel_1d if kernel_1d else kernel_size[1]
 
     # Training parameters
     epochs = kwargs.get("epochs", 10)
@@ -138,10 +146,8 @@ def main(ntask, max_task):
         "no_patients" : [10],
         "lr" : [1e-3, 1e-6],
         "batch_size" : [1],
-        "channels" : [
-            (1, 2, 4, 8, 16), 
-        ],
-        "kernel_size" : [(1, 6)],
+        "channel_scale" : [1, 2],
+        "kernel_1d" : [6],
     }
 
     param_tune.batch_train(
