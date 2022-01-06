@@ -18,4 +18,4 @@
 
 no=({0..24})
 
-srun singularity run --bind "$(pwd)":/app python.sif python scripts/inverse_model.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
+srun singularity run --bind "$(pwd)":/app --bind "$(pwd)/data":/data python.sif python scripts/inverse_model.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25

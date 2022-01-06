@@ -70,7 +70,7 @@ class Dataset(torch.utils.data.Dataset):
             var_stdev (float, optional) : The standard deviation for the variable output.
                 If None, will calculate the standard deviation from the first patient.
                 Defaults to None.
-            fields (list, optional) : List of model parameter fields to include 
+            fields (list, optional) : List of model parameter fields to include
                 as an output.
                 If None, then includes all fields.
                 Defaults to None.
@@ -133,7 +133,7 @@ class Dataset(torch.utils.data.Dataset):
         p_input /= self.var_stdev
 
         # Reshape to have a channel
-        p_input = p_input[None, : , :]
+        p_input = p_input[None, :, :]
 
         # Gets the outputs
         toml_file = os.path.join(self.patient_dir_list[idx], self.toml_file)
@@ -148,7 +148,7 @@ class Dataset(torch.utils.data.Dataset):
             mp_output = toml.load(toml_file)
             p_output = np.array([mp_output[field] for field in self.fields])
             field_pos = np.array(
-                    [i for i, val in enumerate(mp_output) if val in self.fields]
+                [i for i, val in enumerate(mp_output) if val in self.fields]
             )
             p_output -= self.mp_dist[field_pos, 0]
             p_output /= self.mp_dist[field_pos, 1]
@@ -334,7 +334,7 @@ class Dataset(torch.utils.data.Dataset):
                 "headers",
                 "var_mean",
                 "var_stdev",
-                "fields", 
+                "fields",
             ]
 
         with h5py.File(filename, "w") as f:
@@ -404,15 +404,15 @@ class Dataset(torch.utils.data.Dataset):
 
 
 class Block(nn.Module):
-    """ Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))
-    """
+    """Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))"""
+
     def __init__(self, in_ch, out_ch, kernel_size=3):
         """
         Args:
             in_ch (int) : Number of input channels.
             out_ch (int) : Output number of channels
             kernel_size (int, optional) : Size of the kernel.
-                Defaults to 3. 
+                Defaults to 3.
         """
         super().__init__()
         self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=kernel_size)
@@ -422,19 +422,20 @@ class Block(nn.Module):
     def forward(self, x):
         return self.relu(self.conv2(self.relu(self.conv1(x))))
 
+
 class Encoder(nn.Module):
     def __init__(self, chs=(3, 64, 128, 256, 512, 1024), kernel_size=3):
-        """ Encoder module
+        """Encoder module
 
         Args:
             chs (tuple, optional) : List of channels sizes in encoder.
                 Defaults to (3, 64, 128, 265, 512, 1024).
             kernel_size (int, optional) : Size of the kernel.
-                Defaults to 3. 
+                Defaults to 3.
         """
         super().__init__()
         self.enc_blocks = nn.ModuleList(
-                [Block(chs[i], chs[i+1], kernel_size) for i in range(len(chs)-1)]
+            [Block(chs[i], chs[i + 1], kernel_size) for i in range(len(chs) - 1)]
         )
         self.pool = nn.MaxPool2d(2)
 
@@ -446,11 +447,12 @@ class Encoder(nn.Module):
             x = self.pool(x)
         return ftrs
 
+
 class NeuralNet(nn.Module):
-    def __init__(self, 
-            in_dims, no_outputs=1, chs=(3, 64, 128, 256, 512, 1024), kernel_size=3
-        ):
-        """ Neural Network that includes encoder plus a fully connected layer
+    def __init__(
+        self, in_dims, no_outputs=1, chs=(3, 64, 128, 256, 512, 1024), kernel_size=3
+    ):
+        """Neural Network that includes encoder plus a fully connected layer
 
         Args:
             in_dims (list) : The input dimensions of the data passed to the NeuralNet.
@@ -459,7 +461,7 @@ class NeuralNet(nn.Module):
             chs (tuple, optional) : List of channels sizes in encoder.
                 Defaults to (3, 64, 128, 265, 512, 1024).
             kernel_size (int, optional) : Size of the kernel.
-                Defaults to 3. 
+                Defaults to 3.
         """
         super().__init__()
         self.encoder = Encoder(chs=chs, kernel_size=kernel_size)
@@ -468,7 +470,7 @@ class NeuralNet(nn.Module):
 
         # Gets the size of the final encoded input
         in_features = np.prod(
-                self.encoder(torch.randn(1, 1, in_dims[0], in_dims[1]))[-1].shape
+            self.encoder(torch.randn(1, 1, in_dims[0], in_dims[1]))[-1].shape
         )
         self.linear = nn.Linear(in_features, no_outputs)
 
@@ -523,13 +525,13 @@ def train_model(
     fields = kwargs.get("fields", None)
     channels = kwargs.get("channels", (1, 2, 4, 8, 16))
     kernel_size = kwargs.get("kernel_size", (1, 6))
-    criterion = kwargs.get("criterion",nn.MSELoss())
-    lr = kwargs.get("lr",0.01)
-    epochs = kwargs.get("epochs",100000)
-    tol = kwargs.get("tol",1e-4)
-    batch_size = kwargs.get("batch_size",64)
-    shuffle = kwargs.get("shuffle",True)
-    num_workers = kwargs.get("num_workers",6)
+    criterion = kwargs.get("criterion", nn.MSELoss())
+    lr = kwargs.get("lr", 0.01)
+    epochs = kwargs.get("epochs", 100000)
+    tol = kwargs.get("tol", 1e-4)
+    batch_size = kwargs.get("batch_size", 64)
+    shuffle = kwargs.get("shuffle", True)
+    num_workers = kwargs.get("num_workers", 6)
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -636,10 +638,10 @@ def test_model(
 
     # Gets the default arguments
     fields = kwargs.get("fields", None)
-    criterion = kwargs.get("criterion",nn.MSELoss())
-    batch_size = kwargs.get("batch_size",64)
-    shuffle = kwargs.get("shuffle",True)
-    num_workers = kwargs.get("num_workers",6)
+    criterion = kwargs.get("criterion", nn.MSELoss())
+    batch_size = kwargs.get("batch_size", 64)
+    shuffle = kwargs.get("shuffle", True)
+    num_workers = kwargs.get("num_workers", 6)
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -652,7 +654,7 @@ def test_model(
         global_mesh_path,
         var_mean=dset_train.var_mean,
         var_stdev=dset_train.var_stdev,
-        fields=fields, 
+        fields=fields,
     )
     dataloader = torch.utils.data.DataLoader(
         dset,
