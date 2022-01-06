@@ -518,6 +518,9 @@ def train_model(
     """
 
     # Sets default kwargs
+    fields = kwargs.get("fields", None)
+    channels = kwargs.get("channels", (1, 2, 4, 8, 16))
+    kernel_size = kwargs.get("kernel_size", (1, 6))
     criterion = kwargs.get("criterion",nn.MSELoss())
     lr = kwargs.get("lr",0.01)
     epochs = kwargs.get("epochs",100000)
@@ -535,9 +538,7 @@ def train_model(
         patient_dir_list,
         global_model_params_path,
         global_mesh_path,
-        vessels=vessels,
-        vessel_x_pos=vessel_x_pos,
-        patients_in_RAM=patients_in_RAM,
+        fields=fields,
     )
     dataloader = torch.utils.data.DataLoader(
         dset,
@@ -546,21 +547,14 @@ def train_model(
         num_workers=num_workers,
     )
 
-    # Initialises model
-    in_features = dset[0][0].size
-    out_features = 1
-    logger.debug(
-        "Initialising a regression model with {} input features.",
-        in_features,
-    )
-    model = NeuralNetwork(
-        in_features=in_features,
-        out_features=out_features,
-        hidden_size=hidden_size,
-        hidden_layers=hidden_layers,
-        p=p,
+    # Transfers the model to the device
+    # Initialises the neural network
+    model = itrain.NeuralNet(
+        dset[0][0].shape,
+        no_outputs=1,
+        chs=channels,
+        kernel_size=kernel_size,
     ).to(device)
-    logger.info("Model initialised:\n{}", model)
 
     # Initialises optimiser
     optimiser = torch.optim.AdamW(model.parameters(), lr=lr)
@@ -568,8 +562,8 @@ def train_model(
     # Sets up epoch output
     loss = 0
     running_loss = 0
-    f = open("loss.log", "w")
-    f.close()
+    with open("loss.log", "w") as file:
+        pass
     loss_log = open("loss.log", "a", buffering=1)
 
     print("Training model...")
