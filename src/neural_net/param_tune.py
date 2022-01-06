@@ -9,7 +9,6 @@ import re
 
 # Module imports
 import numpy as np
-import dask.array as da
 import torch
 from torch import nn
 from tqdm import tqdm
@@ -242,7 +241,7 @@ def get_combinations(d):
     return combinations
 
 
-def batch_train(params, node=0, max_nodes=1):
+def batch_train(params, node=0, max_nodes=1, training_fn=run_training):
     """Performs batch training of neural network
 
     Args:
@@ -271,6 +270,6 @@ def batch_train(params, node=0, max_nodes=1):
         param_dict = {}
         for i, key in enumerate(params.keys()):
             param_dict[key] = combinations[i, idx]
-        run_training(**param_dict)
+        training_fn(**param_dict)
 
     return True
