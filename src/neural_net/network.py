@@ -34,7 +34,7 @@ class FFNN(nn.Module):
     def __init__(
         self, in_features, out_features=1, hidden_size=512, hidden_layers=5, p=0
     ):
-        super(NeuralNetwork, self).__init__()
+        super().__init__()
         self.flatten = nn.Flatten()
 
         if hidden_size:
