@@ -17,6 +17,212 @@ from loguru import logger
 
 ################# CLASSES #################
 
+class Full_Field_Dataset(torch.utils.data.Dataset):
+    """Loads in point wise pressure/flow values."""
+
+    def __init__(
+        self,
+        patient_dir_list,
+        global_model_params_path,
+        global_mesh_path,
+        use_pressure=True,
+        model_params_file="model_params.toml",
+        mesh_file="mesh.csv",
+        solutions_file="solution.hdf5",
+        variable_cols=[
+            ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+            ["Final radius (cm)", "Final radius STDEV (cm)"],
+        ],
+        var_mean=None,
+        var_stdev=None,
+        fields=None,
+    ):
+        """
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            global_model_params_path (str) : Path to the global model parameters file - used
+                for mean normalisation and feature scaling.
+            global_mesh_path (str) : Path to the global mesh file - used for mean normalisation
+                and feature scaling.
+            use_pressure (bool) : If true, loads pressure values, else loads flow values.
+                Defaults to True.
+            model_params_file (str) : The filename of the patient model parameters toml file in
+                the patient directory.
+                Defaults to "model_params_file".
+            mesh_file (str) : The filename of the patient mesh csv file in the patient
+                directory.
+                Defaults to "mesh.csv".
+            solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            variable_cols (list, optional) : A list of the variable columns.
+                List is expect to be a list of lists. That is, each item in
+                variable_cols is expected to have the format:
+                    [mean_col_index, stdev_col_index].
+                Index can either be int or string.
+                Defaults to
+                [
+                    ["Initial radius (cm)", "Initial radius STDEV (cm)"],
+                    ["Final radius (cm)", "Final radius STDEV (cm)"],
+                ]
+            var_mean (float, optional) : The mean for the variable output.
+                If None, will calculate the mean from the first patient.
+                Defaults to None.
+            var_stdev (float, optional) : The standard deviation for the variable output.
+                If None, will calculate the standard deviation from the first patient.
+                Defaults to None.
+            fields (list, optional) : List of model parameter fields to include
+                as an output.
+                If None, then includes all fields.
+                Defaults to None.
+        """
+
+        # Assigns class parameters
+        self.patient_dir_list = patient_dir_list
+        self.global_model_params_path = global_model_params_path
+        self.global_mesh_path = global_mesh_path
+        self.use_pressure = use_pressure
+        self.toml_file = model_params_file
+        self.mesh_file = mesh_file
+        self.soln_file = solutions_file
+        self.variable_cols = np.array(variable_cols)
+        if not isinstance(fields, type(list)) and not isinstance(fields, type(None)):
+            fields = [fields]
+        self.fields = fields
+
+        # Loads in model and mesh parameters
+        # Gets mean and stdev
+        self.mp_dist = self.get_distribution_from_toml(
+            global_model_params_path, get_headers=True
+        )
+        self.mesh_dist = self.get_distribution_from_excel(
+            global_mesh_path, variable_cols
+        )
+
+        # Sets whether to predict pressure or flow and the accompanying vessel
+        # boundary positions
+        self.var, v_bound = (
+            ("P", "global_elems") if use_pressure else ("Q", "global_nodes")
+        )
+
+        # Loads in shapes for all patients
+        self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
+        patient_soln_file = os.path.join(patient_dir_list[0], solutions_file)
+        with h5py.File(patient_soln_file, mode="r") as f:
+            # Gets the mean and stdev for the first patient
+            self.var_mean = var_mean if var_mean else np.mean(f[self.var])
+            self.var_stdev = var_stdev if var_stdev else np.std(f[self.var])
+
+        self.no_patients = len(patient_dir_list)
+
+        # TODO:Saves the headers for later interpretation
+        self.headers = self.get_headers()
+
+    def __len__(self):
+        return self.no_patients
+
+    def __getitem__(self, idx):
+
+        # Loads patient parameters from file
+        soln_file = os.path.join(self.patient_dir_list[idx], self.soln_file)
+
+        with h5py.File(soln_file, mode="r") as f:
+            p_input = np.array(f[self.var])
+
+        # Mean normalises and feature scales
+        p_input -= self.var_mean
+        p_input /= self.var_stdev
+
+        # Reshape to have a channel
+        p_input = p_input[None, :, :]
+
+        # Gets the outputs
+        toml_file = os.path.join(self.patient_dir_list[idx], self.toml_file)
+
+        # Gets the relevant fields
+        if isinstance(self.fields, type(None)):
+            p_output = self.get_distribution_from_toml(toml_file)[:, 0]
+            p_output -= self.mp_dist[:, 0]
+            p_output /= self.mp_dist[:, 1]
+
+        else:
+            mp_output = toml.load(toml_file)
+            p_output = np.array([mp_output[field] for field in self.fields])
+            field_pos = np.array(
+                [i for i, val in enumerate(mp_output) if val in self.fields]
+            )
+            p_output -= self.mp_dist[field_pos, 0]
+            p_output /= self.mp_dist[field_pos, 1]
+
+        return p_input, p_output
+
+    def get_distribution_from_toml(self, toml_file, get_headers=False):
+        return get_distribution_from_toml(self, toml_file, get_headers)
+
+    def get_distribution_from_excel(self, mesh_file, variable_cols, sheet=0):
+        return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet):
+
+    def get_mesh_headers(self, column_headers, vessel_indexes):
+        """Gets the mesh headers.
+
+        Args:
+            column_headers (ndarray) : Numpy array of the column headers.
+            vessel_indexes (ndarray) : Numpy array of the vessel_indexes.
+
+        Returns:
+            mesh_headers (ndarray) : Headers for mesh file
+        """
+
+        mesh_headers = []
+        for header in column_headers:
+            for idx in vessel_indexes:
+                mesh_headers.append(f"{header}_v{str(idx)}")
+
+        return np.array(mesh_headers)
+
+    def get_headers(self):
+        """Gets the input headers"""
+
+        mesh_headers = self.get_mesh_headers(
+            self.variable_cols[:, 0], self.vessel_indexes
+        )
+        headers = np.concatenate(
+            (
+                self.mp_headers,
+                mesh_headers,
+                np.array(["x"]),
+                np.array(["t"]),
+            )
+        )
+
+        return headers
+
+    def to_hdf5(self, filename, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        if not np.any(save_attrs):  # Sets default save attributes
+            save_attrs = [
+                "patient_dir_list",
+                "global_model_params_path",
+                "global_mesh_path",
+                "use_pressure",
+                "toml_file",
+                "mesh_file",
+                "soln_file",
+                "variable_cols",
+                "headers",
+                "var_mean",
+                "var_stdev",
+                "fields",
+            ]
+
+        return to_hdf5(self, filename, save_attrs)
+
+
 class Pointwise_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
 
