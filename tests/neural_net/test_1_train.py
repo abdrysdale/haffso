@@ -12,7 +12,7 @@ import h5py
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.append(BASE_PATH)
-from src.neural_net import train
+from src.neural_net import dataset
 
 
 def test_dataset():
@@ -22,7 +22,7 @@ def test_dataset():
     global_mesh_path = "data/VPD_ADAN56/global_mesh.xls"
 
     # Tests loading
-    dset = train.Dataset(patient_dirs, global_model_params, global_mesh_path)
+    dset = dataset.Pointwise_Dataset(patient_dirs, global_model_params, global_mesh_path)
 
     solns = os.path.join(patient_dirs[0], "solution.hdf5")
     with h5py.File(solns, mode="r") as f:
