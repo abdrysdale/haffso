@@ -3,7 +3,6 @@
 
 # Module imports
 import numpy as np
-import dask.array as da
 import h5py
 from tqdm import tqdm
 from loguru import logger
