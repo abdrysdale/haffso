@@ -4,8 +4,6 @@
 # Python imports
 import os
 import sys
-import datetime
-import re
 import multiprocessing
 
 # Module imports
@@ -74,6 +72,8 @@ def main(): # pylint: disable=too-many-locals
             toml_file,
             mesh_file,
             patients_in_RAM=patients_in_RAM,
+            vessels=vessels,
+            vessel_x_pos=vessel_x_pos,
     )
     dataloader = torch.utils.data.DataLoader(
             dset,
@@ -165,4 +165,3 @@ def main(): # pylint: disable=too-many-locals
 if __name__ == "__main__":
 
     main()
-
