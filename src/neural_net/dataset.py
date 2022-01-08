@@ -739,3 +739,63 @@ def pointwise_from_hdf5(filename, patient_dir_list=None):
     )
 
     return dset
+
+def get_patient_dir_list(path_to_dirs, no_patients):
+    """Gets a list of patient directories.
+
+    Args:
+        path_to_dirs (str) : Path to the directory containing all the patient directories.
+        no_patients (int) : Number of patient directories to get.
+
+    Returns:
+        dir_list (list) : A list of patient directories.
+    """
+    dirs = sorted(next(os.walk(path_to_dirs))[1])[:no_patients]
+    dir_list = [os.path.join(path_to_dirs, _dir) for _dir in dirs]
+    return dir_list
+
+
+def split_data(total_length, split_frac=None, seed=0):
+    """Splits the data (and headers) according to the split fraction
+
+    Args:
+        total_length (int) : The total number of indexes for the complete dataset.
+        split_frac (ndarray, optional) : A numpy array of the split fractions in the order:
+            [training, cross validation, test].
+            If None, defaults to [0.8, 0.1, 0.1].
+            Defaults to None.
+        seed (int) : A seed for the torch random split.
+            Defaults to 0.
+
+    Returns
+        train_idx (ndarray) : An ndarray of the train indexes.
+        cv_idx (ndarray) : An ndarray of the cv indexes.
+        test_idx (ndarray) : An ndarray of the test indexes.
+    """
+
+    if not np.any(split_frac):
+        split_frac = np.array([0.8, 0.1, 0.1])
+    else:
+        split_frac = np.array(split_frac)
+
+    # Initialises random seed
+    torch.manual_seed(seed)
+
+    # Gets the split sizes
+    split_sizes = (split_frac * total_length).astype(np.int32)
+    split_sizes[2] = total_length - split_sizes[0] - split_sizes[1]
+
+    # Splits the indexes
+    rand_perm = torch.randperm(total_length).numpy()
+    train_idx = rand_perm[: split_sizes[0]]
+    cv_idx = rand_perm[split_sizes[0] : split_sizes[0] + split_sizes[1]]
+    test_idx = rand_perm[split_sizes[0] + split_sizes[1] :]
+
+    logger.debug(
+        f"Samples in training set {split_sizes[0]}\n"
+        f"Samples in cv set {split_sizes[1]}\n"
+        f"Samples in test set {split_sizes[2]}\n"
+    )
+
+    return np.sort(train_idx), np.sort(cv_idx), np.sort(test_idx)
+
