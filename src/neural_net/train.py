@@ -15,7 +15,6 @@ import torch.utils.data
 from torch import nn
 import tqdm
 import h5py
-import toml
 from loguru import logger
 
 def train_model(
@@ -65,7 +64,7 @@ def train_model(
     logger.info("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
     for epoch in t:
-        for i, (X, Y) in enumerate(dataloader):
+        for _, (X, Y) in enumerate(dataloader):
 
             # Transfers to device (hopefully GPU)
             local_batch = X.float().to(device)
@@ -93,7 +92,6 @@ def train_model(
     logger.info(f"Finished training with loss: {loss}")
 
     return model, epoch + 1
-
 
 
 def get_combinations(d):
