@@ -71,6 +71,8 @@ class FFNN(nn.Module):
         x = self.flatten(x)
         logits = self.linear_relu_stack(x)
         return logits
+
+
 class Block(nn.Module):
     """Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))"""
 
@@ -146,4 +148,3 @@ class Encoder_FC(nn.Module):
         x = self.encoder(x)[-1]
         x = self.linear(self.flatten(self.relu(x)))
         return x
-
