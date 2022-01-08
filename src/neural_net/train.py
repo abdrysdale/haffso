@@ -191,7 +191,7 @@ def save_model(model, model_name, model_save_dir):
         model_save_dir (str) : The model_path.
 
     Returns:
-        return value (bool) : True if successful, False otherwise.
+        save_key (str) : The saved filename without the file extension.
     """
     logger.debug("Saving model...")
     date = datetime.datetime.now()
@@ -200,4 +200,4 @@ def save_model(model, model_name, model_save_dir):
     model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
     torch.save(model, model_path)
 
-    return True
+    return f"{date}_{model_name}"
