@@ -798,4 +798,3 @@ def split_data(total_length, split_frac=None, seed=0):
     )
 
     return np.sort(train_idx), np.sort(cv_idx), np.sort(test_idx)
-
