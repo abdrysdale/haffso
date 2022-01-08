@@ -4,8 +4,6 @@
 # Python imports
 import os
 import sys
-import datetime
-import re
 
 # Module imports
 import numpy as np
@@ -18,9 +16,13 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
+from src.neural_net import dataset
+from src.neural_net import network
 from src.neural_net import train
+from src.neural_net import evaluate
 
-def main():
+def main(): # pylint: disable=too-many-locals
+    """Main function to train a single vessel"""
 
     # File parameters
     model_name = "simple_adan56_sv"
@@ -29,14 +31,20 @@ def main():
     data_path = "/data/VPD_ADAN56_SIMPLE/"
     toml_file = "/data/VPD_ADAN56_SIMPLE/global_model_params.toml"
     mesh_file = "/data/VPD_ADAN56_SIMPLE/global_mesh.xls"
+    loss_file = "loss.log"
 
     # Sets network parameters
     vessels = [57]
     vessel_x_pos = 0.5  # Midpoint of vessel
     no_patients = 100
 
+    # Data parameters
+    split_frac = [0.8, 0.1, 0.1]
+    seed = 42
+
     # Sets training parameters
     criterion = nn.MSELoss
+    optim = torch.optim.AdamW
     learning_rate = 1e-3
     epochs = 10000
 
@@ -48,140 +56,112 @@ def main():
     batch_size = 2010
     shuffle = True
     num_workers = 7
-    patients_in_RAM = 100
+    patients_in_RAM = 100 # pylint: disable=invalid-name
 
     # Gets a list of patient directories
-    patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))
-    train_idx, cv_idx, test_idx = train.split_data(len(patient_dir_list))
-    patient_train_dirs = patient_dir_list[train_idx]
+    patient_dir_list = np.array(dataset.get_patient_dir_list(data_path, no_patients))
+    split_indexes = dataset.split_data(
+            len(patient_dir_list),
+            split_frac=split_frac,
+            seed=seed,
+    )
+
+    # Sets up data loader
+    dset = dataset.Pointwise_Dataset(
+            patient_dir_list[split_indexes[0]],
+            toml_file,
+            mesh_file,
+            patients_in_RAM=patients_in_RAM,
+            vessels=vessels,
+            vessel_x_pos=vessel_x_pos,
+    )
+    dataloader = torch.utils.data.DataLoader(
+            dset,
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+    )
+
+    # Sets up the model
+    model = network.FFNN(
+            dset[0][0].shape[0],
+            out_features=1,
+            hidden_size=hidden_size,
+            hidden_layers=hidden_layers,
+            p=dropout_prob,
+    )
 
     # Sets training parameters
-    model, dset_train, epochs = train.train_model(
-        patient_train_dirs,
-        toml_file,
-        mesh_file,
+    model, epochs = train.train_model(
+        model,
+        dataloader,
         criterion=criterion(),
-        lr=learning_rate,
+        learning_rate=learning_rate,
         epochs=epochs,
-        hidden_size=hidden_size,
-        hidden_layers=hidden_layers, 
-        p=dropout_prob, 
         tol=tolerance,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        vessels=vessels,
-        vessel_x_pos=vessel_x_pos,
-        patients_in_RAM=patients_in_RAM,
+        loss_file=loss_file,
+        optim=optim,
     )
 
     # Evaluates the model
-    patient_cv_dirs = patient_dir_list[cv_idx]
-    patient_test_dirs = patient_dir_list[test_idx]
-    train_score = train.test_model(
-        model, 
-        dset_train, 
-        patient_train_dirs, 
-        toml_file, 
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        vessels=vessels,
-        vessel_x_pos=vessel_x_pos,
-    )
-    if np.any(cv_idx):
-        cv_score = train.test_model(
-            model, 
-            dset_train, 
-            patient_cv_dirs, 
-            toml_file, 
-            mesh_file,
-            criterion=criterion(),
-            batch_size=batch_size,
-            shuffle=shuffle,
-            num_workers=num_workers,
-            vessels=vessels,
-            vessel_x_pos=vessel_x_pos,
+    scores = np.zeros(len(split_indexes))
+    for i, indexes in enumerate(split_indexes):
+        dset_temp = dataset.Pointwise_Dataset(
+                patient_dir_list[indexes],
+                toml_file,
+                mesh_file,
+                patients_in_RAM=patients_in_RAM,
         )
-    else:
-        cv_score = None
-
-    if np.any(test_idx):
-        test_score = train.test_model(
-            model, 
-            dset_train, 
-            patient_train_dirs, 
-            toml_file, 
-            mesh_file,
-            criterion=criterion(),
-            batch_size=batch_size,
-            shuffle=shuffle,
-            num_workers=num_workers,
-            vessels=vessels,
-            vessel_x_pos=vessel_x_pos,
+        dataloader_temp = torch.utils.data.DataLoader(
+                dset_temp,
+                batch_size=batch_size,
+                shuffle=shuffle,
+                num_workers=num_workers,
         )
-    else:
-        test_score = None
 
+        scores[i] = evaluate.test_model(
+            model,
+            dataloader_temp,
+            criterion=criterion(),
+        )
 
     # Saves the model
-    date = datetime.datetime.now()
-    date = re.sub(" ", "_", f"{date}")
-    date = re.sub(":", "-", f"{date}")
-    model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
-    logger.debug(f"Saving model to {model_path}")
-    torch.save(model, model_path)
+    save_key = train.save_model(model, model_name, model_save_dir)
 
     # Saves the dataset
-    data_path = os.path.join(model_save_dir, f"{date}_{model_name}.hdf5")
-    dset_train.to_hdf5(data_path)
-
-    # Loads cv and test datasets to get sizes
-    dset_cv = train.Dataset(
-        patient_cv_dirs,
-        toml_file,
-        mesh_file,
-    )
-    dset_test = train.Dataset(
-        patient_test_dirs,
-        toml_file,
-        mesh_file,
-    )
-
-    # Prints directory split
-    logger.debug(
-            f"Training patients:{patient_train_dirs}\n"
-            f"CV patients:{patient_cv_dirs}\n"
-            f"Test patients:{patient_test_dirs}\n"
-    )
+    data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
+    dset.to_hdf5(data_path)
 
     # Saves the stats
     stats = {
-        "date" : date,
-        "name" : model_name,
-        "model_path" : model_path,
-        "data_path" : f"{data_path} ({no_patients})",
-        "batch_size" : batch_size,
-        "No features" : dset_train[0][0].size,
-        "Train size" : len(dset_train),
-        "CV size" : len(dset_cv),
-        "Test size" : len(dset_test),
-        "epochs" : epochs,
-        "Loss" : criterion.__name__,
-        "learning_rate" : learning_rate,
-        "hidden_size" : hidden_size,
-        "hidden_layers" : hidden_layers,
-        "dropout_prob" : dropout_prob,
-        "tolerance" : tolerance,
-        "Train score" : train_score,
-        "CV score" : cv_score,
-        "Test score" : test_score,
+        "model_filename": save_key,
+        "model_save_dir" : model_save_dir,
+        "data_path": f"{data_path} ({no_patients})",
+        "batch_size": batch_size,
+        "No features": dset[0][0].size,
+        "Train size": len(split_indexes[0]),
+        "CV size": len(split_indexes[1]),
+        "Test size": len(split_indexes[2]),
+        "epochs": epochs,
+        "Loss": criterion.__name__,
+        "learning_rate": learning_rate,
+        "hidden_size": hidden_size,
+        "hidden_layers": hidden_layers,
+        "dropout_prob": dropout_prob,
+        "tolerance": tolerance,
+        "Train score": scores[0],
+        "CV score": scores[1],
+        "Test score": scores[2],
     }
     train.save_model_stats(model_stats_file, stats)
+
+    # Prints directory split
+    logger.debug(
+            f"Training patients:{patient_dir_list[split_indexes[0]]}\n"
+            f"CV patients:{patient_dir_list[split_indexes[1]]}\n"
+            f"Test patients:{patient_dir_list[split_indexes[2]]}\n"
+    )
 
 if __name__ == "__main__":
 
     main()
-
