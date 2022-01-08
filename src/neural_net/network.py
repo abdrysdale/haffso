@@ -1,0 +1,149 @@
+#! /usr/bin/env python
+"""Defines the neural network classes"""
+
+# Python Imports
+import os
+
+# Module imports
+import numpy as np
+import pandas as pd
+import torch
+import torch.utils.data
+from torch import nn
+import tqdm
+import h5py
+import toml
+from loguru import logger
+
+class FFNN(nn.Module):
+    """Defines the Feedforward neural network class
+
+    Attributes:
+        in_features (int) : Number of input features.
+        out_features (int, optional) : Number of output features.
+        hidden_size (int, optional) : Number of nodes per hidden layer.
+            If None, linearly decreases hidden layer size from in_features to out_features.
+            Defaults to 512.
+        hidden_layers (int, optional) : Number of hidden layers.
+            Defaults to 5.
+        p (float, optional) : Drop out probability applied to each hidden layer.
+            Expected values are between 0 (no drop out) and 1 (drops every node).
+            Defaults to 0.
+    """
+
+    def __init__(
+        self, in_features, out_features=1, hidden_size=512, hidden_layers=5, p=0
+    ):
+        super(NeuralNetwork, self).__init__()
+        self.flatten = nn.Flatten()
+
+        if hidden_size:
+            # Initial layer
+            layers = [nn.Linear(in_features, hidden_size), nn.ReLU()]
+
+            # Hidden layers
+            for i in range(hidden_layers):
+                layers.append(nn.Linear(hidden_size, hidden_size))
+                layers.append(nn.ReLU())
+                layers.append(nn.Dropout(p=p))
+
+            # Output layer
+            layers.append(nn.Linear(hidden_size, out_features))
+        else:
+            # Initial layer
+            layers = [nn.Linear(in_features, in_features), nn.ReLU()]
+
+            layer_diff = int((in_features - out_features) / hidden_layers)
+            prev_layer_size = in_features
+            for i in range(hidden_layers):
+                layer_size = in_features - i * layer_diff
+                layers.append(nn.Linear(prev_layer_size, layer_size))
+                layers.append(nn.ReLU())
+                layers.append(nn.Dropout(p=p))
+                prev_layer_size = layer_size
+
+            # Output layer
+            layers.append(nn.Linear(layer_size, out_features))
+
+        self.linear_relu_stack = nn.Sequential(*layers)
+
+    def forward(self, x):
+        x = self.flatten(x)
+        logits = self.linear_relu_stack(x)
+        return logits
+class Block(nn.Module):
+    """Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))"""
+
+    def __init__(self, in_ch, out_ch, kernel_size=3):
+        """
+        Args:
+            in_ch (int) : Number of input channels.
+            out_ch (int) : Output number of channels
+            kernel_size (int, optional) : Size of the kernel.
+                Defaults to 3.
+        """
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=kernel_size)
+        self.relu = nn.ReLU()
+        self.conv2 = nn.Conv2d(out_ch, out_ch, kernel_size=kernel_size)
+
+    def forward(self, x):
+        return self.relu(self.conv2(self.relu(self.conv1(x))))
+
+
+class Encoder(nn.Module):
+    def __init__(self, chs=(3, 64, 128, 256, 512, 1024), kernel_size=3):
+        """Encoder module
+
+        Args:
+            chs (tuple, optional) : List of channels sizes in encoder.
+                Defaults to (3, 64, 128, 265, 512, 1024).
+            kernel_size (int, optional) : Size of the kernel.
+                Defaults to 3.
+        """
+        super().__init__()
+        self.enc_blocks = nn.ModuleList(
+            [Block(chs[i], chs[i + 1], kernel_size) for i in range(len(chs) - 1)]
+        )
+        self.pool = nn.MaxPool2d(2)
+
+    def forward(self, x):
+        ftrs = []
+        for block in self.enc_blocks:
+            x = block(x)
+            ftrs.append(x)
+            x = self.pool(x)
+        return ftrs
+
+
+class Encoder_FC(nn.Module):
+    def __init__(
+        self, in_dims, no_outputs=1, chs=(3, 64, 128, 256, 512, 1024), kernel_size=3
+    ):
+        """Neural Network that includes encoder plus a fully connected layer
+
+        Args:
+            in_dims (list) : The input dimensions of the data passed to the NeuralNet.
+            no_outputs (int, optional) : The number of outputs.
+                Defaults to 1.
+            chs (tuple, optional) : List of channels sizes in encoder.
+                Defaults to (3, 64, 128, 265, 512, 1024).
+            kernel_size (int, optional) : Size of the kernel.
+                Defaults to 3.
+        """
+        super().__init__()
+        self.encoder = Encoder(chs=chs, kernel_size=kernel_size)
+        self.flatten = nn.Flatten()
+        self.relu = nn.ReLU()
+
+        # Gets the size of the final encoded input
+        in_features = np.prod(
+            self.encoder(torch.randn(1, 1, in_dims[0], in_dims[1]))[-1].shape
+        )
+        self.linear = nn.Linear(in_features, no_outputs)
+
+    def forward(self, x):
+        x = self.encoder(x)[-1]
+        x = self.linear(self.flatten(self.relu(x)))
+        return x
+

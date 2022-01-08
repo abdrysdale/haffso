@@ -15,65 +15,6 @@ import h5py
 import toml
 from loguru import logger
 
-
-class NeuralNetwork(nn.Module):
-    """Defines the neural network class
-
-    Attributes:
-        in_features (int) : Number of input features.
-        out_features (int, optional) : Number of output features.
-        hidden_size (int, optional) : Number of nodes per hidden layer.
-            If None, linearly decreases hidden layer size from in_features to out_features.
-            Defaults to 512.
-        hidden_layers (int, optional) : Number of hidden layers.
-            Defaults to 5.
-        p (float, optional) : Drop out probability applied to each hidden layer.
-            Expected values are between 0 (no drop out) and 1 (drops every node).
-            Defaults to 0.
-    """
-
-    def __init__(
-        self, in_features, out_features=1, hidden_size=512, hidden_layers=5, p=0
-    ):
-        super(NeuralNetwork, self).__init__()
-        self.flatten = nn.Flatten()
-
-        if hidden_size:
-            # Initial layer
-            layers = [nn.Linear(in_features, hidden_size), nn.ReLU()]
-
-            # Hidden layers
-            for i in range(hidden_layers):
-                layers.append(nn.Linear(hidden_size, hidden_size))
-                layers.append(nn.ReLU())
-                layers.append(nn.Dropout(p=p))
-
-            # Output layer
-            layers.append(nn.Linear(hidden_size, out_features))
-        else:
-            # Initial layer
-            layers = [nn.Linear(in_features, in_features), nn.ReLU()]
-
-            layer_diff = int((in_features - out_features) / hidden_layers)
-            prev_layer_size = in_features
-            for i in range(hidden_layers):
-                layer_size = in_features - i * layer_diff
-                layers.append(nn.Linear(prev_layer_size, layer_size))
-                layers.append(nn.ReLU())
-                layers.append(nn.Dropout(p=p))
-                prev_layer_size = layer_size
-
-            # Output layer
-            layers.append(nn.Linear(layer_size, out_features))
-
-        self.linear_relu_stack = nn.Sequential(*layers)
-
-    def forward(self, x):
-        x = self.flatten(x)
-        logits = self.linear_relu_stack(x)
-        return logits
-
-
 def get_patient_dir_list(path_to_dirs, no_patients):
     """Gets a list of patient directories.
 
