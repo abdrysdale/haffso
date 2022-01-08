@@ -24,10 +24,10 @@ def test_model(
     Returns:
         test_score (float) : Test score for the test examples
     """
-    logger.debug(f"Testing model...")
+    logger.debug("Testing model...")
 
     # Gets the default arguments
-    criterion = kwargs.get("criterion", nn.MSELoss())
+    criterion = kwargs.get("criterion", torch.nn.MSELoss())
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -35,7 +35,7 @@ def test_model(
 
     scores = []
     with torch.no_grad():
-        for i, (X, Y) in enumerate(dataloader):
+        for _, (X, Y) in enumerate(dataloader): # pylint: disable=invalid-name
 
             # Transfers to device (hopefully GPU)
             local_batch = X.float().to(device)
