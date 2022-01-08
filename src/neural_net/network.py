@@ -15,6 +15,7 @@ import h5py
 import toml
 from loguru import logger
 
+
 class FFNN(nn.Module):
     """Defines the Feedforward neural network class
 

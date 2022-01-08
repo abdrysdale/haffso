@@ -35,7 +35,7 @@ def test_model(
 
     scores = []
     with torch.no_grad():
-        for _, (X, Y) in enumerate(dataloader): # pylint: disable=invalid-name
+        for _, (X, Y) in enumerate(dataloader):  # pylint: disable=invalid-name
 
             # Transfers to device (hopefully GPU)
             local_batch = X.float().to(device)
@@ -50,6 +50,7 @@ def test_model(
 
     logger.info(f"Model accuracy: {100 * final_score:.4f}%")
     return final_score
+
 
 def scale_function(means, ranges):
     """Returns a f function that mean normalises and feature scales inputs from means and ranges

@@ -23,6 +23,7 @@ from src import log
 
 ################# CLASSES #################
 
+
 class Full_Field_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
 
@@ -468,7 +469,6 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
 
         return inputs, np.array(output, ndmin=1)
 
-
     def get_mesh_headers(self, column_headers, vessel_indexes):
         """Gets the mesh headers.
 
@@ -536,8 +536,8 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
         return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet)
 
 
+################### FUNCTIONS ###################
 
-################### FUNCTIONS ################### 
 
 def get_distribution_from_toml(dset, toml_file, get_headers=False):
     """Gets mean and standard deviation form the global model parameters toml file.
@@ -602,6 +602,7 @@ def get_distribution_from_toml(dset, toml_file, get_headers=False):
         dset.mp_headers = np.array(dist_headers)
     return np.array(dist_list)
 
+
 def get_distribution_from_excel(dset, mesh_file, variable_cols, sheet=0):
     """Gets a distribution of means and standard deviations from an excel file.
 
@@ -641,6 +642,7 @@ def get_distribution_from_excel(dset, mesh_file, variable_cols, sheet=0):
     dset.vessel_indexes = v_indexes
 
     return dist_array
+
 
 def to_hdf5(dset, filename, save_attrs=None):
     """Saves dataset attributes to a hdf5 file
@@ -696,6 +698,7 @@ def to_hdf5(dset, filename, save_attrs=None):
 
     return True
 
+
 def pointwise_from_hdf5(filename, patient_dir_list=None):
     """Loads in dataset from a previous hdf5 file
 
@@ -747,6 +750,7 @@ def pointwise_from_hdf5(filename, patient_dir_list=None):
     )
 
     return dset
+
 
 def get_patient_dir_list(path_to_dirs, no_patients):
     """Gets a list of patient directories.

@@ -17,6 +17,7 @@ import tqdm
 import h5py
 from loguru import logger
 
+
 def train_model(
     model,
     dataloader,
@@ -160,6 +161,7 @@ def batch_train(params, training_fn, node=0, max_nodes=1):
 
     return True
 
+
 def save_model_stats(filename, stats):
     """Saves model statistics to a file.
 
@@ -180,7 +182,7 @@ def save_model_stats(filename, stats):
 
 
 def save_model(model, model_name, model_save_dir):
-    """ Saves the model to a hdf5 file.
+    """Saves the model to a hdf5 file.
 
     Args:
         model (torch.nn.Module) : A pytorch model.
