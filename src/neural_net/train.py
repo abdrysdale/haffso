@@ -40,7 +40,7 @@ def train_model(
 
     # Sets default kwargs
     criterion = kwargs.get("criterion", nn.MSELoss())
-    lr = kwargs.get("lr", 0.01)
+    learning_rate = kwargs.get("learning_rate", 0.01)
     epochs = kwargs.get("epochs", 100000)
     tol = kwargs.get("tol", 1e-4)
     loss_file = kwargs.get("loss_file", "loss.log")
@@ -54,7 +54,7 @@ def train_model(
     model = model.to(device)
 
     # Initialises optimiser
-    optimiser = optim(model.parameters(), lr=lr)
+    optimiser = optim(model.parameters(), lr=learning_rate)
 
     # Sets up epoch output
     loss = 0
@@ -93,7 +93,7 @@ def train_model(
     loss_log.close()
     logger.info(f"Finished training with loss: {loss}")
 
-    return model, dset, epoch + 1
+    return model, epoch + 1
 
 
 
@@ -181,3 +181,23 @@ def save_model_stats(filename, stats):
 
     return True
 
+
+def save_model(model, model_name, model_save_dir):
+    """ Saves the model to a hdf5 file.
+
+    Args:
+        model (torch.nn.Module) : A pytorch model.
+        model_name (str) : The model name.
+        model_save_dir (str) : The model_path.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+    logger.debug("Saving model...")
+    date = datetime.datetime.now()
+    date = re.sub(" ", "_", f"{date}")
+    date = re.sub(":", "-", f"{date}")
+    model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
+    torch.save(model, model_path)
+
+    return True
