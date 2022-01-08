@@ -3,6 +3,7 @@
 
 # Python Imports
 import os
+import sys
 
 # Module imports
 import numpy as np
@@ -14,6 +15,11 @@ import tqdm
 import h5py
 import toml
 from loguru import logger
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from src import log
 
 ################# CLASSES #################
 
@@ -160,7 +166,7 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         return get_distribution_from_toml(self, toml_file, get_headers)
 
     def get_distribution_from_excel(self, mesh_file, variable_cols, sheet=0):
-        return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet):
+        return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet)
 
     def get_mesh_headers(self, column_headers, vessel_indexes):
         """Gets the mesh headers.
@@ -204,7 +210,7 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
             return value (bool) : True if successful, False otherwise.
         """
 
-        if not np.any(save_attrs):  # Sets default save attributes
+        if isinstance(save_attrs, type(None)):
             save_attrs = [
                 "patient_dir_list",
                 "global_model_params_path",
@@ -498,9 +504,9 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
 
         return headers
 
-    def to_hdf5(self, filename, save_attrs):
+    def to_hdf5(self, filename, save_attrs=None):
 
-        if not np.any(save_attrs):  # Sets default save attributes
+        if isinstance(save_attrs, type(None)):
             save_attrs = [
                 "patient_dir_list",
                 "global_model_params_path",
@@ -517,15 +523,17 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
                 "vessel_x_pos",
             ]
 
-        to_hdf5(self, filename, save_attrs)
+        to_hdf5(self, filename, save_attrs=save_attrs)
 
         return True
 
     def get_distribution_from_toml(self, toml_file, get_headers=False):
+        """Wrapper around get_distribution_from_toml function"""
         return get_distribution_from_toml(self, toml_file, get_headers)
 
     def get_distribution_from_excel(self, mesh_file, variable_cols, sheet=0):
-        return get_distribution_from_excel(dset mesh_file, variable_cols, sheet=sheet):
+        """Wrapper around get_distribution_from_excel function"""
+        return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet)
 
 
 
@@ -660,7 +668,7 @@ def to_hdf5(dset, filename, save_attrs=None):
         return value (bool) : True if successful, False otherwise.
     """
 
-    if not np.any(save_attrs):  # Sets default save attributes
+    if isinstance(save_attrs, type(None)):
         save_attrs = [
             "patient_dir_list",
             "global_model_params_path",
