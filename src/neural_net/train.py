@@ -18,7 +18,6 @@ import h5py
 import toml
 from loguru import logger
 
-
 def train_model(
     model,
     dataloader,
