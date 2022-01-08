@@ -19,84 +19,6 @@ import toml
 from loguru import logger
 
 
-# Function for testing the model
-def test_model(
-    model,
-    dset_train,
-    patient_dir_list,
-    global_model_params_path,
-    global_mesh_path,
-    criterion=nn.MSELoss(),
-    batch_size=64,
-    shuffle=True,
-    num_workers=6,
-    vessels=None,
-    vessel_x_pos=None,
-):
-    """Function for testing the model
-
-    Args:
-        model (torch nn model) : Trained torch nn model
-        dset (torch custom dataset object) : A dataset object that was used to train the data.
-        patient_dir_list (list) : A list of the patient directories in the dataset.
-        global_model_params_path (str) : Path to the global model parameters file - used
-            for mean normalisation and feature scaling.
-        global_mesh_path (str) : Path to the global mesh file - used for mean normalisation
-            and feature scaling.
-        criterion (torch loss object, optional) : The loss criterion.
-            Defaults to torch.nn.CrossEntropyLoss()
-        vessels (list, optional) : A list of vessels indexes to include in the dataset.
-            If None, then uses all vessels.
-            Defaults to None.
-        vessel_x_pos (float) : Only gets x at a specific point along each vessel.
-            If None, then gets the entirety of the vessel.
-            Defaults to None.
-
-    Returns:
-        test_score (float) : Test score for the test examples
-    """
-    logger.debug(f"Testing model...")
-
-    # Checks if cuda is available
-    device = "cuda:0" if torch.cuda.is_available() else "cpu"
-    logger.info("Using {} device", device)
-
-    # Loads in data
-    dset = Dataset(
-        patient_dir_list,
-        global_model_params_path,
-        global_mesh_path,
-        var_mean=dset_train.var_mean,
-        var_stdev=dset_train.var_stdev,
-        vessels=vessels,
-        vessel_x_pos=vessel_x_pos,
-    )
-    dataloader = torch.utils.data.DataLoader(
-        dset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-    )
-
-    scores = []
-    with torch.no_grad():
-        for i, (X, Y) in enumerate(dataloader):
-
-            # Transfers to device (hopefully GPU)
-            local_batch = X.float().to(device)
-            local_labels = Y.float().to(device)
-
-            outputs = model(local_batch)
-            loss = criterion(outputs, local_labels)
-            score = np.abs(loss.item() / local_labels.mean().cpu())
-            scores.append(score)
-
-    final_score = np.mean(scores)
-
-    logger.info(f"Model accuracy: {100 * final_score:.4f}%")
-    return final_score
-
-
 def save_model_stats(filename, stats):
     """Saves model statistics to a file.
 
@@ -191,48 +113,6 @@ def train_model(
 
     return model, dset, epoch + 1
 
-
-# Function for testing the model
-def itest_model(
-    model,
-    dataloader,
-    **kwargs,
-):
-    """Function for testing the model
-
-    Args:
-        model (torch nn model) : Trained torch nn model
-        dataloader (torch dataloader) : A dataloader object.
-
-    Returns:
-        test_score (float) : Test score for the test examples
-    """
-    logger.debug(f"Testing model...")
-
-    # Gets the default arguments
-    criterion = kwargs.get("criterion", nn.MSELoss())
-
-    # Checks if cuda is available
-    device = "cuda:0" if torch.cuda.is_available() else "cpu"
-    logger.info("Using {} device", device)
-
-    scores = []
-    with torch.no_grad():
-        for i, (X, Y) in enumerate(dataloader):
-
-            # Transfers to device (hopefully GPU)
-            local_batch = X.float().to(device)
-            local_labels = Y.float().to(device)
-
-            outputs = model(local_batch)
-            loss = criterion(outputs, local_labels)
-            score = np.abs(loss.item() / local_labels.mean().cpu())
-            scores.append(score)
-
-    final_score = np.mean(scores)
-
-    logger.info(f"Model accuracy: {100 * final_score:.4f}%")
-    return final_score
 
 def run_training(**kwargs):
     """Runs the main training and saving script
@@ -486,3 +366,45 @@ def batch_train(params, node=0, max_nodes=1, training_fn=run_training):
         training_fn(**param_dict)
 
     return True
+
+# Function for testing the model
+def test_model(
+    model,
+    dataloader,
+    **kwargs,
+):
+    """Function for testing the model
+
+    Args:
+        model (torch nn model) : Trained torch nn model
+        dataloader (torch dataloader) : A dataloader object.
+
+    Returns:
+        test_score (float) : Test score for the test examples
+    """
+    logger.debug(f"Testing model...")
+
+    # Gets the default arguments
+    criterion = kwargs.get("criterion", nn.MSELoss())
+
+    # Checks if cuda is available
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    logger.info("Using {} device", device)
+
+    scores = []
+    with torch.no_grad():
+        for i, (X, Y) in enumerate(dataloader):
+
+            # Transfers to device (hopefully GPU)
+            local_batch = X.float().to(device)
+            local_labels = Y.float().to(device)
+
+            outputs = model(local_batch)
+            loss = criterion(outputs, local_labels)
+            score = np.abs(loss.item() / local_labels.mean().cpu())
+            scores.append(score)
+
+    final_score = np.mean(scores)
+
+    logger.info(f"Model accuracy: {100 * final_score:.4f}%")
+    return final_score
