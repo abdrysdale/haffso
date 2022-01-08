@@ -1,5 +1,5 @@
 #! /usr/bin/env python
-"""Scripts to perform parameter tuning""" 
+"""Scripts to perform parameter tuning"""
 
 # Python imports
 import os
@@ -9,14 +9,17 @@ import sys
 import click
 from loguru import logger
 import numpy as np
-from torch import nn
+import torch
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src.neural_net import param_tune
+from src.neural_net import train
+from src.neural_net import dataset
+from src.neural_net import evaluate
+from src.neural_net import network
 
-def run_training(**kwargs):
+def train_fn(**kwargs):
     """Runs the main training and saving script
 
     Keyword Args:
@@ -64,6 +67,7 @@ def run_training(**kwargs):
             Defaults to 7.
         shuffle (bool) : If True, shuffles the data between epochs, else leaves in the same order.
     """
+    # pylint: disable=too-many-locals
 
     # File parameters
     model_name = kwargs.get("model_name", "simple_adan56")
@@ -71,13 +75,12 @@ def run_training(**kwargs):
     model_stats_file = kwargs.get(
         "model_stats_file", os.path.join("data", "models", "stats.csv")
     )
-    data_path = kwargs.get("data_path", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/")
+    data_path = kwargs.get("data_path", "/data/VPD_ADAN56_SIMPLE/")
     toml_file = kwargs.get(
-        "toml_file", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_model_params.toml"
+        "toml_file", "/data/VPD_ADAN56_SIMPLE/global_model_params.toml"
     )
-    mesh_file = kwargs.get(
-        "mesh_file", "/mnt/veracrypt1/VPD_ADAN56_SIMPLE/global_mesh.xls"
-    )
+    mesh_file = kwargs.get("mesh_file", "/data/VPD_ADAN56_SIMPLE/global_mesh.xls")
+    loss_file = kwargs.get("loss_file", "loss.log")
 
     # Dataset parameters
     no_patients = kwargs.get("no_patients", 100)
@@ -85,9 +88,10 @@ def run_training(**kwargs):
     seed = kwargs.get("seed", 42)
 
     # Sets training parameters
-    criterion = kwargs.get("criterion", nn.MSELoss)
+    criterion = kwargs.get("criterion", torch.nn.MSELoss)
     learning_rate = kwargs.get("learning_rate", 1e-3)
     epochs = kwargs.get("epochs", 1000)
+    optim = kwargs.get("optim", torch.optim.AdamW)
 
     hidden_size = kwargs.get("hidden_size", None)
     hidden_layers = kwargs.get("hidden_layers", 1)
@@ -98,100 +102,90 @@ def run_training(**kwargs):
     num_workers = kwargs.get("num_workers", 7)
     shuffle = kwargs.get("shuffle", True)
 
+    patients_in_RAM = kwargs.get("patients_in_RAM", 10) # pylint: disable=invalid-name
+
     # Gets a list of patient directories
-    patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))
-    train_idx, cv_idx, test_idx = train.split_data(len(patient_dir_list))
-    patient_train_dirs = patient_dir_list[train_idx]
+    patient_dir_list = np.array(dataset.get_patient_dir_list(data_path, no_patients))
+    split_indexes = dataset.split_data(
+            len(patient_dir_list),
+            split_frac=split_frac,
+            seed=seed,
+    )
+
+    # Sets up data loader
+    dset = dataset.Pointwise_Dataset(
+            patient_dir_list[split_indexes[0]],
+            toml_file,
+            mesh_file,
+            patients_in_RAM=patients_in_RAM,
+    )
+    dataloader = torch.utils.data.DataLoader(
+            dset,
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+    )
+
+    # Sets up the model
+    model = network.FFNN(
+            dset[0][0].shape[0],
+            out_features=1,
+            hidden_size=hidden_size,
+            hidden_layers=hidden_layers,
+            p=dropout_prob,
+    )
 
     # Sets training parameters
-    model, dset_train, epochs = train.train_model(
-        patient_train_dirs,
-        toml_file,
-        mesh_file,
+    model, epochs = train.train_model(
+        model,
+        dataloader,
         criterion=criterion(),
-        lr=learning_rate,
+        learning_rate=learning_rate,
         epochs=epochs,
-        hidden_size=hidden_size,
-        hidden_layers=hidden_layers,
-        p=dropout_prob,
         tol=tolerance,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
+        loss_file=loss_file,
+        optim=optim,
     )
 
     # Evaluates the model
-    patient_cv_dirs = patient_dir_list[cv_idx]
-    patient_test_dirs = patient_dir_list[test_idx]
-    train_score = train.test_model(
-        model,
-        dset_train,
-        patient_train_dirs,
-        toml_file,
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-    )
-    cv_score = train.test_model(
-        model,
-        dset_train,
-        patient_cv_dirs,
-        toml_file,
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-    )
-    test_score = train.test_model(
-        model,
-        dset_train,
-        patient_train_dirs,
-        toml_file,
-        mesh_file,
-        criterion=criterion(),
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-    )
+    scores = np.zeros(len(split_indexes))
+    for i, indexes in enumerate(split_indexes):
+        dset_temp = dataset.Pointwise_Dataset(
+                patient_dir_list[indexes],
+                toml_file,
+                mesh_file,
+                patients_in_RAM=patients_in_RAM,
+        )
+        dataloader_temp = torch.utils.data.DataLoader(
+                dset_temp,
+                batch_size=batch_size,
+                shuffle=shuffle,
+                num_workers=num_workers,
+        )
+
+        scores[i] = evaluate.test_model(
+            model,
+            dataloader_temp,
+            criterion=criterion(),
+        )
 
     # Saves the model
-    logger.debug("Saving model...")
-    date = datetime.datetime.now()
-    date = re.sub(" ", "_", f"{date}")
-    date = re.sub(":", "-", f"{date}")
-    model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
-    torch.save(model, model_path)
+    save_key = train.save_model(model, model_name, model_save_dir)
 
     # Saves the dataset
-    data_path = os.path.join(model_save_dir, f"{date}_{model_name}.hdf5")
-    dset_train.to_hdf5(data_path)
-
-    # Loads cv and test datasets to get sizes
-    dset_cv = train.Dataset(
-        patient_cv_dirs,
-        toml_file,
-        mesh_file,
-    )
-    dset_test = train.Dataset(
-        patient_test_dirs,
-        toml_file,
-        mesh_file,
-    )
+    data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
+    dset.to_hdf5(data_path)
 
     # Saves the stats
     stats = {
-        "date": date,
-        "name": model_name,
-        "model_path": model_path,
+        "model_filename": save_key,
+        "model_save_dir" : model_save_dir,
         "data_path": f"{data_path} ({no_patients})",
         "batch_size": batch_size,
-        "No features": dset_train[0][0].size,
-        "Train size": len(dset_train),
-        "CV size": len(dset_cv),
-        "Test size": len(dset_test),
+        "No features": dset[0][0].size,
+        "Train size": len(split_indexes[0]),
+        "CV size": len(split_indexes[1]),
+        "Test size": len(split_indexes[2]),
         "epochs": epochs,
         "Loss": criterion.__name__,
         "learning_rate": learning_rate,
@@ -199,9 +193,9 @@ def run_training(**kwargs):
         "hidden_layers": hidden_layers,
         "dropout_prob": dropout_prob,
         "tolerance": tolerance,
-        "Train score": train_score,
-        "CV score": cv_score,
-        "Test score": test_score,
+        "Train score": scores[0],
+        "CV score": scores[1],
+        "Test score": scores[2],
     }
     train.save_model_stats(model_stats_file, stats)
 
@@ -212,6 +206,7 @@ def run_training(**kwargs):
 @click.option("-n", "--ntask", default=0, help="Current task number")
 @click.option("-m", "--max_task", default=1, help="Max number of tasks.")
 def main(ntask, max_task):
+    """Main task for running parameter tuning."""
 
     # Sets log level
     logger.remove()
@@ -224,8 +219,8 @@ def main(ntask, max_task):
     )
 
     params = {
-        "data_path" : ["/mnt/veracrypt1/VPD_ADAN56_SIMPLE/"],
-        "model_stats_file" : ["data/models/full_network_stats.csv"],
+        "data_path" : ["/data/VPD_ADAN56_SIMPLE/"],
+        "model_stats_file" : ["/app/data/models/full_network_stats.csv"],
         "model_name" : ["simple_adan56_full_network"],
         "no_patients" : [10],
         "epochs" : [1],
@@ -235,9 +230,9 @@ def main(ntask, max_task):
         "batch_size" : [1024],
     }
 
-    param_tune.batch_train(params, node=ntask, max_nodes=max_task)
+    train.batch_train(params, train_fn, node=ntask, max_nodes=max_task)
 
 
 if __name__ == "__main__":
 
-    main()
+    main() # pylint: disable=no-value-for-parameter
