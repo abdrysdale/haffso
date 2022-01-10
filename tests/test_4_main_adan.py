@@ -7,7 +7,6 @@ import sys
 # Module imports
 import numpy as np
 import pandas as pd
-import matplotlib
 from loguru import logger
 import scipy.io
 

@@ -1,6 +1,8 @@
-========================
-1D Haemodynamic Solver
-========================
+===============================================
+**Ha**emodynamic **F**ast **F**luid **So**lver
+===============================================
+
+Or *haffso* for short.
 
 ------------
 Introduction
@@ -24,7 +26,7 @@ Installation (Docker)
 
 * Build the docker image::
 
-        docker build -t CONTAINER_NAME .
+        docker build -t haffso .
 
 * Check that the image has been built::
 
@@ -34,7 +36,7 @@ Under the `REPOSITORY` there should be an image named `CONTAINER_NAME`.
 
 * Enter an interactive shell within the docker container mounting the current directory to the `/app` directory within the container::
 
-        docker run -it -v "$(pwd)":/app CONTAINER_NAME sh
+        docker run -it -v "$(pwd)":/app haffso sh
 
 For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language>`_ or `poetry <https://python-poetry.org/>`_ see their official documentation.
 
@@ -45,16 +47,15 @@ Installation (Singularity)
 * Follow the steps to build the docker image as described in the section above.
 
 * Following the `official documentation <https://singularity.hpcng.org/user-docs/master/quick_start.html>`_, install singularity.
-For more information about `nix <https://nixos.wiki/wiki/Nix_Expression_Language>`_ or `poetry <https://python-poetry.org/>`_ see their official documentation.
 
 * Build the singularity container from the docker image with::
 
-        singularity build python.sif docker-daemon://CONTAINER_NAME:latest
+        singularity build python.sif docker-daemon://haffso:latest
 
 
 * Enter an interactive container with::
 
-        singularity shell --bind "$(pwd)":/app python.sif
+        singularity shell --bind "$(pwd)":/app haffso.sif
 
 -----
 Usage

@@ -13,7 +13,7 @@ import click
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import VPD
+import haffso
 
 @click.command()
 @click.option("-n", "--ntask", default=1, help="Current task number")
@@ -33,7 +33,7 @@ def main(ntask, max_task):
 
     # Generates VPD
     vpd_dir = "/data/VPD_bifurcation_E/"
-    VPD.generate_vpd(
+    haffso.VPD.generate_vpd(
             no_patients=1000,
             VPD_dir=vpd_dir,
             patient_dirs=False,

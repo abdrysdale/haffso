@@ -11,7 +11,7 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import cli_debugger
+from haffso import cli_debugger
 from scripts import ADAN56
 
 
