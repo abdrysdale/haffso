@@ -57,7 +57,7 @@ def itraining_fn(**kwargs):
     # Data loader parameters
     batch_size = kwargs.get("batch_size", 1)
     shuffle = kwargs.get("shuffle", True)
-    num_workers = kwargs.get("num_workers", 6)
+    num_workers = kwargs.get("num_workers", 1)
 
     # Gets the training, cv and test datasets
     patient_dir_list = np.array(train.get_patient_dir_list(data_path, no_patients))
@@ -119,6 +119,8 @@ def itraining_fn(**kwargs):
         "Loss" : criterion.__name__,
         "learning_rate" : lr,
         "tolerance" : tol,
+        "channel_scale" : channel_scale,
+	"kernel_1d" : kernel_1d,
         "Train score" : scores[0],
         "CV score" : scores[1],
         "Test score" : scores[2],
@@ -144,7 +146,7 @@ def main(ntask, max_task):
     params = {
         "epochs" : [10000],
         "no_patients" : [1000],
-        "lr" : [1e-3, 1e-6],
+        "lr" : [1e-6],
         "batch_size" : [1],
         "channel_scale" : [1, 2, 3, 4, 5],
         "kernel_1d" : [2, 3, 4, 5, 6],

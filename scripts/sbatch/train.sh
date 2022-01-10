@@ -15,4 +15,4 @@
 #SBATCH --mail-user=2026353@swansea.ac.uk
 #SBATCH --mail-type=ALL
 
-srun singularity run --bind "$(pwd)":/app python.sif python scripts/nn_train.py
+srun singularity run --bind "$(pwd)":/app haffso.sif python scripts/nn_train.py
