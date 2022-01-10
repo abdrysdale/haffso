@@ -13,7 +13,7 @@ from loguru import logger
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
-from src import VPD
+from haffso import VPD
 
 
 def test_get_sample_from_distribution_array():

@@ -1,7 +1,7 @@
 #! /usr/bin/env bash
 # Pre commit hook
 
-SOURCE_DIR="src/"
+SOURCE_DIR="haffso/"
 TEST_DIR="tests/"
 SCRIPT_DIR="scripts/"
 LINT_FLAGS="-t py38"

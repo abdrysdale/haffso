@@ -19,8 +19,7 @@ matplotlib.use("TKAgg")
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src.neural_net import dataset
-from src.neural_net import evaluate
+import haffso
 
 def main(): # pylint: disable=too-many-locals
     """ Main evaluate function."""
@@ -37,9 +36,9 @@ def main(): # pylint: disable=too-many-locals
 
     # Loads in dataset
     logger.debug("Loading in data...")
-    patient_dir = np.array(dataset.get_patient_dir_list(data_path, patient_no))[[-1]]
+    patient_dir = np.array(haffso.nn.dataset.get_patient_dir_list(data_path, patient_no))[[-1]]
 
-    dset = dataset.pointwise_from_hdf5(
+    dset = haffso.nn.dataset.pointwise_from_hdf5(
         model_dataset_path,
         patient_dir_list=patient_dir,
     )
@@ -52,13 +51,13 @@ def main(): # pylint: disable=too-many-locals
     X, y = torch.tensor(X).float(), torch.tensor(y).float() # pylint: disable=invalid-name
 
     # Gets scaling function
-    scale_fn = evaluate.scale_function(dset.var_mean, dset.var_stdev)
+    scale_fn = haffso.nn.evaluate.scale_function(dset.var_mean, dset.var_stdev)
 
     # Loads model
     model = torch.load(model_path)
 
     # Compares plots
-    evaluate.compare_plot(
+    haffso.nn.evaluate.compare_plot(
         model,
         X,
         y,
@@ -69,9 +68,9 @@ def main(): # pylint: disable=too-many-locals
     )
 
     # Gets attribution scores
-    attributions = evaluate.explain_model(model, X)
-    top_attr, top_headers = evaluate.top_total_attributions(attributions, dset.headers, N=30)
-    evaluate.plot_total_attributions(top_attr, top_headers)
+    attributions = haffso.nn.evaluate.explain_model(model, X)
+    top_attr, top_headers = haffso.nn.evaluate.top_total_attributions(attributions, dset.headers, N=30)
+    haffso.nn.evaluate.plot_total_attributions(top_attr, top_headers)
 
 if __name__ == "__main__":
     main()

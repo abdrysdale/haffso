@@ -4,7 +4,6 @@
 # Python imports
 import os
 import sys
-import time
 
 # Module imports
 import numpy as np
@@ -18,11 +17,9 @@ from tqdm import tqdm
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Load_Inputs
-from src import Vasculature_Mesh
-from src import Parameter_Estimations
-from src import Solver
-from src import cli_debugger
+import haffso
+import haffso.Vasculature_Mesh
+import haffso.Solver
 
 UPDATE_PLOTS = True
 
@@ -54,7 +51,8 @@ def main():
     Returns:
 
         FFR (ndarry) : A 1D array containing the FFR values at each node.
-        global_nodes (ndarry) : A Nx2 2D array of the start and end nodes for each vessel, where N is the number of vessels.
+        global_nodes (ndarry) : A Nx2 2D array of the start and end nodes for each vessel,
+            where N is the number of vessels.
 
 
     Todo:
@@ -63,7 +61,7 @@ def main():
         * @todo Description of input parameters for different networks.
     """
 
-    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
+    vasc_mesh = haffso.Vasculature_Mesh.Vasculature_Mesh(
         model_param_filename="data/ADAN56/model_parameters.toml",
         mesh_filename="data/ADAN56/Adan56.xls",
         inflow_filename="data/ADAN56/mesh.xlsx",
@@ -76,7 +74,7 @@ def main():
 
     vasc_mesh.setup()
 
-    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(vasc_mesh)
+    Q, P, FFR, t, global_nodes, global_elems = haffso.Solver.solver(vasc_mesh)
 
     return Q, P, FFR, t, global_nodes, global_elems, vessel_names
 
@@ -110,7 +108,7 @@ if __name__ == "__main__":
         mat_time = mat_output[time_var_name]
 
         # Extends time for all cardiac cycles
-        mat_time = cli_debugger.repeat_periodic_axis(
+        mat_time = haffso.cli_debugger.repeat_periodic_axis(
             mat_time,
             mat_flow.shape[2],
             final_step=0,

@@ -17,10 +17,7 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src.neural_net import dataset
-from src.neural_net import network
-from src.neural_net import train
-from src.neural_net import evaluate
+import haffso
 
 def main(): # pylint: disable=too-many-locals
     """Main training function"""
@@ -59,15 +56,15 @@ def main(): # pylint: disable=too-many-locals
     tolerance = 0
 
     # Gets a list of patient directories
-    patient_dir_list = np.array(dataset.get_patient_dir_list(data_path, no_patients))
-    split_indexes = dataset.split_data(
+    patient_dir_list = np.array(haffso.nn.dataset.get_patient_dir_list(data_path, no_patients))
+    split_indexes = haffso.nn.dataset.split_data(
             len(patient_dir_list),
             split_frac=split_frac,
             seed=seed,
     )
 
     # Sets up data loader
-    dset = dataset.Pointwise_Dataset(
+    dset = haffso.nn.dataset.Pointwise_Dataset(
             patient_dir_list[split_indexes[0]],
             toml_file,
             mesh_file,
@@ -83,7 +80,7 @@ def main(): # pylint: disable=too-many-locals
     )
 
     # Sets up the model
-    model = network.FFNN(
+    model = haffso.nn.network.FFNN(
             dset[0][0].shape[0],
             out_features=1,
             hidden_size=hidden_size,
@@ -92,7 +89,7 @@ def main(): # pylint: disable=too-many-locals
     )
 
     # Sets training parameters
-    model, epochs = train.train_model(
+    model, epochs = haffso.nn.train.train_model(
         model,
         dataloader,
         criterion=criterion(),
@@ -106,7 +103,7 @@ def main(): # pylint: disable=too-many-locals
     # Evaluates the model
     scores = np.zeros(len(split_indexes))
     for i, indexes in enumerate(split_indexes):
-        dset_temp = dataset.Pointwise_Dataset(
+        dset_temp = haffso.nn.dataset.Pointwise_Dataset(
                 patient_dir_list[indexes],
                 toml_file,
                 mesh_file,
@@ -119,14 +116,14 @@ def main(): # pylint: disable=too-many-locals
                 num_workers=num_workers,
         )
 
-        scores[i] = evaluate.test_model(
+        scores[i] = haffso.nn.evaluate.test_model(
             model,
             dataloader_temp,
             criterion=criterion(),
         )
 
     # Saves the model
-    save_key = train.save_model(model, model_name, model_save_dir)
+    save_key = haffso.nn.train.save_model(model, model_name, model_save_dir)
 
     # Saves the dataset
     data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
@@ -153,7 +150,7 @@ def main(): # pylint: disable=too-many-locals
         "CV score": scores[1],
         "Test score": scores[2],
     }
-    train.save_model_stats(model_stats_file, stats)
+    haffso.nn.train.save_model_stats(model_stats_file, stats)
 
     # Prints directory split
     logger.debug(

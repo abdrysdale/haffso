@@ -12,7 +12,7 @@ import h5py
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.append(BASE_PATH)
-from src.neural_net import dataset
+from haffso.nn import dataset
 
 
 def test_dataset():

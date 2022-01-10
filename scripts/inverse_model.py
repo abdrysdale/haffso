@@ -14,11 +14,8 @@ import click
 # Local imports
 BASE_PATH = os.path.dirname(os.getcwd())
 sys.path.append(BASE_PATH)
-from src.neural_net import dataset
-from src.neural_net import network
-from src.neural_net import train
-from src.neural_net import evaluate
-from src import log
+import haffso
+from haffso import log
 
 @log.debug
 def itraining_fn(**kwargs): # pylint: disable=too-many-locals
@@ -64,11 +61,11 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     num_workers = kwargs.get("num_workers", 1)
 
     # Gets the training, cv and test datasets
-    patient_dir_list = np.array(dataset.get_patient_dir_list(data_path, no_patients))
-    split_idx = dataset.split_data(no_patients, split_frac=split_frac, seed=seed)
+    patient_dir_list = np.array(haffso.nn.dataset.get_patient_dir_list(data_path, no_patients))
+    split_idx = haffso.dataset.split_data(no_patients, split_frac=split_frac, seed=seed)
 
     # Sets up the data loader
-    dset = dataset.Full_Field_Dataset(
+    dset = haffso.nn.dataset.Full_Field_Dataset(
             patient_dir_list[split_idx[0]],
             toml_file,
             mesh_file,
@@ -82,7 +79,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     )
 
     # Sets up the model
-    model = network.Encoder_FC(
+    model = haffso.nn.network.Encoder_FC(
             dset[0][0][0, :, :].shape,
             no_outputs=1,
             chs=channels,
@@ -90,7 +87,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     )
 
     # Trains the model
-    model, epochs = train.train_model(
+    model, epochs = haffso.nn.train.train_model(
         model,
         dataloader,
         criterion=criterion(),
@@ -104,7 +101,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     # Evaluates the model
     scores = np.zeros(len(split_idx))
     for i, indexes in enumerate(split_idx):
-        dset_temp = dataset.Full_Field_Dataset(
+        dset_temp = haffso.nn.dataset.Full_Field_Dataset(
                 patient_dir_list[indexes],
                 toml_file,
                 mesh_file,
@@ -116,14 +113,14 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
                 num_workers=num_workers,
         )
 
-        scores[i] = evaluate.test_model(
+        scores[i] = haffso.nn.evaluate.test_model(
             model,
             dataloader_temp,
             criterion=criterion(),
         )
 
     # Saves the model
-    save_key = train.save_model(model, model_name, model_save_dir)
+    save_key = haffso.nn.train.save_model(model, model_name, model_save_dir)
 
     # Saves the dataset
     data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
@@ -146,7 +143,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
         "CV score" : scores[1],
         "Test score" : scores[2],
     }
-    return train.save_model_stats(model_stats_file, stats)
+    return haffso.nn.train.save_model_stats(model_stats_file, stats)
 
 
 @click.command()
@@ -173,7 +170,7 @@ def main(ntask, max_task):
         "batch_size" : [1],
     }
 
-    train.batch_train(
+    haffso.nn.train.batch_train(
        params, node=ntask, max_nodes=max_task, training_fn=itraining_fn
     )
 

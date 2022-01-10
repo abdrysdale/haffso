@@ -14,10 +14,7 @@ import torch
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src.neural_net import train
-from src.neural_net import dataset
-from src.neural_net import evaluate
-from src.neural_net import network
+import haffso
 
 def train_fn(**kwargs):
     """Runs the main training and saving script
@@ -105,15 +102,15 @@ def train_fn(**kwargs):
     patients_in_RAM = kwargs.get("patients_in_RAM", 10) # pylint: disable=invalid-name
 
     # Gets a list of patient directories
-    patient_dir_list = np.array(dataset.get_patient_dir_list(data_path, no_patients))
-    split_indexes = dataset.split_data(
+    patient_dir_list = np.array(haffso.nn.dataset.get_patient_dir_list(data_path, no_patients))
+    split_indexes = haffso.nn.dataset.split_data(
             len(patient_dir_list),
             split_frac=split_frac,
             seed=seed,
     )
 
     # Sets up data loader
-    dset = dataset.Pointwise_Dataset(
+    dset = haffso.nn.dataset.Pointwise_Dataset(
             patient_dir_list[split_indexes[0]],
             toml_file,
             mesh_file,
@@ -127,7 +124,7 @@ def train_fn(**kwargs):
     )
 
     # Sets up the model
-    model = network.FFNN(
+    model = haffso.nn.networkFFNN(
             dset[0][0].shape[0],
             out_features=1,
             hidden_size=hidden_size,
@@ -136,7 +133,7 @@ def train_fn(**kwargs):
     )
 
     # Sets training parameters
-    model, epochs = train.train_model(
+    model, epochs = haffso.nn.train.train_model(
         model,
         dataloader,
         criterion=criterion(),
@@ -150,7 +147,7 @@ def train_fn(**kwargs):
     # Evaluates the model
     scores = np.zeros(len(split_indexes))
     for i, indexes in enumerate(split_indexes):
-        dset_temp = dataset.Pointwise_Dataset(
+        dset_temp = haffso.nn.dataset.Pointwise_Dataset(
                 patient_dir_list[indexes],
                 toml_file,
                 mesh_file,
@@ -163,14 +160,14 @@ def train_fn(**kwargs):
                 num_workers=num_workers,
         )
 
-        scores[i] = evaluate.test_model(
+        scores[i] = haffso.nn.evaluate.test_model(
             model,
             dataloader_temp,
             criterion=criterion(),
         )
 
     # Saves the model
-    save_key = train.save_model(model, model_name, model_save_dir)
+    save_key = haffso.nn.train.save_model(model, model_name, model_save_dir)
 
     # Saves the dataset
     data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
@@ -197,7 +194,7 @@ def train_fn(**kwargs):
         "CV score": scores[1],
         "Test score": scores[2],
     }
-    train.save_model_stats(model_stats_file, stats)
+    haffso.nn.train.save_model_stats(model_stats_file, stats)
 
     return True
 
@@ -230,7 +227,7 @@ def main(ntask, max_task):
         "batch_size" : [1024],
     }
 
-    train.batch_train(params, train_fn, node=ntask, max_nodes=max_task)
+    haffso.nn.train.batch_train(params, train_fn, node=ntask, max_nodes=max_task)
 
 
 if __name__ == "__main__":

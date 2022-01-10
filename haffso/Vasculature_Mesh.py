@@ -13,8 +13,8 @@ from scipy import interpolate
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Load_Inputs
-from src import Parameter_Estimations
+from haffso import Load_Inputs
+from haffso import Parameter_Estimations
 
 # Class for vasculature mesh
 class Vasculature_Mesh(Load_Inputs.Load_Inputs):

@@ -11,7 +11,7 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Parameter_Estimations as pe
+from haffso import Parameter_Estimations as pe
 
 
 def test_flow_distribution():

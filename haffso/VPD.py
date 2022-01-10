@@ -21,8 +21,8 @@ from tqdm.contrib.concurrent import process_map
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Vasculature_Mesh
-from src import Solver
+from haffso import Vasculature_Mesh
+from haffso import Solver
 
 # Generates model parameter files from main toml file.
 def get_sample_from_distribution_dict(distrubition_dict):
