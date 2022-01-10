@@ -17,4 +17,4 @@
 
 no=({1..25})
 
-srun singularity run --bind "$(pwd)":/app python.sif python scripts/VPD_ADAN56.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
+srun singularity run --bind "$(pwd)":/app haffso.sif python scripts/VPD_ADAN56.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25

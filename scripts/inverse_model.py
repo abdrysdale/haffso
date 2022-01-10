@@ -166,9 +166,9 @@ def main(ntask, max_task):
 
     # Defines the tuning parameters
     params = {
-        "epochs" : [10],
-        "no_patients" : [10],
-        "lr" : [1e-3, 1e-6],
+        "epochs" : [10000],
+        "no_patients" : [1000],
+        "lr" : [1e-6],
         "batch_size" : [1],
     }
 
