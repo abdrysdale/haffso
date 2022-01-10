@@ -139,6 +139,8 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
         "Loss" : criterion.__name__,
         "learning_rate" : learning_rate,
         "tolerance" : tol,
+        "channel_scale" : channel_scale,
+        "kernel_1d" : kernel_1d,
         "Train score" : scores[0],
         "CV score" : scores[1],
         "Test score" : scores[2],
