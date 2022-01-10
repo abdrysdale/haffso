@@ -23,8 +23,8 @@ import matplotlib.pyplot as plt
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from src import Load_Inputs
-from src import Parameter_Estimations
+from haffso import Load_Inputs
+from haffso import Parameter_Estimations
 
 # Stiffness Matrix
 def Stiffness_Matrix(

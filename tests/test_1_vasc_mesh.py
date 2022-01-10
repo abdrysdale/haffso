@@ -11,7 +11,7 @@ import numpy as np
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
-from src import Vasculature_Mesh
+from haffso import Vasculature_Mesh
 
 
 def test_spatial_mesh():

@@ -3,11 +3,52 @@
 
 # Module imports
 import numpy as np
-import matplotlib
 import matplotlib.pyplot as plt
 import torch
 from loguru import logger
 from captum.attr import IntegratedGradients
+
+# Function for testing the model
+def test_model(
+    model,
+    dataloader,
+    **kwargs,
+):
+    """Function for testing the model
+
+    Args:
+        model (torch nn model) : Trained torch nn model
+        dataloader (torch dataloader) : A dataloader object.
+
+    Returns:
+        test_score (float) : Test score for the test examples
+    """
+    logger.debug("Testing model...")
+
+    # Gets the default arguments
+    criterion = kwargs.get("criterion", torch.nn.MSELoss())
+
+    # Checks if cuda is available
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    logger.info("Using {} device", device)
+
+    scores = []
+    with torch.no_grad():
+        for _, (X, Y) in enumerate(dataloader):  # pylint: disable=invalid-name
+
+            # Transfers to device (hopefully GPU)
+            local_batch = X.float().to(device)
+            local_labels = Y.float().to(device)
+
+            outputs = model(local_batch)
+            loss = criterion(outputs, local_labels)
+            score = np.abs(loss.item() / local_labels.mean().cpu())
+            scores.append(score)
+
+    final_score = np.mean(scores)
+
+    logger.info(f"Model accuracy: {100 * final_score:.4f}%")
+    return final_score
 
 
 def scale_function(means, ranges):
