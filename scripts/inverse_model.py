@@ -40,13 +40,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
 
     # Model parameters
     channels = kwargs.get("channels", [1, 2, 4, 8, 16])
-    channel_scale = kwargs.get("channel_scale", 1)
     kernel_size = kwargs.get("kernel_size", [1, 6])
-    kernel_1d = kwargs.get("kernel_1d", 0)
-
-    # Scales channels and kernel (if needed)
-    channels[1:] = [ chn * channel_scale for chn in channels[1:] ]
-    kernel_size[1] = kernel_1d if kernel_1d else kernel_size[1]
 
     # Training parameters
     epochs = kwargs.get("epochs", 10)
@@ -139,8 +133,8 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
         "Loss" : criterion.__name__,
         "learning_rate" : learning_rate,
         "tolerance" : tol,
-        "channel_scale" : channel_scale,
-        "kernel_1d" : kernel_1d,
+        "channels" : f"{channels}",
+        "kernel_size" : f"{kernel_size}",
         "Train score" : scores[0],
         "CV score" : scores[1],
         "Test score" : scores[2],
@@ -163,21 +157,25 @@ def main(ntask, max_task):
         diagnose=True,
     )
 
-    logger.info(f"Running task {ntask}/{max_task}...")
+    logger.info(f"Running task {ntask+1}/{max_task}...")
     params = {
         "epochs" : [10],
         "no_patients" : [10],
-        "learning_rate" : [1e-3, 1e-6],
+        "learning_rate" : [1e-3],
         "batch_size" : [1],
-	"loss_file" : [f"loss_{ntask}.log"],
-	"fields" : ["youngs_mod"],
-	"channel_scale" : [1],
-	"kernel_1d" : [3],
+        "loss_file" : [f"loss_{ntask}.log"],
+        "fields" : ["youngs_mod"],
+        "channels" : [
+            [1, 2, 4, 8, 16],
+            [1, 4, 8, 16, 32],
+            [1, 8, 16, 32, 64],
+        ],
+        "kernel_size" : [[1, 6]],
     }
     haffso.nn.train.batch_train(
        params, node=ntask, max_nodes=max_task, training_fn=itraining_fn
     )
-    logger.info(f"Task {ntask} completed!")
+    logger.info(f"Task {ntask+1} completed!")
 
 if __name__ == "__main__":
     main() # pylint: disable=no-value-for-parameter
