@@ -3,7 +3,6 @@
 
 # Python Imports
 import os
-import sys
 import datetime
 import re
 
@@ -16,6 +15,49 @@ from torch import nn
 import tqdm
 import h5py
 from loguru import logger
+
+
+class CombinationState:
+    """Combination state to keep track of parameter combinations"""
+
+    def __init__(self, param_dict):
+        """Combination state to keep track of parameter combinations
+
+        Args:
+            param_dict (dict) : A dictionary of parameters to get the combinations for.
+        """
+
+        self.param_dict = param_dict
+        self.key_lens = [len(param_dict[key]) for key in param_dict.keys()]
+        self.ttl_lens = np.prod(self.key_lens)
+        self.state = [0 for _ in self.key_lens]
+
+    def next_state(self):
+        """Gets the next item in the state"""
+
+        for i, length in enumerate(self.key_lens):
+            self.state[i] += 1
+            if self.state[i] >= length:
+                self.state[i] = 0
+            else:
+                return self.state
+
+        # Loops back to original value
+        self.state = [0 for _ in self.key_lens]
+        return self.state
+
+    def get_combinations(self):
+        """Gets the combinations of the all the parameters"""
+
+        param_combinations = []
+        for _ in range(self.ttl_lens):
+            temp_dict = {}
+            for k, key in enumerate(self.param_dict.keys()):
+                temp_dict[key] = self.param_dict[key][self.state[k]]
+            param_combinations.append(temp_dict)
+
+            self.next_state()
+        return param_combinations
 
 
 def train_model(
@@ -147,17 +189,15 @@ def batch_train(params, training_fn, node=0, max_nodes=1):
         return value (bool) : True if successful, False otherwise.
     """
 
-    combinations = get_combinations(params)
+    state = CombinationState(params)
+    combinations = state.get_combinations()
 
-    no_combinations = combinations.shape[1]
-    no_indexes = int(no_combinations / max_nodes)
-    indexes = np.arange(no_indexes) * max_nodes + node
+    no_combinations = state.ttl_lens
+    no_indexes = int(no_combinations / max_nodes - (node + 1) / max_nodes)
+    indexes = np.arange(no_indexes + 1) * max_nodes + node
 
     for idx in indexes:
-        param_dict = {}
-        for i, key in enumerate(params.keys()):
-            param_dict[key] = combinations[i, idx]
-        training_fn(**param_dict)
+        training_fn(**combinations[idx])
 
     return True
 
@@ -175,8 +215,8 @@ def save_model_stats(filename, stats):
 
     new_file = not os.path.exists(filename)
 
-    df = pd.DataFrame(stats, index=[0])
-    df.to_csv(filename, mode="a", header=new_file, index=False)
+    dataframe = pd.DataFrame(stats, index=[0])
+    dataframe.to_csv(filename, mode="a", header=new_file, index=False)
 
     return True
 
