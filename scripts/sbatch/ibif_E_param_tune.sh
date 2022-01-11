@@ -7,15 +7,13 @@
 # Job stderr file
 #SBATCH --error=sbatch_out_param_tune.err.%J
 # Number of tasks
-#SBATCH --ntasks=1
+#SBATCH --ntasks=2
 # Account name
 #SBATCH --account=scw1706
 # Array of nodes
-#SBATCH --array=0-24
+#SBATCH --array=0-1
 # Email alerts
 #SBATCH --mail-user=2026353@swansea.ac.uk
 #SBATCH --mail-type=ALL
 
-no=({0..24})
-
-srun singularity run --bind "$(pwd)":/app --bind "$(pwd)/data":/data haffso.sif python scripts/inverse_model.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
+srun singularity run --bind "$(pwd)":/app --bind "$(pwd)/data":/data haffso.sif python scripts/inverse_model.py -n "$SLURM_ARRAY_TASK_ID" -m 2

@@ -62,7 +62,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
 
     # Gets the training, cv and test datasets
     patient_dir_list = np.array(haffso.nn.dataset.get_patient_dir_list(data_path, no_patients))
-    split_idx = haffso.dataset.split_data(no_patients, split_frac=split_frac, seed=seed)
+    split_idx = haffso.nn.dataset.split_data(no_patients, split_frac=split_frac, seed=seed)
 
     # Sets up the data loader
     dset = haffso.nn.dataset.Full_Field_Dataset(
@@ -154,7 +154,6 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
 def main(ntask, max_task):
     """Main parameter tuning function"""
 
-    # Sets log level
     logger.remove()
     logger.add(
         sys.stderr,
@@ -164,17 +163,21 @@ def main(ntask, max_task):
         diagnose=True,
     )
 
-    # Defines the tuning parameters
+    logger.info(f"Running task {ntask}/{max_task}...")
     params = {
-        "epochs" : [10000],
-        "no_patients" : [1000],
-        "lr" : [1e-6],
+        "epochs" : [10],
+        "no_patients" : [10],
+        "learning_rate" : [1e-3, 1e-6],
         "batch_size" : [1],
+	"loss_file" : [f"loss_{ntask}.log"],
+	"fields" : ["youngs_mod"],
+	"channel_scale" : [1],
+	"kernel_1d" : [3],
     }
-
     haffso.nn.train.batch_train(
        params, node=ntask, max_nodes=max_task, training_fn=itraining_fn
     )
+    logger.info(f"Task {ntask} completed!")
 
 if __name__ == "__main__":
     main() # pylint: disable=no-value-for-parameter

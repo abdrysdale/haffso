@@ -9,16 +9,6 @@ from loguru import logger
 import numpy as np
 import matplotlib.pyplot as plt
 
-# Sets up a logger
-logger.remove()
-handle_id = logger.add(
-    sys.stderr,
-    level="WARNING",
-    colorize=True,
-    backtrace=True,
-    diagnose=True,
-)
-
 # A simple debugging decorator
 # Code snippet taken from:
 # https://realpython.com/inner-functions-what-are-they-good-for/
