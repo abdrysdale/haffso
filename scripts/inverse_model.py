@@ -167,7 +167,7 @@ def main(ntask, max_task):
     params = {
         "epochs" : [10],
         "no_patients" : [10],
-        "learning_rate" : [1e-3, 1e-6],
+        "learning_rate" : [1e-3, 1e-6, 1e-9],
         "batch_size" : [1],
 	"loss_file" : [f"loss_{ntask}.log"],
 	"fields" : ["youngs_mod"],

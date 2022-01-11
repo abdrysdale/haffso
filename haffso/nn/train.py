@@ -150,7 +150,7 @@ def batch_train(params, training_fn, node=0, max_nodes=1):
     combinations = get_combinations(params)
 
     no_combinations = combinations.shape[1]
-    no_indexes = int(no_combinations / max_nodes - node / max_nodes)
+    no_indexes = int(no_combinations / max_nodes)
     indexes = np.arange(no_indexes) * max_nodes + node
 
     for idx in indexes:
