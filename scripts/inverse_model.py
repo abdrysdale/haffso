@@ -144,7 +144,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
 
 @click.command()
 @click.option("-n", "--ntask", default=0, help="Current task number")
-@click.option("-m", "--max_task", default=1, help="Max number of tasks.")
+@click.option("-m", "--max_task", default=1, help="Max number of tasks to be run at once.")
 def main(ntask, max_task):
     """Main parameter tuning function"""
 
@@ -159,9 +159,9 @@ def main(ntask, max_task):
 
     logger.info(f"Running task {ntask+1}/{max_task}...")
     params = {
-        "epochs" : [10000],
+        "epochs" : [30000],
         "no_patients" : [1000],
-        "learning_rate" : [1e-6],
+        "learning_rate" : [1e-3],
         "batch_size" : [1],
         "loss_file" : [f"loss_{ntask}.log"],
         "fields" : ["youngs_mod"],
@@ -173,11 +173,11 @@ def main(ntask, max_task):
             [1, 32, 64, 128, 256],
         ],
         "kernel_size" : [
-		[1, 2], 
-		[1, 3], 
-		[1, 4], 
-		[1, 5], 
-		[1, 6], 
+		[1, 2],
+		[1, 3],
+		[1, 4],
+		[1, 5],
+		[1, 6],
 	],
     }
     haffso.nn.train.batch_train(
