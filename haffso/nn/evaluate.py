@@ -40,7 +40,7 @@ class TrainingStats:
         self,
         field,
         number=10,
-        model_field="model_path",
+        model_field="model_filename",
         data_field="data_path",
     ):
         """Gets the top models path and hdf5 file.

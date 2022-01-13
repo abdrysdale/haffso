@@ -93,7 +93,12 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         self.mesh_file = mesh_file
         self.soln_file = solutions_file
         self.variable_cols = np.array(variable_cols)
-        if not isinstance(fields, type(list)) and not isinstance(fields, type(None)):
+        if (
+            not isinstance(fields, np.ndarray)
+            and not isinstance(fields, list)
+            and not isinstance(fields, tuple)
+            and not isinstance(fields, type(None))
+        ):
             fields = [fields]
         self.fields = fields
 
@@ -155,6 +160,7 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         else:
             mp_output = toml.load(toml_file)
             p_output = np.array([mp_output[field] for field in self.fields])
+            print(self.fields)
             field_pos = np.array(
                 [i for i, val in enumerate(mp_output) if val in self.fields]
             )
@@ -699,8 +705,57 @@ def to_hdf5(dset, filename, save_attrs=None):
     return True
 
 
+def fullfield_from_hdf5(filename, patient_dir_list=None):
+    """Loads in full field dataset from a previous hdf5 file
+
+    Args:
+        filename (str) : Path to the hdf5 file.
+        patient_dir_list (list) : A list of patient directories to load.
+            If None, will load the directories used by saved dataset.
+            Defaults to None.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+    with h5py.File(filename, mode="r") as file:
+        if isinstance(patient_dir_list, type(None)):
+            patient_dir_list = np.char.decode(file["patient_dir_list"][()])
+        global_model_params_path = str(
+            np.char.decode(file["global_model_params_path"][()])
+        )
+        global_mesh_path = str(np.char.decode(file["global_mesh_path"][()]))
+
+        use_pressure = file["use_pressure"][()]
+        toml_file = str(np.char.decode(file["toml_file"][()]))
+        mesh_file = str(np.char.decode(file["mesh_file"][()]))
+        soln_file = str(np.char.decode(file["soln_file"][()]))
+
+        variable_cols = np.char.decode(file["variable_cols"][()])
+
+        var_mean = file["var_mean"][()]
+        var_stdev = file["var_stdev"][()]
+
+        fields = [np.char.decode(field) for field in file["fields"][()]]
+
+    dset = Full_Field_Dataset(
+        patient_dir_list,
+        global_model_params_path,
+        global_mesh_path,
+        use_pressure=use_pressure,
+        model_params_file=toml_file,
+        mesh_file=mesh_file,
+        solutions_file=soln_file,
+        variable_cols=variable_cols,
+        var_mean=var_mean,
+        var_stdev=var_stdev,
+        fields=fields,
+    )
+
+    return dset
+
+
 def pointwise_from_hdf5(filename, patient_dir_list=None):
-    """Loads in dataset from a previous hdf5 file
+    """Loads in pointwise dataset from a previous hdf5 file
 
     Args:
         filename (str) : Path to the hdf5 file.
