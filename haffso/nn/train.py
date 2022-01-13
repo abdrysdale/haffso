@@ -99,7 +99,7 @@ def train_model(
 
     # Sets up epoch output
     loss = 0
-    running_loss = 0
+    running_loss = []
     with open(loss_file, "w") as file:
         pass
     loss_log = open(loss_file, "a", buffering=1)
@@ -120,14 +120,14 @@ def train_model(
             loss.backward()
             optimiser.step()
 
-            running_loss += np.abs(loss.item() / local_labels.mean().cpu())
+            running_loss.append(np.abs(loss.item() / local_labels.mean().cpu()))
 
         # Displays loss
-        loss = running_loss / len(dataloader)
+        loss = np.mean(running_loss)
         t.set_description(f"Loss: {100 * loss:.4}%")
         t.refresh()
-        running_loss = 0
-        loss_log.write(f"{loss.numpy()}\n")
+        running_loss = []
+        loss_log.write(f"{loss}\n")
         if loss < tol and epoch:  # Breaks if within tolerance
             break
 
