@@ -1,0 +1,15 @@
+#! /usr/bin/env bash
+# Pre push hook
+
+TEST_DIR="tests/"
+container_name="haffso:latest"
+
+# Tests the code
+echo "Testing code..."
+docker run -v "$(pwd)":/app ${container_name} python -m pytest ${TEST_DIR}
+return_code=$?
+
+# Adds the coverage files
+git add htmlcov/
+
+exit ${return_code}
