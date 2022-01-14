@@ -735,7 +735,7 @@ def fullfield_from_hdf5(filename, patient_dir_list=None):
         var_mean = file["var_mean"][()]
         var_stdev = file["var_stdev"][()]
 
-        fields = [np.char.decode(field) for field in file["fields"][()]]
+        fields = [field.decode("utf-8") for field in file["fields"][()]]
 
     dset = Full_Field_Dataset(
         patient_dir_list,
