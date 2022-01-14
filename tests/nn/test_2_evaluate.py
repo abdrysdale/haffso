@@ -28,7 +28,7 @@ def test_TrainingStats():
     )
 
     assert isinstance(diff, type(None))
-    assert stats.get_top_models("CV score")
+    assert stats.get_top_models("CV score", model_field="model_path")
 
 
 if __name__ == "__main__":
