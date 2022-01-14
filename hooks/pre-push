@@ -7,7 +7,7 @@ TFLAGS="-x"
 
 # Tests the code
 echo "Testing code..."
-docker run -v "$(pwd)":/app ${container_name} pytest ${TFLAGS} ${TEST_DIR}
+docker run -v "$(pwd)":/app ${container_name} python -m pytest ${TFLAGS} ${TEST_DIR}
 return_code=$?
 
 # Adds the coverage files
