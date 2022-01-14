@@ -160,7 +160,6 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         else:
             mp_output = toml.load(toml_file)
             p_output = np.array([mp_output[field] for field in self.fields])
-            print(self.fields)
             field_pos = np.array(
                 [i for i, val in enumerate(mp_output) if val in self.fields]
             )
