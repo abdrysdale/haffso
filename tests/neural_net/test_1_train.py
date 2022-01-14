@@ -85,6 +85,10 @@ def test_load_fullfield():
     dset_path = "tests/test_data/dset.hdf5"
     dset = dataset.fullfield_from_hdf5(dset_path)
 
+    logger.warning(
+        "Currently only testing dset object exists.\n"
+        "Be careful when changing the functionality of the dataset loading."
+    )
     assert dset
 
 
