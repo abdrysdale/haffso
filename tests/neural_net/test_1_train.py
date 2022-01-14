@@ -85,7 +85,7 @@ def test_load_fullfield():
     dset_path = "tests/test_data/dset.hdf5"
     dset = dataset.fullfield_from_hdf5(dset_path)
 
-    assert dset[0]
+    assert dset
 
 
 if __name__ == "__main__":
