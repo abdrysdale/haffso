@@ -704,37 +704,46 @@ def to_hdf5(dset, filename, save_attrs=None):
     return True
 
 
-def fullfield_from_hdf5(filename, patient_dir_list=None):
+def fullfield_from_hdf5(filename, **kwargs):
     """Loads in full field dataset from a previous hdf5 file
 
     Args:
         filename (str) : Path to the hdf5 file.
-        patient_dir_list (list) : A list of patient directories to load.
-            If None, will load the directories used by saved dataset.
-            Defaults to None.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
     with h5py.File(filename, mode="r") as file:
-        if isinstance(patient_dir_list, type(None)):
-            patient_dir_list = np.char.decode(file["patient_dir_list"][()])
-        global_model_params_path = str(
-            np.char.decode(file["global_model_params_path"][()])
+        patient_dir_list = kwargs.get(
+            "patient_dir_list",
+            np.char.decode(file["patient_dir_list"][()]),
         )
-        global_mesh_path = str(np.char.decode(file["global_mesh_path"][()]))
+        global_model_params_path = kwargs.get(
+            "global_model_params_path",
+            str(np.char.decode(file["global_model_params_path"][()])),
+        )
+        global_mesh_path = kwargs.get(
+            "global_mesh_path",
+            str(np.char.decode(file["global_mesh_path"][()])),
+        )
 
-        use_pressure = file["use_pressure"][()]
-        toml_file = str(np.char.decode(file["toml_file"][()]))
-        mesh_file = str(np.char.decode(file["mesh_file"][()]))
-        soln_file = str(np.char.decode(file["soln_file"][()]))
+        use_pressure = kwargs.get("use_pressure", file["use_pressure"][()])
+        toml_file = kwargs.get("toml_file", str(np.char.decode(file["toml_file"][()])))
+        mesh_file = kwargs.get("mesh_file", str(np.char.decode(file["mesh_file"][()])))
+        soln_file = kwargs.get("soln_file", str(np.char.decode(file["soln_file"][()])))
 
-        variable_cols = np.char.decode(file["variable_cols"][()])
+        variable_cols = kwargs.get(
+            "variable_cols",
+            np.char.decode(file["variable_cols"][()]),
+        )
 
-        var_mean = file["var_mean"][()]
-        var_stdev = file["var_stdev"][()]
+        var_mean = kwargs.get("var_mean", file["var_mean"][()])
+        var_stdev = kwargs.get("var_stdev", file["var_stdev"][()])
 
-        fields = [field.decode("utf-8") for field in file["fields"][()]]
+        fields = kwargs.get(
+            "fields",
+            [field.decode("utf-8") for field in file["fields"][()]],
+        )
 
     dset = Full_Field_Dataset(
         patient_dir_list,
