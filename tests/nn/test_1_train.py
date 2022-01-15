@@ -94,7 +94,7 @@ def test_load_fullfield():
         "Currently only testing dset object exists.\n"
         "Be careful when changing the functionality of the dataset loading."
     )
-    assert dset
+    assert dset[0]
 
 
 if __name__ == "__main__":
