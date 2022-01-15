@@ -4,9 +4,70 @@
 # Module imports
 import numpy as np
 import matplotlib.pyplot as plt
+import pandas as pd
 import torch
 from loguru import logger
 from captum.attr import IntegratedGradients
+
+
+class TrainingStats:
+    def __init__(self, path):
+        """Loads in model training stats from a stats file
+
+        Args:
+            path (str) : Path to a csv stats file.
+        """
+
+        self.path = path
+        self.data = pd.read_csv(path)
+
+    def top(self, field, number=10):
+        """Gets the top models.
+
+        Args:
+            fields (str) : The field to sort by
+            number (int, optional) : The number of results to be included.
+                Defaults to 10.
+
+        Returns:
+            sorted_data (pandas dataframe) : Sorted dataframe.
+        """
+
+        sorted_data = self.data.sort_values(field, axis=0, ascending=True)
+        return sorted_data.iloc[:number, :]
+
+    def get_top_models(
+        self,
+        field,
+        number=10,
+        model_field="model_filename",
+        data_field="data_path",
+    ):
+        """Gets the top models path and hdf5 file.
+
+        Args:
+            fields (str) : The field to sort by
+            number (int, optional) : The number of results to be included.
+                Defaults to 10.
+            model_field (str, optional) : The field of the model path in the csv file.
+                Defaults to "model_path".
+            data_field (str, optional) : The field of the data path in the csv file.
+                Defaults to "data_path".
+
+        Returns:
+            sorted_data (list) : Sorted list of the model paths and fields.
+        """
+
+        top_df = self.top(field, number=number)
+
+        sorted_data = []
+        for i in range(top_df.shape[0]):
+            sorted_data.append(
+                [top_df[model_field].iloc[i], top_df[data_field].iloc[i]]
+            )
+
+        return sorted_data
+
 
 # Function for testing the model
 def test_model(

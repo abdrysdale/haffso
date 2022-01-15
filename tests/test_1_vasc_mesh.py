@@ -71,6 +71,7 @@ def test_temporal_mesh():
     inflow = t
     inlet_pres = t
     outlet_pres = t
+    tol = 1e-15
 
     # Sets the object variables
     vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(load_params=False)
@@ -96,9 +97,9 @@ def test_temporal_mesh():
         num=int((t[-1] + dt) / dt),
         endpoint=True,
     )
-    assert np.all(inflow_interpolated == inflow_true)
-    assert np.all(inlet_pres_interpolated == inflow_true)
-    assert np.all(outlet_pres_interpolated == inflow_true)
+    assert np.all(np.abs(inflow_interpolated - inflow_true) < tol)
+    assert np.all(np.abs(inlet_pres_interpolated - inflow_true) < tol)
+    assert np.all(np.abs(outlet_pres_interpolated - inflow_true) < tol)
 
 
 def test_nodal_mesh():

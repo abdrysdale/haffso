@@ -79,6 +79,20 @@ def test_combinations():
         assert combinations[i] == correct_combinations[i]
 
 
+def test_load_fullfield():
+    """Tests loading of fullfield data from hdf5"""
+
+    dset_path = "tests/test_data/dset.hdf5"
+    dset = dataset.fullfield_from_hdf5(
+        dset_path,
+        patient_dir_list=["tests/test_data/patient_0001"],
+        global_model_params_path="data/VPD_bifurcation_E/global_model_params.toml",
+        global_mesh_path="data/VPD_bifurcation_E/global_mesh.xls",
+    )
+
+    assert dset[0]
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing neural network training...")
