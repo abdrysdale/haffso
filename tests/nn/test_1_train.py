@@ -90,10 +90,6 @@ def test_load_fullfield():
         global_mesh_path="data/VPD_bifurcation_E/global_mesh.xls",
     )
 
-    logger.warning(
-        "Currently only testing dset object exists.\n"
-        "Be careful when changing the functionality of the dataset loading."
-    )
     assert dset[0]
 
 
