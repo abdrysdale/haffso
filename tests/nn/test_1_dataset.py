@@ -74,9 +74,32 @@ def test_load_fullfield():
     assert dset[0]
 
 
+def test_interpolate_image():
+
+    tol = 1e-12
+
+    x = np.arange(2, 11, 2)
+    y = np.arange(2, 21, 2)
+    image = np.zeros((y.size, x.size))
+    image += x
+    image *= y[:, None]
+    new_dims = [19, 9]
+
+    new_image = dataset.interpolate_image(image, new_dims)
+
+    x_co = np.arange(2, 11)
+    y_co = np.arange(2, 21)
+    correct_output = np.zeros((y_co.size, x_co.size))
+    correct_output += x_co
+    correct_output *= y_co[:, None]
+
+    assert np.all(np.abs(new_image - correct_output) < tol)
+
+
 if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
     test_dataset()
     test_load_fullfield()
+    test_interpolate_image()
     logger.info("haffso.nn.dataset module passed!")

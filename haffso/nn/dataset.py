@@ -7,6 +7,7 @@ import sys
 
 # Module imports
 import numpy as np
+import scipy
 import pandas as pd
 import torch
 import torch.utils.data
@@ -886,3 +887,13 @@ def interpolate_image(image, new_dims):
         new_image (ndarray) : Interpolated version of image with
             a shape of new_dims.
     """
+
+    y_old = np.linspace(0, image.shape[0], num=image.shape[0])
+    x_old = np.linspace(0, image.shape[1], num=image.shape[1])
+    f_int = scipy.interpolate.RectBivariateSpline(y_old, x_old, image)
+
+    y_new = np.linspace(0, image.shape[0], num=new_dims[0])
+    x_new = np.linspace(0, image.shape[1], num=new_dims[1])
+    new_image = f_int(y_new, x_new)
+
+    return new_image
