@@ -126,7 +126,8 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     stats = {
         "model_filename": save_key,
         "model_save_dir" : model_save_dir,
-        "data_path": f"{data_path} ({no_patients})",
+        "data_path": f"{data_path}",
+        "no_patients" : no_patients,
         "batch_size" : batch_size,
         "Image size" : f"{dset[0][0].shape}",
         "Train size" : len(split_idx[0]),
