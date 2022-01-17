@@ -23,7 +23,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
 
     # Model saving parameters
     model_name = kwargs.get("model_name", "simple_bifurcation_E")
-    model_save_dir = kwargs.get("model_save_dir", "/app/data/models/")
+    model_save_dir = kwargs.get("model_save_dir", f"/app/data/models/{model_name}")
     model_stats_file = kwargs.get("model_stats_file", f"/app/data/models/stats_{model_name}.csv")
 
     # Debug parameters
@@ -53,6 +53,9 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     batch_size = kwargs.get("batch_size", 1)
     shuffle = kwargs.get("shuffle", True)
     num_workers = kwargs.get("num_workers", 1)
+
+    # Creates the model directory (if it doesn't already exists)
+    os.makedirs(model_save_dir, exist_ok=True)
 
     # Gets the training, cv and test datasets
     patient_dir_list = np.array(haffso.nn.dataset.get_patient_dir_list(data_path, no_patients))
@@ -123,7 +126,8 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     stats = {
         "model_filename": save_key,
         "model_save_dir" : model_save_dir,
-        "data_path": f"{data_path} ({no_patients})",
+        "data_path": f"{data_path}",
+        "no_patients" : no_patients,
         "batch_size" : batch_size,
         "Image size" : f"{dset[0][0].shape}",
         "Train size" : len(split_idx[0]),
@@ -159,25 +163,26 @@ def main(ntask, max_task):
 
     logger.info(f"Running task {ntask+1}/{max_task}...")
     params = {
-        "epochs" : [30000],
-        "no_patients" : [1000],
+        "model_name" : ["ibif_E_test"],
+        "epochs" : [3],
+        "no_patients" : [10],
         "learning_rate" : [1e-3],
         "batch_size" : [1],
         "loss_file" : [f"loss_{ntask}.log"],
         "fields" : ["youngs_mod"],
         "channels" : [
             [1, 2, 4, 8, 16],
-            [1, 4, 8, 16, 32],
-            [1, 8, 16, 32, 64],
-            [1, 16, 32, 64, 128],
-            [1, 32, 64, 128, 256],
+#            [1, 4, 8, 16, 32],
+#            [1, 8, 16, 32, 64],
+#            [1, 16, 32, 64, 128],
+#            [1, 32, 64, 128, 256],
         ],
         "kernel_size" : [
 		[1, 2],
 		[1, 3],
-		[1, 4],
-		[1, 5],
-		[1, 6],
+#		[1, 4],
+#		[1, 5],
+#		[1, 6],
 	],
     }
     haffso.nn.train.batch_train(

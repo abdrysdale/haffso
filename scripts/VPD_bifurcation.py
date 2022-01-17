@@ -1,4 +1,4 @@
-""" Builds a virtual patient database for the ADAN56 network. """
+"""Builds a virtual patient database for the ADAN56 network.""" # pylint: disable=invalid-name
 
 #! /usr/bin/env python
 
@@ -19,6 +19,7 @@ import haffso
 @click.option("-n", "--ntask", default=1, help="Current task number")
 @click.option("-m", "--max_task", default=1, help="Max number of tasks.")
 def main(ntask, max_task):
+    """Main script for generating a virtual patient database"""
 
     # Sets log level
     logger.remove()
@@ -53,4 +54,4 @@ def main(ntask, max_task):
 
 if __name__ == "__main__":
 
-    main()
+    main() # pylint: disable=no-value-for-parameter
