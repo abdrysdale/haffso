@@ -23,7 +23,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
 
     # Model saving parameters
     model_name = kwargs.get("model_name", "simple_bifurcation_E")
-    model_save_dir = kwargs.get("model_save_dir", "/app/data/models/")
+    model_save_dir = kwargs.get("model_save_dir", f"/app/data/models/{model_name}")
     model_stats_file = kwargs.get("model_stats_file", f"/app/data/models/stats_{model_name}.csv")
 
     # Debug parameters
@@ -53,6 +53,9 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     batch_size = kwargs.get("batch_size", 1)
     shuffle = kwargs.get("shuffle", True)
     num_workers = kwargs.get("num_workers", 1)
+
+    # Creates the model directory (if it doesn't already exists)
+    os.makedirs(model_save_dir, exist_ok=True)
 
     # Gets the training, cv and test datasets
     patient_dir_list = np.array(haffso.nn.dataset.get_patient_dir_list(data_path, no_patients))
@@ -159,6 +162,7 @@ def main(ntask, max_task):
 
     logger.info(f"Running task {ntask+1}/{max_task}...")
     params = {
+        "model_name" : ["ibif_E_test"],
         "epochs" : [3],
         "no_patients" : [10],
         "learning_rate" : [1e-3],
