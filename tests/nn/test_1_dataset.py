@@ -72,3 +72,11 @@ def test_load_fullfield():
     )
 
     assert dset[0]
+
+
+if __name__ == "__main__":
+
+    logger.debug("Testing haffso.nn.dataset module...")
+    test_dataset()
+    test_load_fullfield()
+    logger.info("haffso.nn.dataset module passed!")
