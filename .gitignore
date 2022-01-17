@@ -11,3 +11,4 @@ figures/
 *.hdf5
 *.pth
 *.ipynb_checkpoints
+*data/models/*test*

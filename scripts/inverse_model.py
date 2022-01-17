@@ -34,6 +34,7 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     toml_file = kwargs.get("toml_file", "/data/VPD_bifurcation_E/global_model_params.toml")
     mesh_file = kwargs.get("mesh_file", "/data/VPD_bifurcation_E/global_mesh.xls")
     fields = kwargs.get("fields", "youngs_mod")
+    output_dims = kwargs.get("output_dims", None)
     no_patients = kwargs.get("no_patients", 10)
     split_frac = kwargs.get("split_frac", [0.8, 0.1, 0.1])
     seed = kwargs.get("seed", 42)
@@ -170,6 +171,7 @@ def main(ntask, max_task):
         "batch_size" : [1],
         "loss_file" : [f"loss_{ntask}.log"],
         "fields" : ["youngs_mod"],
+        "output_dims" : [[256, 256]],
         "channels" : [
             [1, 2, 4, 8, 16],
 #            [1, 4, 8, 16, 32],
@@ -178,11 +180,11 @@ def main(ntask, max_task):
 #            [1, 32, 64, 128, 256],
         ],
         "kernel_size" : [
-		[1, 2],
-		[1, 3],
-#		[1, 4],
-#		[1, 5],
-#		[1, 6],
+		[2, 2],
+		[3, 3],
+#		[4, 4],
+#		[5, 5],
+#		[6, 6],
 	],
     }
     haffso.nn.train.batch_train(
