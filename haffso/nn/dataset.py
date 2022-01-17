@@ -873,3 +873,16 @@ def split_data(total_length, split_frac=None, seed=0):
     )
 
     return np.sort(train_idx), np.sort(cv_idx), np.sort(test_idx)
+
+
+def interpolate_image(image, new_dims):
+    """Interpolates the image to conform to new dimension size
+
+    Args:
+        image (ndarray) : ndarray of the input image.
+        new_dims (ndarray) : New size of each dimension.
+
+    Returns:
+        new_image (ndarray) : Interpolated version of image with
+            a shape of new_dims.
+    """
