@@ -171,7 +171,7 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
             p_output /= self.mp_dist[field_pos, 1]
 
         # Interpolates the image into the correct shape (if needed)
-        if isinstance(self.output_dims, type(None)):
+        if not isinstance(self.output_dims, type(None)):
             p_input = interpolate_image(p_input, self.output_dims)
 
         # Reshape to have a channel
