@@ -7,6 +7,7 @@ import sys
 
 # Module imports
 import numpy as np
+import scipy
 import pandas as pd
 import torch
 import torch.utils.data
@@ -43,6 +44,7 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         var_mean=None,
         var_stdev=None,
         fields=None,
+        output_dims=None,
     ):
         """
         Args:
@@ -82,6 +84,10 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
                 as an output.
                 If None, then includes all fields.
                 Defaults to None.
+            output_dims (list, optional) : The desired output dimensions of the image.
+                If None, will use the loaded in image size.
+                If not None, will interpolate the image to obtain the desired size.
+                Defaults to None.
         """
 
         # Assigns class parameters
@@ -101,6 +107,7 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         ):
             fields = [fields]
         self.fields = fields
+        self.output_dims = output_dims
 
         # Loads in model and mesh parameters
         # Gets mean and stdev
@@ -145,9 +152,6 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         p_input -= self.var_mean
         p_input /= self.var_stdev
 
-        # Reshape to have a channel
-        p_input = p_input[None, :, :]
-
         # Gets the outputs
         toml_file = os.path.join(self.patient_dir_list[idx], self.toml_file)
 
@@ -165,6 +169,13 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
             )
             p_output -= self.mp_dist[field_pos, 0]
             p_output /= self.mp_dist[field_pos, 1]
+
+        # Interpolates the image into the correct shape (if needed)
+        if not isinstance(self.output_dims, type(None)):
+            p_input = interpolate_image(p_input, self.output_dims)
+
+        # Reshape to have a channel
+        p_input = p_input[None, :, :]
 
         return p_input, p_output
 
@@ -873,3 +884,26 @@ def split_data(total_length, split_frac=None, seed=0):
     )
 
     return np.sort(train_idx), np.sort(cv_idx), np.sort(test_idx)
+
+
+def interpolate_image(image, new_dims):
+    """Interpolates the image to conform to new dimension size
+
+    Args:
+        image (ndarray) : ndarray of the input image.
+        new_dims (ndarray) : New size of each dimension.
+
+    Returns:
+        new_image (ndarray) : Interpolated version of image with
+            a shape of new_dims.
+    """
+
+    y_old = np.linspace(0, image.shape[0], num=image.shape[0])
+    x_old = np.linspace(0, image.shape[1], num=image.shape[1])
+    f_int = scipy.interpolate.RectBivariateSpline(y_old, x_old, image)
+
+    y_new = np.linspace(0, image.shape[0], num=new_dims[0])
+    x_new = np.linspace(0, image.shape[1], num=new_dims[1])
+    new_image = f_int(y_new, x_new)
+
+    return new_image

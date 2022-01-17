@@ -60,25 +60,6 @@ def test_dataset():
     assert P2[-1, -1] == output
 
 
-def test_combinations():
-
-    # Gets the combinations
-    params = {"a": [[0, 1], [2, 3]], "b": ["foo", "bar"]}
-    state = train.CombinationState(params)
-    combinations = state.get_combinations()
-
-    # Hard coded combinations
-    correct_combinations = [
-        {"a": [0, 1], "b": "foo"},
-        {"a": [2, 3], "b": "foo"},
-        {"a": [0, 1], "b": "bar"},
-        {"a": [2, 3], "b": "bar"},
-    ]
-
-    for i in range(len(correct_combinations)):
-        assert combinations[i] == correct_combinations[i]
-
-
 def test_load_fullfield():
     """Tests loading of fullfield data from hdf5"""
 
@@ -93,9 +74,32 @@ def test_load_fullfield():
     assert dset[0]
 
 
+def test_interpolate_image():
+
+    tol = 1e-12
+
+    x = np.arange(2, 11, 2)
+    y = np.arange(2, 21, 2)
+    image = np.zeros((y.size, x.size))
+    image += x
+    image *= y[:, None]
+    new_dims = [19, 9]
+
+    new_image = dataset.interpolate_image(image, new_dims)
+
+    x_co = np.arange(2, 11)
+    y_co = np.arange(2, 21)
+    correct_output = np.zeros((y_co.size, x_co.size))
+    correct_output += x_co
+    correct_output *= y_co[:, None]
+
+    assert np.all(np.abs(new_image - correct_output) < tol)
+
+
 if __name__ == "__main__":
 
-    logger.debug("Testing neural network training...")
+    logger.debug("Testing haffso.nn.dataset module...")
     test_dataset()
-    test_combinations()
-    logger.info("Neural network training passed!")
+    test_load_fullfield()
+    test_interpolate_image()
+    logger.info("haffso.nn.dataset module passed!")
