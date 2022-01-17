@@ -7,7 +7,7 @@
 # Job stderr file
 #SBATCH --error=sbatch_out_param_tune.err.%J
 # Number of tasks
-#SBATCH --ntasks=25
+#SBATCH --ntasks=1
 # Account name
 #SBATCH --account=scw1706
 # Array of nodes
