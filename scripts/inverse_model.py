@@ -159,25 +159,25 @@ def main(ntask, max_task):
 
     logger.info(f"Running task {ntask+1}/{max_task}...")
     params = {
-        "epochs" : [30000],
-        "no_patients" : [1000],
+        "epochs" : [3],
+        "no_patients" : [10],
         "learning_rate" : [1e-3],
         "batch_size" : [1],
         "loss_file" : [f"loss_{ntask}.log"],
         "fields" : ["youngs_mod"],
         "channels" : [
             [1, 2, 4, 8, 16],
-            [1, 4, 8, 16, 32],
-            [1, 8, 16, 32, 64],
-            [1, 16, 32, 64, 128],
-            [1, 32, 64, 128, 256],
+#            [1, 4, 8, 16, 32],
+#            [1, 8, 16, 32, 64],
+#            [1, 16, 32, 64, 128],
+#            [1, 32, 64, 128, 256],
         ],
         "kernel_size" : [
 		[1, 2],
 		[1, 3],
-		[1, 4],
-		[1, 5],
-		[1, 6],
+#		[1, 4],
+#		[1, 5],
+#		[1, 6],
 	],
     }
     haffso.nn.train.batch_train(

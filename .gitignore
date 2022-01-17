@@ -8,6 +8,6 @@ figures/
 *.err*
 *.out*
 *sbatch_out*
-data/*.hdf5
+*.hdf5
 *.pth
 *.ipynb_checkpoints
