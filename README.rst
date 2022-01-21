@@ -1,5 +1,5 @@
 ===============================================
-**Ha**emodynamic **F**ast **F**luid **So**lver
+HAemodynamic Fast Fluid SOlver
 ===============================================
 
 Or *haffso* for short.
