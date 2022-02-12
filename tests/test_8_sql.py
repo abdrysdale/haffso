@@ -1,0 +1,58 @@
+"""Tests for the sql module"""
+#! /usr/bin/env python
+
+# Python imports
+import os
+
+# Module imports
+from loguru import logger
+
+# Local imports
+from haffso import sql
+
+
+def test_create_database():
+    """Tests the creation of a database table"""
+
+    db_file = "tests/test_data/test_db.sqlite3"
+    table_name = "test"
+    table_dict = {
+        "foo": "TEXT",
+        "bar": "INTEGER",
+        "boo": "REAL",
+        "far": "BLOB",
+    }
+
+    # Check creation
+    if os.path.exists(db_file):
+        os.remove(db_file)
+    connection = sql.connect_to_database(db_file)
+    assert sql.create_database(
+        connection, table_name=table_name, table_dict=table_dict, index=True
+    )
+
+    # Checks adding
+    data_dict = table_dict.copy()
+    data_dict["foo"] = "foo"
+    data_dict["bar"] = 0
+    data_dict["boo"] = 3.14
+    data_dict["far"] = "blobby"
+    assert sql.add_to_database(connection, data_dict, table_name=table_name)
+
+    # Checks fetching of results
+    results = sql.get_from_db(connection, table_name, "foo", "foo")
+    for i, key in enumerate(list(data_dict.keys())):
+        assert data_dict[key] == results[0][i + 1]
+
+    # Checks auto indexing
+    assert sql.add_to_database(connection, data_dict, table_name=table_name)
+    results = sql.get_from_db(connection, table_name, "foo", "foo")
+    for i, result in enumerate(results):
+        assert result[0] == i + 1
+
+
+if __name__ == "__main__":
+
+    logger.debug("Testing the sql module...")
+    test_create_database()
+    logger.info("sql module passed all testing!")
