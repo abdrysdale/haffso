@@ -5,6 +5,7 @@
 import os
 import sys
 import multiprocessing
+import json
 
 # Module imports
 import numpy as np
@@ -50,7 +51,7 @@ def main(): # pylint: disable=too-many-locals
     criterion = nn.MSELoss
     optim = torch.optim.AdamW
     learning_rate = 1e-3
-    epochs = 10
+    epochs = 1
 
     hidden_size = None
     hidden_layers = 3
@@ -124,6 +125,7 @@ def main(): # pylint: disable=too-many-locals
         )
 
     table_dict = {
+        "rowid":  "INTEGER UNIQUE",
         "model_path" : "TEXT",
         "dataset_path" : "TEXT",
         "no_patients" : "INTEGER",
@@ -150,10 +152,24 @@ def main(): # pylint: disable=too-many-locals
 
     # Saves the model
     model_path = haffso.nn.train.save_model(model, model_name, model_save_dir)
+    save_key = model_path.split('/')[-1].split(".")[0]
 
     # Saves the dataset
-    data_path = os.path.join(model_save_dir, f"{model_path.split('/')[-1]}.hdf5")
+    data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
     dset.to_hdf5(data_path)
+
+    # Saves the arrays
+    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.npy")
+    np.save(running_loss_path, running_loss)
+
+    train_patients_path = os.path.join(model_save_dir, f"{save_key}_train_patients.npy")
+    np.save(train_patients_path, patient_dir_list[split_indexes[0]])
+
+    cv_patients_path = os.path.join(model_save_dir, f"{save_key}_cv_patients.npy")
+    np.save(cv_patients_path, patient_dir_list[split_indexes[1]])
+
+    test_patients_path = os.path.join(model_save_dir, f"{save_key}_test_patients.npy")
+    np.save(test_patients_path, patient_dir_list[split_indexes[2]])
 
     # Saves the stats
     stats = {
@@ -174,10 +190,10 @@ def main(): # pylint: disable=too-many-locals
         "train_score": scores[0],
         "cv_score": scores[1],
         "test_score": scores[2],
-        "running_loss": running_loss,
-        "train_patients": patient_dir_list[split_indexes[0]],
-        "cv_patients": patient_dir_list[split_indexes[1]],
-        "test_patients": patient_dir_list[split_indexes[2]],
+        "running_loss": running_loss_path,
+        "train_patients": train_patients_path,
+        "cv_patients": cv_patients_path,
+        "test_patients": test_patients_path,
     }
     stats_db.add(stats)
 

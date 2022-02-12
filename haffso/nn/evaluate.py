@@ -51,7 +51,7 @@ class StatsDB:
                     "train_score" : "REAL",
                     "cv_score" : "REAL",
                     "test_score" : "REAL",
-                    "running_loss" : "BLOB",
+                    "running_loss" : "array",
                 }
                 Defaults to None.
         """
@@ -91,7 +91,7 @@ class StatsDB:
                     "train_score": "REAL",
                     "cv_score": "REAL",
                     "test_score": "REAL",
-                    "running_loss": "BLOB",
+                    "running_loss": "array",
                 }
             sql.create_database(
                 self.connection,
