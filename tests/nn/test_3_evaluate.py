@@ -37,7 +37,7 @@ def test_statsDB():
     db_path = "tests/test_data/stats.sqlite3"
     table_name = "stats"
     table_dict = {
-        "rowid" : "INTEGER UNIQUE",
+        "rowid": "INTEGER UNIQUE",
         "model_path": "TEXT",
         "dataset_path": "TEXT",
         "no_patients": "INTEGER",

@@ -248,8 +248,9 @@ def get_tables(connection):
         table_names.append(name[0])
     return table_names
 
+
 def adapt_array(arr):
-    """ Converts array into text for sqlite3 database.
+    """Converts array into text for sqlite3 database.
     Code taken from:
     http://stackoverflow.com/a/31312102/190597 (SoulNibbler)
 
@@ -257,15 +258,16 @@ def adapt_array(arr):
         arr (ndarray) : Array to convert into text.
 
     Returns:
-       text_arr (str) : String to store in sqlite3 database. 
+       text_arr (str) : String to store in sqlite3 database.
     """
     out = io.BytesIO()
     np.save(out, arr)
     out.seek(0)
     return sqlite3.Binary(out.read())
 
+
 def convert_array(text):
-    """ Converts text into array from an sqlite3 database.
+    """Converts text into array from an sqlite3 database.
 
     Code taken from:
     http://stackoverflow.com/a/31312102/190597 (SoulNibbler)
@@ -273,6 +275,7 @@ def convert_array(text):
     out = io.BytesIO(text)
     out.seek(0)
     return np.load(out)
+
 
 def register_array_converter():
     """Registers the conversion of array to text and visa versa"""
