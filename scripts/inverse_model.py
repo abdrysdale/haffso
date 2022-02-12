@@ -42,6 +42,10 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
     # Model parameters
     channels = kwargs.get("channels", [1, 2, 4, 8, 16])
     kernel_size = kwargs.get("kernel_size", [1, 6])
+    pool_size = kwargs.get("pool_size", 2)
+    pool_fn = kwargs.get("pool_fn", torch.nn.MaxPool2d)
+    dense_sizes = kwargs.get("dense_sizes", [32])
+    dropout_prob = kwargs.get("dropout_prob", 0.2)
 
     # Training parameters
     epochs = kwargs.get("epochs", 10)
@@ -82,6 +86,10 @@ def itraining_fn(**kwargs): # pylint: disable=too-many-locals
             no_outputs=1,
             chs=channels,
             kernel_size=kernel_size,
+            pool_size=pool_size,
+            pool_fn=pool_fn,
+            dense_sizes=dense_sizes,
+            dropout_prob=dropout_prob,
     )
 
     # Trains the model
@@ -165,27 +173,24 @@ def main(ntask, max_task):
     logger.info(f"Running task {ntask+1}/{max_task}...")
     params = {
         "model_name" : ["ibif_E_test"],
-        "epochs" : [3],
-        "no_patients" : [10],
+        "data_path" : ["/data/VPD_bifurcation_E_2/"],
+        "epochs" : [1000],
+        "no_patients" : [1000],
         "learning_rate" : [1e-3],
         "batch_size" : [1],
         "loss_file" : [f"loss_{ntask}.log"],
         "fields" : ["youngs_mod"],
-        "output_dims" : [[256, 256]],
+        "output_dims" : [[160, 160]],
         "channels" : [
-            [1, 2, 4, 8, 16],
-#            [1, 4, 8, 16, 32],
-#            [1, 8, 16, 32, 64],
-#            [1, 16, 32, 64, 128],
-#            [1, 32, 64, 128, 256],
+            [1, 32, 64],
         ],
         "kernel_size" : [
-		[2, 2],
-		[3, 3],
-#		[4, 4],
-#		[5, 5],
-#		[6, 6],
-	],
+            [3, 3],
+        ],
+        "pool_size" : [2],
+        "pool_fn" : [torch.nn.MaxPool2d],
+        "dense_sizes" : [[64, 32]],
+        "dropout_prob" : [0.2],
     }
     haffso.nn.train.batch_train(
        params, node=ntask, max_nodes=max_task, training_fn=itraining_fn
