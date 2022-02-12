@@ -15,8 +15,9 @@ from captum.attr import IntegratedGradients
 # Local imports
 from haffso import sql
 
-
 class StatsDB:
+    """Class for the model statistics database"""
+
     def __init__(
         self,
         db_path,
@@ -60,41 +61,41 @@ class StatsDB:
         # Sets internal values
         self.db_path = db_path
         self.table_name = table_name
-
-        if isinstance(table_dict, type(None)):
-            table_dict = {
-                "model_path": "TEXT",
-                "dataset_path": "TEXT",
-                "no_patients": "INTEGER",
-                "batch_size": "INTEGER",
-                "no_features": "TEXT",
-                "train_size": "INTEGER",
-                "cv_size": "INTEGER",
-                "test_size": "INTEGER",
-                "epochs": "INTEGER",
-                "criterion": "TEXT",
-                "learning_rate": "REAL",
-                "layers": "TEXT",
-                "dropout_prob": "REAL",
-                "tolerance": "REAL",
-                "train_score": "REAL",
-                "cv_score": "REAL",
-                "test_score": "REAL",
-                "running_loss": "BLOB",
-            }
-        self.table_dict = table_dict
         self.index = index
 
         self.connection = sql.connect_to_database(db_path)
 
         # Creates the database (if it doesn't exist)
         if not os.path.exists(db_path):
+            if isinstance(table_dict, type(None)):
+                table_dict = {
+                    "model_path": "TEXT",
+                    "dataset_path": "TEXT",
+                    "no_patients": "INTEGER",
+                    "batch_size": "INTEGER",
+                    "no_features": "TEXT",
+                    "train_size": "INTEGER",
+                    "cv_size": "INTEGER",
+                    "test_size": "INTEGER",
+                    "epochs": "INTEGER",
+                    "criterion": "TEXT",
+                    "learning_rate": "REAL",
+                    "layers": "TEXT",
+                    "dropout_prob": "REAL",
+                    "tolerance": "REAL",
+                    "train_score": "REAL",
+                    "cv_score": "REAL",
+                    "test_score": "REAL",
+                    "running_loss": "BLOB",
+                }
             sql.create_database(
                 self.connection,
                 table_name=table_name,
                 table_dict=table_dict,
                 index=index,
             )
+
+        self.table_dict = table_dict
 
     def _check_keys(self, keys):
         """Checks the keys exist in the database
@@ -130,7 +131,16 @@ class StatsDB:
         """
 
         self._check_keys(list(query_dict.keys()))
-        return sql.get_from_db(self.connection, self.table_name, query_dict)
+        results = sql.get_from_db(self.connection, self.table_name, query_dict)
+
+        results_dict_list = []
+        for result in results:
+            result_dict = self.table_dict.copy()
+            for i, key in enumerate(list(result_dict.keys())):
+                result_dict[key] = result[i + self.index]
+            results_dict_list.append(result_dict)
+
+        return results_dict_list
 
 
 class TrainingStats:

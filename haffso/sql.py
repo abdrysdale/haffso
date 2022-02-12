@@ -150,7 +150,7 @@ def add_to_database(
         connection (database connection) : SQLite database connection.
         data_dict (dict) : A dictionary containing the data to add.
         table_name (str, optional) : The table name for the images.
-            Defaults to 'images'.
+            Defaults to 'model_stats'.
         headers (list, optional) : A list of strings that are the table headers.
             Defaults to ("patientid", "dateofexam", "usgestdays",
             "image_number", "image_type", "image").
@@ -177,3 +177,21 @@ def add_to_database(
     cursor.close()
 
     return True
+
+def get_headers(connection, table_name="model_stats"):
+    """Gets the row headers from the sqlite3 connection
+
+    Args:
+        connection (database connection) : SQLite database connection.
+        table_name (str, optional) : The table name for the images.
+            Defaults to 'model_stats'.
+
+    Returns:
+        rows (tuple) : A list of row headers.
+    """
+
+    connection.row_factory = sqlite3.Row
+    cursor = connection.cursor()
+    cursor.execute(f"select * from {table_name}")
+    result = cursor.fetchone()
+    return tuple(result.keys())

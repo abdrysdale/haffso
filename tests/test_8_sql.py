@@ -51,6 +51,10 @@ def test_create_database():
     for i, result in enumerate(results):
         assert result[0] == i + 1
 
+    # Checks getting rows
+    headers = sql.get_headers(connection, table_name=table_name)
+    for i, key in enumerate(list(data_dict.keys())):
+        assert key == headers[i + 1]
 
 if __name__ == "__main__":
 
