@@ -33,9 +33,9 @@ def main(ntask, max_task):
 
 
     # Generates VPD
-    vpd_dir = "/data/VPD_bifurcation_E/"
+    vpd_dir = "/data/VPD_bifurcation_E_2/"
     haffso.VPD.generate_vpd(
-            no_patients=1000,
+            no_patients=100000,
             VPD_dir=vpd_dir,
             patient_dirs=False,
             global_model_params_file=vpd_dir + "global_model_params.toml",
