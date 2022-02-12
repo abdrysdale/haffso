@@ -113,51 +113,25 @@ def create_database(
     return True
 
 
-def get_from_db(connection, table, col_id, value):
+def get_from_db(connection, table, data_dict):
     """Gets a value from a database
 
-    For a given connection, returns an equivalent of the following:
-        values = [v for v in col_id if v == value]
-
-    If col_id and value are lists then will return the values where all constraints are
-    met. That is, values where:
-        values = col_id[0][:] == value[0] and ... and col_id[N][:] == value[N]
-    where N is the length of the lists col_id and value.
-
     Args:
-        sqlite_connection (database connection) : SQLite database connection.
+        connection (database connection) : SQLite database connection.
         table (str) : Name of the table to be queried.
-        col_id (str) : Column id to be queried.
-            If `col_id` is a list, then expects `value` to be a list of the same length.
-        value (str) : Value of query.
-            If `value` is a list, then expects `col_id` to be a list of the same length.
+        data_dict (dict) : Dictionary of the form { "col_id" : "value" } to be retrieved.
 
     Returns:
         results (list) : A list of the matches.
     """
-    # Checks list formatting
-    if isinstance(col_id, type(value)):
-        if isinstance(value, list):
-            if len(value) != len(col_id):
-                logger.error(
-                    f"Expected value {value} to be the same length as col_id {col_id}"
-                )
-                return -1
-        else:
-            col_id = [col_id]
-            value = [value]
-    else:
-        logger.error(
-            "Expected both col_id and value to be of the same type!\n"
-            f"Instead col_id is {type(col_id)} and value is {type(value)}"
-        )
-        return -2
+
+    col_id = tuple(data_dict.keys())
+    params = tuple(data_dict.values())
 
     query = f"Select * from {table} where {col_id[0]} = ?"
     for i in range(1, len(col_id)):
         query += f" AND {col_id[i]} = ?"
 
-    params = tuple(value)
     cursor = connection.cursor()
     cursor.execute(query, params)
     results = cursor.fetchall()
@@ -174,7 +148,7 @@ def add_to_database(
 
     Args:
         connection (database connection) : SQLite database connection.
-        data_dict (dict) : A dictionary containing the following:
+        data_dict (dict) : A dictionary containing the data to add.
         table_name (str, optional) : The table name for the images.
             Defaults to 'images'.
         headers (list, optional) : A list of strings that are the table headers.
