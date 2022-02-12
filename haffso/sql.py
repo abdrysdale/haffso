@@ -25,10 +25,7 @@ def connect_to_database(database):
 
     logger.debug(f"Trying to connect to {database}...\n")
 
-    # Allows saving of array types
-    register_array_converter()
-
-    sqlite_connection = sqlite3.connect(database, detect_types=sqlite3.PARSE_DECLTYPES)
+    sqlite_connection = sqlite3.connect(database)
     cursor = sqlite_connection.cursor()
     version_query = "select sqlite_version()"
     cursor.execute(version_query)
@@ -247,37 +244,3 @@ def get_tables(connection):
     for name in results.fetchall():
         table_names.append(name[0])
     return table_names
-
-
-def adapt_array(arr):
-    """Converts array into text for sqlite3 database.
-    Code taken from:
-    http://stackoverflow.com/a/31312102/190597 (SoulNibbler)
-
-    Args:
-        arr (ndarray) : Array to convert into text.
-
-    Returns:
-       text_arr (str) : String to store in sqlite3 database.
-    """
-    out = io.BytesIO()
-    np.save(out, arr)
-    out.seek(0)
-    return sqlite3.Binary(out.read())
-
-
-def convert_array(text):
-    """Converts text into array from an sqlite3 database.
-
-    Code taken from:
-    http://stackoverflow.com/a/31312102/190597 (SoulNibbler)
-    """
-    out = io.BytesIO(text)
-    out.seek(0)
-    return np.load(out)
-
-
-def register_array_converter():
-    """Registers the conversion of array to text and visa versa"""
-    sqlite3.register_adapter(np.ndarray, adapt_array)
-    sqlite3.register_adapter("array", convert_array)
