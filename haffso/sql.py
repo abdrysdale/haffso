@@ -178,6 +178,7 @@ def add_to_database(
 
     return True
 
+
 def get_headers(connection, table_name="model_stats"):
     """Gets the row headers from the sqlite3 connection
 
@@ -195,3 +196,19 @@ def get_headers(connection, table_name="model_stats"):
     cursor.execute(f"select * from {table_name}")
     result = cursor.fetchone()
     return tuple(result.keys())
+
+
+def get_tables(connection):
+    """Gets the table names from the sqlite3 connection
+
+    Args:
+        connection (database connection) : SQLite database connection.
+
+    Returns:
+        table_names (list) : A list of table names.
+    """
+    results = connection.execute("SELECT name FROM sqlite_master WHERE type='table';")
+    table_names = []
+    for name in results.fetchall():
+        table_names.append(name[0])
+    return table_names
