@@ -15,6 +15,7 @@ from captum.attr import IntegratedGradients
 # Local imports
 from haffso import sql
 
+
 class StatsDB:
     """Class for the model statistics database"""
 
@@ -66,7 +67,13 @@ class StatsDB:
         self.connection = sql.connect_to_database(db_path)
 
         # Creates the database (if it doesn't exist)
-        if not os.path.exists(db_path):
+        if os.path.exists(db_path) and table_name in sql.get_tables(self.connection):
+            headers = sql.get_headers(self.connection, table_name=table_name)
+            table_dict = {}
+            for header in headers:
+                if not header == "INDEX":
+                    table_dict[header] = True
+        else:
             if isinstance(table_dict, type(None)):
                 table_dict = {
                     "model_path": "TEXT",
