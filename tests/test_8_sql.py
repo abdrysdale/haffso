@@ -17,6 +17,7 @@ def test_create_database():
     db_file = "tests/test_data/test_db.sqlite3"
     table_name = "test"
     table_dict = {
+        "rowid": "INTEGER UNIQUE",
         "foo": "TEXT",
         "bar": "INTEGER",
         "boo": "REAL",
@@ -32,6 +33,7 @@ def test_create_database():
     )
 
     # Checks adding
+    table_dict.pop("rowid")
     data_dict = table_dict.copy()
     data_dict["foo"] = "foo"
     data_dict["bar"] = 0

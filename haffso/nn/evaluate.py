@@ -73,6 +73,7 @@ class StatsDB:
         else:
             if isinstance(table_dict, type(None)):
                 table_dict = {
+                    "rowid": "INTEGER UNIQUE",
                     "model_path": "TEXT",
                     "dataset_path": "TEXT",
                     "no_patients": "INTEGER",
@@ -141,7 +142,7 @@ class StatsDB:
         for result in results:
             result_dict = self.table_dict.copy()
             for i, key in enumerate(list(result_dict.keys())):
-                result_dict[key] = result[i + self.index]
+                result_dict[key] = result[i]
             results_dict_list.append(result_dict)
 
         return results_dict_list
