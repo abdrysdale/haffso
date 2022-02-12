@@ -31,7 +31,45 @@ def test_TrainingStats():
     assert stats.get_top_models("CV score", model_field="model_path")
 
 
+def test_statsDB():
+    """Tests the StatsDB class"""
+
+    db_path = "tests/test_data/stats.sqlite3"
+    table_name = "stats"
+    table_dict = {
+        "rowid": "INTEGER UNIQUE",
+        "model_path": "TEXT",
+        "dataset_path": "TEXT",
+        "no_patients": "INTEGER",
+        "train_score": "REAL",
+        "cv_score": "REAL",
+        "test_score": "REAL",
+    }
+
+    if os.path.exists(db_path):
+        os.remove(db_path)
+
+    stats_db = evaluate.StatsDB(db_path, table_name=table_name, table_dict=table_dict)
+    stats_dict = {
+        "model_path": "tests/test_data/model.pth",
+        "dataset_path": "tests/test_data/dset.hdf5",
+        "no_patients": "1000",
+        "train_score": "1e-3",
+        "cv_score": "2e-3",
+        "test_score": "3e-3",
+    }
+    assert stats_db.add(stats_dict)
+
+    another_stats_db = evaluate.StatsDB(
+        db_path, table_name=table_name, table_dict=table_dict
+    )
+    assert another_stats_db.add(stats_dict)
+
+    assert len(another_stats_db.get({"no_patients": 1000})) == 2
+
+
 if __name__ == "__main__":
     logger.debug("Testing evaluate functions...")
+    test_statsDB()
     test_TrainingStats()
     logger.info("Success!")

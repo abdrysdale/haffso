@@ -12,3 +12,5 @@ figures/
 *.pth
 *.ipynb_checkpoints
 *data/models/*test*
+*.sqlite3
+*.npy
