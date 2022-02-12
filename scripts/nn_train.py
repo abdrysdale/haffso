@@ -143,10 +143,10 @@ def main(): # pylint: disable=too-many-locals
         "train_score" : "REAL",
         "cv_score" : "REAL",
         "test_score" : "REAL",
-        "running_loss" : "BLOB",
-        "train_patients": "BLOB",
-        "cv_patients": "BLOB",
-        "test_patients": "BLOB",
+        "running_loss" : "TEXT",
+        "train_patients": "TEXT",
+        "cv_patients": "TEXT",
+        "test_patients": "TEXT",
     }
     stats_db = haffso.nn.evaluate.StatsDB(db_path, table_name=model_name, table_dict=table_dict)
 
