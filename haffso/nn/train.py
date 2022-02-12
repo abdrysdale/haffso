@@ -84,7 +84,6 @@ def train_model(
     learning_rate = kwargs.get("learning_rate", 0.01)
     epochs = kwargs.get("epochs", 100000)
     tol = kwargs.get("tol", 1e-4)
-    loss_file = kwargs.get("loss_file", "loss.log")
     optim = kwargs.get("optim", torch.optim.AdamW)
 
     # Checks if cuda is available
@@ -99,11 +98,8 @@ def train_model(
 
     # Sets up epoch output
     loss = 0
+    loss_array = np.zeros(epochs)
     running_loss = []
-    with open(loss_file, "w") as file:
-        pass
-    loss_log = open(loss_file, "a", buffering=1)
-
     logger.info("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
     for epoch in t:
@@ -126,15 +122,13 @@ def train_model(
         loss = np.mean(running_loss)
         t.set_description(f"Loss: {100 * loss:.4}%")
         t.refresh()
-        running_loss = []
-        loss_log.write(f"{loss}\n")
+        loss_array[epoch] = loss
         if loss < tol and epoch:  # Breaks if within tolerance
             break
 
-    loss_log.close()
     logger.info(f"Finished training with loss: {loss}")
 
-    return model, epoch + 1
+    return model, epoch + 1, loss_array
 
 
 def get_combinations(d):
@@ -239,4 +233,4 @@ def save_model(model, model_name, model_save_dir):
     model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
     torch.save(model, model_path)
 
-    return f"{date}_{model_name}"
+    return model_path

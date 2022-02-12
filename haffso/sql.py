@@ -223,11 +223,10 @@ def get_headers(connection, table_name="model_stats"):
         rows (tuple) : A list of row headers.
     """
 
-    connection.row_factory = sqlite3.Row
     cursor = connection.cursor()
     cursor.execute(f"select * from {table_name}")
-    result = cursor.fetchone()
-    return tuple(result.keys())
+    rows = [description[0] for description in cursor.description]
+    return rows
 
 
 def get_tables(connection):

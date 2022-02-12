@@ -23,13 +23,15 @@ def main(): # pylint: disable=too-many-locals
     """Main training function"""
 
     # File parameters
-    model_name = "simple_bifurcation"
-    model_save_dir = "/app/data/models/"
-    model_stats_file = f"/app/data/models/stats_{model_name}.csv"
+    model_name = "simple_bifurcation_test"
+    model_save_dir = f"/app/data/models/{model_name}/"
+    db_path = f"/app/data/models/{model_name}.sqlite3"
     data_path = "/data/VPD_bifurcation/"
     toml_file = "/data/VPD_bifurcation/global_model_params.toml"
     mesh_file = "/data/VPD_bifurcation/global_mesh.xls"
-    loss_file = "loss.log"
+
+    # Makes the model_save_dir if needed
+    os.makedirs(model_save_dir, exist_ok=True)
 
     # Sets network parameters
     vessels = None
@@ -89,14 +91,13 @@ def main(): # pylint: disable=too-many-locals
     )
 
     # Sets training parameters
-    model, epochs = haffso.nn.train.train_model(
+    model, epochs, running_loss = haffso.nn.train.train_model(
         model,
         dataloader,
         criterion=criterion(),
         learning_rate=learning_rate,
         epochs=epochs,
         tol=tolerance,
-        loss_file=loss_file,
         optim=optim,
     )
 
@@ -122,42 +123,64 @@ def main(): # pylint: disable=too-many-locals
             criterion=criterion(),
         )
 
+    table_dict = {
+        "model_path" : "TEXT",
+        "dataset_path" : "TEXT",
+        "no_patients" : "INTEGER",
+        "batch_size" : "INTEGER",
+        "no_features" : "TEXT",
+        "train_size" : "INTEGER",
+        "cv_size" : "INTEGER",
+        "test_size" : "INTEGER",
+        "epochs" : "INTEGER",
+        "criterion" : "TEXT",
+        "learning_rate" : "REAL",
+        "layers" : "TEXT",
+        "dropout_prob" : "REAL",
+        "tolerance" : "REAL",
+        "train_score" : "REAL",
+        "cv_score" : "REAL",
+        "test_score" : "REAL",
+        "running_loss" : "BLOB",
+        "train_patients": "BLOB",
+        "cv_patients": "BLOB",
+        "test_patients": "BLOB",
+    }
+    stats_db = haffso.nn.evaluate.StatsDB(db_path, table_name=model_name, table_dict=table_dict)
+
     # Saves the model
-    save_key = haffso.nn.train.save_model(model, model_name, model_save_dir)
+    model_path = haffso.nn.train.save_model(model, model_name, model_save_dir)
 
     # Saves the dataset
-    data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
+    data_path = os.path.join(model_save_dir, f"{model_path.split('/')[-1]}.hdf5")
     dset.to_hdf5(data_path)
 
     # Saves the stats
     stats = {
-        "model_filename": save_key,
-        "model_save_dir" : model_save_dir,
-        "data_path": f"{data_path} ({no_patients})",
+        "model_path": model_path,
+        "dataset_path": f"{data_path}",
+        "no_patients": no_patients,
         "batch_size": batch_size,
-        "No features": dset[0][0].size,
-        "Train size": len(split_indexes[0]),
-        "CV size": len(split_indexes[1]),
-        "Test size": len(split_indexes[2]),
+        "no_features": dset[0][0].size,
+        "train_size": len(split_indexes[0]),
+        "cv_size": len(split_indexes[1]),
+        "test_size": len(split_indexes[2]),
         "epochs": epochs,
-        "Loss": criterion.__name__,
+        "criterion": criterion.__name__,
         "learning_rate": learning_rate,
-        "hidden_size": hidden_size,
-        "hidden_layers": hidden_layers,
+        "layers": f"{[hidden_size for _ in range(hidden_layers)]}",
         "dropout_prob": dropout_prob,
         "tolerance": tolerance,
-        "Train score": scores[0],
-        "CV score": scores[1],
-        "Test score": scores[2],
+        "train_score": scores[0],
+        "cv_score": scores[1],
+        "test_score": scores[2],
+        "running_loss": running_loss,
+        "train_patients": patient_dir_list[split_indexes[0]],
+        "cv_patients": patient_dir_list[split_indexes[1]],
+        "test_patients": patient_dir_list[split_indexes[2]],
     }
-    haffso.nn.train.save_model_stats(model_stats_file, stats)
+    stats_db.add(stats)
 
-    # Prints directory split
-    logger.debug(
-            f"Training patients:{patient_dir_list[split_indexes[0]]}\n"
-            f"CV patients:{patient_dir_list[split_indexes[1]]}\n"
-            f"Test patients:{patient_dir_list[split_indexes[2]]}\n"
-    )
 
 if __name__ == "__main__":
 
