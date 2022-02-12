@@ -7,6 +7,9 @@ import sqlite3
 # Module imports
 from loguru import logger
 
+# Local imports
+from haffso import log
+
 
 def connect_to_database(database):
     """Connects to the SQLite database.
@@ -99,11 +102,11 @@ def create_database(
     # Statement to create the image table.
     create_statement = "CREATE TABLE\n" f"{str(table_name)}("
     if index:
-        create_statement += "'INDEX'    INTEGER UNIQUE,"
+        create_statement += "'rowid'    INTEGER UNIQUE,"
     for key in list(table_dict.keys()):
         create_statement += f"{key} {table_dict[key]},"
     if index:
-        create_statement += "PRIMARY KEY('INDEX' AUTOINCREMENT),"
+        create_statement += "PRIMARY KEY('rowid' AUTOINCREMENT),"
     create_statement = create_statement[:-1] + ")"
 
     # Creates the image table
@@ -178,6 +181,31 @@ def add_to_database(
 
     return True
 
+
+def update_value(connection, index, data_dict, table_name="model_stats"):
+    """Updates a set of values in the database at the index
+
+    Args:
+        connection (database connection) : SQLite database connection.
+        index (int) : Index of row entry.
+        data_dict (dict) : Values to be updated in the form {"field" : new_value}.
+        table_name (str, optional) : The table name for the images.
+            Defaults to 'model_stats'.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+    """
+
+    cursor = connection.cursor()
+
+    for key in list(data_dict.keys()):
+        if isinstance(data_dict[key], str):
+            value = f"'{data_dict[key]}'"
+        else:
+            value = data_dict[key]
+        cursor.execute(f"UPDATE {table_name} SET {key} = {value} WHERE rowid = {index};")
+    connection.commit()
+    return True
 
 def get_headers(connection, table_name="model_stats"):
     """Gets the row headers from the sqlite3 connection

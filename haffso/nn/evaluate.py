@@ -24,7 +24,6 @@ class StatsDB:
         db_path,
         table_name="stats",
         table_dict=None,
-        index=True,
     ):
         """Creates a database for model stats
 
@@ -55,14 +54,12 @@ class StatsDB:
                     "running_loss" : "BLOB",
                 }
                 Defaults to None.
-            index (bool, optional) : Whether to create a unique index for each entry.
-                Defaults to True.
         """
 
         # Sets internal values
         self.db_path = db_path
         self.table_name = table_name
-        self.index = index
+        self.index = True
 
         self.connection = sql.connect_to_database(db_path)
 

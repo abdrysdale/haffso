@@ -56,6 +56,17 @@ def test_create_database():
     for i, key in enumerate(list(data_dict.keys())):
         assert key == headers[i + 1]
 
+    # Checks updating rows
+    sql.update_value(connection, 1, {"foo" : 7}, table_name=table_name)
+    query_dict = {"foo": 7}
+    results = sql.get_from_db(connection, table_name, query_dict)
+    assert results
+
+    sql.update_value(connection, 1, {"foo" : 'new'}, table_name=table_name)
+    query_dict = {"foo": 'new'}
+    results = sql.get_from_db(connection, table_name, query_dict)
+    assert results
+
 
 if __name__ == "__main__":
 
