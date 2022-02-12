@@ -40,13 +40,14 @@ def test_create_database():
     assert sql.add_to_database(connection, data_dict, table_name=table_name)
 
     # Checks fetching of results
-    results = sql.get_from_db(connection, table_name, "foo", "foo")
+    query_dict = {"foo": "foo"}
+    results = sql.get_from_db(connection, table_name, query_dict)
     for i, key in enumerate(list(data_dict.keys())):
         assert data_dict[key] == results[0][i + 1]
 
     # Checks auto indexing
     assert sql.add_to_database(connection, data_dict, table_name=table_name)
-    results = sql.get_from_db(connection, table_name, "foo", "foo")
+    results = sql.get_from_db(connection, table_name, query_dict)
     for i, result in enumerate(results):
         assert result[0] == i + 1
 
