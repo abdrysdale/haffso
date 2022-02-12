@@ -1,6 +1,9 @@
 #! /usr/bin/env python
 """ Compares the model results with the physics simulation"""
 
+# Python imports
+import os
+
 # Module imports
 import numpy as np
 import matplotlib.pyplot as plt
@@ -8,6 +11,126 @@ import pandas as pd
 import torch
 from loguru import logger
 from captum.attr import IntegratedGradients
+
+# Local imports
+from haffso import sql
+
+
+class StatsDB:
+    def __init__(
+        self,
+        db_path,
+        table_name="stats",
+        table_dict=None,
+        index=True,
+    ):
+        """Creates a database for model stats
+
+        Args:
+            db_path (str) : Path to model stats database.
+            image_table_name (str, optional) : The name for the images table.
+                Defaults to 'images'.
+            table_dict (dict, optional) : A dictionary containing the "table header" : "data type".
+                If None, defaults to:
+                table_dict = {
+                    "model_path" : "TEXT",
+                    "dataset_path" : "TEXT",
+                    "no_patients" : "INTEGER",
+                    "batch_size" : "INTEGER",
+                    "no_features" : "TEXT",
+                    "train_size" : "INTEGER",
+                    "cv_size" : "INTEGER",
+                    "test_size" : "INTEGER",
+                    "epochs" : "INTEGER",
+                    "criterion" : "TEXT",
+                    "learning_rate" : "REAL",
+                    "layers" : "TEXT",
+                    "dropout_prob" : "REAL",
+                    "tolerance" : "REAL",
+                    "train_score" : "REAL",
+                    "cv_score" : "REAL",
+                    "test_score" : "REAL",
+                    "running_loss" : "BLOB",
+                }
+                Defaults to None.
+            index (bool, optional) : Whether to create a unique index for each entry.
+                Defaults to True.
+        """
+
+        # Sets internal values
+        self.db_path = db_path
+        self.table_name = table_name
+
+        if isinstance(table_dict, type(None)):
+            table_dict = {
+                "model_path": "TEXT",
+                "dataset_path": "TEXT",
+                "no_patients": "INTEGER",
+                "batch_size": "INTEGER",
+                "no_features": "TEXT",
+                "train_size": "INTEGER",
+                "cv_size": "INTEGER",
+                "test_size": "INTEGER",
+                "epochs": "INTEGER",
+                "criterion": "TEXT",
+                "learning_rate": "REAL",
+                "layers": "TEXT",
+                "dropout_prob": "REAL",
+                "tolerance": "REAL",
+                "train_score": "REAL",
+                "cv_score": "REAL",
+                "test_score": "REAL",
+                "running_loss": "BLOB",
+            }
+        self.table_dict = table_dict
+        self.index = index
+
+        self.connection = sql.connect_to_database(db_path)
+
+        # Creates the database (if it doesn't exist)
+        if not os.path.exists(db_path):
+            sql.create_database(
+                self.connection,
+                table_name=table_name,
+                table_dict=table_dict,
+                index=index,
+            )
+
+    def _check_keys(self, keys):
+        """Checks the keys exist in the database
+
+        Args:
+            keys (list) : A list of keys to check.
+        """
+
+        # Checks if the data_dict keys are in the database
+        for key in keys:
+            if key not in list(self.table_dict.keys()):
+                logger.error(f"Key {key} not in database.")
+                raise ValueError("Key not in database")
+
+        return True
+
+    def add(self, data_dict):
+        """Adds a value to the database
+
+        Args:
+            data_dict (dict) : A dictionary containing the data to add.
+        """
+
+        # Checks if the data_dict keys are in the database
+        self._check_keys(list(data_dict.keys()))
+        return sql.add_to_database(self.connection, data_dict, self.table_name)
+
+    def get(self, query_dict):
+        """Queries the database and returns the results
+
+        Args:
+            query_dict (dict) : Dictionary of the form { "col_id" : "value" } to be retrieved.
+        """
+
+        self._check_keys(list(query_dict.keys()))
+        return sql.get_from_db(self.connection, self.table_name, query_dict)
 
 
 class TrainingStats:
