@@ -85,4 +85,4 @@ def running_plot(
 
 
 if __name__ == "__main__":
-    running_plot("loss.log", update_interval=5, stop=False)
+    running_plot("loss_0.log", update_interval=5, stop=False)
