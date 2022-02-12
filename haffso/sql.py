@@ -159,7 +159,7 @@ def add_to_database(
             "image_number", "image_type", "image").
 
     Returns:
-        return value (bool) : True if successful, False otherwise.
+        index (int) : Index of the row entry.
     """
 
     headers = tuple(data_dict.keys())
@@ -177,9 +177,10 @@ def add_to_database(
     logger.debug(row_entry)
     cursor.execute(insert_query, row_entry)
     connection.commit()
+    rowid = cursor.lastrowid
     cursor.close()
 
-    return True
+    return rowid
 
 
 def update_value(connection, index, data_dict, table_name="model_stats"):
@@ -203,9 +204,12 @@ def update_value(connection, index, data_dict, table_name="model_stats"):
             value = f"'{data_dict[key]}'"
         else:
             value = data_dict[key]
-        cursor.execute(f"UPDATE {table_name} SET {key} = {value} WHERE rowid = {index};")
+        cursor.execute(
+            f"UPDATE {table_name} SET {key} = {value} WHERE rowid = {index};"
+        )
     connection.commit()
     return True
+
 
 def get_headers(connection, table_name="model_stats"):
     """Gets the row headers from the sqlite3 connection

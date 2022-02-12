@@ -96,7 +96,7 @@ class StatsDB:
                 self.connection,
                 table_name=table_name,
                 table_dict=table_dict,
-                index=index,
+                index=self.index,
             )
 
         self.table_dict = table_dict
@@ -145,6 +145,22 @@ class StatsDB:
             results_dict_list.append(result_dict)
 
         return results_dict_list
+
+    def update(self, index, data_dict):
+        """Updates a specific index of the database
+
+        Args:
+            index (int) : Index of row entry.
+            data_dict (dict) : Values to be updated in the form {"field" : new_value}.
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        self._check_keys(list(data_dict.keys()))
+        return sql.update_value(
+            self.connection, index, data_dict, table_name=self.table_name
+        )
 
 
 class TrainingStats:

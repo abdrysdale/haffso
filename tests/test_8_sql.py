@@ -37,7 +37,8 @@ def test_create_database():
     data_dict["bar"] = 0
     data_dict["boo"] = 3.14
     data_dict["far"] = "blobby"
-    assert sql.add_to_database(connection, data_dict, table_name=table_name)
+    rowid = sql.add_to_database(connection, data_dict, table_name=table_name)
+    assert rowid == 1
 
     # Checks fetching of results
     query_dict = {"foo": "foo"}
@@ -46,7 +47,8 @@ def test_create_database():
         assert data_dict[key] == results[0][i + 1]
 
     # Checks auto indexing
-    assert sql.add_to_database(connection, data_dict, table_name=table_name)
+    rowid = sql.add_to_database(connection, data_dict, table_name=table_name)
+    assert rowid == 2
     results = sql.get_from_db(connection, table_name, query_dict)
     for i, result in enumerate(results):
         assert result[0] == i + 1
@@ -57,13 +59,13 @@ def test_create_database():
         assert key == headers[i + 1]
 
     # Checks updating rows
-    sql.update_value(connection, 1, {"foo" : 7}, table_name=table_name)
+    sql.update_value(connection, 1, {"foo": 7}, table_name=table_name)
     query_dict = {"foo": 7}
     results = sql.get_from_db(connection, table_name, query_dict)
     assert results
 
-    sql.update_value(connection, 1, {"foo" : 'new'}, table_name=table_name)
-    query_dict = {"foo": 'new'}
+    sql.update_value(connection, 1, {"foo": "new"}, table_name=table_name)
+    query_dict = {"foo": "new"}
     results = sql.get_from_db(connection, table_name, query_dict)
     assert results
 
