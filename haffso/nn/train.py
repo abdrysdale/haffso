@@ -5,6 +5,7 @@
 import os
 import datetime
 import re
+import random
 
 # Module imports
 import numpy as np
@@ -85,6 +86,7 @@ def train_model(
     epochs = kwargs.get("epochs", 100000)
     tol = kwargs.get("tol", 1e-4)
     optim = kwargs.get("optim", torch.optim.AdamW)
+    loss_path = kwargs.get("loss_path", "loss.csv")
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -96,9 +98,13 @@ def train_model(
     # Initialises optimiser
     optimiser = optim(model.parameters(), lr=learning_rate)
 
+    # Sets up running loss file
+    with open(loss_path, "w", encoding="utf-8") as loss_file:
+        loss_file.write("loss,\n")
+    loss_file = open(loss_path, "a", encoding="utf-8")
+
     # Sets up epoch output
     loss = 0
-    loss_array = np.zeros(epochs)
     running_loss = []
     logger.info("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
@@ -122,13 +128,14 @@ def train_model(
         loss = np.mean(running_loss)
         t.set_description(f"Loss: {100 * loss:.4}%")
         t.refresh()
-        loss_array[epoch] = loss
+        loss_file.write(f"{loss},\n")
         if loss < tol and epoch:  # Breaks if within tolerance
             break
 
     logger.info(f"Finished training with loss: {loss}")
+    loss_file.close()
 
-    return model, epoch + 1, loss_array
+    return model, epoch + 1
 
 
 def get_combinations(d):
@@ -215,22 +222,19 @@ def save_model_stats(filename, stats):
     return True
 
 
-def save_model(model, model_name, model_save_dir):
-    """Saves the model to a hdf5 file.
+def get_key(name):
+    """Gets a model key
 
     Args:
-        model (torch.nn.Module) : A pytorch model.
-        model_name (str) : The model name.
-        model_save_dir (str) : The model_path.
+        name (str) : Model name.
 
     Returns:
-        save_key (str) : The saved filename without the file extension.
+        key (str) : Unique key for the model.
     """
-    logger.debug("Saving model...")
+
     date = datetime.datetime.now()
     date = re.sub(" ", "_", f"{date}")
     date = re.sub(":", "-", f"{date}")
-    model_path = os.path.join(model_save_dir, f"{date}_{model_name}.pth")
-    torch.save(model, model_path)
 
-    return model_path
+    key = f"{name}--{date}--{str(random.randint(0,9999)).zfill(4)}"
+    return key
