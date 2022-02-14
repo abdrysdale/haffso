@@ -68,7 +68,7 @@ def train_fn(**kwargs):
 
     # File parameters
     model_name = kwargs.get("model_name", "simple_adan56")
-    model_save_dir = kwargs.get("model_save_dir", "data/models/")
+    model_save_dir = kwargs.get("model_save_dir", f"data/models/{model_name}")
     db_path = kwargs.get("db_path", f"/app/data/models/{model_name}.sqlite3")
     data_path = kwargs.get("data_path", "/data/VPD_ADAN56_SIMPLE/")
     toml_file = kwargs.get(
@@ -96,7 +96,7 @@ def train_fn(**kwargs):
     num_workers = kwargs.get("num_workers", 7)
     shuffle = kwargs.get("shuffle", True)
 
-    patients_in_RAM = kwargs.get("patients_in_RAM", 10) # pylint: disable=invalid-name
+    patients_in_RAM = kwargs.get("patients_in_RAM", no_patients) # pylint: disable=invalid-name
 
     # Makes the model_save_dir if needed
     os.makedirs(model_save_dir, exist_ok=True)
@@ -123,47 +123,8 @@ def train_fn(**kwargs):
             num_workers=num_workers,
     )
 
-    # Sets up the model
-    model = haffso.nn.network.FFNN(
-            dset[0][0].shape[0],
-            out_features=1,
-            hidden_size=hidden_size,
-            hidden_layers=hidden_layers,
-            p=dropout_prob,
-    )
-
-    # Sets training parameters
-    model, epochs, running_loss = haffso.nn.train.train_model(
-        model,
-        dataloader,
-        criterion=criterion(),
-        learning_rate=learning_rate,
-        epochs=epochs,
-        tol=tolerance,
-        optim=optim,
-    )
-
-    # Evaluates the model
-    scores = np.zeros(len(split_indexes))
-    for i, indexes in enumerate(split_indexes):
-        dset_temp = haffso.nn.dataset.Pointwise_Dataset(
-                patient_dir_list[indexes],
-                toml_file,
-                mesh_file,
-                patients_in_RAM=patients_in_RAM,
-        )
-        dataloader_temp = torch.utils.data.DataLoader(
-                dset_temp,
-                batch_size=batch_size,
-                shuffle=shuffle,
-                num_workers=num_workers,
-        )
-
-        scores[i] = haffso.nn.evaluate.test_model(
-            model,
-            dataloader_temp,
-            criterion=criterion(),
-        )
+    # Gets the key and add stats to database
+    save_key = haffso.nn.train.get_key(model_name)
 
     # Adds to the database
     table_dict = {
@@ -192,18 +153,11 @@ def train_fn(**kwargs):
     }
     stats_db = haffso.nn.evaluate.StatsDB(db_path, table_name=model_name, table_dict=table_dict)
 
-    # Saves the model
-    model_path = haffso.nn.train.save_model(model, model_name, model_save_dir)
-    save_key = model_path.split('/')[-1].split(".")[0]
-
     # Saves the dataset
     data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
     dset.to_hdf5(data_path)
 
     # Saves the arrays
-    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.npy")
-    np.save(running_loss_path, running_loss)
-
     train_patients_path = os.path.join(model_save_dir, f"{save_key}_train_patients.npy")
     np.save(train_patients_path, patient_dir_list[split_indexes[0]])
 
@@ -213,11 +167,16 @@ def train_fn(**kwargs):
     test_patients_path = os.path.join(model_save_dir, f"{save_key}_test_patients.npy")
     np.save(test_patients_path, patient_dir_list[split_indexes[2]])
 
+    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.csv")
+
     # Saves the stats
     stats = {
-        "model_path": model_path,
+        "model_path": "Not saved",
         "dataset_path": f"{data_path}",
         "no_patients": no_patients,
+        "train_patients": train_patients_path,
+        "cv_patients": cv_patients_path,
+        "test_patients": test_patients_path,
         "batch_size": batch_size,
         "no_features": dset[0][0].size,
         "train_size": len(split_indexes[0]),
@@ -229,15 +188,69 @@ def train_fn(**kwargs):
         "layers": f"{[hidden_size for _ in range(hidden_layers)]}",
         "dropout_prob": dropout_prob,
         "tolerance": tolerance,
+        "running_loss": running_loss_path,
+        "train_score": 1e9,
+        "cv_score": 1e9,
+        "test_score": 1e9,
+    }
+    rowid = stats_db.add(stats)
+
+    # Sets up the model
+    model = haffso.nn.network.FFNN(
+            dset[0][0].shape[0],
+            out_features=1,
+            hidden_size=hidden_size,
+            hidden_layers=hidden_layers,
+            p=dropout_prob,
+    )
+
+    # Sets training parameters
+    model, epochs = haffso.nn.train.train_model(
+        model,
+        dataloader,
+        criterion=criterion(),
+        learning_rate=learning_rate,
+        epochs=epochs,
+        tol=tolerance,
+        optim=optim,
+        loss_path=running_loss_path,
+    )
+
+    # Evaluates the model
+    scores = np.zeros(len(split_indexes))
+    for i, indexes in enumerate(split_indexes):
+        dset_temp = haffso.nn.dataset.Pointwise_Dataset(
+                patient_dir_list[indexes],
+                toml_file,
+                mesh_file,
+                patients_in_RAM=patients_in_RAM,
+        )
+        dataloader_temp = torch.utils.data.DataLoader(
+                dset_temp,
+                batch_size=batch_size,
+                shuffle=shuffle,
+                num_workers=num_workers,
+        )
+
+        scores[i] = haffso.nn.evaluate.test_model(
+            model,
+            dataloader_temp,
+            criterion=criterion(),
+        )
+
+    # Saves the model
+    model_path = os.path.join(model_save_dir, f"{save_key}.pth")
+    torch.save(model.state_dict(), model_path)
+
+    # Updates database with model entries
+    trained_stats = {
+        "model_path": f"{model_path}",
         "train_score": scores[0],
         "cv_score": scores[1],
         "test_score": scores[2],
-        "running_loss": running_loss_path,
-        "train_patients": train_patients_path,
-        "cv_patients": cv_patients_path,
-        "test_patients": test_patients_path,
     }
-    stats_db.add(stats)
+
+    stats_db.update(rowid, trained_stats)
 
     return True
 
@@ -259,18 +272,18 @@ def main(ntask, max_task):
     )
 
     params = {
-        "data_path" : ["/app/data/VPD_ADAN56/"],
-        "model_name" : ["adan56_full_network"],
-	"toml_file" : ["/app/data/VPD_ADAN56/global_model_params.toml"],
-	"mesh_file" : ["/app/data/VPD_ADAN56/global_mesh.xls"],
-        "no_patients" : [1000],
-        "epochs" : [1000],
+        "data_path" : ["/data/VPD_bifurcation/"],
+        "model_name" : ["bifurcation_full_network_test"],
+        "toml_file" : ["/app/data/VPD_bifurcation/global_model_params.toml"],
+        "mesh_file" : ["/app/data/VPD_bifurcation/global_mesh.xls"],
+        "no_patients" : [10],
+        "epochs" : [10],
         "hidden_size" : [None],
         "hidden_layers" : [1,2,3,4,5],
         "learning_rate" : [1e-3],
         "batch_size" : [1024],
-	"dropout_prob" : [0, 0.2, 0.4, 0.6, 0.8],
-	"num_workers" : [1],
+        "dropout_prob" : [0, 0.2, 0.4, 0.6, 0.8],
+        "num_workers" : [1],
     }
 
     haffso.nn.train.batch_train(params, train_fn, node=ntask, max_nodes=max_task)
