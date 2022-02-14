@@ -259,15 +259,18 @@ def main(ntask, max_task):
     )
 
     params = {
-        "data_path" : ["/data/VPD_ADAN56_SIMPLE/"],
-        "model_stats_file" : ["/app/data/models/full_network_stats.csv"],
-        "model_name" : ["simple_adan56_full_network_test"],
-        "no_patients" : [10],
-        "epochs" : [1],
+        "data_path" : ["/app/data/VPD_ADAN56/"],
+        "model_name" : ["adan56_full_network"],
+	"toml_file" : ["/app/data/VPD_ADAN56/global_model_params.toml"],
+	"mesh_file" : ["/app/data/VPD_ADAN56/global_mesh.xls"],
+        "no_patients" : [1000],
+        "epochs" : [1000],
         "hidden_size" : [None],
-        "hidden_layers" : [2],
+        "hidden_layers" : [1,2,3,4,5],
         "learning_rate" : [1e-3],
         "batch_size" : [1024],
+	"dropout_prob" : [0, 0.2, 0.4, 0.6, 0.8],
+	"num_workers" : [1],
     }
 
     haffso.nn.train.batch_train(params, train_fn, node=ntask, max_nodes=max_task)
