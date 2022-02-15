@@ -377,6 +377,9 @@ def explain_model(model, X):
         attributions (ndarray) : An array of model attributions.
     """
 
+    if not isinstance(X, torch.Tensor):
+        X = torch.tensor(X)
+
     logger.debug("Explaining model...")
     X = X.float()
     ig = IntegratedGradients(model)
@@ -447,7 +450,7 @@ def dist_predict(inputs, model, fix_loc=None, scale_fn=None, no_ittrs=1000, stde
     """Gets a distribution of inputs from a normal distribution
 
     Args:
-        means (ndarray) : A numpy array of the input means.
+        inputs (ndarray) : A numpy array of the inputs.
         model (torch.nn) : A trained torch neural network.
         fix_loc (ndarray) : Locations of inputs not to be sampled from a distribution but fixed.
             If None, will not fix any inputs.
@@ -473,3 +476,49 @@ def dist_predict(inputs, model, fix_loc=None, scale_fn=None, no_ittrs=1000, stde
         dist_inputs[:, fix_loc] = inputs[fix_loc]
 
     return get_prediction(dist_inputs, model, scale_fn=scale_fn)
+
+
+def parameter_stability(
+    inputs,
+    model,
+    parameter_loc=None,
+    scale_fn=None,
+    no_ittrs=10000,
+    stdev=0.1,
+):
+    """Asses the stability of each parameter in the inputs
+
+    Args:
+        inputs (ndarray) : A numpy array of the input means.
+        model (torch.nn) : A trained torch neural network.
+        parameter_loc (ndarray) : Locations of parameters to perturb .
+            If None, will perturb all inputs.
+            Defaults to None.
+        scale_fn (function) : A function to scale the predicted outputs.
+            If None, will not scale outputs.
+            Defaults to None.
+        no_ittrs (int, optional) : Number of samples from distribution.
+            Defaults to 1000.
+        stdev (float, optional) :  The standard deviation of each of the means.
+
+    Returns:
+        parameter_dist (ndarray) : A 2D matrix of the parameter distributions.
+    """
+
+    if isinstance(parameter_loc, type(None)):
+        parameter_loc = np.arange(inputs.size)
+
+    parameter_dist = np.zeros((parameter_loc.size, no_ittrs))
+    all_input_pos = np.arange(inputs.size)
+    for i in range(parameter_loc.size):
+        fixed_inputs = all_input_pos[all_input_pos != parameter_loc[i]]
+        parameter_dist[i, :] = dist_predict(
+            inputs,
+            model,
+            fix_loc=fixed_inputs,
+            scale_fn=scale_fn,
+            no_ittrs=no_ittrs,
+            stdev=stdev,
+        ).flatten()
+
+    return parameter_dist
