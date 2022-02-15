@@ -443,11 +443,18 @@ def get_prediction(inputs, model, scale_fn=None):
     return outputs
 
 
-def dist_outputs(means, model, no_ittrs=1000, stdev=0.1):
+def dist_predict(inputs, model, fix_loc=None, scale_fn=None, no_ittrs=1000, stdev=0.1):
     """Gets a distribution of inputs from a normal distribution
 
     Args:
         means (ndarray) : A numpy array of the input means.
+        model (torch.nn) : A trained torch neural network.
+        fix_loc (ndarray) : Locations of inputs not to be sampled from a distribution but fixed.
+            If None, will not fix any inputs.
+            Defaults to None.
+        scale_fn (function) : A function to scale the predicted outputs.
+            If None, will not scale outputs.
+            Defaults to None.
         no_ittrs (int, optional) : Number of samples from distribution.
             Defaults to 1000.
         stdev (float, optional) :  The standard deviation of each of the means.
@@ -457,7 +464,12 @@ def dist_outputs(means, model, no_ittrs=1000, stdev=0.1):
     """
 
     dist_inputs = np.random.default_rng().normal(
-        loc=means,
-        scale=stdev,
-        size=(no_ittrs, means.shape),
+        loc=inputs,
+        scale=np.abs(stdev),
+        size=(no_ittrs, inputs.size),
     )
+
+    if not isinstance(fix_loc, type(None)):
+        dist_inputs[:, fix_loc] = inputs[fix_loc]
+
+    return get_prediction(dist_inputs, model, scale_fn=scale_fn)
