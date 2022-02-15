@@ -143,6 +143,23 @@ def get_from_db(connection, table, data_dict):
     return results
 
 
+def get_all(connection, table="model_stats"):
+    """Gets all the results from the database.
+
+    Args:
+        connection (database connection) : SQLite database connection.
+        table (str) : Name of the table to be queried.
+
+    Returns:
+        results (list) : All the entries in the database table.
+    """
+
+    cursor = connection.cursor()
+    cursor.execute(f"select * from {table}")
+    results = cursor.fetchall()
+    return results
+
+
 def add_to_database(
     connection,
     data_dict,
