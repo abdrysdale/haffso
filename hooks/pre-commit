@@ -2,7 +2,7 @@
 # Pre commit hook
 
 SOURCE_DIR="haffso/"
-SCRIPT_DIR="scripts/"
+NOTEBOOK_DIR="notebooks/"
 TEST_DIR="tests/"
 LINT_FLAGS="-t py38"
 
@@ -14,7 +14,7 @@ black ${LINT_FLAGS} $TEST_DIR
 
 # Strips out ipynb files
 echo "Stripping out ipynb..."
-nbstripout ${SCRIPT_DIR}*.ipynb
+nbstripout ${NOTEBOOK_DIR}*.ipynb
 
 # Adds any changed files
 git add $(git diff --cached --name-only)
