@@ -417,6 +417,32 @@ def top_total_attributions(attributions, headers, N=30):
     return top_attr, top_headers
 
 
+def get_prediction(inputs, model, scale_fn=None):
+    """Gets a single prediction from the model
+
+    Args:
+        inputs (ndarray) : Model inputs.
+        model (torch.nn) : Trained neural network.
+        scale_fn (function) : A function to scale the predicted outputs.
+            If None, will not scale outputs.
+            Defaults to None.
+
+    Returns:
+        outputs (ndarray) : Predicted model outputs.
+    """
+
+    inputs = np.array(inputs, ndmin=2)
+    inputs = torch.tensor(inputs).float()
+
+    with torch.no_grad():
+        outputs = model(inputs).numpy()
+
+    if not isinstance(scale_fn, type(None)):
+        outputs = scale_fn(outputs, inverse=True)
+
+    return outputs
+
+
 def dist_outputs(means, model, no_ittrs=1000, stdev=0.1):
     """Gets a distribution of inputs from a normal distribution
 
