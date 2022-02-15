@@ -14,6 +14,7 @@ pkgs.mkShell {
     alias run="docker run -v "$(pwd)":/app -v ${data_dir}:/data ${container_name}"
     alias shell="docker run -it -v "$(pwd)":/app -v ${data_dir}:/data ${container_name} sh"
     alias lab="docker run -it -v "$(pwd)":/app -v ${data_dir}:/data -p ${port} ${container_name} jupyter lab --ip 0.0.0.0 --no-browser --allow-root"
+	alias prun="docker run -v "$(pwd)":/app -v ${data_dir}:/data -p ${port} ${container_name}"
 	alias gci="./hooks/pre-commit && git commit -n"
 	'';
 }
