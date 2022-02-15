@@ -53,10 +53,10 @@ def test_statsDB():
     stats_dict = {
         "model_path": "tests/test_data/model.pth",
         "dataset_path": "tests/test_data/dset.hdf5",
-        "no_patients": "1000",
-        "train_score": "1e-3",
-        "cv_score": "2e-3",
-        "test_score": "3e-3",
+        "no_patients": 1000,
+        "train_score": 1e-3,
+        "cv_score": 2e-3,
+        "test_score": 3e-3,
     }
     assert stats_db.add(stats_dict)
 
@@ -66,6 +66,13 @@ def test_statsDB():
     assert another_stats_db.add(stats_dict)
 
     assert len(another_stats_db.get({"no_patients": 1000})) == 2
+
+    # Checks the loading feature
+    stats_db = evaluate.StatsDB(db_path, table_name=table_name)
+    result = stats_db.load(1)
+
+    for key in list(stats_dict.keys()):
+        assert stats_dict[key] == result[key]
 
 
 if __name__ == "__main__":
