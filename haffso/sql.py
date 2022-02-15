@@ -244,3 +244,27 @@ def get_tables(connection):
     for name in results.fetchall():
         table_names.append(name[0])
     return table_names
+
+
+def get_column_types(connection, table_name="model_stats"):
+    """Gets the column types from the sqlite3 connection.
+
+    Args:
+        connection (database connection) : SQLite database connection.
+        table_name (str, optional) : The table name for the images.
+            Defaults to 'model_stats'.
+
+    Returns:
+        col_types (list) : A list of the column types.
+    """
+
+    columns = get_headers(connection, table_name=table_name)
+
+    cursor = connection.cursor()
+
+    col_types = []
+    for column in columns:
+        cursor.execute(f"select typeof({column}) from {table_name}")
+        col_types.append(cursor.fetchone()[0])
+
+    return col_types
