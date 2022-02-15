@@ -3,6 +3,7 @@
 
 # Python imports
 import os
+import ast
 
 # Module imports
 import numpy as np
@@ -67,9 +68,9 @@ class StatsDB:
         if os.path.exists(db_path) and table_name in sql.get_tables(self.connection):
             headers = sql.get_headers(self.connection, table_name=table_name)
             table_dict = {}
-            for header in headers:
-                if not header == "INDEX":
-                    table_dict[header] = True
+            col_types = sql.get_column_types(self.connection, table_name=table_name)
+            for i, header in enumerate(headers):
+                table_dict[header] = col_types[i]
         else:
             if isinstance(table_dict, type(None)):
                 table_dict = {
@@ -162,6 +163,26 @@ class StatsDB:
         return sql.update_value(
             self.connection, index, data_dict, table_name=self.table_name
         )
+
+    def load(self, index):
+        """Loads and formats a specific stats entry
+
+        Args:
+            index (int) : Index of the entry in the database.
+
+        Returns:
+            stats_dict (dict) : A dictionary of the model stats.
+        """
+
+        stats_dict = self.get({"rowid": index})[0]
+
+        for key in list(stats_dict.keys()):
+            if self.table_dict[key].lower() != "text" and isinstance(
+                stats_dict[key], str
+            ):
+                stats_dict[key] = ast.literal_eval(stats_dict[key])
+
+        return stats_dict
 
 
 class TrainingStats:
@@ -356,6 +377,9 @@ def explain_model(model, X):
         attributions (ndarray) : An array of model attributions.
     """
 
+    if not isinstance(X, torch.Tensor):
+        X = torch.tensor(X)
+
     logger.debug("Explaining model...")
     X = X.float()
     ig = IntegratedGradients(model)
@@ -394,3 +418,107 @@ def top_total_attributions(attributions, headers, N=30):
     top_headers = headers[sort_indexes[-N:]]
 
     return top_attr, top_headers
+
+
+def get_prediction(inputs, model, scale_fn=None):
+    """Gets a single prediction from the model
+
+    Args:
+        inputs (ndarray) : Model inputs.
+        model (torch.nn) : Trained neural network.
+        scale_fn (function) : A function to scale the predicted outputs.
+            If None, will not scale outputs.
+            Defaults to None.
+
+    Returns:
+        outputs (ndarray) : Predicted model outputs.
+    """
+
+    inputs = np.array(inputs, ndmin=2)
+    inputs = torch.tensor(inputs).float()
+
+    with torch.no_grad():
+        outputs = model(inputs).numpy()
+
+    if not isinstance(scale_fn, type(None)):
+        outputs = scale_fn(outputs, inverse=True)
+
+    return outputs
+
+
+def dist_predict(inputs, model, fix_loc=None, scale_fn=None, no_ittrs=1000, stdev=0.1):
+    """Gets a distribution of inputs from a normal distribution
+
+    Args:
+        inputs (ndarray) : A numpy array of the inputs.
+        model (torch.nn) : A trained torch neural network.
+        fix_loc (ndarray) : Locations of inputs not to be sampled from a distribution but fixed.
+            If None, will not fix any inputs.
+            Defaults to None.
+        scale_fn (function) : A function to scale the predicted outputs.
+            If None, will not scale outputs.
+            Defaults to None.
+        no_ittrs (int, optional) : Number of samples from distribution.
+            Defaults to 1000.
+        stdev (float, optional) :  The standard deviation of each of the means.
+
+    Returns:
+        dist_inputs (ndarray) : A 2D matrix of inputs sampled from a distribution.
+    """
+
+    dist_inputs = np.random.default_rng().normal(
+        loc=inputs,
+        scale=np.abs(stdev),
+        size=(no_ittrs, inputs.size),
+    )
+
+    if not isinstance(fix_loc, type(None)):
+        dist_inputs[:, fix_loc] = inputs[fix_loc]
+
+    return get_prediction(dist_inputs, model, scale_fn=scale_fn)
+
+
+def parameter_stability(
+    inputs,
+    model,
+    parameter_loc=None,
+    scale_fn=None,
+    no_ittrs=10000,
+    stdev=0.1,
+):
+    """Asses the stability of each parameter in the inputs
+
+    Args:
+        inputs (ndarray) : A numpy array of the input means.
+        model (torch.nn) : A trained torch neural network.
+        parameter_loc (ndarray) : Locations of parameters to perturb .
+            If None, will perturb all inputs.
+            Defaults to None.
+        scale_fn (function) : A function to scale the predicted outputs.
+            If None, will not scale outputs.
+            Defaults to None.
+        no_ittrs (int, optional) : Number of samples from distribution.
+            Defaults to 1000.
+        stdev (float, optional) :  The standard deviation of each of the means.
+
+    Returns:
+        parameter_dist (ndarray) : A 2D matrix of the parameter distributions.
+    """
+
+    if isinstance(parameter_loc, type(None)):
+        parameter_loc = np.arange(inputs.size)
+
+    parameter_dist = np.zeros((parameter_loc.size, no_ittrs))
+    all_input_pos = np.arange(inputs.size)
+    for i in range(parameter_loc.size):
+        fixed_inputs = all_input_pos[all_input_pos != parameter_loc[i]]
+        parameter_dist[i, :] = dist_predict(
+            inputs,
+            model,
+            fix_loc=fixed_inputs,
+            scale_fn=scale_fn,
+            no_ittrs=no_ittrs,
+            stdev=stdev,
+        ).flatten()
+
+    return parameter_dist

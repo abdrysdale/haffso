@@ -342,8 +342,11 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
 
         # Loads in shapes for all patients
         self.t = []
+        self.t_dist = []
         self.x = []
         self.x_pos = []
+        self.x_dist = []
+        self.vessel_boundaries = []
         self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
         for i, p_dir in enumerate(patient_dir_list):
             patient_soln_file = os.path.join(p_dir, solutions_file)
@@ -351,13 +354,18 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
 
                 # Gets t and normalise the time axis.
                 t = np.array(f["t"][:])
-                t -= np.mean(t)
-                t /= np.max(t) - np.min(t)
+                t_mean = np.mean(t)
+                t -= t_mean
+                t_range = np.max(t) - np.min(t)
+                t /= t_range
                 self.t.append(t)
+                self.t_dist.append([t_mean, t_range])
 
                 # Gets x as continuous vector and then normalise.
                 v_pos = np.array(f[v_bound][:])
                 v_pos[:, 0] -= 1
+                self.vessel_boundaries.append(v_pos)
+
                 # TODO: Check if mean normalisation negates reproducibility?
                 # If vessel x position is specified then just get that point.
                 if vessel_x_pos:
@@ -388,9 +396,10 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
                     x = np.delete(x, x < 0)
 
                 self.x_pos.append(x_pos)
-                x /= v_pos.shape[0]
-                x -= 0.5
+                x_mean, x_range = np.mean(x), v_pos.shape[0]
+                x = (x - x_mean) / x_range
                 self.x.append(x)
+                self.x_dist.append([x_mean, x_range])
 
                 # Gets the total number of pressure or flow points per patient.
                 self.no_samples_per_patient[i] = x.size * t.size
