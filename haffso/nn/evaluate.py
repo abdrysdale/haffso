@@ -3,6 +3,7 @@
 
 # Python imports
 import os
+import ast
 
 # Module imports
 import numpy as np
@@ -67,9 +68,9 @@ class StatsDB:
         if os.path.exists(db_path) and table_name in sql.get_tables(self.connection):
             headers = sql.get_headers(self.connection, table_name=table_name)
             table_dict = {}
-            for header in headers:
-                if not header == "INDEX":
-                    table_dict[header] = True
+            col_types = sql.get_column_types(self.connection, table_name=table_name)
+            for i, header in enumerate(headers):
+                table_dict[header] = col_types[i]
         else:
             if isinstance(table_dict, type(None)):
                 table_dict = {
@@ -162,6 +163,26 @@ class StatsDB:
         return sql.update_value(
             self.connection, index, data_dict, table_name=self.table_name
         )
+
+    def load(self, index):
+        """Loads and formats a specific stats entry
+
+        Args:
+            index (int) : Index of the entry in the database.
+
+        Returns:
+            stats_dict (dict) : A dictionary of the model stats.
+        """
+
+        stats_dict = self.get({"rowid": index})[0]
+
+        for key in list(stats_dict.keys()):
+            if self.table_dict[key].lower() != "text" and isinstance(
+                stats_dict[key], str
+            ):
+                stats_dict[key] = ast.literal_eval(stats_dict[key])
+
+        return stats_dict
 
 
 class TrainingStats:
@@ -394,3 +415,23 @@ def top_total_attributions(attributions, headers, N=30):
     top_headers = headers[sort_indexes[-N:]]
 
     return top_attr, top_headers
+
+
+def dist_outputs(means, model, no_ittrs=1000, stdev=0.1):
+    """Gets a distribution of inputs from a normal distribution
+
+    Args:
+        means (ndarray) : A numpy array of the input means.
+        no_ittrs (int, optional) : Number of samples from distribution.
+            Defaults to 1000.
+        stdev (float, optional) :  The standard deviation of each of the means.
+
+    Returns:
+        dist_inputs (ndarray) : A 2D matrix of inputs sampled from a distribution.
+    """
+
+    dist_inputs = np.random.default_rng().normal(
+        loc=means,
+        scale=stdev,
+        size=(no_ittrs, means.shape),
+    )
