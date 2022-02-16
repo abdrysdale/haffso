@@ -174,7 +174,7 @@ class StatsDB:
             stats_dict (dict) : A dictionary of the model stats.
         """
 
-        stats_dict = self.get({"rowid": index})[0]
+        stats_dict = self.get({"rowid": str(index)})[0]
 
         for key in list(stats_dict.keys()):
             if self.table_dict[key].lower() != "text" and isinstance(
