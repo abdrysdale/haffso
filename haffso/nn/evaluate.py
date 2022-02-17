@@ -522,3 +522,35 @@ def parameter_stability(
         ).flatten()
 
     return parameter_dist
+
+
+def sample_deviation(inputs, stdev=1, mean=0, weights=None):
+    """Gets the average distance (in stdev) between each feature and the mean
+
+    Args:
+        inputs (ndarray) : A 1D array of the input vector.
+        stdev (ndarray, optional) : The standard deviations of each of the inputs
+            (used in training). Defaults to 1.
+        mean (ndarray, optional) :  The means of each input (used in training).
+            Defaults to 0.
+        weights (ndarray, optional) : The weights for each feature. If None, will assume even
+            weighting. Defaults to None.
+
+    Returns:
+        deviation (float) : Deviation of the sample from the mean in units of standard deviation.
+    """
+
+    # Creates and normalises weights if needs be
+    if isinstance(weights, type(None)):
+        weights = np.ones(inputs.size) / inputs.size
+    else:
+        weights /= np.sum(weights)
+
+    # Checks if standard deviation is numpy array
+    if not isinstance(stdev, np.ndarray):
+        stdev = np.ones(inputs.size) * stdev
+
+    deviation_ary = np.zeros(inputs.size)
+    deviation_ary = ((inputs[stdev != 0] - mean) / stdev[stdev != 0]) * weights
+
+    return np.sum(np.abs(deviation_ary))
