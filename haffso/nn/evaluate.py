@@ -12,6 +12,7 @@ import pandas as pd
 import torch
 from loguru import logger
 from captum.attr import IntegratedGradients
+from tqdm import tqdm
 
 # Local imports
 from haffso import sql
@@ -380,7 +381,6 @@ def explain_model(model, X):
     if not isinstance(X, torch.Tensor):
         X = torch.tensor(X)
 
-    logger.debug("Explaining model...")
     X = X.float()
     ig = IntegratedGradients(model)
     attributions = ig.attribute(X)
@@ -554,3 +554,33 @@ def sample_deviation(inputs, stdev=1, mean=0, weights=None):
     deviation_ary = ((inputs[stdev != 0] - mean) / stdev[stdev != 0]) * weights
 
     return np.sum(np.abs(deviation_ary))
+
+
+def get_attributions_from_random_samples(
+    model, dset, no_samples=1000, display_progress=False
+):
+    """Gets attribution scores by sampling random points from dataset
+
+    Args:
+        model (torch.nn) : A trained torch neural network.
+        dset (torch dataset) : Dataset of point wise dataset.
+        no_samples (int, optional) : Number of random points to sample from the dataset.
+        display_progress (bool, optional) : Whether to display a progress bar.
+            Defaults to False.
+
+    Returns:
+        attributions (ndarray) : Attributions for the sampled points.
+    """
+
+    random_idxs = np.random.choice(np.arange(len(dset)), size=no_samples, replace=False)
+    attributions = np.zeros((dset[0][0].size, no_samples))
+
+    if display_progress:
+        pbar = tqdm(total=no_samples, desc="Getting attributions")
+
+    for i, idx in enumerate(random_idxs):
+        attributions[:, i] = explain_model(model, np.array(dset[idx][0], ndmin=2))
+        if display_progress:
+            pbar.update(1)
+
+    return attributions
