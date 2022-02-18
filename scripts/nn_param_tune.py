@@ -4,6 +4,7 @@
 # Python imports
 import os
 import sys
+import time
 
 # Module imports
 import click
@@ -91,7 +92,7 @@ def train_fn(**kwargs):
     hidden_layers = kwargs.get("hidden_layers", 1)
     dropout_prob = kwargs.get("dropout_prob", 0)
 
-    tolerance = kwargs.get("tolerance", 1e-4)
+    tolerance = kwargs.get("tolerance", 0)
     batch_size = kwargs.get("batch_size", 1024)
     num_workers = kwargs.get("num_workers", 7)
     shuffle = kwargs.get("shuffle", True)
@@ -247,6 +248,7 @@ def train_fn(**kwargs):
     # Updates database with model entries
     trained_stats = {
         "model_path": f"{model_path}",
+	"epochs" : epochs,
         "train_score": scores[0],
         "cv_score": scores[1],
         "test_score": scores[2],
@@ -273,18 +275,23 @@ def main(ntask, max_task):
         diagnose=True,
     )
 
+
+    # Adds a pause to allow for the first instance to create the database
+    if ntask != 0:
+        time.sleep(60)
+
     params = {
         "data_path" : ["/data/VPD_bifurcation/"],
-        "model_name" : ["unstable_network"],
-        "toml_file" : ["/app/data/VPD_bifurcation/global_model_params.toml"],
-        "mesh_file" : ["/app/data/VPD_bifurcation/global_mesh.xls"],
-        "no_patients" : [10],
-        "epochs" : [10],
+        "model_name" : ["bifurcation_full_network"],
+        "toml_file" : ["/data/VPD_bifurcation/global_model_params.toml"],
+        "mesh_file" : ["/data/VPD_bifurcation/global_mesh.xls"],
+        "no_patients" : [1000],
+        "epochs" : [500],
         "hidden_size" : [None],
-        "hidden_layers" : [1],
+        "hidden_layers" : [1, 2, 3, 4, 5, 6],
         "learning_rate" : [1e-3],
         "batch_size" : [1024],
-        "dropout_prob" : [0.8],
+        "dropout_prob" : [0, 0.1, 0.2, 0.5, 0.4,],
         "num_workers" : [1],
     }
 

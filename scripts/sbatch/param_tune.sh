@@ -18,4 +18,4 @@
 
 no=({0..24})
 
-srun singularity run --bind "$(pwd)":/app haffso.sif python scripts/nn_param_tune.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
+srun singularity run --bind "$(pwd)":/app --bind "$(pwd)"/data:/data haffso.sif python scripts/nn_param_tune.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
