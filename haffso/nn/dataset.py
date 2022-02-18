@@ -366,7 +366,6 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
                 v_pos[:, 0] -= 1
                 self.vessel_boundaries.append(v_pos)
 
-                # TODO: Check if mean normalisation negates reproducibility?
                 # If vessel x position is specified then just get that point.
                 if vessel_x_pos:
                     # Gets vessel_x_pos of each all vessels if vessels is None
