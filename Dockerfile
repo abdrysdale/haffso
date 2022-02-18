@@ -1,9 +1,15 @@
 # Dockerfile to create python environment
 FROM python:3.8.11
 
+# Installs system packages
+RUN apt update && apt install -y \
+	pandoc \
+	texlive-xetex \
+	texlive-fonts-recommended \
+	texlive-plain-generic
+
 # Sets up the /app/ directory with the correct scripts
-RUN mkdir -p /app/src
-RUN mkdir -p /app/data
+RUN mkdir -p /app
 RUN mkdir -p /data
 COPY pyproject.toml /app/
 COPY poetry.lock /app/
