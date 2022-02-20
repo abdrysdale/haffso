@@ -132,9 +132,9 @@ def get_from_db(connection, table, data_dict):
     col_id = tuple(data_dict.keys())
     params = tuple(data_dict.values())
 
-    query = f"Select * from {table} where {col_id[0]} = ?"
+    query = f"Select * from {table} where {col_id[0]} is ?"
     for i in range(1, len(col_id)):
-        query += f" AND {col_id[i]} = ?"
+        query += f" AND {col_id[i]} is ?"
 
     cursor = connection.cursor()
     cursor.execute(query, params)

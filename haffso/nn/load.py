@@ -1,5 +1,5 @@
 """Module for neural network loading"""
-#! /usr/bin/env python3 
+#! /usr/bin/env python3
 
 # Python imports
 import sys
@@ -7,6 +7,7 @@ import os
 
 # Module imports
 import torch
+from loguru import logger
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,8 +16,12 @@ import haffso
 
 
 def model_from_database(
-        stats_db, model_dict, query_fields, sort_by="epochs", model_class=haffso.nn.network.FFNN,
-    ):
+    stats_db,
+    model_dict,
+    query_fields,
+    sort_by="epochs",
+    model_class=haffso.nn.network.FFNN,
+):
     """Finds the model from the database
 
     Finds and returns a model from a stats_db object.
@@ -36,7 +41,8 @@ def model_from_database(
 
     model = model_class(**model_dict)
 
-    results_dict = stats_db.get({key:model_dict[key] for key in query_fields})
+    query_dict = {key: model_dict[key] for key in query_fields}
+    results_dict = stats_db.get(query_dict)
     if len(results_dict) > 0:
         top_dict = results_dict[0]
         for result in results_dict:
@@ -44,6 +50,7 @@ def model_from_database(
                 top_dict = result
         model.load_state_dict(torch.load(f"/app/{top_dict['model_path']}"))
     else:
+        logger.warning("No model found, treating as a new model")
         top_dict = model_dict
 
     return model, top_dict
