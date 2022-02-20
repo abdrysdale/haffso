@@ -156,22 +156,6 @@ def train_fn(**kwargs):
     }
     stats_db = haffso.nn.evaluate.StatsDB(db_path, table_name=model_name, table_dict=table_dict)
 
-    # Saves the dataset
-    data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
-    dset.to_hdf5(data_path)
-
-    # Saves the arrays
-    train_patients_path = os.path.join(model_save_dir, f"{save_key}_train_patients.npy")
-    np.save(train_patients_path, patient_dir_list[split_indexes[0]])
-
-    cv_patients_path = os.path.join(model_save_dir, f"{save_key}_cv_patients.npy")
-    np.save(cv_patients_path, patient_dir_list[split_indexes[1]])
-
-    test_patients_path = os.path.join(model_save_dir, f"{save_key}_test_patients.npy")
-    np.save(test_patients_path, patient_dir_list[split_indexes[2]])
-
-    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.csv")
-
     # Saves the stats
     stats = {
         "model_path": "Not saved",
@@ -222,6 +206,22 @@ def train_fn(**kwargs):
         train_epochs = epochs
     else:
         shutil.copy(stats["running_loss"], running_loss_path)
+
+    # Saves the dataset
+    data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
+    dset.to_hdf5(data_path)
+
+    # Saves the arrays
+    train_patients_path = os.path.join(model_save_dir, f"{save_key}_train_patients.npy")
+    np.save(train_patients_path, patient_dir_list[split_indexes[0]])
+
+    cv_patients_path = os.path.join(model_save_dir, f"{save_key}_cv_patients.npy")
+    np.save(cv_patients_path, patient_dir_list[split_indexes[1]])
+
+    test_patients_path = os.path.join(model_save_dir, f"{save_key}_test_patients.npy")
+    np.save(test_patients_path, patient_dir_list[split_indexes[2]])
+
+    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.csv")
 
     stats.pop("rowid", None)
     stats["running_loss"] = running_loss_path
