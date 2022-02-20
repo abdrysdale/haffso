@@ -1,6 +1,127 @@
-d843a5b (HEAD -> feature/nn_solver, origin/feature/compare_NN_to_physics, feature/compare_NN_to_physics) Updated model stats
+82d742a (HEAD -> main, origin/advanced_bifurcation_analysis, advanced_bifurcation_analysis) Added comments throughout
+34257d4 Removed legacy todo
+e9360a2 Added pandoc support in container
+c85e413 Added inter model comparison
+efd6e23 Should actually displaying test patients not cv (changed that)
+d6f9017 Updated plots
+dbb5f02 Updated graph formatting
+d8a870a Updated colour scheme
+e679179 Updated scatter plot
+70a6024 Assesses the model accuracy as a function of stdev from mean
+16a950e Gets model attributions from random sampling
+f604236 Plots the weighted patient deviation from the mean
+8289437 Added a function to see how far each sample is from the mean
+0e2c8e8 (bifurcation_analysis) Added a notebook analysing the feedforward predictions
+6631150 Ensured index is loaded as a string
+4625c58 Merge branch 'feature/#19-monte-carlo-stability' into 'main'
+772c4d0 Adds stability analysis and output distributions for model predictions
+dd7c658 Merge branch 'feature/#18-results-tracking' into 'main'
+2ba35ca Readded ability to saving running loss to a file
+8d58fd1 Updated tuning parameters
+2a7fa0c Merge branch 'enhance/#17-database-stats' into 'main'
+a7ad250 Saves model statistics to an sqlite3 database
+3573d85 Merge branch 'tuning' into 'main'
+3238a82 Minor tuning of inverse modelling encoder network
+633940a Updated formatting in readme
+2adcf82 Merge branch 'feature/#16-image-interpolation' into 'main'
+cbdef2f Allows specifying output image size through interpolation
+d049520 Merge branch 'fix/#15-dataset-dates' into 'main'
+c7629cb Fix dataset replication and naming bug
+278124a Merge branch 'evaluate_training' into 'main'
+90ad677 Evaluated training results
+7be50ac Minor linting and variable changes
+6966ae2 Fixed potential training bug
+4779d27 Results after parameter tuning
+a811c83 Merge branch 'fix/#14-batch-train' into 'main'
+850cd08 Fixed batch training bug and added passing lists for batch training
+616e0ff Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd into main
+08d5606 Adjusted training script
+cda7de5 Imports modules in __init__ file
+26c8702 Merge branch 'rework/#13-refractor' into 'main'
+86308e1 Refractored code into new structure
+010e173 Updated HPC defaults
+76ffa5d Updated formatting
+d9e57a1 Prepared for HPC training
+81bb2e1 Merge branch 'feature/#12-simple-inverse' into 'main'
+63450e1 Inverse training from a simple bifurcation network to predicting Young's Modulus
+a5b2d48 Merge branch 'feature/#11-load-initials' into 'main'
+67134c7 (origin/feature/#11-load-initials) Minor spelling changes
+3d08f99 Ability to pass previous flow and pressure conditions to Solver()
+40538ee Moved bifurcation.py to a notebook add graphs to motivate problem
+7216cfa Added bifurcation data
+6538c95 Removed slow windkessel function
+066ca5a Merge branch 'feature/#10-prototype-vpd' into 'main'
+2b78436 (origin/feature/#10-prototype-vpd) Did some additional training runs on the prototype VPD
+b0295b4 Trained 100 patient model
+580d013 Added a bifurcation VPD that only varies Young's modulus
+6bbe024 Merge branch 'feature/#10-prototype-vpd' into 'main'
+20ac5f9 Gets number of workers from CPU cores
+795ac44 Trained on whole network for simple bifurcation
+910e74d Created a VPD on a bifurcation
+c1d904d Created data for a simple bifurcation
+d2f0365 Merge branch 'feature/#9-single_vessel' into 'main'
+a1c2734 (origin/feature/#9-single_vessel) Trained a 10000 epoch model and evaluated the results
+d0c161a Updated models
+4455c9c Added loading patients into RAM rather than high read writes
+40aec59 Fixed scores bug and allowed specifying patients in RAM
+c4dc6e6 Fixed x position bug and updated tests
+651a107 Fixed bug caused by all patient inputs being identical
+625dfbf Removed manual xlim and fixed stopping behaviour
+27497ec Allowed for a small number of patients
+919b080 Fixed scaling bug
+125cc76 Removed redundant libraries
+8e497c1 Added running loss tracker
+9efe745 Strips out iPython Notebook output
+9710cff Added a running plot for loss
+52b66ce Fixed dataloader bug and added loss output to a file
+d713589 Updated model stats
+86b1988 Fixed 0 vessel errors
+56290ae Removed explicit TKAgg usage
+4b3173f Changed default parameters
+776c399 Updated practice to mounting data to /data in the docker container
+071209d Added jupyter lab evaluate book
+c983fd1 Added data files for single vessel training
+8db601d Added single vessel training script
+7801746 Added specific vessel predictions and fix div zero error
+cc3ee8a Updated shell.nix to include docker aliases with mounted data_dir
+34349dd Updated docker file to include data directory
+b432367 Updated pre-commit hook to include docker testing
+6405c70 Moved development from nix to docker
+904928f Merge branch 'feature/whole-network-predictions' into 'main'
+d609ee3 (origin/feature/whole-network-predictions) Updated evaluate to reflect dataloader implementation
+92d9cf9 Updated batch training script
+844810c Saves input headers
+9c936e8 Saves dataset attributes
+71d99ee Ordered and increased speed of fetching patient dirs
+8e04d12 Updated evaluate section to reflect model now using dataloader
+f9ac4f7 Fixed dataloader indexing bug
+866cb9b Mean normalised and feature scaled the output
+ec28fc5 VPD.py lint
+3336e92 Added dataset class for data handling when training
+843d84f Started to add hdf5 to generate full pressures/flows
+460d6bf Ensures poetry dependencies are installed upon using the shell
+aac33b7 (enhance/nix-docker) Merge branch 'enhance/#8-improved-vpd' into 'main'
+0912dfd (origin/enhance/#8-improved-vpd) Added passing of inflow filename to VPD
+a992988 Added inflow generation with FS for use in VPD
+e1a5aeb Added a simple Fourier series heart model for inflow
+eec983f Added Z, R and C variance
+0b48096 Changed STDEV to 0 to ensure non-terminal vessels always have -ve values
+3745ec9 Added Z, R and C standard deviations
+25b2a43 Merge branch 'feature/nn_solver' into 'main'
+1395d94 (origin/feature/nn_solver) Merge branch 'feature/nn_solver' of gitlab.com:abdrysdale/ffr-cfd into feature/nn_solver
+9436c13 Fixed parameter sweep errors
+7b5c31f Updated param tune sbatch script to be 0 indexes
+0585675 Removed split fraction and set default n_task
+2593bba Added parmater tuning HPC files
+461ecc1 Evaluated naive block network
+ad75211 Moved top attribution scores into evaluate functions
+258c0e7 Created a hyperparameter tuning script
+a786562 Added ability to create combinations of parameters for tuning
+78babea Merge branch 'feature/nn_solver' of gitlab.com:abdrysdale/ffr-cfd into feature/nn_solver Merge from sunbird
+d843a5b (origin/feature/compare_NN_to_physics) Updated model stats
 c5ea1d2 Added model comparison and explainable attributes
 05222cf Added linear networks if no hidden layers are passed
+a9e29a9 Added sbatch prep data script
 b3bab53 Evaluate compares model vs data for a given patient
 88f4f0b Removed stats with incorrect scores
 45243dd Test scores reflect same loss criterion as training
@@ -35,7 +156,8 @@ d47c6bb Added data preparation scripts
 200bd12 Moved hdf5 files to a separate directory
 fa3c3ae Converts to hdf5 instead of csv
 fb2594e Converts to hdf5 instead of csv
-3f89f73 (main) Merge branch 'feature/get_csv_from_vpd_dirs' into 'main'
+cea0c3e Changed VPD to output 1 cardiac cycle
+3f89f73 Merge branch 'feature/get_csv_from_vpd_dirs' into 'main'
 82872f6 (origin/feature/get_csv_from_vpd_dirs) converts VPD dirs into a csv file
 b335e64 Merge branch 'enhance/optimise_for_hpc' into 'main'
 e9e403f Added batch generation of VPD
