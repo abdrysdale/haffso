@@ -1,7 +1,7 @@
 { pkgs ? import <nixpkgs> { } }:
 let
   container_name = "haffso:latest";
-  data_dir = "/mnt/veracrypt1/";
+  data_dir = "/data/";
   port="8888:8888";
 in
 pkgs.mkShell {
