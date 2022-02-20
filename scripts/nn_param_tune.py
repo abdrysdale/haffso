@@ -5,6 +5,7 @@
 import os
 import sys
 import time
+import shutil
 
 # Module imports
 import click
@@ -174,11 +175,7 @@ def train_fn(**kwargs):
     # Saves the stats
     stats = {
         "model_path": "Not saved",
-        "dataset_path": f"{data_path}",
         "no_patients": no_patients,
-        "train_patients": train_patients_path,
-        "cv_patients": cv_patients_path,
-        "test_patients": test_patients_path,
         "batch_size": batch_size,
         "no_features": dset[0][0].size,
         "train_size": len(split_indexes[0]),
@@ -191,12 +188,10 @@ def train_fn(**kwargs):
         "hidden_layers": hidden_layers,
         "dropout_prob": dropout_prob,
         "tolerance": tolerance,
-        "running_loss": running_loss_path,
         "train_score": 1e9,
         "cv_score": 1e9,
         "test_score": 1e9,
     }
-
     query_fields = [
         "no_patients",
         "batch_size",
@@ -217,8 +212,6 @@ def train_fn(**kwargs):
             model_class=haffso.nn.network.FFNN,
     )
 
-    stats.pop("rowid")
-    rowid = stats_db.add(stats)
 
     train_epochs = epochs - stats["epochs"]
     if train_epochs < 1:
@@ -227,9 +220,20 @@ def train_fn(**kwargs):
             "Skipping model loading."
         )
         train_epochs = epochs
+    else:
+        shutil.copy(stats["running_loss"], running_loss_path)
+
+    stats.pop("rowid", None)
+    stats["running_loss"] = running_loss_path
+    stats["dataset_path"] = f"{data_path}"
+    stats["running_loss"] = running_loss_path
+    stats["train_patients"] = train_patients_path
+    stats["cv_patients"] = cv_patients_path
+    stats["test_patients"] = test_patients_path
+    rowid = stats_db.add(stats)
 
     # Sets training parameters
-    model, epochs = haffso.nn.train.train_model(
+    model, return_epochs = haffso.nn.train.train_model(
         model,
         dataloader,
         criterion=criterion(),
@@ -239,8 +243,8 @@ def train_fn(**kwargs):
         optim=optim,
         loss_path=running_loss_path,
     )
-    if train_epochs > 0:
-        epochs += stats["epochs"]
+    if epochs > train_epochs:
+        return_epochs += stats["epochs"]
 
     # Evaluates the model
     scores = np.zeros(len(split_indexes))
@@ -271,7 +275,7 @@ def train_fn(**kwargs):
     # Updates database with model entries
     trained_stats = {
         "model_path": f"{model_path}",
-        "epochs" : epochs,
+        "epochs" : return_epochs,
         "train_score": scores[0],
         "cv_score": scores[1],
         "test_score": scores[2],
@@ -309,7 +313,7 @@ def main(ntask, max_task):
         "toml_file" : ["/data/VPD_bifurcation/global_model_params.toml"],
         "mesh_file" : ["/data/VPD_bifurcation/global_mesh.xls"],
         "no_patients" : [10],
-        "epochs" : [30],
+        "epochs" : [4],
         "hidden_size" : [None],
         "hidden_layers" : [1],
         "learning_rate" : [1e-3],

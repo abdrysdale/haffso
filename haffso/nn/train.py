@@ -99,8 +99,6 @@ def train_model(
     optimiser = optim(model.parameters(), lr=learning_rate)
 
     # Sets up running loss file
-    with open(loss_path, "w", encoding="utf-8") as loss_file:
-        loss_file.write("loss,\n")
     loss_file = open(loss_path, "a", encoding="utf-8")
 
     # Sets up epoch output
