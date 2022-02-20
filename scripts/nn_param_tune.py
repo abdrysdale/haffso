@@ -196,16 +196,28 @@ def train_fn(**kwargs):
         "cv_score": 1e9,
         "test_score": 1e9,
     }
-    rowid = stats_db.add(stats)
 
-    # Sets up the model
-    model = haffso.nn.network.FFNN(
-            dset[0][0].shape[0],
-            out_features=1,
-            hidden_size=hidden_size,
-            hidden_layers=hidden_layers,
-            p=dropout_prob,
+    query_fields = [
+        "no_patients",
+        "batch_size",
+        "no_features",
+        "train_size",
+        "criterion",
+        "learning_rate",
+        "hidden_size",
+        "hidden_layers",
+        "dropout_prob",
+    ]
+            
+    model, stats = haffso.nn.load.model_from_database(
+            stats_db,
+            stats,
+            query_fields,
+            sort_by="epcohs",
+            model_class=haffso.nn.network.FFNN,
     )
+
+    rowid = stats_db.add(stats)
 
     # Sets training parameters
     model, epochs = haffso.nn.train.train_model(
@@ -282,16 +294,16 @@ def main(ntask, max_task):
 
     params = {
         "data_path" : ["/data/VPD_bifurcation/"],
-        "model_name" : ["bifurcation_full_network"],
+        "model_name" : ["bif_test"],
         "toml_file" : ["/data/VPD_bifurcation/global_model_params.toml"],
         "mesh_file" : ["/data/VPD_bifurcation/global_mesh.xls"],
-        "no_patients" : [1000],
-        "epochs" : [500],
+        "no_patients" : [10],
+        "epochs" : [2],
         "hidden_size" : [None],
-        "hidden_layers" : [1, 2, 3, 4, 5, 6],
+        "hidden_layers" : [1],
         "learning_rate" : [1e-3],
         "batch_size" : [1024],
-        "dropout_prob" : [0, 0.1, 0.2, 0.5, 0.4,],
+        "dropout_prob" : [0],
         "num_workers" : [1],
     }
 

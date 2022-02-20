@@ -20,7 +20,7 @@ class FFNN(nn.Module):
     """Defines the Feedforward neural network class
 
     Attributes:
-        in_features (int) : Number of input features.
+        no_features (int) : Number of input features.
         out_features (int, optional) : Number of output features.
         hidden_size (int, optional) : Number of nodes per hidden layer.
             If None, linearly decreases hidden layer size from in_features to out_features.
@@ -32,9 +32,13 @@ class FFNN(nn.Module):
             Defaults to 0.
     """
 
-    def __init__(
-        self, in_features, out_features=1, hidden_size=512, hidden_layers=5, p=0
-    ):
+    def __init__(self, **kwargs):
+        in_features = kwargs.get("no_features", 128)
+        out_features = kwargs.get("out_features", 1)
+        hidden_size = kwargs.get("hidden_size", None)
+        hidden_layers = kwargs.get("hidden_layers", 1)
+        dropout_prob = kwargs.get("dropout_prob", 0)
+
         super().__init__()
         self.flatten = nn.Flatten()
 
@@ -46,7 +50,7 @@ class FFNN(nn.Module):
             for i in range(hidden_layers):
                 layers.append(nn.Linear(hidden_size, hidden_size))
                 layers.append(nn.ReLU())
-                layers.append(nn.Dropout(p=p))
+                layers.append(nn.Dropout(p=dropout_prob))
 
             # Output layer
             layers.append(nn.Linear(hidden_size, out_features))
@@ -60,7 +64,7 @@ class FFNN(nn.Module):
                 layer_size = in_features - i * layer_diff
                 layers.append(nn.Linear(prev_layer_size, layer_size))
                 layers.append(nn.ReLU())
-                layers.append(nn.Dropout(p=p))
+                layers.append(nn.Dropout(p=dropout_prob))
                 prev_layer_size = layer_size
 
             # Output layer

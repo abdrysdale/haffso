@@ -12,3 +12,4 @@ import haffso.nn.dataset
 import haffso.nn.network
 import haffso.nn.train
 import haffso.nn.evaluate
+import haffso.nn.load
