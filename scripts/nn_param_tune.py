@@ -125,9 +125,6 @@ def train_fn(**kwargs):
             num_workers=num_workers,
     )
 
-    # Gets the key and add stats to database
-    save_key = haffso.nn.train.get_key(model_name)
-
     # Adds to the database
     table_dict = {
         "rowid":  "INTEGER UNIQUE",
@@ -158,7 +155,6 @@ def train_fn(**kwargs):
 
     # Saves the stats
     stats = {
-        "model_path": "Not saved",
         "no_patients": no_patients,
         "batch_size": batch_size,
         "no_features": dset[0][0].size,
@@ -196,6 +192,8 @@ def train_fn(**kwargs):
             model_class=haffso.nn.network.FFNN,
     )
 
+    save_key = haffso.nn.train.get_key(model_name)
+    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.csv")
 
     train_epochs = epochs - stats["epochs"]
     if train_epochs < 1:
@@ -205,6 +203,7 @@ def train_fn(**kwargs):
         )
         train_epochs = epochs
     else:
+        logger.info(f"Loading model from checkpoint:\n{stats}")
         shutil.copy(stats["running_loss"], running_loss_path)
 
     # Saves the dataset
@@ -221,9 +220,9 @@ def train_fn(**kwargs):
     test_patients_path = os.path.join(model_save_dir, f"{save_key}_test_patients.npy")
     np.save(test_patients_path, patient_dir_list[split_indexes[2]])
 
-    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.csv")
 
     stats.pop("rowid", None)
+    stats["model_path"] = "Not saved"
     stats["running_loss"] = running_loss_path
     stats["dataset_path"] = f"{data_path}"
     stats["running_loss"] = running_loss_path
@@ -309,16 +308,16 @@ def main(ntask, max_task):
 
     params = {
         "data_path" : ["/data/VPD_bifurcation/"],
-        "model_name" : ["bif_test"],
+        "model_name" : ["bifurcation_full_network"],
         "toml_file" : ["/data/VPD_bifurcation/global_model_params.toml"],
         "mesh_file" : ["/data/VPD_bifurcation/global_mesh.xls"],
-        "no_patients" : [10],
-        "epochs" : [4],
+        "no_patients" : [1000],
+        "epochs" : [1000],
         "hidden_size" : [None],
-        "hidden_layers" : [1],
+        "hidden_layers" : [1,2,3,4,5,6],
         "learning_rate" : [1e-3],
         "batch_size" : [1024],
-        "dropout_prob" : [0],
+        "dropout_prob" : [0, 0.1, 0.2, 0.3],
         "num_workers" : [1],
     }
 
