@@ -600,3 +600,105 @@ def get_attributions_from_random_samples(
             pbar.update(1)
 
     return attributions
+
+
+def get_perturbation(
+    dset,
+    model,
+    scale_fn=None,
+    p_pred=0.01,
+    tol=0.01,
+    no_iters=100,
+    no_samples=100,
+    **kwargs,
+):
+    """Gets the perturbation value needed for data to accurately lie within two sigma
+
+    Gets the amount that the inputs need to be perturbed by to ensure that 95.4499736%
+    of the correct values lies within a 2 sigma range of the perturbation.
+
+    Args:
+        dset (torch dataset) : Dataset of the samples.
+        model (torch.nn model) : Trained pytorch neural network model.
+        scale_fn (function) : A function to scale the predicted outputs.
+            If None, will not scale outputs.
+            Defaults to None.
+        p_pred (float, optional) : The first guess at the correct perturbation.
+            Defaults to 0.01.
+        tol (float, optional) : The tolerance of the search.
+            Defaults to 0.01.
+        no_iters (int, optional) : The number of iterations to perform for each perturbation.
+            Defaults to 100.
+        no_samples (int, optional) : The number of samples to take per dataset.
+            Defaults to 100.
+    Kwargs:
+        log (bool, optional) : Whether to log output.
+            Defaults to False.
+
+    Returns:
+        perturbation_val (float) : The value to perturb the inputs by.
+    """
+
+    log = kwargs.get("log", False)
+
+    prev_p = 0
+    interval = 0.954499736
+    prev_sign_positive = True
+
+    while True:
+
+        random_indexes = np.random.choice(
+            np.arange(len(dset)), size=no_samples, replace=False
+        )
+        dist_outputs = np.zeros((no_samples, no_iters))
+        y_predict = np.zeros((no_samples))
+        y_outputs = np.zeros((no_samples))
+        for i, index in enumerate(random_indexes):
+            inputs, output = dset[index]
+            dist_outputs[i, :] = dist_predict(
+                inputs,
+                model,
+                scale_fn=scale_fn,
+                no_ittrs=no_iters,
+                stdev=p_pred,
+            ).flatten()
+            y_predict[i] = get_prediction(inputs, model, scale_fn=scale_fn)
+            if not isinstance(scale_fn, type(None)):
+                y_outputs[i] = scale_fn(output, inverse=True)
+            else:
+                y_outputs[i] = output
+
+        y_lower = y_predict - 2 * np.std(dist_outputs, axis=1)
+        y_upper = y_predict + 2 * np.std(dist_outputs, axis=1)
+
+        percent_in_interval = np.where(
+            (y_outputs < y_upper) & (y_outputs > y_lower), True, False
+        )
+        percent_in_interval = np.sum(percent_in_interval) / percent_in_interval.size
+
+        if log:
+            logger.debug(
+                f"Guessed {p_pred} "
+                f"with a percentage in interval of {percent_in_interval}"
+                f"+-{tol}"
+            )
+
+        if np.abs(percent_in_interval - interval) < tol:
+            break
+
+        if percent_in_interval - interval < 0:
+            if prev_sign_positive:
+                new_pred = p_pred + np.abs(p_pred - prev_p)
+            else:
+                new_pred = p_pred + np.abs(p_pred - prev_p) / 2
+            prev_sign_positive = True
+        else:
+            if prev_sign_positive:
+                new_pred = p_pred - np.abs(p_pred - prev_p) / 2
+            else:
+                new_pred = p_pred - np.abs(p_pred - prev_p)
+            prev_sign_positive = False
+        prev_p = p_pred
+        p_pred = new_pred
+
+    return p_pred
