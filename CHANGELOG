@@ -1,7 +1,18 @@
-82d742a (HEAD -> main, origin/advanced_bifurcation_analysis, advanced_bifurcation_analysis) Added comments throughout
+d6ec1e1 (HEAD -> main) Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged from HPC
+22388b8 Updated notebook to new network structure
+e26d5b7 (origin/main) Fixed errors on HPC
+152f2ee (feature/model-checkpoints) Rejigged param_tune script ordering
+477a249 Updates running loss file
+ab587a8 Now only trains for the remaining epochs
+b4bc928 Replaced model loading function
+f65ab59 Updated default data directory
+fe73780 Updated changelog
+bb71156 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged from HPC
+82d742a (origin/advanced_bifurcation_analysis, advanced_bifurcation_analysis) Added comments throughout
 34257d4 Removed legacy todo
 e9360a2 Added pandoc support in container
 c85e413 Added inter model comparison
+1ae568c Usefull HPC fixes
 efd6e23 Should actually displaying test patients not cv (changed that)
 d6f9017 Updated plots
 dbb5f02 Updated graph formatting
