@@ -14,3 +14,4 @@ figures/
 *.sqlite3
 *.npy
 *data/models/*
+*data/VPD*
