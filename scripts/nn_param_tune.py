@@ -307,12 +307,12 @@ def main(ntask, max_task):
         time.sleep(60)
 
     params = {
-        "data_path" : ["/data/VPD_bifurcation/"],
-        "model_name" : ["bifurcation_full_network"],
-        "toml_file" : ["/data/VPD_bifurcation/global_model_params.toml"],
-        "mesh_file" : ["/data/VPD_bifurcation/global_mesh.xls"],
+        "data_path" : ["/data/VPD_bifurcation_ill_posed_1/"],
+        "model_name" : ["bifurcation_full_network_ill_posed_1"],
+        "toml_file" : ["/data/VPD_bifurcation_ill_posed_1/global_model_params.toml"],
+        "mesh_file" : ["/data/VPD_bifurcation_ill_posed_1/global_mesh.xls"],
         "no_patients" : [1000],
-        "epochs" : [1000],
+        "epochs" : [500],
         "hidden_size" : [None],
         "hidden_layers" : [1,2,3,4,5,6],
         "learning_rate" : [1e-3],
