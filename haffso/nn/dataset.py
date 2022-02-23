@@ -624,7 +624,7 @@ def get_distribution_from_toml(dset, toml_file, get_headers=False):
 
     if get_headers:
         dset.mp_headers = np.array(dist_headers)
-    return np.array(dist_list)
+    return np.array(dist_list, ndmin=2)
 
 
 def get_distribution_from_excel(dset, mesh_file, variable_cols, sheet=0):

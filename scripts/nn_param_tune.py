@@ -198,7 +198,8 @@ def train_fn(**kwargs):
     train_epochs = epochs - stats["epochs"]
     if train_epochs < 1:
         logger.warning(
-            "This model has already been trained for more epochs.\n"
+            "This model has already been trained for more epochs "
+            "or this is a new model.\n"
             "Skipping model loading."
         )
         train_epochs = epochs
