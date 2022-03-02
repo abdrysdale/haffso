@@ -24,4 +24,4 @@ RUN poetry config virtualenvs.create false
 RUN poetry install --no-interaction
 
 # Runs the a script in poetry
-CMD ["cd", "/app;", "poetry", "run", "$@"]
+CMD ["python", "$@"]
