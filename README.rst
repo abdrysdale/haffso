@@ -50,7 +50,7 @@ Installation (Singularity)
 
 * Build the singularity container from the docker image with::
 
-        singularity build python.sif docker-daemon://haffso:latest
+        singularity build haffso.sif docker-daemon://haffso:latest
 
 
 * Enter an interactive container with::
