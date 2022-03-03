@@ -15,6 +15,7 @@ def main():
         return value (bool) : True if successful, False otherwise.
     """
 
+    print(f"Pytorch version: {torch.__version__}")
     print(f"Cuda available? {torch.cuda.is_available()}")
     print(f"Torch built against cuda version {torch.version.cuda}")
 
