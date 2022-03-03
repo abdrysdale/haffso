@@ -43,7 +43,7 @@ def main():
         "data_path": "/data/VPD_bifurcation/",
         "toml_file": "/data/VPD_bifurcation/global_model_params.toml",
         "mesh_file": "/data/VPD_bifurcation/global_mesh.xls",
-        "no_patients": 10,
+        "no_patients": 100,
         "batch_size": 1024,
         "shuffle": True,
         "num_workers": 8,
