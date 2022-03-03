@@ -27,7 +27,6 @@ ENV PYTHONPATH=${PYTHONPATH}:${PWD}
 # Installs the packages
 RUN python3 -m pip install poetry
 RUN poetry config virtualenvs.create false
-RUN poetry update
 RUN poetry install --no-interaction
 RUN pip install torch==1.10.2+cu113 -f https://download.pytorch.org/whl/cu113/torch_stable.html
 
