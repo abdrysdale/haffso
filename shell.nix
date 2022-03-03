@@ -1,15 +1,20 @@
-{ pkgs ? import <nixpkgs> { } }:
-let
-  container_name = "haffso:latest";
-  data_dir = "/data/";
-  port="8888:8888";
-in
+{ pkgs ? import <nixpkgs> { 
+	config = {
+		allowUnfree = true;
+		cudaSupport = true;
+	};
+} }:
 pkgs.mkShell {
   buildInputs = [
     pkgs.black
     pkgs.nbstripout
+	pkgs.cudaPackages.cudatoolkit_11_3
   ];
   shellHook = ''
+	export __NV_PRIME_RENDER_OFFLOAD=1
+	export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0
+	export __GLX_VENDOR_LIBRARY_NAME=nvidia
+	export __VK_LAYER_NV_optimus=NVIDIA_only
 	alias gci="./hooks/pre-commit && git commit -n"
 	'';
 }
