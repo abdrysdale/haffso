@@ -1,14 +1,46 @@
-d6ec1e1 (HEAD -> main) Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged from HPC
+ebb2eb7 (HEAD -> main, origin/enhance/gpu-support, enhance/gpu-support) Updated test gpu parameters
+959fd38 Added a GPU vs CPU comparison training
+8003a36 Added a help script for run and skips running of default command when option is specified
+f4135df Added cuda support (untested)
+c3d0370 Prints pytorch version in GPU tests
+41dfb94 More informative GPU tests
+f8887af Removed legacy aliases
+8f20e77 Assumes lock file is correctly updated
+d2a06b3 Removed torch from poetry and installed with pip
+b356443 Switched to nvidia container
+fc6134b Updated package versions for GPU usage
+67504dd Added a test file to test for GPU availability
+6f66f86 Fixed README name type-o
+e07fd6c Changed default run script
+bd65f1a Added a build script
+559573f Reformatted notebooks for new database output
+c319bbe (origin/visual/ill-posed-analysis) Updated ill-posed notebook with conclusions
+0d012ca Compared ill-posed model with distributed inputs for full model
+9022da3 Added section on ill-posed training
+0a5edb2 Added ill-posed model analysis
+ad2bf0b Prints out epochs as an interesting column
+f8999c8 Minor formatting
+0d19296 Updated scripts for ill-posed tuning
+5449f33 Gitignore no longer tracks VPDs
+2d42698 Added a script for removing fields from a vpd directory
+731edf2 Updated CHANGELOG
+bb760e7 Merge branch 'visual/uncertainty-visualisation' Advanced uncertainty quantification of model predictions
+d6ec1e1 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged from HPC
+6bccfcd (origin/visual/uncertainty-visualisation) Added summary plot comparing uncertainty types
+cf2b997 Added distribution uncertainty quantification
+3bf73b5 Added smarter uncertainty
+b081279 Added calculation of 95% confidence intervals
+5fef1cf Added confidence interval plots
 22388b8 Updated notebook to new network structure
-e26d5b7 (origin/main) Fixed errors on HPC
-152f2ee (feature/model-checkpoints) Rejigged param_tune script ordering
+e26d5b7 Fixed errors on HPC
+152f2ee Rejigged param_tune script ordering
 477a249 Updates running loss file
 ab587a8 Now only trains for the remaining epochs
 b4bc928 Replaced model loading function
 f65ab59 Updated default data directory
 fe73780 Updated changelog
 bb71156 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged from HPC
-82d742a (origin/advanced_bifurcation_analysis, advanced_bifurcation_analysis) Added comments throughout
+82d742a (origin/advanced_bifurcation_analysis) Added comments throughout
 34257d4 Removed legacy todo
 e9360a2 Added pandoc support in container
 c85e413 Added inter model comparison
@@ -22,7 +54,7 @@ e679179 Updated scatter plot
 16a950e Gets model attributions from random sampling
 f604236 Plots the weighted patient deviation from the mean
 8289437 Added a function to see how far each sample is from the mean
-0e2c8e8 (bifurcation_analysis) Added a notebook analysing the feedforward predictions
+0e2c8e8 Added a notebook analysing the feedforward predictions
 6631150 Ensured index is loaded as a string
 4625c58 Merge branch 'feature/#19-monte-carlo-stability' into 'main'
 772c4d0 Adds stability analysis and output distributions for model predictions
