@@ -15,3 +15,4 @@ figures/
 *.npy
 *data/models/*
 *data/VPD*
+*docs/build/
