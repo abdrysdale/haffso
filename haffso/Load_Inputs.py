@@ -287,8 +287,8 @@ class Load_Inputs:
         vessel_dx = Length / no_vessel_elems
         elem_lengths_dict = {}
         elem_area_dict = {}
-        area_init = (rads_init ** 2) * np.pi
-        area_fin = (rads_fin ** 2) * np.pi
+        area_init = (rads_init**2) * np.pi
+        area_fin = (rads_fin**2) * np.pi
         for i, vessel in enumerate(Vessel_Indexes):
             elem_lengths_dict[vessel] = np.ones(no_vessel_elems[i]) * vessel_dx[i]
 

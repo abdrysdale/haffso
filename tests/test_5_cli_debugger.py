@@ -149,7 +149,7 @@ def test_get_array_from_query():
     t = t.reshape(1, t.size)
 
     Q = x * t
-    P = (x ** 2) * (t ** 2)
+    P = (x**2) * (t**2)
 
     node_pos = np.random.randint(0, x.size)
     global_nodes = np.array([[0, node_pos], [node_pos + 1, x.size - 1]])

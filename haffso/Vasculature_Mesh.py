@@ -1318,7 +1318,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             2
             * A0
             * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
-            / (beta ** 2)
+            / (beta**2)
         )
         Alm = A.flatten("F")
 

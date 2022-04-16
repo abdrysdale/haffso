@@ -96,7 +96,7 @@ def Stiffness_Matrix(
     no_elements = np.size(L)
 
     La = rho / A
-    d = Ca / (A ** 1.5)
+    d = Ca / (A**1.5)
     D = 2 * np.sqrt(A / np.pi)
 
     if cnt > 3:
@@ -104,7 +104,7 @@ def Stiffness_Matrix(
     else:
         Gamma = np.zeros((1, 2, no_elements))
 
-    dtaudx = tau_const * mu * Qm1 * np.pi / (A ** 2)
+    dtaudx = tau_const * mu * Qm1 * np.pi / (A**2)
 
     Fe = np.zeros((1, 4, no_elements))
     Fe[0, :2, :] = k[0] * Ca * L / 2
@@ -431,7 +431,7 @@ def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None)
                 2
                 * A0
                 * (A0 * (P[nvec, 0] - p0[nvec, 0] - pext[nvec, 0]) + np.sqrt(A0) * beta)
-                / (beta ** 2)
+                / (beta**2)
             )
             Alm = A.flatten("F")
 

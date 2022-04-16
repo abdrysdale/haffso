@@ -70,10 +70,10 @@ def test_Stiffnex_Matrix():
         true_Keb = np.zeros(np.size(true_Ke))
         true_feb = np.zeros(np.size(true_fe))
 
-        dtaudx = -8 * mu * flow_1 * np.pi / (areas ** 2)
+        dtaudx = -8 * mu * flow_1 * np.pi / (areas**2)
 
         rho_div_A = rho / areas
-        Ca_div_A32 = compliance / (areas ** 1.5)
+        Ca_div_A32 = compliance / (areas**1.5)
         diameter = 2 * np.sqrt(areas / np.pi)
 
         if count > 3:

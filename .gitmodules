@@ -1,0 +1,3 @@
+[submodule "vis-vasc"]
+	path = vis-vasc
+	url = git@gitlab.com:abdrysdale/vis-vasc.git
