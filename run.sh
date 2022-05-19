@@ -13,25 +13,25 @@ run=0
 while [ -n "${1}" ]
 do
 case "${1}" in
---build) 
+-b | --build) 
 	run=1
 	docker build -t ${container_name}:${container_tag} . &&\
 	${root_cmd} singularity build ${container_name}.sif \
 	docker-daemon://${container_name}:${container_tag}
 	exit;;
---lab)
+-l | --lab)
 	run=1
     docker run -it -v "$(pwd)":/app -v ${data_dir}:/data -p ${port} ${container_name} \
 		jupyter lab --ip 0.0.0.0 --no-browser --allow-root
 	exit;;
---shell)
+-s | --shell)
 	run=1
 	singularity shell --bind "$(pwd)":/app --bind "${data_dir}":/data --nv ${container_name}.sif;;
---exec)
+-e | --exec)
 	run=1
 	singularity exec --bind "$(pwd)":/app --bind "${data_dir}":/data --nv ${container_name}.sif \
 		"${@:2}";;
---help)
+-h | --help)
 	run=1
 	echo "./run.sh [OPTION] [ARGS]"
 	echo ""
