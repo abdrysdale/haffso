@@ -15,6 +15,64 @@ import h5py
 import toml
 from loguru import logger
 
+## Defines a deep neural network block
+class DNN(torch.nn.Module):
+    """Basic deep neural network class"""
+
+    def __init__(self, layers, **kwargs):
+        """Deep Neural Network Class
+
+        Args:
+            layers (list) : A list of the size of each layer.
+
+        Kwargs:
+            activation (torch.nn activation function) : Module activation function.
+                Defaults to torch.nn.ReLU
+            device (str) : Device to store tensors. Defaults to "cpu".
+            mid (tensor) : Vector of feature mid point values (used for scaling).
+                Defaults to 0.
+            range (tensor) : Vector of feature ranges (used for scaling).
+                Defaults to 1.
+        """
+        super().__init__()
+
+        # Keyword arguments
+        self.activation = kwargs.get("activation", torch.nn.ReLU)
+        device = kwargs.get("device", "cpu")
+        self.mid = kwargs.get("mid", 0)
+        self.range = kwargs.get("range", 1)
+
+        # Parameters
+        self.depth = len(layers) - 1
+
+        # Set up network layers
+        layer_list = []
+        for i in range(self.depth - 1):
+            layer_list.append((f"layer_{i}", torch.nn.Linear(layers[i], layers[i + 1])))
+            layer_list.append((f"activation_{i}", self.activation()))
+
+        layer_list.append(
+            (f"layer_{self.depth - 1}", torch.nn.Linear(layers[-2], layers[-1]))
+        )
+        layer_dict = collections.OrderedDict(layer_list)
+
+        self.layers = torch.nn.Sequential(layer_dict)
+
+        # Transfers model to device
+        self.to(device)
+
+    def scale_input(self, x):
+        """Scales the input
+
+        x_scaled = (x - mid) / range
+        """
+        return (x - self.mid) / self.range
+
+    def forward(self, x):
+        """Performs one forward pass"""
+        out = self.layers(self.scale_input(x))
+        return out
+
 
 class FFNN(nn.Module):
     """Defines the Feedforward neural network class
