@@ -3,6 +3,7 @@
 
 # Python Imports
 import os
+import sys
 
 # Module imports
 import numpy as np
@@ -14,6 +15,11 @@ import tqdm
 import h5py
 import toml
 from loguru import logger
+
+# Local imports
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_DIR)
+import haffso
 
 ## Defines a deep neural network block
 class DNN(torch.nn.Module):
@@ -253,3 +259,67 @@ class Encoder_FC(nn.Module):
         x = self.flatten(x)
         x = self.dense_layers(x)
         return x
+
+
+# Fourier Neural Network class
+class FourierNet(torch.nn.Module):
+    """Fourier Neural Network Class"""
+
+    def __init__(self, layers, **kwargs):
+        """Class for Fourier Neural Network
+
+        Args:
+            layers (list) : A list of the size of each layer.
+
+        Kwargs:
+            activation (torch.nn activation function) : Module activation function.
+                Defaults to torch.nn.ReLU
+            device (str) : Device to store tensors. Defaults to "cpu".
+            mid (tensor) : Vector of feature mid point values (used for scaling).
+                Defaults to 0.
+            range (tensor) : Vector of feature ranges (used for scaling).
+                Defaults to 1.
+        """
+        super().__init__()
+
+        self.dnn = DNN(layers, **kwargs)
+        self.basis = haffso.basis.fourier
+
+    def dnn_forward(self, data, vessel, x):
+        """Returns a forward pass of the DNN block"""
+        return self.dnn(torch.cat([data, vessel, x]))
+
+    def foward(self, data, vessel, x, t):
+        """Forward pass including basis function predictions"""
+        return self.basis(self.dnn_forward(data, vessel, x), t)
+
+    def predict(self, data, vessel, x, t=None):
+        """Evaluates the network
+
+        Args:
+            data (tensor) : Tensor of feature values.
+            vessel (int) : Index of vessel.
+            x (float) : Axial position along vessel in which to evaluate.
+                0 for the start of the vessel and 1 for the end of the vessel.
+            t (tensor) : Time axis to evaluate the Fourier series.
+                If None, then will return Fourier coefficients.
+                Defaults to None.
+
+        Returns:
+            ves_pres (tensor) : Vessel pressure at position x evaluated at t.
+        """
+        self.dnn.eval()
+
+        # Converts objects to tensors of the correct format
+        pred_data = torch.tensor(data, requires_grad=True).float().to(self.device)
+        pred_vessel = torch.tensor(vessel, requires_grad=True).float().to(self.device)
+        pred_x = torch.tensor(x, requires_grad=True).float().to(self.device)
+
+        # Gets the forward pass
+        if not isinstance(t, type(None)):
+            pred_t = torch.tensor(t, requires_grad=True).float().to(self.device)
+            pred_pres = self.forward(pred_data, pred_vessel, pred_x, pres_t)
+        else:
+            pred_pres = self.dnn_forward(pred_data, pred_vessel, pred_x)
+
+        return pres_pred.detach().cpu().numpy()
