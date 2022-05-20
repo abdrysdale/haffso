@@ -560,7 +560,125 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
         return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet)
 
 
+def FourierPressureData(torch.utils.data.Dataset):
+    """Class for the Fourier dataset"""
+    def __init__(
+        self,
+        patient_dir_list,
+        model_params_file="model_params.toml",
+        mesh_file="mesh.csv",
+        solutions_file="solution.hdf5",
+        fields=None,
+        vessels=None,
+        vessel_x_pos=None,
+        patients_in_RAM=100,
+    ):
+        """
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            model_params_file (str) : The filename of the patient model parameters toml file in
+                the patient directory.
+                Defaults to "model_params_file".
+            mesh_file (str) : The filename of the patient mesh csv file in the patient
+                directory.
+                Defaults to "mesh.csv".
+            solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            fields (list, optional) : List of model parameter fields to include
+                as an output.
+                If None, then includes all fields.
+                Defaults to None.
+            vessels (list, optional) : A list of vessels indexes to include in the dataset.
+                If None, then uses all vessels.
+                Defaults to None.
+            vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
+                If None, then gets the entirety of the vessel.
+                Defaults to None.
+            patients_in_RAM (int, optional) : Number of patients to store in RAM
+                Defaults to 100.
+        """
+        self.patient_dir_list = patient_dir_list
+        self.toml_file = model_params_file
+        self.mesh_file = mesh_file
+        self.soln_file = solutions_file
+        self.fields = _get_fields(fields)
+        self.vessels = vessels
+        self.vessel_x_pos = vessel_x_pos
+        self.patients_in_RAM = patients_in_RAM
+
+        # Gets the dataset shape
+        self.x = []
+        self.x_pos = []
+        self.vessel_boundaries = []
+        var, v_bound = "P", "global_elems"
+        self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
+        for i, p_dir in enumerate(patient_dir_list):
+            patient_soln_file = os.path.join(p_dir, solutions_file)
+            with h5py.File(patient_soln_file, mode="r") as f:
+
+                # Gets x as continuous vector and then normalise.
+                v_pos = np.array(f[v_bound][:])
+                v_pos[:, 0] -= 1 # Adjusting results from Matlab style indexing
+                self.vessel_boundaries.append(v_pos)
+
+                # If vessel x position is specified then just get that point.
+                if vessel_x_pos:
+                    # Gets vessel_x_pos of each all vessels if vessels is None
+                    if isinstance(vessels, type(None)):
+                        x = np.arange(v_pos.shape[0]) + vessel_x_pos
+                        x_pos = v_pos[:, 0] + (
+                            vessel_x_pos * (v_pos[:, 1] - v_pos[:, 0])
+                        ).astype(int)
+                    else:  # Else just gets a single point of specified vessels
+                        x = np.array(vessels) + vessel_x_pos
+                        x_pos = v_pos[vessels, 0] + (
+                            vessel_x_pos * (v_pos[vessels, 1] - v_pos[vessels, 0])
+                        ).astype(int)
+
+                else:  # Else get whole vessel
+                    x = np.ones((v_pos[-1, 1])) * (-1)
+                    x_pos = np.arange((v_pos[-1, 1]))
+                    for j in range(v_pos.shape[0]):
+                        # Either gets specific vessels or all vessels
+                        if isinstance(vessels, type(None)) or j in vessels:
+                            no_v_pos = v_pos[j, 1] - v_pos[j, 0]
+                            x[v_pos[j, 0] : v_pos[j, 1]] = (
+                                j + np.arange(no_v_pos) / no_v_pos
+                            )
+
+                    x_pos = np.delete(x_pos, x < 0)
+                    x = np.delete(x, x < 0)
+
+                self.x_pos.append(x_pos)
+                x_mean, x_range = np.mean(x), v_pos.shape[0]
+                x = (x - x_mean) / x_range
+                self.x.append(x)
+                self.x_dist.append([x_mean, x_range])
+
+                # Gets the total number of pressure or flow points per patient.
+                self.no_samples_per_patient[i] = x.size
+
+        self.no_patients = len(patient_dir_list)
+
+        # Stores previous patient data to avoid high I/O
+        self.prev_p_idx = []
+        self.prev_inputs = []
+        self.prev_p_var = []
+
 ################### FUNCTIONS ###################
+
+def _get_fields(fields):
+    """Formats variable fields"""
+    if (
+        not isinstance(fields, np.ndarray)
+        and not isinstance(fields, list)
+        and not isinstance(fields, tuple)
+        and not isinstance(fields, type(None))
+    ):
+        fields = [fields]
+    return fields
+
 
 
 def get_distribution_from_toml(dset, toml_file, get_headers=False):
