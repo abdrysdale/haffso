@@ -560,8 +560,9 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
         return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet)
 
 
-def FourierPressureData(torch.utils.data.Dataset):
+class FourierPressureData(torch.utils.data.Dataset):
     """Class for the Fourier dataset"""
+
     def __init__(
         self,
         patient_dir_list,
@@ -619,7 +620,7 @@ def FourierPressureData(torch.utils.data.Dataset):
 
                 # Gets x as continuous vector and then normalise.
                 v_pos = np.array(f[v_bound][:])
-                v_pos[:, 0] -= 1 # Adjusting results from Matlab style indexing
+                v_pos[:, 0] -= 1  # Adjusting results from Matlab style indexing
                 self.vessel_boundaries.append(v_pos)
 
                 # If vessel x position is specified then just get that point.
@@ -666,7 +667,9 @@ def FourierPressureData(torch.utils.data.Dataset):
         self.prev_inputs = []
         self.prev_p_var = []
 
+
 ################### FUNCTIONS ###################
+
 
 def _get_fields(fields):
     """Formats variable fields"""
@@ -678,7 +681,6 @@ def _get_fields(fields):
     ):
         fields = [fields]
     return fields
-
 
 
 def get_distribution_from_toml(dset, toml_file, get_headers=False):
