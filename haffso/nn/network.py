@@ -4,6 +4,7 @@
 # Python Imports
 import os
 import sys
+import collections
 
 # Module imports
 import numpy as np
