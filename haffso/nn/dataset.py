@@ -617,11 +617,10 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.vessel_boundaries = []
         self.num_elems_per_patient = []
         self.var, v_bound, bound_offset = "P", "global_elems", -1
-        self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
-        for i, p_dir in enumerate(patient_dir_list):
+        for p_dir in patient_dir_list:
             patient_soln_file = os.path.join(p_dir, solutions_file)
             with h5py.File(patient_soln_file, mode="r") as f:
-                vessel_boundaries = f[v_bound][:] + bound_offset
+                vessel_boundaries = torch.tensor(f[v_bound][:] + bound_offset)
                 self.vessel_boundaries.append(vessel_boundaries)
                 self.num_elems_per_patient.append(vessel_boundaries[-1, -1] + 1)
 
@@ -639,7 +638,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         inputs = inputs[
             :-1
         ]  # Removes from input (as passed directly to basis function).
-        return sum([item.size for item in inputs])
+        return sum([item.size()[0] for item in inputs])
 
     def __len__(self):
         """Gets the dataset length"""
@@ -661,8 +660,8 @@ class FourierPressureData(torch.utils.data.Dataset):
 
             # Gets patient inputs
             list_idx = self.prev_p_idx.index(patient_idx)
-            inputs = np.copy(self.prev_inputs[list_idx])
-            t_axis = np.copy(self.prev_t[list_idx])
+            inputs = torch.clone(self.prev_inputs[list_idx])
+            t_axis = torch.clone(self.prev_t[list_idx])
 
             # Gets outputs
             output = self.prev_p_output[list_idx][x_idx, :]
@@ -676,10 +675,12 @@ class FourierPressureData(torch.utils.data.Dataset):
             model_param_inputs = get_distribution_from_toml(self, toml_file)[:, 0]
             mesh_inputs = _get_mesh_cols(self.cols, mesh_file)
 
-            inputs = np.concatenate((model_param_inputs, mesh_inputs))
+            inputs = torch.cat(
+                (torch.tensor(model_param_inputs), torch.tensor(mesh_inputs))
+            ).long()
             with h5py.File(soln_file, mode="r") as file:
-                patient_output = np.array(file[self.var][:])
-                t_axis = np.array(file["t"])[:]
+                patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
+                t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
             output = patient_output[x_idx, :]
 
             # Pops the list
@@ -691,24 +692,21 @@ class FourierPressureData(torch.utils.data.Dataset):
 
             # Adds to list
             self.prev_p_idx.append(patient_idx)
-            self.prev_inputs.append(np.copy(inputs))
-            self.prev_p_output.append(np.copy(patient_output))
-            self.prev_t.append(np.copy(t_axis))
+            self.prev_inputs.append(torch.clone(inputs))
+            self.prev_p_output.append(torch.clone(patient_output))
+            self.prev_t.append(torch.clone(t_axis))
 
         # Gets vessel position and axial position along vessel
-        vessel_idx = np.sum(
+        vessel_idx = torch.sum(
             x_idx > self.vessel_boundaries[patient_idx][:, 1],
-            keepdims=True,
-        )  # Vessel index
-        vessel_x_pos = (
-            np.array(  # Gets axial position along vessel (0 for start 1 for end).
-                (x_idx - self.vessel_boundaries[patient_idx][vessel_idx][0, 0])
-                / (
-                    self.vessel_boundaries[patient_idx][vessel_idx][0, 1]
-                    - self.vessel_boundaries[patient_idx][vessel_idx][0, 0]
-                )
+        ).unsqueeze(0).long()
+        vessel_x_pos = torch.tensor([  # Gets axial position along vessel (0 for start 1 for end).
+            (x_idx - self.vessel_boundaries[patient_idx][vessel_idx, 0])
+            / (
+                self.vessel_boundaries[patient_idx][vessel_idx, 1]
+                - self.vessel_boundaries[patient_idx][vessel_idx, 0]
             )
-        )
+        ]).long()
 
         return (inputs, vessel_idx, vessel_x_pos, t_axis), output
 
