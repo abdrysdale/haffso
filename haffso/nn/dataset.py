@@ -697,16 +697,22 @@ class FourierPressureData(torch.utils.data.Dataset):
             self.prev_t.append(torch.clone(t_axis))
 
         # Gets vessel position and axial position along vessel
-        vessel_idx = torch.sum(
-            x_idx > self.vessel_boundaries[patient_idx][:, 1],
-        ).unsqueeze(0).long()
-        vessel_x_pos = torch.tensor([  # Gets axial position along vessel (0 for start 1 for end).
-            (x_idx - self.vessel_boundaries[patient_idx][vessel_idx, 0])
-            / (
-                self.vessel_boundaries[patient_idx][vessel_idx, 1]
-                - self.vessel_boundaries[patient_idx][vessel_idx, 0]
+        vessel_idx = (
+            torch.sum(
+                x_idx > self.vessel_boundaries[patient_idx][:, 1],
             )
-        ]).long()
+            .unsqueeze(0)
+            .long()
+        )
+        vessel_x_pos = torch.tensor(
+            [  # Gets axial position along vessel (0 for start 1 for end).
+                (x_idx - self.vessel_boundaries[patient_idx][vessel_idx, 0])
+                / (
+                    self.vessel_boundaries[patient_idx][vessel_idx, 1]
+                    - self.vessel_boundaries[patient_idx][vessel_idx, 0]
+                )
+            ]
+        ).long()
 
         return (inputs, vessel_idx, vessel_x_pos, t_axis), output
 
