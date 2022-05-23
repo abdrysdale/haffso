@@ -616,7 +616,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         # Gets the dataset shape
         self.vessel_boundaries = []
         self.num_elems_per_patient = []
-        var, v_bound, bound_offset = "P", "global_elems", -1
+        self.var, v_bound, bound_offset = "P", "global_elems", -1
         self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
         for i, p_dir in enumerate(patient_dir_list):
             patient_soln_file = os.path.join(p_dir, solutions_file)
@@ -633,6 +633,14 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.prev_inputs = []
         self.prev_p_output = []
 
+    def get_input_size(self):
+        """Gets the input size"""
+        inputs, _ = self[0]
+        inputs = inputs[
+            :-1
+        ]  # Removes from input (as passed directly to basis function).
+        return sum([item.size for item in inputs])
+
     def __len__(self):
         """Gets the dataset length"""
         return sum(self.num_elems_per_patient)
@@ -645,8 +653,8 @@ class FourierPressureData(torch.utils.data.Dataset):
 
         # Gets the patient and x index
         cum_elems_per_patient = np.cumsum(self.num_elems_per_patient)
-        patient_idx = np.sum(idx - cum_elems_per_patient >= 0)
-        x_idx = idx - cum_elems_per_patient[patient_idx - 1]
+        patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
+        x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
 
         # Uses previous patient if possible
         if patient_idx in self.prev_p_idx:
@@ -670,9 +678,9 @@ class FourierPressureData(torch.utils.data.Dataset):
 
             inputs = np.concatenate((model_param_inputs, mesh_inputs))
             with h5py.File(soln_file, mode="r") as file:
-                patient_output = np.array(file[self.var])[:]
+                patient_output = np.array(file[self.var][:])
                 t_axis = np.array(file["t"])[:]
-            output = patient_var[x_idx, :]
+            output = patient_output[x_idx, :]
 
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:
@@ -685,20 +693,24 @@ class FourierPressureData(torch.utils.data.Dataset):
             self.prev_p_idx.append(patient_idx)
             self.prev_inputs.append(np.copy(inputs))
             self.prev_p_output.append(np.copy(patient_output))
-            self.prev_t.append(t_axis)
+            self.prev_t.append(np.copy(t_axis))
 
         # Gets vessel position and axial position along vessel
         vessel_idx = np.sum(
-            x_idx > self.vessel_boundaries[patient_idx][:, 1]
+            x_idx > self.vessel_boundaries[patient_idx][:, 1],
+            keepdims=True,
         )  # Vessel index
-        vessel_x_pos = (  # Gets axial position along vessel (0 for start 1 for end).
-            x_idx - self.vessel_boundaries[vessel_idx][:, 0]
-        ) / (
-            self.vessel_boundaries[vessel_idx][:, 1]
-            - self.vessel_boundaries[vessel_idx][:, 0]
+        vessel_x_pos = (
+            np.array(  # Gets axial position along vessel (0 for start 1 for end).
+                (x_idx - self.vessel_boundaries[patient_idx][vessel_idx][0, 0])
+                / (
+                    self.vessel_boundaries[patient_idx][vessel_idx][0, 1]
+                    - self.vessel_boundaries[patient_idx][vessel_idx][0, 0]
+                )
+            )
         )
 
-        return (inputs, vesssel_idx, vessel_x_pos, t_axis), output
+        return (inputs, vessel_idx, vessel_x_pos, t_axis), output
 
 
 ################### FUNCTIONS ###################
@@ -716,7 +728,7 @@ def _get_mesh_cols(cols, file, sheet=0):
     if isinstance(cols, type(None)):
         cols = mesh.columns
 
-    return mesh[cols].values().flatten()
+    return mesh[cols].values.flatten()
 
 
 def _get_fields(fields):
