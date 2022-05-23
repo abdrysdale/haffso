@@ -621,9 +621,9 @@ class FourierPressureData(torch.utils.data.Dataset):
         for i, p_dir in enumerate(patient_dir_list):
             patient_soln_file = os.path.join(p_dir, solutions_file)
             with h5py.File(patient_soln_file, mode="r") as f:
-                vessel_boundaries = f[v_bound] + bound_offset
+                vessel_boundaries = f[v_bound][:] + bound_offset
                 self.vessel_boundaries.append(vessel_boundaries)
-                self.num_elems_per_patient.append(vessel_boundaries[-1] + 1)
+                self.num_elems_per_patient.append(vessel_boundaries[-1, -1] + 1)
 
         self.no_patients = len(patient_dir_list)
 
