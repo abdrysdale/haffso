@@ -629,6 +629,7 @@ class FourierPressureData(torch.utils.data.Dataset):
 
         # Stores previous patient data to avoid high I/O
         self.prev_p_idx = []
+        self.prev_t = []
         self.prev_inputs = []
         self.prev_p_output = []
 
@@ -653,6 +654,7 @@ class FourierPressureData(torch.utils.data.Dataset):
             # Gets patient inputs
             list_idx = self.prev_p_idx.index(patient_idx)
             inputs = np.copy(self.prev_inputs[list_idx])
+            t_axis = np.copy(self.prev_t[list_idx])
 
             # Gets outputs
             output = self.prev_p_output[list_idx][x_idx, :]
@@ -669,18 +671,21 @@ class FourierPressureData(torch.utils.data.Dataset):
             inputs = np.concatenate((model_param_inputs, mesh_inputs))
             with h5py.File(soln_file, mode="r") as file:
                 patient_output = np.array(file[self.var])[:]
+                t_axis = np.array(file["t"])[:]
             output = patient_var[x_idx, :]
 
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:
                 self.prev_p_idx.pop(0)
                 self.prev_inputs.pop(0)
+                self.prev_t.pop(0)
                 self.prev_p_outputs.pop(0)
 
             # Adds to list
             self.prev_p_idx.append(patient_idx)
             self.prev_inputs.append(np.copy(inputs))
             self.prev_p_output.append(np.copy(patient_output))
+            self.prev_t.append(t_axis)
 
         # Gets vessel position and axial position along vessel
         vessel_idx = np.sum(
@@ -693,7 +698,7 @@ class FourierPressureData(torch.utils.data.Dataset):
             - self.vessel_boundaries[vessel_idx][:, 0]
         )
 
-        return (inputs, vesssel_idx, vessel_x_pos), output
+        return (inputs, vesssel_idx, vessel_x_pos, t_axis), output
 
 
 ################### FUNCTIONS ###################
