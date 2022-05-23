@@ -290,7 +290,7 @@ class FourierNet(torch.nn.Module):
         """Returns a forward pass of the DNN block"""
         return self.dnn(torch.cat([data, vessel, x]))
 
-    def foward(self, data, vessel, x, t):
+    def forward(self, data, vessel, x, t):
         """Forward pass including basis function predictions"""
         return self.basis(self.dnn_forward(data, vessel, x), t)
 
