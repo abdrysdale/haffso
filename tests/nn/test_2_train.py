@@ -6,6 +6,7 @@ import os
 import sys
 
 # Module imports
+import numpy as np
 import torch
 from loguru import logger
 
@@ -67,11 +68,18 @@ def test_model_loading():
     db_path = os.path.join(model_dir_path, "database.sqlite3")
     running_loss_path = os.path.join(model_dir_path, "running_loss.csv")
 
+    # Deletes paths if necessary
+    if os.path.exists(db_path):
+        os.remove(db_path)
+    if os.path.exists(running_loss_path):
+        os.remove(running_loss_path)
+
     # Defines training parameters
     input_size = 20
     output_size = 1
     dset_size = 10
     epochs = 7
+    more_epochs = 3  # Trains for N more epochs
     learning_rate = 1e-2
 
     # Creates a model, training data, loss and optimiser
@@ -98,8 +106,6 @@ def test_model_loading():
         "learning_rate": "REAL",
         "running_loss": "TEXT",
     }
-    if os.path.exists(db_path):
-        os.remove(db_path)
     stats_db = haffso.nn.evaluate.StatsDB(
         db_path, table_name=model_name, table_dict=table_dict
     )
@@ -135,7 +141,7 @@ def test_model_loading():
     # Should be equal as this is a new model
     assert epochs - stats["epochs"] == 0
 
-    # Trains the model
+    # Trains and saves the model
     model, return_epochs = haffso.nn.train.train_model(
         model,
         dataloader,
@@ -146,6 +152,41 @@ def test_model_loading():
         optim=optim,
         loss_path=running_loss_path,
     )
+    torch.save(model.state_dict(), model_path)
+
+    # Gets the old loss
+    running_loss_old = np.loadtxt(running_loss_path, delimiter=",")
+
+    # Retrains network
+    stats_db = haffso.nn.evaluate.StatsDB(
+        db_path, table_name=model_name, table_dict=table_dict
+    )
+    stats["epochs"] = epochs + more_epochs
+    model, stats = haffso.nn.load.model_from_database(
+        stats_db,
+        stats,
+        query_fields,
+        sort_by="epochs",
+        model_class=TestNetwork,
+    )
+    stats.pop("rowid", None)
+    rowid = stats_db.add(stats)
+    model, return_epochs = haffso.nn.train.train_model(
+        model,
+        dataloader,
+        criterion=loss(),
+        learning_rate=learning_rate,
+        epochs=more_epochs,
+        tol=0,
+        optim=optim,
+        loss_path=running_loss_path,
+    )
+
+    # Gets the new loss
+    running_loss_new = np.loadtxt(running_loss_path, delimiter=",")
+
+    # Checks new loss is a continuation of the old
+    assert np.all(running_loss_old == running_loss_new[:epochs])
 
 
 if __name__ == "__main__":
