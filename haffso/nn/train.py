@@ -126,7 +126,7 @@ def train_model(
         loss = np.mean(running_loss)
         t.set_description(f"Loss: {100 * loss:.4}%")
         t.refresh()
-        loss_file.write(f"{loss},\n")
+        loss_file.write(f"{loss}\n")
         if loss < tol and epoch:  # Breaks if within tolerance
             break
 
