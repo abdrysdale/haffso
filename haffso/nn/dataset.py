@@ -604,10 +604,10 @@ class FourierPressureData(torch.utils.data.Dataset):
                 Defaults to 100.
         """
         self.patient_dir_list = patient_dir_list
-        self.toml_file = model_params_file
+        self.model_params_file = model_params_file
         self.mesh_file = mesh_file
-        self.soln_file = solutions_file
-        self.cols = mesh_cols
+        self.solutions_file = solutions_file
+        self.mesh_cols = mesh_cols
         self.fields = _get_fields(fields)
         self.vessels = vessels
         self.vessel_x_pos = vessel_x_pos
@@ -668,12 +668,16 @@ class FourierPressureData(torch.utils.data.Dataset):
 
         # Loads patient data from file
         else:
-            toml_file = os.path.join(self.patient_dir_list[patient_idx], self.toml_file)
+            toml_file = os.path.join(
+                self.patient_dir_list[patient_idx], self.model_params_file
+            )
             mesh_file = os.path.join(self.patient_dir_list[patient_idx], self.mesh_file)
-            soln_file = os.path.join(self.patient_dir_list[patient_idx], self.soln_file)
+            soln_file = os.path.join(
+                self.patient_dir_list[patient_idx], self.solutions_file
+            )
 
             model_param_inputs = get_distribution_from_toml(self, toml_file)[:, 0]
-            mesh_inputs = _get_mesh_cols(self.cols, mesh_file)
+            mesh_inputs = _get_mesh_cols(self.mesh_cols, mesh_file)
 
             inputs = torch.cat(
                 (torch.tensor(model_param_inputs), torch.tensor(mesh_inputs))
