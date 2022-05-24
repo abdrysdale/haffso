@@ -152,7 +152,7 @@ def train_fn(**kwargs):
     }
     stats_db = haffso.nn.evaluate.StatsDB(db_path, table_name=model_name, table_dict=table_dict)
 
-    # Saves the stats
+    # Checks if the model is already in the database
     stats = {
         "no_patients": no_patients,
         "batch_size": batch_size,
@@ -188,6 +188,99 @@ def train_fn(**kwargs):
             sort_by="epochs",
             model_class=haffso.nn.network.FourierNet,
     )
+    save_key = haffso.nn.train.get_key(model_name)
+    running_loss_path = os.path.join(model_save_dir, f"{save_key}_running_loss.csv")
+
+    train_epochs = epochs - stats["epochs"]
+    if train_epochs < 1:
+        logger.warning(
+            "This model has already been trained for more epochs "
+            "or this is a new model.\n"
+            "Skipping model loading."
+        )
+        train_epochs = epochs
+    else:
+        logger.info(f"Loading model from checkpoint:\n{stats}")
+        shutil.copy(stats["running_loss"], running_loss_path)
+
+    # Saves the dataset
+    data_path = os.path.join(model_save_dir, f"{save_key}.hdf5")
+    dset.to_hdf5(data_path)
+
+    # Saves the arrays
+    train_patients_path = os.path.join(model_save_dir, f"{save_key}_train_patients.npy")
+    np.save(train_patients_path, patient_dir_list[split_indexes[0]])
+
+    cv_patients_path = os.path.join(model_save_dir, f"{save_key}_cv_patients.npy")
+    np.save(cv_patients_path, patient_dir_list[split_indexes[1]])
+
+    test_patients_path = os.path.join(model_save_dir, f"{save_key}_test_patients.npy")
+    np.save(test_patients_path, patient_dir_list[split_indexes[2]])
+
+    stats.pop("rowid", None)
+    stats["model_path"] = "Not saved"
+    stats["running_loss"] = running_loss_path
+    stats["dataset_path"] = f"{data_path}"
+    stats["running_loss"] = running_loss_path
+    stats["train_patients"] = train_patients_path
+    stats["cv_patients"] = cv_patients_path
+    stats["test_patients"] = test_patients_path
+    stats["layers"] = f"{layers}"
+    rowid = stats_db.add(stats)
+
+    # Sets training parameters
+    model, return_epochs = haffso.nn.train.train_model(
+        model,
+        dataloader,
+        criterion=criterion(),
+        learning_rate=learning_rate,
+        epochs=train_epochs,
+        tol=tolerance,
+        optim=optim,
+        loss_path=running_loss_path,
+    )
+    if epochs > train_epochs:
+        return_epochs += stats["epochs"]
+
+    # Evaluates the model
+    scores = np.zeros(len(split_indexes))
+    for i, indexes in enumerate(split_indexes):
+        dset_temp = haffso.nn.dataset.FourierPressureData(
+                patient_dir_list[indexes],
+                mesh_cols=mesh_cols,
+                fields=param_fields,
+                patients_in_RAM=patients_in_RAM,
+        )
+        dataloader_temp = torch.utils.data.DataLoader(
+                dset_temp,
+                batch_size=batch_size,
+                shuffle=shuffle,
+                num_workers=num_workers,
+        )
+
+        scores[i] = haffso.nn.evaluate.test_model(
+            model,
+            dataloader_temp,
+            criterion=criterion(),
+        )
+
+    # Saves the model
+    model_path = os.path.join(model_save_dir, f"{save_key}.pth")
+    torch.save(model.state_dict(), model_path)
+
+    # Updates database with model entries
+    trained_stats = {
+        "model_path": f"{model_path}",
+        "epochs" : return_epochs,
+        "train_score": scores[0],
+        "cv_score": scores[1],
+        "test_score": scores[2],
+    }
+
+    stats_db.update(rowid, trained_stats)
+
+    return True
+
 
 if __name__ == "__main__":
     train_fn(model_name="fourier_test", epochs=10, no_patients=10)
