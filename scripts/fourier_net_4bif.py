@@ -4,6 +4,7 @@
 # Python Imports
 import os
 import sys
+import shutil
 
 # Module imports
 import numpy as np
@@ -95,8 +96,8 @@ def train_fn(**kwargs):
     dropout_prob = kwargs.get("dropout_prob", 0)
 
     tolerance = kwargs.get("tolerance", 0)
-    batch_size = kwargs.get("batch_size", 1024)
-    num_workers = kwargs.get("num_workers", 7)
+    batch_size = kwargs.get("batch_size", no_patients)
+    num_workers = kwargs.get("num_workers", 1)
     shuffle = kwargs.get("shuffle", True)
 
     patients_in_RAM = kwargs.get("patients_in_RAM", no_patients) # pylint: disable=invalid-name
@@ -124,6 +125,9 @@ def train_fn(**kwargs):
             shuffle=shuffle,
             num_workers=num_workers,
     )
+
+    if layers[0] != dset.get_input_size():
+        layers.insert(0, dset.get_input_size())
 
     # Adds to the database
     table_dict = {
