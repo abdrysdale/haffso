@@ -8,6 +8,7 @@ import sys
 # Module imports
 import numpy as np
 import torch
+from loguru import logger
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

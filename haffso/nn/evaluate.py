@@ -4,6 +4,7 @@
 # Python imports
 import os
 import ast
+import json
 
 # Module imports
 import numpy as np
@@ -119,6 +120,26 @@ class StatsDB:
 
         return True
 
+    def _serialise(self, data_dict, unserialise=False):
+        """Serialises the TEXT fields via json dumps/loads
+
+        Args:
+            data_dict (dict) : Dictionary of headers expected to find in self.table_dict.
+            unserialise (bool, optional) : If True, converts from text back to object.
+                Defaults to False.
+
+        Returns:
+            rtn_dict (dict) : Dictionary with serialised/unserialised inputs.
+        """
+        rtn_dict = data_dict.copy()
+        for key in list(data_dict.keys()):
+            if self.table_dict[key] == "TEXT":
+                if not unserialise:
+                    rtn_dict[key] = json.dumps(data_dict[key])
+                else:
+                    rtn_dict[key] = json.loads(data_dict[key])
+        return rtn_dict
+
     def add(self, data_dict):
         """Adds a value to the database
 
@@ -128,6 +149,7 @@ class StatsDB:
 
         # Checks if the data_dict keys are in the database
         self._check_keys(list(data_dict.keys()))
+        data_dict = self._serialise(data_dict)
         return sql.add_to_database(self.connection, data_dict, self.table_name)
 
     def get(self, query_dict):
@@ -138,6 +160,7 @@ class StatsDB:
         """
 
         self._check_keys(list(query_dict.keys()))
+        query_dict = self._serialise(query_dict)
         results = sql.get_from_db(self.connection, self.table_name, query_dict)
 
         results_dict_list = []
@@ -145,6 +168,7 @@ class StatsDB:
             result_dict = self.table_dict.copy()
             for i, key in enumerate(list(result_dict.keys())):
                 result_dict[key] = result[i]
+            results_dict = self._serialise(results_dict, unserialise=True)
             results_dict_list.append(result_dict)
 
         return results_dict_list
@@ -161,6 +185,7 @@ class StatsDB:
         """
 
         self._check_keys(list(data_dict.keys()))
+        data_dict = self._serialise(data_dict)
         return sql.update_value(
             self.connection, index, data_dict, table_name=self.table_name
         )
