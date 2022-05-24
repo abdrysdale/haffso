@@ -133,7 +133,7 @@ class StatsDB:
         """
         rtn_dict = data_dict.copy()
         for key in list(data_dict.keys()):
-            if self.table_dict[key] == "TEXT":
+            if self.table_dict[key] == "TEXT" and not isinstance(data_dict[key], str):
                 if not unserialise:
                     rtn_dict[key] = json.dumps(data_dict[key])
                 else:
@@ -168,7 +168,7 @@ class StatsDB:
             result_dict = self.table_dict.copy()
             for i, key in enumerate(list(result_dict.keys())):
                 result_dict[key] = result[i]
-            results_dict = self._serialise(results_dict, unserialise=True)
+            result_dict = self._serialise(result_dict, unserialise=True)
             results_dict_list.append(result_dict)
 
         return results_dict_list
