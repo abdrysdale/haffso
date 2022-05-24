@@ -62,7 +62,7 @@ def test_model_loading():
 
     # Defines paths
     model_name = "test_model"
-    model_dir_path = "/app/tests/test_data/model_loading/"
+    model_dir_path = "tests/test_data/model_loading/"
     model_path = os.path.join(model_dir_path, "model.pth")
     db_path = os.path.join(model_dir_path, "database.sqlite3")
     running_loss_path = os.path.join(model_dir_path, "running_loss.csv")
@@ -104,6 +104,7 @@ def test_model_loading():
         db_path, table_name=model_name, table_dict=table_dict
     )
     stats = {
+        "model_path": model_path,
         "dset_size": dset_size,
         "input_size": input_size,
         "output_size": output_size,
@@ -111,6 +112,7 @@ def test_model_loading():
         "loss": loss.__name__,
         "optim": optim.__name__,
         "learning_rate": learning_rate,
+        "running_loss": running_loss_path,
     }
     query_fields = [
         "dset_size",
@@ -128,6 +130,7 @@ def test_model_loading():
         sort_by="epochs",
         model_class=TestNetwork,
     )
+    rowid = stats_db.add(stats)
 
     # Should be equal as this is a new model
     assert epochs - stats["epochs"] == 0
