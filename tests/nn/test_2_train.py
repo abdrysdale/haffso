@@ -161,7 +161,6 @@ def test_model_loading():
     stats_db = haffso.nn.evaluate.StatsDB(
         db_path, table_name=model_name, table_dict=table_dict
     )
-    stats["epochs"] = epochs + more_epochs
     model, stats = haffso.nn.load.model_from_database(
         stats_db,
         stats,
@@ -169,6 +168,7 @@ def test_model_loading():
         sort_by="epochs",
         model_class=TestNetwork,
     )
+    stats["epochs"] = epochs + more_epochs
     stats.pop("rowid", None)
     rowid = stats_db.add(stats)
     model, return_epochs = haffso.nn.train.train_model(
