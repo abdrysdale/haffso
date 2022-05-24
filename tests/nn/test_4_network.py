@@ -34,6 +34,10 @@ def test_fourier():
         ],
         patients_in_RAM=1,
     )
+    dataloader = torch.utils.data.DataLoader(
+        dset, batch_size=1, shuffle=False, num_workers=1
+    )
+    batch = [item for item in dataloader][0]
 
     # Sets up the neural network
     layers = [dset.get_input_size(), dset.get_input_size(), 4]
@@ -48,7 +52,7 @@ def test_fourier():
         model,
         loss,
         optim,
-        dset[0],
+        batch,
         device="cpu",
         supervised=True,
         seed=42,
@@ -60,9 +64,6 @@ def test_fourier():
     )
 
     # Tests with training function
-    dataloader = torch.utils.data.DataLoader(
-        dset, batch_size=1, shuffle=False, num_workers=1
-    )
     haffso.nn.train.train_model(
         model,
         dataloader,
