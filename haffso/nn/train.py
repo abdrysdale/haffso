@@ -114,7 +114,7 @@ def train_model(
                 local_batch = [b.float().to(device) for b in batch]
             else:
                 local_batch = batch.float().to(device)
-            local_ouptuts = true_outputs.float().to(device)
+            local_outputs = true_outputs.float().to(device)
 
             # Model computations
             optimiser.zero_grad()
@@ -122,11 +122,11 @@ def train_model(
                 output = model(*local_batch)
             else:
                 output = model(local_batch)
-            loss = criterion(output, local_labels)
+            loss = criterion(output, local_outputs)
             loss.backward()
             optimiser.step()
 
-            running_loss.append(np.abs(loss.item() / local_labels.mean().cpu()))
+            running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
 
         # Displays loss
         loss = np.mean(running_loss)

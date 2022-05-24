@@ -67,7 +67,7 @@ def test_fourier():
     haffso.nn.train.train_model(
         model,
         dataloader,
-        criterion=torch.nn.MSELoss,
+        criterion=loss,
         learning_rate=1e-2,
         epochs=3,
         tol=0,
