@@ -107,15 +107,21 @@ def train_model(
     logger.info("Training model...")
     t = tqdm.trange(epochs, desc=f"Calculating loss...")
     for epoch in t:
-        for _, (X, Y) in enumerate(dataloader):
+        for batch, true_outputs in dataloader:
 
             # Transfers to device (hopefully GPU)
-            local_batch = X.float().to(device)
-            local_labels = Y.float().to(device)
+            if isinstance(batch, list):
+                local_batch = [b.float().to(device) for b in batch]
+            else:
+                local_batch = batch.float().to(device)
+            local_ouptuts = true_outputs.float().to(device)
 
             # Model computations
             optimiser.zero_grad()
-            output = model(local_batch)
+            if isinstance(batch, list):
+                output = model(*local_batch)
+            else:
+                output = model(local_batch)
             loss = criterion(output, local_labels)
             loss.backward()
             optimiser.step()

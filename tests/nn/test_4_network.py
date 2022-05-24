@@ -59,6 +59,21 @@ def test_fourier():
         test_inf_vals=True,
     )
 
+    # Tests with training function
+    dataloader = torch.utils.data.DataLoader(
+        dset, batch_size=1, shuffle=False, num_workers=1
+    )
+    haffso.nn.train.train_model(
+        model,
+        dataloader,
+        criterion=torch.nn.MSELoss,
+        learning_rate=1e-2,
+        epochs=3,
+        tol=0,
+        optim=torch.optim.AdamW,
+        loss_path="/dev/null",
+    )
+
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
