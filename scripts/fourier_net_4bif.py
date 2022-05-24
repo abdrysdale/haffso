@@ -50,8 +50,9 @@ def train_fn(**kwargs):
             Defaults to 1e-3.
         epochs (int) : Number of epochs.
             Defaults to 1000.
-        hidden_layers (int) : Size of each hidden layer.
-            Defaults to [1].
+        layers (int) : Size of each layer.
+            If the size of the input layer is not the same as the input data will prepend a layer.
+            Defaults to [10, 4].
         dropout_prob (float) : Dropout probability ranging between 0 (no dropout) and 1 (drops all
             nodes) which is applied to each layer.
             Defaults to 0.
@@ -89,7 +90,7 @@ def train_fn(**kwargs):
     epochs = kwargs.get("epochs", 1000)
     optim = kwargs.get("optim", torch.optim.AdamW)
 
-    hidden_layers = kwargs.get("hidden_layers", [1])
+    layers = kwargs.get("layers", [10, 4])
     dropout_prob = kwargs.get("dropout_prob", 0)
 
     tolerance = kwargs.get("tolerance", 0)
@@ -123,5 +124,70 @@ def train_fn(**kwargs):
             num_workers=num_workers,
     )
 
+    # Adds to the database
+    table_dict = {
+        "rowid":  "INTEGER UNIQUE",
+        "model_path" : "TEXT",
+        "dataset_path" : "TEXT",
+        "no_patients" : "INTEGER",
+        "batch_size" : "INTEGER",
+        "no_features" : "INTEGER",
+        "train_size" : "INTEGER",
+        "cv_size" : "INTEGER",
+        "test_size" : "INTEGER",
+        "epochs" : "INTEGER",
+        "criterion" : "TEXT",
+        "optim": "TEXT",
+        "learning_rate" : "REAL",
+        "layers" : "TEXT",
+        "dropout_prob" : "REAL",
+        "tolerance" : "REAL",
+        "train_score" : "REAL",
+        "cv_score" : "REAL",
+        "test_score" : "REAL",
+        "running_loss" : "TEXT",
+        "train_patients": "TEXT",
+        "cv_patients": "TEXT",
+        "test_patients": "TEXT",
+    }
+    stats_db = haffso.nn.evaluate.StatsDB(db_path, table_name=model_name, table_dict=table_dict)
+
+    # Saves the stats
+    stats = {
+        "no_patients": no_patients,
+        "batch_size": batch_size,
+        "no_features": dset.get_input_size(),
+        "train_size": len(split_indexes[0]),
+        "cv_size": len(split_indexes[1]),
+        "test_size": len(split_indexes[2]),
+        "epochs": epochs,
+        "criterion": criterion.__name__,
+        "optim": optim.__name__,
+        "learning_rate": learning_rate,
+        "layers": layers,
+        "dropout_prob": dropout_prob,
+        "tolerance": tolerance,
+        "train_score": 1e9,
+        "cv_score": 1e9,
+        "test_score": 1e9,
+    }
+    query_fields = [
+        "no_patients",
+        "batch_size",
+        "no_features",
+        "train_size",
+        "criterion",
+        "learning_rate",
+        "layers",
+        "dropout_prob",
+    ]
+    model, stats = haffso.nn.load.model_from_database(
+            stats_db,
+            stats,
+            query_fields,
+            sort_by="epochs",
+            model_class=haffso.nn.network.FourierNet,
+    )
+
 if __name__ == "__main__":
-    train_fn(epochs=10, no_patients=10)
+    train_fn(model_name="fourier_test", epochs=10, no_patients=10)
