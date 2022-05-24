@@ -560,7 +560,191 @@ class Pointwise_Dataset(torch.utils.data.Dataset):
         return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet)
 
 
+class FourierPressureData(torch.utils.data.Dataset):
+    """Class for the Fourier dataset"""
+
+    def __init__(
+        self,
+        patient_dir_list,
+        model_params_file="model_params.toml",
+        mesh_file="mesh.csv",
+        solutions_file="solution.hdf5",
+        mesh_cols=None,
+        fields=None,
+        vessels=None,
+        vessel_x_pos=None,
+        patients_in_RAM=100,
+    ):
+        """
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            model_params_file (str) : The filename of the patient model parameters toml file in
+                the patient directory.
+                Defaults to "model_params_file".
+            mesh_file (str) : The filename of the patient mesh csv file in the patient
+                directory.
+                Defaults to "mesh.csv".
+            solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            mesh_cols (list, optional) : A list of the mesh columns to include.
+                If None, includes all columns.
+                Defaults to None.
+            fields (list, optional) : List of model parameter fields to include
+                as an output.
+                If None, then includes all fields.
+                Defaults to None.
+            vessels (list, optional) : A list of vessels indexes to include in the dataset.
+                If None, then uses all vessels.
+                Defaults to None.
+            vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
+                If None, then gets the entirety of the vessel.
+                Defaults to None.
+            patients_in_RAM (int, optional) : Number of patients to store in RAM
+                Defaults to 100.
+        """
+        self.patient_dir_list = patient_dir_list
+        self.toml_file = model_params_file
+        self.mesh_file = mesh_file
+        self.soln_file = solutions_file
+        self.cols = mesh_cols
+        self.fields = _get_fields(fields)
+        self.vessels = vessels
+        self.vessel_x_pos = vessel_x_pos
+        self.patients_in_RAM = patients_in_RAM
+
+        # Gets the dataset shape
+        self.vessel_boundaries = []
+        self.num_elems_per_patient = []
+        self.var, v_bound, bound_offset = "P", "global_elems", -1
+        for p_dir in patient_dir_list:
+            patient_soln_file = os.path.join(p_dir, solutions_file)
+            with h5py.File(patient_soln_file, mode="r") as f:
+                vessel_boundaries = torch.tensor(f[v_bound][:] + bound_offset)
+                self.vessel_boundaries.append(vessel_boundaries)
+                self.num_elems_per_patient.append(vessel_boundaries[-1, -1] + 1)
+
+        self.no_patients = len(patient_dir_list)
+
+        # Stores previous patient data to avoid high I/O
+        self.prev_p_idx = []
+        self.prev_t = []
+        self.prev_inputs = []
+        self.prev_p_output = []
+
+    def get_input_size(self):
+        """Gets the input size"""
+        inputs, _ = self[0]
+        inputs = inputs[
+            :-1
+        ]  # Removes from input (as passed directly to basis function).
+        return sum([item.size()[0] for item in inputs])
+
+    def __len__(self):
+        """Gets the dataset length"""
+        return sum(self.num_elems_per_patient)
+
+    def __getitem__(self, idx):
+        """Gets an item from the dataset"""
+        # Re-indexes for negative indexes
+        if idx < 0:
+            idx = self.__len__() + idx
+
+        # Gets the patient and x index
+        cum_elems_per_patient = np.cumsum(self.num_elems_per_patient)
+        patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
+        x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
+
+        # Uses previous patient if possible
+        if patient_idx in self.prev_p_idx:
+
+            # Gets patient inputs
+            list_idx = self.prev_p_idx.index(patient_idx)
+            inputs = torch.clone(self.prev_inputs[list_idx])
+            t_axis = torch.clone(self.prev_t[list_idx])
+
+            # Gets outputs
+            output = self.prev_p_output[list_idx][x_idx, :]
+
+        # Loads patient data from file
+        else:
+            toml_file = os.path.join(self.patient_dir_list[patient_idx], self.toml_file)
+            mesh_file = os.path.join(self.patient_dir_list[patient_idx], self.mesh_file)
+            soln_file = os.path.join(self.patient_dir_list[patient_idx], self.soln_file)
+
+            model_param_inputs = get_distribution_from_toml(self, toml_file)[:, 0]
+            mesh_inputs = _get_mesh_cols(self.cols, mesh_file)
+
+            inputs = torch.cat(
+                (torch.tensor(model_param_inputs), torch.tensor(mesh_inputs))
+            ).long()
+            with h5py.File(soln_file, mode="r") as file:
+                patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
+                t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
+            output = patient_output[x_idx, :]
+
+            # Pops the list
+            if len(self.prev_p_idx) >= self.patients_in_RAM:
+                self.prev_p_idx.pop(0)
+                self.prev_inputs.pop(0)
+                self.prev_t.pop(0)
+                self.prev_p_outputs.pop(0)
+
+            # Adds to list
+            self.prev_p_idx.append(patient_idx)
+            self.prev_inputs.append(torch.clone(inputs))
+            self.prev_p_output.append(torch.clone(patient_output))
+            self.prev_t.append(torch.clone(t_axis))
+
+        # Gets vessel position and axial position along vessel
+        vessel_idx = (
+            torch.sum(
+                x_idx > self.vessel_boundaries[patient_idx][:, 1],
+            )
+            .unsqueeze(0)
+            .long()
+        )
+        vessel_x_pos = torch.tensor(
+            [  # Gets axial position along vessel (0 for start 1 for end).
+                (x_idx - self.vessel_boundaries[patient_idx][vessel_idx, 0])
+                / (
+                    self.vessel_boundaries[patient_idx][vessel_idx, 1]
+                    - self.vessel_boundaries[patient_idx][vessel_idx, 0]
+                )
+            ]
+        ).long()
+
+        return (inputs, vessel_idx, vessel_x_pos, t_axis), output
+
+
 ################### FUNCTIONS ###################
+
+
+def _get_mesh_cols(cols, file, sheet=0):
+    """Gets a vector of all the mesh columns from a file"""
+
+    # Gets file name
+    if file.split(".")[-1] == "csv":
+        mesh = pd.read_csv(file)
+    else:
+        mesh = pd.read_excel(file, sheet_name=sheet)
+
+    if isinstance(cols, type(None)):
+        cols = mesh.columns
+
+    return mesh[cols].values.flatten()
+
+
+def _get_fields(fields):
+    """Formats variable fields"""
+    if (
+        not isinstance(fields, np.ndarray)
+        and not isinstance(fields, list)
+        and not isinstance(fields, tuple)
+        and not isinstance(fields, type(None))
+    ):
+        fields = [fields]
+    return fields
 
 
 def get_distribution_from_toml(dset, toml_file, get_headers=False):
