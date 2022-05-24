@@ -283,4 +283,20 @@ def train_fn(**kwargs):
 
 
 if __name__ == "__main__":
-    train_fn(model_name="fourier_test", epochs=10, no_patients=10)
+    mesh_cols=["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    fields=[
+        "youngs_mod",
+        "fs_a",
+        "fs_b",
+        "fs_w",
+        "bpm",
+        "vessel_length_scale",
+        "pres_sys",
+    ]
+    train_fn(
+        model_name="fourier_test",
+		epochs=10,
+		no_patients=10,
+		mesh_cols=mesh_cols,
+		param_fields=fields,
+    )
