@@ -716,6 +716,27 @@ class FourierPressureData(torch.utils.data.Dataset):
 
         return (inputs, vessel_idx, vessel_x_pos, t_axis), output
 
+    def to_hdf5(self, filename, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        if isinstance(save_attrs, type(None)):
+            save_attrs = [
+                "patient_dir_list",
+                "model_params_file",
+                "mesh_file",
+                "solutions_file",
+                "mesh_cols",
+                "fields",
+                "vessels",
+                "vessel_x_pos",
+            ]
+
+        return to_hdf5(self, filename, save_attrs)
+
 
 ################### FUNCTIONS ###################
 
