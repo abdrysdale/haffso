@@ -13,25 +13,29 @@ run=0
 while [ -n "${1}" ]
 do
 case "${1}" in
---build) 
+-b | --build) 
 	run=1
 	docker build -t ${container_name}:${container_tag} . &&\
 	${root_cmd} singularity build ${container_name}.sif \
 	docker-daemon://${container_name}:${container_tag}
 	exit;;
---lab)
+-l | --lab)
 	run=1
     docker run -it -v "$(pwd)":/app -v ${data_dir}:/data -p ${port} ${container_name} \
 		jupyter lab --ip 0.0.0.0 --no-browser --allow-root
 	exit;;
---shell)
+-s | --shell)
 	run=1
 	singularity shell --bind "$(pwd)":/app --bind "${data_dir}":/data --nv ${container_name}.sif;;
---exec)
+-e | --exec)
 	run=1
 	singularity exec --bind "$(pwd)":/app --bind "${data_dir}":/data --nv ${container_name}.sif \
-		"${@:2}";;
---help)
+		${args:2};;
+-d | --debug)
+	run=1
+	singularity exec --bind "$(pwd)":/app --bind "${data_dir}":/data --nv ${container_name}.sif \
+		python3 -m pdb ${args:2};;
+-h | --help)
 	run=1
 	echo "./run.sh [OPTION] [ARGS]"
 	echo ""
@@ -41,11 +45,12 @@ case "${1}" in
 	echo "Additionally, the script exposes the nvidia drivers to the singularity container."
 	echo ""
 	echo "Options:"
-	echo "--build   Builds a docker container and a singularity image from the Dockerfile."
-	echo "--lab     Launches a jupyter lab instance using docker on port ${port}."
-	echo "--shell   Launches a singularity container binding the current and data directory".
-	echo "--exec    Passes ARGS directory to the singularity container."
-	echo "--help    Displays this message."
+	echo "-b, --build   Builds a docker container and a singularity image from the Dockerfile."
+	echo "-l, --lab     Launches a jupyter lab instance using docker on port ${port}."
+	echo "-s, --shell   Launches a singularity container binding the current and data directory".
+	echo "-e, --exec    Passes ARGS directory to the singularity container."
+	echo "-d, --debug   Passes python3 -m pdb ARGS to the singularity container."
+	echo "-h, --help    Displays this message."
 	echo ""
 	echo "If no option is specified, runs ARGS with python3."
 	echo ""
