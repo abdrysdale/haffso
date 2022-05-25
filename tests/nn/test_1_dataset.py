@@ -6,6 +6,7 @@ import sys
 
 # Module imports
 import numpy as np
+import torch
 from loguru import logger
 import h5py
 
@@ -14,6 +15,20 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 sys.path.append(BASE_PATH)
 from haffso.nn import dataset
 from haffso.nn import train
+
+
+def test_multiarg_collate():
+
+    inputs = (torch.rand(4), torch.rand(1), torch.rand(1))
+    outputs = torch.rand(1)
+    sample = (inputs, outputs)
+    batch = [sample, sample, sample]
+    collated_batch = dataset.multiarg_collate(batch)
+
+    assert torch.all(collated_batch[0][0] - inputs[0] == 0)
+    assert torch.all(collated_batch[0][1] - inputs[1] == 0)
+    assert torch.all(collated_batch[0][2] - inputs[2] == 0)
+    assert torch.all(collated_batch[1] - outputs == 0)
 
 
 def test_dataset():
@@ -99,6 +114,7 @@ def test_interpolate_image():
 if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
+    test_multiarg_collate()
     test_dataset()
     test_load_fullfield()
     test_interpolate_image()

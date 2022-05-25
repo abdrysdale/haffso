@@ -221,7 +221,6 @@ def train_fn(**kwargs):
     test_patients_path = os.path.join(model_save_dir, f"{save_key}_test_patients.npy")
     np.save(test_patients_path, patient_dir_list[split_indexes[2]])
 
-
     stats.pop("rowid", None)
     stats["model_path"] = "Not saved"
     stats["running_loss"] = running_loss_path

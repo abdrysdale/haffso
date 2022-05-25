@@ -43,8 +43,7 @@ def test_combinations():
 
     # Gets the combinations
     params = {"a": [[0, 1], [2, 3]], "b": ["foo", "bar"]}
-    state = train.CombinationState(params)
-    combinations = state.get_combinations()
+    combinations = haffso.nn.train.get_combinations(params)
 
     # Hard coded combinations
     correct_combinations = [

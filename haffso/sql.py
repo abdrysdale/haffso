@@ -3,7 +3,6 @@
 
 # Python imports
 import sqlite3
-import io
 
 # Module imports
 from loguru import logger
@@ -99,7 +98,7 @@ def create_database(
             "train_score": "REAL",
             "cv_score": "REAL",
             "test_score": "REAL",
-            "running_loss": "array",
+            "running_loss": "TEXT",
         }
 
     # Statement to create the image table.
@@ -155,9 +154,6 @@ def add_to_database(
         data_dict (dict) : A dictionary containing the data to add.
         table_name (str, optional) : The table name for the images.
             Defaults to 'model_stats'.
-        headers (list, optional) : A list of strings that are the table headers.
-            Defaults to ("patientid", "dateofexam", "usgestdays",
-            "image_number", "image_type", "image").
 
     Returns:
         index (int) : Index of the row entry.

@@ -9,6 +9,7 @@ pkgs.mkShell {
     pkgs.black
     pkgs.nbstripout
 	pkgs.cudaPackages.cudatoolkit_11_3
+    pkgs.python38Packages.poetry
   ];
   shellHook = ''
 	export __NV_PRIME_RENDER_OFFLOAD=1
