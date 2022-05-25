@@ -70,9 +70,12 @@ class DNN(torch.nn.Module):
 
         # Checks mids and ranges are the correct format
         if isinstance(self.mid, tuple) or isinstance(self.mid, list):
-            self.mid = torch.tensor(self.mid)
+            self.mid = torch.tensor(self.mid).float().to(device)
         if isinstance(self.range, tuple) or isinstance(self.range, list):
-            self.range = torch.tensor(self.range)
+            self.range = torch.tensor(self.range).float().to(device)
+
+        # Checks for dividing by zero errors
+        self.range[self.range == 0] = 1
 
     def scale_input(self, x):
         """Scales the input
