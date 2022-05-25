@@ -320,16 +320,27 @@ class FourierNet(torch.nn.Module):
         """
         self.dnn.eval()
 
+        def _format_dims(args):
+            rtn_args = []
+            for arg in args:
+                if len(arg.size()) <= 1:
+                    rtn_args.append(arg.unsqueeze(0))
+                else:
+                    rtn_args.append(arg)
+            return rtn_args
+
+        data, vessel, x = _format_dims((data, vessel, x))
+
         # Converts objects to tensors of the correct format
-        pred_data = torch.tensor(data, requires_grad=True).float()
-        pred_vessel = torch.tensor(vessel, requires_grad=True).float()
-        pred_x = torch.tensor(x, requires_grad=True).float()
+        pred_data = data.clone().requires_grad_().float()
+        pred_vessel = vessel.clone().requires_grad_().float()
+        pred_x = x.clone().requires_grad_().float()
 
         # Gets the forward pass
         if not isinstance(t, type(None)):
-            pred_t = torch.tensor(t, requires_grad=True).float()
+            pred_t = t.clone().requires_grad_().float()
             pred_pres = self.forward(pred_data, pred_vessel, pred_x, pred_t)
-        else:
+        else:  # Returns just the Fourier coefficients
             pred_pres = self.dnn_forward(pred_data, pred_vessel, pred_x)
 
         return pred_pres.detach().cpu().numpy()
