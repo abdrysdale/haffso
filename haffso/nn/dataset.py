@@ -1143,14 +1143,14 @@ def multiarg_collate(batch):
     collated_batch = []
     for i, arg in enumerate(batch[0]):
         if isinstance(arg, torch.Tensor):
-            collated_batch.append(torch.cat([_check_dims(s[i]) for s in batch], dim=0))
+            sample_list = [_check_dims(s[i]) for s in batch]
+            collated_batch.append(torch.cat(sample_list, dim=0))
         else:
             subarg_list = []
             for j, subarg in enumerate(arg):
                 if isinstance(subarg, torch.Tensor):
-                    subarg_list.append(
-                        torch.cat([_check_dims(s[i][j]) for s in batch], dim=0)
-                    )
+                    sample_list = [_check_dims(s[i][j]) for s in batch]
+                    subarg_list.append(torch.cat(sample_list, dim=0))
             collated_batch.append(subarg_list)
     return collated_batch
 
