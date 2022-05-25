@@ -72,7 +72,7 @@ def train_fn(**kwargs):
     # pylint: disable=too-many-locals
 
     # File parameters
-    model_name = kwargs.get("model_name", "naive_fourier_4vessel_bif")
+    model_name = kwargs.get("model_name", "naive_fourier_4vessel_bif_test")
     model_save_dir = kwargs.get("model_save_dir", f"/app/data/models/{model_name}")
     db_path = kwargs.get("db_path", f"/app/data/models/{model_name}.sqlite3")
     data_path = kwargs.get("data_path", "/data/VPD_bifurcation/")
@@ -85,8 +85,10 @@ def train_fn(**kwargs):
     no_patients = kwargs.get("no_patients", 100)
     split_frac = kwargs.get("split_frac", [0.8, 0.1, 0.1])
     seed = kwargs.get("seed", 42)
-    mesh_cols = kwargs.get("mesh_cols", None)
     param_fields = kwargs.get("param_fields", None)
+    mesh_cols = kwargs.get("mesh_cols", ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"])
+    param_fields = kwargs.get("param_fields", ["youngs_mod", "fs_a", "fs_b", "fs_w", "bpm", "vessel_length_scale", "pres_sys"])
+   
 
     # Sets training parameters
     criterion = kwargs.get("criterion", torch.nn.MSELoss)
@@ -321,17 +323,6 @@ def main(ntask, max_task):
         diagnose=True,
     )
 
-    mesh_cols=["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
-    fields=[
-        "youngs_mod",
-        "fs_a",
-        "fs_b",
-        "fs_w",
-        "bpm",
-        "vessel_length_scale",
-        "pres_sys",
-    ]
-   
     layer_list = [
         [50, 12],
         [50, 31, 12],
@@ -348,16 +339,11 @@ def main(ntask, max_task):
         time.sleep(60)
 
     params = {
-        "data_path" : ["/data/VPD_bifurcation/"],
-        "model_name" : ["naive_fourier_4bif_test"],
         "no_patients" : [10],
         "epochs" : [10],
-        "layers" : [None],
         "learning_rate" : [1e-3],
         "dropout_prob" : [0.01, 0.02, 0.03],
         "num_workers" : [1],
-        "mesh_cols" : [mesh_cols],
-        "param_fields" : [fields],
         "layers" : layer_list,
     }
 
