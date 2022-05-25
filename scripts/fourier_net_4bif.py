@@ -315,10 +315,12 @@ if __name__ == "__main__":
         "vessel_length_scale",
         "pres_sys",
     ]
+    layers = [50, 25, 12]
     train_fn(
         model_name="fourier_test",
-		epochs=500,
+		epochs=1000,
 		no_patients=10,
 		mesh_cols=mesh_cols,
 		param_fields=fields,
+        layers=layers,
     )
