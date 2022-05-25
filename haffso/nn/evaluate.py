@@ -133,7 +133,7 @@ class StatsDB:
         """
         rtn_dict = data_dict.copy()
         for key in list(data_dict.keys()):
-            if self.table_dict[key] == "TEXT" and not isinstance(data_dict[key], str):
+            if self.table_dict[key] == "TEXT":
                 if not unserialise:
                     rtn_dict[key] = json.dumps(data_dict[key])
                 else:
