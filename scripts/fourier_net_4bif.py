@@ -96,7 +96,7 @@ def train_fn(**kwargs):
     dropout_prob = kwargs.get("dropout_prob", 0)
 
     tolerance = kwargs.get("tolerance", 0)
-    batch_size = kwargs.get("batch_size", int(split_frac[0] * no_patients))
+    batch_size = kwargs.get("batch_size", 1)
     num_workers = kwargs.get("num_workers", 1)
     shuffle = kwargs.get("shuffle", True)
 

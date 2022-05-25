@@ -38,10 +38,9 @@ def test_fourier():
     )
     dataloader = torch.utils.data.DataLoader(
         dset,
-        batch_size=2,
+        batch_size=1,
         shuffle=True,
         num_workers=1,
-        collate_fn=haffso.nn.dataset.multiarg_collate,
     )
     batch = [item for item in dataloader][0]
 
