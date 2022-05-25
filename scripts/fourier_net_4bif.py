@@ -126,8 +126,23 @@ def train_fn(**kwargs):
             num_workers=num_workers,
     )
 
+    # Formats the model layers
     if layers[0] != dset.get_input_size():
         layers.insert(0, dset.get_input_size())
+
+    # Gets the model upper and lower bounds
+    indexes = np.cumsum(dset.num_elems_per_patient)
+    data = np.zeros(len(indexes), len(dset[0][0][0]))
+    for i, index in enumerate(indexes):
+        data[i, :] = dset[index][0][0]
+    mid = [*np.mean(data, axis=1)] # Data
+    mid.append(dset.vessel_boundaries.shape[0] / 2) # Vessel indexes
+    mid.append(0.5) # Vessel axial position
+    mid.append(0) # Time (unscaled)
+    ranges = [*np.std(data, axis=1)] # Data
+    ranges.append(dset.vessel_boundaries.shape[0]) # Vessel indexes
+    ranges.append(1) # Vessel axial position
+    ranges.append(1) # Time (unscaled)
 
     # Adds to the database
     table_dict = {
@@ -137,6 +152,8 @@ def train_fn(**kwargs):
         "no_patients" : "INTEGER",
         "batch_size" : "INTEGER",
         "no_features" : "INTEGER",
+        "mid" : "TEXT",
+        "range" : "TEXT",
         "train_size" : "INTEGER",
         "cv_size" : "INTEGER",
         "test_size" : "INTEGER",
@@ -162,6 +179,8 @@ def train_fn(**kwargs):
         "no_patients": no_patients,
         "batch_size": batch_size,
         "no_features": dset.get_input_size(),
+        "mid" : mid,
+        "range" : ranges,
         "train_size": len(split_indexes[0]),
         "cv_size": len(split_indexes[1]),
         "test_size": len(split_indexes[2]),
@@ -300,7 +319,7 @@ if __name__ == "__main__":
     ]
     train_fn(
         model_name="fourier_test",
-		epochs=10,
+		epochs=500,
 		no_patients=10,
 		mesh_cols=mesh_cols,
 		param_fields=fields,

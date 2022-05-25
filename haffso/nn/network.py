@@ -68,6 +68,12 @@ class DNN(torch.nn.Module):
         # Transfers model to device
         self.to(device)
 
+        # Checks mids and ranges are the correct format
+        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
+            self.mid = torch.tensor(self.mid)
+        if isinstance(self.range, tuple) or isinstance(self.range, list):
+            self.range = torch.tensor(self.range)
+
     def scale_input(self, x):
         """Scales the input
 
