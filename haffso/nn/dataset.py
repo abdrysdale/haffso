@@ -716,17 +716,6 @@ class FourierPressureData(torch.utils.data.Dataset):
             ]
         ).float()
 
-        if len(inputs.size()) <= 1:
-            inputs = inputs.unsqueeze(0)
-        if len(vessel_idx.size()) <= 1:
-            vessel_idx = vessel_idx.unsqueeze(0)
-        if len(vessel_x_pos.size()) <= 1:
-            vessel_x_pos = vessel_x_pos.unsqueeze(0)
-        if len(t_axis.size()) <= 1:
-            t_axis = t_axis.unsqueeze(0)
-        if len(output.size()) <= 1:
-            output = output.unsqueeze(0)
-
         return (inputs, vessel_idx, vessel_x_pos, t_axis), output
 
     def __getitem__(self, idx):
