@@ -327,7 +327,10 @@ def test_model_raw(
                 local_batch = batch.float().to(device)
             local_outputs = true_outputs.float().to(device)
 
-            outputs = model(local_batch)
+            if isinstance(batch, list):
+                outputs = model(*local_batch)
+            else:
+                outputs = model(local_batch)
             loss = criterion(outputs, local_outputs)
             scores[i] = np.abs(loss.item() / local_outputs.mean().cpu())
 
