@@ -75,7 +75,8 @@ class DNN(torch.nn.Module):
             self.range = torch.tensor(self.range).float().to(device)
 
         # Checks for dividing by zero errors
-        self.range[self.range == 0] = 1
+        if not isinstance(self.range, int) and not isinstance(self.range, float):
+            self.range[self.range == 0] = 1
 
     def scale_input(self, x):
         """Scales the input
