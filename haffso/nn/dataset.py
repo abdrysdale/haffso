@@ -604,10 +604,10 @@ class FourierPressureData(torch.utils.data.Dataset):
                 Defaults to 100.
         """
         self.patient_dir_list = patient_dir_list
-        self.toml_file = model_params_file
+        self.model_params_file = model_params_file
         self.mesh_file = mesh_file
-        self.soln_file = solutions_file
-        self.cols = mesh_cols
+        self.solutions_file = solutions_file
+        self.mesh_cols = mesh_cols
         self.fields = _get_fields(fields)
         self.vessels = vessels
         self.vessel_x_pos = vessel_x_pos
@@ -630,7 +630,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.prev_p_idx = []
         self.prev_t = []
         self.prev_inputs = []
-        self.prev_p_output = []
+        self.prev_p_outputs = []
 
     def get_input_size(self):
         """Gets the input size"""
@@ -644,16 +644,13 @@ class FourierPressureData(torch.utils.data.Dataset):
         """Gets the dataset length"""
         return sum(self.num_elems_per_patient)
 
-    def __getitem__(self, idx):
-        """Gets an item from the dataset"""
-        # Re-indexes for negative indexes
-        if idx < 0:
-            idx = self.__len__() + idx
+    def get_x_index(self, patient_idx, x_pos):
 
-        # Gets the patient and x index
-        cum_elems_per_patient = np.cumsum(self.num_elems_per_patient)
-        patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
-        x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
+        vb = self.vessel_boundaries[patient_idx]
+        indexes = list((x_pos * (vb[:, 1] - vb[:, 0]) + vb[:, 0]).int().detach().cpu())
+        return indexes
+
+    def get_data(self, patient_idx, x_idx):
 
         # Uses previous patient if possible
         if patient_idx in self.prev_p_idx:
@@ -664,20 +661,24 @@ class FourierPressureData(torch.utils.data.Dataset):
             t_axis = torch.clone(self.prev_t[list_idx])
 
             # Gets outputs
-            output = self.prev_p_output[list_idx][x_idx, :]
+            output = self.prev_p_outputs[list_idx][x_idx, :]
 
         # Loads patient data from file
         else:
-            toml_file = os.path.join(self.patient_dir_list[patient_idx], self.toml_file)
+            toml_file = os.path.join(
+                self.patient_dir_list[patient_idx], self.model_params_file
+            )
             mesh_file = os.path.join(self.patient_dir_list[patient_idx], self.mesh_file)
-            soln_file = os.path.join(self.patient_dir_list[patient_idx], self.soln_file)
+            soln_file = os.path.join(
+                self.patient_dir_list[patient_idx], self.solutions_file
+            )
 
             model_param_inputs = get_distribution_from_toml(self, toml_file)[:, 0]
-            mesh_inputs = _get_mesh_cols(self.cols, mesh_file)
+            mesh_inputs = _get_mesh_cols(self.mesh_cols, mesh_file)
 
             inputs = torch.cat(
                 (torch.tensor(model_param_inputs), torch.tensor(mesh_inputs))
-            ).long()
+            ).float()
             with h5py.File(soln_file, mode="r") as file:
                 patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
                 t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
@@ -693,7 +694,7 @@ class FourierPressureData(torch.utils.data.Dataset):
             # Adds to list
             self.prev_p_idx.append(patient_idx)
             self.prev_inputs.append(torch.clone(inputs))
-            self.prev_p_output.append(torch.clone(patient_output))
+            self.prev_p_outputs.append(torch.clone(patient_output))
             self.prev_t.append(torch.clone(t_axis))
 
         # Gets vessel position and axial position along vessel
@@ -702,19 +703,54 @@ class FourierPressureData(torch.utils.data.Dataset):
                 x_idx > self.vessel_boundaries[patient_idx][:, 1],
             )
             .unsqueeze(0)
-            .long()
+            .float()
         )
+        v_idx = vessel_idx.long()
         vessel_x_pos = torch.tensor(
             [  # Gets axial position along vessel (0 for start 1 for end).
-                (x_idx - self.vessel_boundaries[patient_idx][vessel_idx, 0])
+                (x_idx - self.vessel_boundaries[patient_idx][v_idx, 0])
                 / (
-                    self.vessel_boundaries[patient_idx][vessel_idx, 1]
-                    - self.vessel_boundaries[patient_idx][vessel_idx, 0]
+                    self.vessel_boundaries[patient_idx][v_idx, 1]
+                    - self.vessel_boundaries[patient_idx][v_idx, 0]
                 )
             ]
-        ).long()
+        ).float()
 
         return (inputs, vessel_idx, vessel_x_pos, t_axis), output
+
+    def __getitem__(self, idx):
+        """Gets an item from the dataset"""
+        # Re-indexes for negative indexes
+        if idx < 0:
+            idx = self.__len__() + idx
+
+        # Gets the patient and x index
+        cum_elems_per_patient = np.cumsum(self.num_elems_per_patient)
+        patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
+        x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
+
+        return self.get_data(patient_idx, x_idx)
+
+    def to_hdf5(self, filename, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+
+        if isinstance(save_attrs, type(None)):
+            save_attrs = [
+                "patient_dir_list",
+                "model_params_file",
+                "mesh_file",
+                "solutions_file",
+                "mesh_cols",
+                "fields",
+                "vessels",
+                "vessel_x_pos",
+            ]
+
+        return to_hdf5(self, filename, save_attrs)
 
 
 ################### FUNCTIONS ###################
@@ -1099,3 +1135,40 @@ def interpolate_image(image, new_dims):
     new_image = f_int(y_new, x_new)
 
     return new_image
+
+
+def multiarg_collate(batch):
+    """Collates batches with multiple input arguments
+
+    Args:
+        batch (list or tuple) : A list of samples to collate. Expected in the format
+            [((*inputs_1), true_outputs_1), ..., ((*inputs_N), true_outputs_N)].
+
+    Returns:
+        collated_batch (tuple) : A tuple of the same format but the arguments collated along
+            the first dimension. That is:
+            ((*inputs_all), true_outputs_all)
+    """
+
+    # Prepends a first dimension if need be
+    collated_batch = []
+    for i, arg in enumerate(batch[0]):
+        if isinstance(arg, torch.Tensor):
+            sample_list = [_check_dims(s[i]) for s in batch]
+            collated_batch.append(torch.cat(sample_list, dim=0))
+        else:
+            subarg_list = []
+            for j, subarg in enumerate(arg):
+                if isinstance(subarg, torch.Tensor):
+                    sample_list = [_check_dims(s[i][j]) for s in batch]
+                    subarg_list.append(torch.cat(sample_list, dim=0))
+            collated_batch.append(subarg_list)
+    return collated_batch
+
+
+def _check_dims(tensor):
+    """Prepends a leading dimension if necessary"""
+
+    if tensor.size()[0] != 1 or len(tensor.size()) <= 1:
+        return tensor.unsqueeze(0)
+    return tensor

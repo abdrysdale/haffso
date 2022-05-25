@@ -68,6 +68,16 @@ class DNN(torch.nn.Module):
         # Transfers model to device
         self.to(device)
 
+        # Checks mids and ranges are the correct format
+        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
+            self.mid = torch.tensor(self.mid).float().to(device)
+        if isinstance(self.range, tuple) or isinstance(self.range, list):
+            self.range = torch.tensor(self.range).float().to(device)
+
+        # Checks for dividing by zero errors
+        if not isinstance(self.range, int) and not isinstance(self.range, float):
+            self.range[self.range == 0] = 1
+
     def scale_input(self, x):
         """Scales the input
 
@@ -288,11 +298,11 @@ class FourierNet(torch.nn.Module):
 
     def dnn_forward(self, data, vessel, x):
         """Returns a forward pass of the DNN block"""
-        return self.dnn(torch.cat([data, vessel, x]))
+        return self.dnn(torch.cat([data, vessel, x], dim=1))
 
     def forward(self, data, vessel, x, t):
         """Forward pass including basis function predictions"""
-        return self.basis(self.dnn_forward(data, vessel, x), t)
+        return self.basis(self.dnn_forward(data, vessel, x)[0], t)
 
     def predict(self, data, vessel, x, t=None):
         """Evaluates the network
@@ -311,16 +321,27 @@ class FourierNet(torch.nn.Module):
         """
         self.dnn.eval()
 
+        def _format_dims(args):
+            rtn_args = []
+            for arg in args:
+                if len(arg.size()) <= 1:
+                    rtn_args.append(arg.unsqueeze(0))
+                else:
+                    rtn_args.append(arg)
+            return rtn_args
+
+        data, vessel, x = _format_dims((data, vessel, x))
+
         # Converts objects to tensors of the correct format
-        pred_data = torch.tensor(data, requires_grad=True).float().to(self.device)
-        pred_vessel = torch.tensor(vessel, requires_grad=True).float().to(self.device)
-        pred_x = torch.tensor(x, requires_grad=True).float().to(self.device)
+        pred_data = data.clone().requires_grad_().float()
+        pred_vessel = vessel.clone().requires_grad_().float()
+        pred_x = x.clone().requires_grad_().float()
 
         # Gets the forward pass
         if not isinstance(t, type(None)):
-            pred_t = torch.tensor(t, requires_grad=True).float().to(self.device)
-            pred_pres = self.forward(pred_data, pred_vessel, pred_x, pres_t)
-        else:
+            pred_t = t.clone().requires_grad_().float()
+            pred_pres = self.forward(pred_data, pred_vessel, pred_x, pred_t)
+        else:  # Returns just the Fourier coefficients
             pred_pres = self.dnn_forward(pred_data, pred_vessel, pred_x)
 
-        return pres_pred.detach().cpu().numpy()
+        return pred_pres.detach().cpu().numpy()
