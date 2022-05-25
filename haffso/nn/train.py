@@ -18,49 +18,6 @@ import h5py
 from loguru import logger
 
 
-class CombinationState:
-    """Combination state to keep track of parameter combinations"""
-
-    def __init__(self, param_dict):
-        """Combination state to keep track of parameter combinations
-
-        Args:
-            param_dict (dict) : A dictionary of parameters to get the combinations for.
-        """
-
-        self.param_dict = param_dict
-        self.key_lens = [len(param_dict[key]) for key in param_dict.keys()]
-        self.ttl_lens = np.prod(self.key_lens)
-        self.state = [0 for _ in self.key_lens]
-
-    def next_state(self):
-        """Gets the next item in the state"""
-
-        for i, length in enumerate(self.key_lens):
-            self.state[i] += 1
-            if self.state[i] >= length:
-                self.state[i] = 0
-            else:
-                return self.state
-
-        # Loops back to original value
-        self.state = [0 for _ in self.key_lens]
-        return self.state
-
-    def get_combinations(self):
-        """Gets the combinations of the all the parameters"""
-
-        param_combinations = []
-        for _ in range(self.ttl_lens):
-            temp_dict = {}
-            for k, key in enumerate(self.param_dict.keys()):
-                temp_dict[key] = self.param_dict[key][self.state[k]]
-            param_combinations.append(temp_dict)
-
-            self.next_state()
-        return param_combinations
-
-
 def train_model(
     model,
     dataloader,
@@ -142,34 +99,30 @@ def train_model(
     return model, epoch + 1
 
 
-def get_combinations(d):
+def get_combinations(input_dict):
     """Gets the combination of model parameters
 
     Args:
-        d (dict) : A dictionary of the parameters and values to use in the batch training.
+        input_dict (dict) : A dictionary of the parameters and values to use in the batch training.
             Dictionary must be of the form { "key" : ["List", "of", "values"] } where "key".
 
     Returns:
-        no_combinations (int) : Total number of combinations for the dictionary.
+        dict_list (int) : A list of all possible combinations.
     """
 
-    no_combinations = 1
-    for key in d.keys():
-        no_combinations *= len(d[key])
+    formatted_inputs = np.array(list(input_dict.values()), dtype="object")
+    meshgrid = np.meshgrid(*formatted_inputs)
+    meshgrid = [grid.flatten() for grid in meshgrid]
 
-    combinations = np.empty((len(d.keys()), no_combinations), dtype=object)
-    len_prev = 1
-    for i, key in enumerate(d.keys()):
+    dict_list = []
 
-        repeated_key = np.empty((len(d[key]), len_prev), dtype=object)
-        repeated_key[:, :] = np.array(d[key], ndmin=1)[:, None]
-        repeated_key = repeated_key.flatten("C")
-        len_prev = repeated_key.size
+    for i in range(len(meshgrid[0])):
+        tmp_dict = {}
+        for j, key in enumerate(list(input_dict.keys())):
+            tmp_dict[key] = meshgrid[j][i]
+        dict_list.append(tmp_dict)
 
-        no_repeats = int(no_combinations / len(repeated_key))
-        combinations[i, :] = np.tile(repeated_key, no_repeats).flatten("F")
-
-    return combinations
+    return dict_list
 
 
 def batch_train(params, training_fn, node=0, max_nodes=1):
@@ -194,10 +147,9 @@ def batch_train(params, training_fn, node=0, max_nodes=1):
         return value (bool) : True if successful, False otherwise.
     """
 
-    state = CombinationState(params)
-    combinations = state.get_combinations()
+    combinations = get_combinations(params)
 
-    no_combinations = state.ttl_lens
+    no_combinations = len(combinations)
     no_indexes = int(no_combinations / max_nodes - (node + 1) / max_nodes)
     indexes = np.arange(no_indexes + 1) * max_nodes + node
 

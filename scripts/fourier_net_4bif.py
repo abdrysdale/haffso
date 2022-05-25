@@ -5,6 +5,7 @@
 import os
 import sys
 import shutil
+import time
 
 # Module imports
 import numpy as np
