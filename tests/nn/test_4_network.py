@@ -19,7 +19,9 @@ import haffso
 def test_fourier():
 
     # Gets the dataset
-    patient_dirs = ["/app/tests/test_data/patient_0001"]
+    num_patients = 10
+    data_path = "/data/VPD_bifurcation/"
+    patient_dirs = haffso.nn.dataset.get_patient_dir_list(data_path, num_patients)
     dset = haffso.nn.dataset.FourierPressureData(
         patient_dirs,
         mesh_cols=["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"],
@@ -32,10 +34,10 @@ def test_fourier():
             "vessel_length_scale",
             "pres_sys",
         ],
-        patients_in_RAM=1,
+        patients_in_RAM=num_patients,
     )
     dataloader = torch.utils.data.DataLoader(
-        dset, batch_size=1, shuffle=False, num_workers=1
+        dset, batch_size=num_patients, shuffle=True, num_workers=1
     )
     batch = [item for item in dataloader][0]
 
