@@ -316,15 +316,20 @@ def test_model_raw(
 
     scores = np.zeros(len(dataloader))
     with torch.no_grad():
-        for i, (X, Y) in enumerate(dataloader):  # pylint: disable=invalid-name
+        for i, (batch, true_outputs) in enumerate(
+            dataloader
+        ):  # pylint: disable=invalid-name
 
             # Transfers to device (hopefully GPU)
-            local_batch = X.float().to(device)
-            local_labels = Y.float().to(device)
+            if isinstance(batch, list):
+                local_batch = [b.float().to(device) for b in batch]
+            else:
+                local_batch = batch.float().to(device)
+            local_outputs = true_outputs.float().to(device)
 
             outputs = model(local_batch)
-            loss = criterion(outputs, local_labels)
-            scores[i] = np.abs(loss.item() / local_labels.mean().cpu())
+            loss = criterion(outputs, local_outputs)
+            scores[i] = np.abs(loss.item() / local_outputs.mean().cpu())
 
     return scores
 
