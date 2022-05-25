@@ -37,7 +37,11 @@ def test_fourier():
         patients_in_RAM=num_patients,
     )
     dataloader = torch.utils.data.DataLoader(
-        dset, batch_size=num_patients, shuffle=True, num_workers=1
+        dset,
+        batch_size=2,
+        shuffle=True,
+        num_workers=1,
+        collate_fn=haffso.nn.dataset.multiarg_collate,
     )
     batch = [item for item in dataloader][0]
 

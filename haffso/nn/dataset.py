@@ -1124,3 +1124,40 @@ def interpolate_image(image, new_dims):
     new_image = f_int(y_new, x_new)
 
     return new_image
+
+
+def multiarg_collate(batch):
+    """Collates batches with multiple input arguments
+
+    Args:
+        batch (list or tuple) : A list of samples to collate. Expected in the format
+            [((*inputs_1), true_outputs_1), ..., ((*inputs_N), true_outputs_N)].
+
+    Returns:
+        collated_batch (tuple) : A tuple of the same format but the arguments collated along
+            the first dimension. That is:
+            ((*inputs_all), true_outputs_all)
+    """
+
+    # Prepends a first dimension if need be
+    collated_batch = []
+    for i, arg in enumerate(batch[0]):
+        if isinstance(arg, torch.Tensor):
+            collated_batch.append(torch.cat([_check_dims(s[i]) for s in batch], dim=0))
+        else:
+            subarg_list = []
+            for j, subarg in enumerate(arg):
+                if isinstance(subarg, torch.Tensor):
+                    subarg_list.append(
+                        torch.cat([_check_dims(s[i][j]) for s in batch], dim=0)
+                    )
+            collated_batch.append(subarg_list)
+    return collated_batch
+
+
+def _check_dims(tensor):
+    """Prepends a leading dimension if necessary"""
+
+    if tensor.size()[0] != 1 or len(tensor.size()) <= 1:
+        return tensor.unsqueeze(0)
+    return tensor
