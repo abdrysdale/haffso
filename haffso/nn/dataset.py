@@ -644,16 +644,13 @@ class FourierPressureData(torch.utils.data.Dataset):
         """Gets the dataset length"""
         return sum(self.num_elems_per_patient)
 
-    def __getitem__(self, idx):
-        """Gets an item from the dataset"""
-        # Re-indexes for negative indexes
-        if idx < 0:
-            idx = self.__len__() + idx
+    def get_x_index(self, patient_idx, x_pos):
 
-        # Gets the patient and x index
-        cum_elems_per_patient = np.cumsum(self.num_elems_per_patient)
-        patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
-        x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
+        vb = self.vessel_boundaries[patient_idx]
+        indexes = list((x_pos * (vb[:, 1] - vb[:, 0]) + vb[:, 0]).int().detach().cpu())
+        return indexes
+
+    def get_data(self, patient_idx, x_idx):
 
         # Uses previous patient if possible
         if patient_idx in self.prev_p_idx:
@@ -681,7 +678,7 @@ class FourierPressureData(torch.utils.data.Dataset):
 
             inputs = torch.cat(
                 (torch.tensor(model_param_inputs), torch.tensor(mesh_inputs))
-            ).long()
+            ).float()
             with h5py.File(soln_file, mode="r") as file:
                 patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
                 t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
@@ -706,19 +703,44 @@ class FourierPressureData(torch.utils.data.Dataset):
                 x_idx > self.vessel_boundaries[patient_idx][:, 1],
             )
             .unsqueeze(0)
-            .long()
+            .float()
         )
+        v_idx = vessel_idx.long()
         vessel_x_pos = torch.tensor(
             [  # Gets axial position along vessel (0 for start 1 for end).
-                (x_idx - self.vessel_boundaries[patient_idx][vessel_idx, 0])
+                (x_idx - self.vessel_boundaries[patient_idx][v_idx, 0])
                 / (
-                    self.vessel_boundaries[patient_idx][vessel_idx, 1]
-                    - self.vessel_boundaries[patient_idx][vessel_idx, 0]
+                    self.vessel_boundaries[patient_idx][v_idx, 1]
+                    - self.vessel_boundaries[patient_idx][v_idx, 0]
                 )
             ]
-        ).long()
+        ).float()
+
+        if len(inputs.size()) <= 1:
+            inputs = inputs.unsqueeze(0)
+        if len(vessel_idx.size()) <= 1:
+            vessel_idx = vessel_idx.unsqueeze(0)
+        if len(vessel_x_pos.size()) <= 1:
+            vessel_x_pos = vessel_x_pos.unsqueeze(0)
+        if len(t_axis.size()) <= 1:
+            t_axis = t_axis.unsqueeze(0)
+        if len(output.size()) <= 1:
+            output = output.unsqueeze(0)
 
         return (inputs, vessel_idx, vessel_x_pos, t_axis), output
+
+    def __getitem__(self, idx):
+        """Gets an item from the dataset"""
+        # Re-indexes for negative indexes
+        if idx < 0:
+            idx = self.__len__() + idx
+
+        # Gets the patient and x index
+        cum_elems_per_patient = np.cumsum(self.num_elems_per_patient)
+        patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
+        x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
+
+        return self.get_data(patient_idx, x_idx)
 
     def to_hdf5(self, filename, save_attrs=None):
         """Saves dataset attributes to a hdf5 file
