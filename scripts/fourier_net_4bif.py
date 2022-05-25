@@ -10,6 +10,7 @@ import shutil
 import numpy as np
 import torch
 from loguru import logger
+import click
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -303,8 +304,22 @@ def train_fn(**kwargs):
 
     return True
 
+@click.command()
+@click.option("-n", "--ntask", default=0, help="Current task number")
+@click.option("-m", "--max_task", default=1, help="Max number of tasks.")
+def main(ntask, max_task):
+    """Main task for running parameter tuning."""
 
-if __name__ == "__main__":
+    # Sets log level
+    logger.remove()
+    logger.add(
+        sys.stderr,
+        level="DEBUG",
+        colorize=True,
+        backtrace=True,
+        diagnose=True,
+    )
+
     mesh_cols=["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
     fields=[
         "youngs_mod",
@@ -315,12 +330,39 @@ if __name__ == "__main__":
         "vessel_length_scale",
         "pres_sys",
     ]
-    layers = [50, 25, 12]
-    train_fn(
-        model_name="fourier_test",
-		epochs=1000,
-		no_patients=10,
-		mesh_cols=mesh_cols,
-		param_fields=fields,
-        layers=layers,
-    )
+   
+    layer_list = [
+        [50, 12],
+        [50, 31, 12],
+        [50, 36, 24, 12],
+        [50, 40, 30, 20, 12],
+        [50, 50, 12],
+        [50, 50, 50, 12],
+        [50, 50, 50, 50, 12],
+    ]
+
+
+    # Adds a pause to allow for the first instance to create the database
+    if ntask != 0:
+        time.sleep(60)
+
+    params = {
+        "data_path" : ["/data/VPD_bifurcation/"],
+        "model_name" : ["naive_fourier_4bif_test"],
+        "no_patients" : [10],
+        "epochs" : [10],
+        "layers" : [None],
+        "learning_rate" : [1e-3],
+        "dropout_prob" : [0.01, 0.02, 0.03],
+        "num_workers" : [1],
+        "mesh_cols" : [mesh_cols],
+        "param_fields" : [fields],
+        "layers" : layer_list,
+    }
+
+    haffso.nn.train.batch_train(params, train_fn, node=ntask, max_nodes=max_task)
+
+
+if __name__ == "__main__":
+
+    main() # pylint: disable=no-value-for-parameter
