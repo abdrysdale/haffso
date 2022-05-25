@@ -630,7 +630,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.prev_p_idx = []
         self.prev_t = []
         self.prev_inputs = []
-        self.prev_p_output = []
+        self.prev_p_outputs = []
 
     def get_input_size(self):
         """Gets the input size"""
@@ -664,7 +664,7 @@ class FourierPressureData(torch.utils.data.Dataset):
             t_axis = torch.clone(self.prev_t[list_idx])
 
             # Gets outputs
-            output = self.prev_p_output[list_idx][x_idx, :]
+            output = self.prev_p_outputs[list_idx][x_idx, :]
 
         # Loads patient data from file
         else:
@@ -697,7 +697,7 @@ class FourierPressureData(torch.utils.data.Dataset):
             # Adds to list
             self.prev_p_idx.append(patient_idx)
             self.prev_inputs.append(torch.clone(inputs))
-            self.prev_p_output.append(torch.clone(patient_output))
+            self.prev_p_outputs.append(torch.clone(patient_output))
             self.prev_t.append(torch.clone(t_axis))
 
         # Gets vessel position and axial position along vessel
