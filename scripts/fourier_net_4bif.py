@@ -131,18 +131,16 @@ def train_fn(**kwargs):
         layers.insert(0, dset.get_input_size())
 
     # Gets the model upper and lower bounds
-    indexes = np.cumsum(dset.num_elems_per_patient)
-    data = np.zeros(len(indexes), len(dset[0][0][0]))
+    indexes = np.cumsum(dset.num_elems_per_patient) - 1
+    data = np.zeros((len(indexes), len(dset[0][0][0])))
     for i, index in enumerate(indexes):
         data[i, :] = dset[index][0][0]
-    mid = [*np.mean(data, axis=1)] # Data
-    mid.append(dset.vessel_boundaries.shape[0] / 2) # Vessel indexes
+    mid = [*np.mean(data, axis=0)] # Data
+    mid.append(dset.vessel_boundaries[0].shape[0] / 2) # Vessel indexes
     mid.append(0.5) # Vessel axial position
-    mid.append(0) # Time (unscaled)
-    ranges = [*np.std(data, axis=1)] # Data
-    ranges.append(dset.vessel_boundaries.shape[0]) # Vessel indexes
+    ranges = [*np.std(data, axis=0)] # Data
+    ranges.append(dset.vessel_boundaries[0].shape[0]) # Vessel indexes
     ranges.append(1) # Vessel axial position
-    ranges.append(1) # Time (unscaled)
 
     # Adds to the database
     table_dict = {
