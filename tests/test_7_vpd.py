@@ -30,6 +30,21 @@ def test_get_sample_from_distribution_array():
     assert sample_array[0] == distribution_array[0, 0]
     assert sample_array[-1] > sample_array[1]
 
+    # Uniform distribution
+    distribution_array = np.random.rand(rows, 2)
+    distribution_array[:, 0] *= np.arange(rows)  # Adds an increasing trend
+    distribution_array[:, 1] = distribution_array[:, 0] + 1
+    distribution_array[0, :] = 0  # Fixes the first value
+    sample_array = VPD.get_sample_from_distribution_array(
+        distribution_array,
+        rng=np.random.default_rng().uniform,
+    )
+
+    # Checks some features
+    assert sample_array.size == rows
+    assert sample_array[0] == distribution_array[0, 0]
+    assert sample_array[-1] > sample_array[1]
+
 
 def test_get_sample_from_distribution_dict():
 

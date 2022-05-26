@@ -82,22 +82,23 @@ def get_sample_from_distribution_dict(
     return sample_dict
 
 
-def get_sample_from_distribution_array(distribution_array):
+def get_sample_from_distribution_array(
+    distribution_array,
+    rng=np.random.default_rng().normal,
+    **kwargs,
+):
     """Gets a single sample from a distribution array
 
     Args:
-        distribution_array (ndarray) : A Nx2 array containing the means and
-            standard deviations for a parameter.
+        distribution_array (ndarray) : A NxM array containing the M arguments to be passed
+            to the random number generator.
 
     Returns:
         sample_array (ndarray) A Nx1 array containing the samples.
     """
 
-    sample_array = np.random.default_rng().normal(
-        loc=distribution_array[:, 0],
-        scale=distribution_array[:, 1],
-        size=distribution_array.shape[0],
-    )
+    args = [distribution_array[:, i] for i in range(distribution_array.shape[1])]
+    sample_array = rng(*args, **kwargs)
 
     return sample_array
 
