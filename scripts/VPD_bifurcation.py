@@ -7,7 +7,7 @@ import os
 import sys
 
 # Module imports
-import numpy
+import numpy as np
 from loguru import logger
 import click
 
