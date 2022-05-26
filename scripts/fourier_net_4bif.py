@@ -339,8 +339,8 @@ def main(ntask, max_task):
         time.sleep(60)
 
     params = {
-        "no_patients" : [10],
-        "epochs" : [10],
+        "no_patients" : [1000],
+        "epochs" : [1000],
         "learning_rate" : [1e-3],
         "dropout_prob" : [0.01, 0.02, 0.03],
         "num_workers" : [1],

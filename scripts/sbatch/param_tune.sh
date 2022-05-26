@@ -7,7 +7,7 @@
 # Job stderr file
 #SBATCH --error=sbatch_out_param_tune.err.%J
 # Number of tasks
-#SBATCH --ntasks=120
+#SBATCH --ntasks=24
 # Account name
 #SBATCH --account=scw1706
 # Email alerts
@@ -26,10 +26,10 @@ export OMP_NUM_THREADS=1
 srun="srun --nodes 1 --ntasks 1" # Allocates a single core to each task
 
 # Define parallel arguments
-parallel="parallel --max-procs ${SLURM_NTASKS} --joblog parallel_param_tune"
+parallel="parallel --max-procs ${SLURM_NTASKS} --joblog parallel_param_tune.log"
 
 
 # Parallel parameter tuning
 no=($(seq 0 1 $((SLURM_NTASKS - 1))))
-$parallel "$srun singularity run --bind "$(pwd)":/app --bind "$(pwd)"/data:/data haffso.sif python3 \
-	scripts/nn_param_tune.py -n {1} -m ${SLURM_NTASKS}" :::: ${no}
+$parallel "$srun singularity run --bind "$(pwd)":/app --bind "$(pwd)"/data:/data --nv haffso.sif python3 \
+	scripts/fourier_net_4bif.py -n {1} -m ${SLURM_NTASKS}" :::: ${no}
