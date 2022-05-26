@@ -493,7 +493,7 @@ def generate_vpd(
     time_end = time.time()
 
     print(
-        f"A {no_patients} patient VPD has been created in {VPD_dir}!\n"
+        f"A {no_patients} patient VPD has been created in {VPD_dir}\n"
         f"Total time: {time_end - time_start:.3f}s\n"
     )
 
