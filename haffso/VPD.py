@@ -111,6 +111,7 @@ def generate_virtual_patient(
     ],
     length_col="Length (cm)",
     model_param_length_field=False,
+    **kwargs,
 ):
     """Generates a virtual patient from global values.
 
@@ -134,6 +135,8 @@ def generate_virtual_patient(
         model_param_length_field (str, optional) : The field containing the length scaling value.
             False disables length scaling.
             Defaults to False.
+        **rng (function) : Random number generator.
+        **kwargs passed directly to the random number generator.
 
     Returns:
         patient_model_params (dict) : A diction of the patient model parameters.
@@ -147,6 +150,7 @@ def generate_virtual_patient(
     # Gets a sample of the model parameters
     patient_model_params = get_sample_from_distribution_dict(
         global_model_params,
+        **kwargs,
     )
 
     # Gets a sample of the mesh
@@ -182,6 +186,7 @@ def generate_patient_files(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
+    rng_params={},
 ):
     """Generates virtual patient input files from global files
 
@@ -202,16 +207,24 @@ def generate_patient_files(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
+        rng_params (dict, optional) : A dictionary of random number parameters.
+            If passing, rng_params["rang"] is the random number generator function and all
+            other keys are passed as keyword arguments to the random number generator.
+            Defaults to None.
 
     Returns
         return value (bool) : True if successful, False otherwise.
     """
+    if isinstance(rng_params, type(None)):
+        rng_params = {}
+
     patient_model_params, patient_mesh = generate_virtual_patient(
         global_model_params,
         global_mesh,
         variable_cols=variable_cols,
         length_col="Length (cm)",
         model_param_length_field="vessel_length_scale",
+        **rng_params,
     )
 
     # Creates a directory name of the format 001 instead of 1.
@@ -245,6 +258,7 @@ def generate_vpd_input_files(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
+    rng_params=None,
 ):
     """Generates virtual patient database input files from global files
 
@@ -270,6 +284,10 @@ def generate_vpd_input_files(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
+        rng_params (dict, optional) : A dictionary of random number parameters.
+            If passing, rng_params["rang"] is the random number generator function and all
+            other keys are passed as keyword arguments to the random number generator.
+            Defaults to None.
 
     Returns
         patient_dir_list (list) : A list of the paths to the patient directories.
@@ -289,13 +307,18 @@ def generate_vpd_input_files(
     patient_indexes = range(
         (ntask - 1) * patients_per_task, ntask * patients_per_task, 1
     )
+    input_fields = [
+        global_model_params,
+        global_mesh,
+        no_patients,
+        VPD_dir,
+        variable_cols,
+    ]
+    if not isinstance(rng_params, type(None)):
+        input_fields.append(rng_params)
     inputs = zip(
         patient_indexes,
-        itertools.repeat(global_model_params),
-        itertools.repeat(global_mesh),
-        itertools.repeat(no_patients),
-        itertools.repeat(VPD_dir),
-        itertools.repeat(variable_cols),
+        *[itertools.repeat(f) for f in input_fields],
     )
     pool.starmap(
         generate_patient_files,
@@ -392,6 +415,7 @@ def generate_vpd(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
+    rng_params=None,
 ):
     """Generates a virtual patient database
 
@@ -420,6 +444,10 @@ def generate_vpd(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
+        rng_params (dict, optional) : A dictionary of random number parameters.
+            If passing, rng_params["rang"] is the random number generator function and all
+            other keys are passed as keyword arguments to the random number generator.
+            Defaults to None.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -445,6 +473,7 @@ def generate_vpd(
             ntask=ntask,
             max_task=max_task,
             variable_cols=variable_cols,
+            rng_params=rng_params,
         )
 
     # Sets up multiprocessing
