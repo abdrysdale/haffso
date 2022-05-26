@@ -30,6 +30,21 @@ def test_get_sample_from_distribution_array():
     assert sample_array[0] == distribution_array[0, 0]
     assert sample_array[-1] > sample_array[1]
 
+    # Uniform distribution
+    distribution_array = np.random.rand(rows, 2)
+    distribution_array[:, 0] *= np.arange(rows)  # Adds an increasing trend
+    distribution_array[:, 1] = distribution_array[:, 0] + 1
+    distribution_array[0, :] = 0  # Fixes the first value
+    sample_array = VPD.get_sample_from_distribution_array(
+        distribution_array,
+        rng=np.random.default_rng().uniform,
+    )
+
+    # Checks some features
+    assert sample_array.size == rows
+    assert sample_array[0] == distribution_array[0, 0]
+    assert sample_array[-1] > sample_array[1]
+
 
 def test_get_sample_from_distribution_dict():
 
@@ -56,14 +71,35 @@ def test_get_sample_from_distribution_dict():
     # Checks var_2 is in the right region
     assert 150 > sample_dict["var_2"] > 50
 
+    # Uniform distribution -> values are [min, max)
+    distribution_dict = {
+        "const_1": 0,
+        "var_1": [1, 1 + 1e-10],
+        "var_2": [100, 101],
+        "const_2": 7,
+    }
+    sample_dict = VPD.get_sample_from_distribution_dict(
+        distribution_dict,
+        rng=np.random.default_rng().uniform,
+    )
+
+    # Checks some features
+    assert distribution_dict["const_1"] == sample_dict["const_1"]
+    assert distribution_dict["const_2"] == sample_dict["const_2"]
+
+    # Checks samples are within range
+    for var in ["var_1", "var_2"]:
+        assert sample_dict[var] >= distribution_dict[var][0]
+        assert sample_dict[var] < distribution_dict[var][1]
+
 
 def test_generate_virtual_patient():
 
     # Sets up the dictionary
     distribution_dict = {
         "const_1": 0,
-        "var_1": [1, 1e-10],
-        "var_2": [100, 1],
+        "var_1": [1, 1 + 1e-10],
+        "var_2": [100, 101],
         "const_2": 7,
         "vessel_length_scale": 1,
     }
@@ -71,8 +107,10 @@ def test_generate_virtual_patient():
     # Sets up dataframe
     rows = 10
     cols = 6
-    col_labels = ["c1", "v1_mean", "v1_stdev", "l", "v2_mean", "v2_stdev"]
+    col_labels = ["c1", "v1_min", "v1_max", "l", "v2_min", "v2_max"]
     data = np.random.rand(rows, cols)
+    data[:, 2] = data[:, 1] + 1
+    data[:, 5] = data[:, 4] + 2
     distribution_dataframe = pd.DataFrame(
         data=data,
         index=None,
@@ -83,15 +121,16 @@ def test_generate_virtual_patient():
         distribution_dict,
         distribution_dataframe,
         variable_cols=[
-            ["v1_mean", "v1_stdev"],
-            ["v2_mean", "v2_stdev"],
+            ["v1_min", "v1_max"],
+            ["v2_min", "v2_max"],
         ],
         length_col="l",
+        rng=np.random.default_rng().uniform,
     )
 
     # Checks some features of the dataframe
     assert sample_df.size == rows * (cols - 2)
-    assert np.all(sample_df.columns == ["c1", "v1_mean", "l", "v2_mean"])
+    assert np.all(sample_df.columns == ["c1", "v1_min", "l", "v2_min"])
 
     # Checks are quite simplistic.
     # I'm assuming that the other functions are working okay and this
