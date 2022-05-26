@@ -71,6 +71,27 @@ def test_get_sample_from_distribution_dict():
     # Checks var_2 is in the right region
     assert 150 > sample_dict["var_2"] > 50
 
+    # Uniform distribution -> values are [min, max)
+    distribution_dict = {
+        "const_1": 0,
+        "var_1": [1, 1 + 1e-10],
+        "var_2": [100, 101],
+        "const_2": 7,
+    }
+    sample_dict = VPD.get_sample_from_distribution_dict(
+        distribution_dict,
+        rng=np.random.default_rng().uniform,
+    )
+
+    # Checks some features
+    assert distribution_dict["const_1"] == sample_dict["const_1"]
+    assert distribution_dict["const_2"] == sample_dict["const_2"]
+
+    # Checks samples are within range
+    for var in ["var_1", "var_2"]:
+        assert sample_dict[var] >= distribution_dict[var][0]
+        assert sample_dict[var] < distribution_dict[var][1]
+
 
 def test_generate_virtual_patient():
 
