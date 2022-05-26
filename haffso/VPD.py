@@ -25,13 +25,20 @@ from haffso import Vasculature_Mesh
 from haffso import Solver
 
 # Generates model parameter files from main toml file.
-def get_sample_from_distribution_dict(distrubition_dict):
+def get_sample_from_distribution_dict(
+    distrubition_dict, rng=np.random.default_rng().normal, **kwargs
+):
     """Gets a sample from a distribution.
+
+    Defaults to a normal distribution but any can be passed. The values from the distribution dict are passed
+    to the random number generator along with all key word arguments.
 
     Args:
         distrubition_dict (dict) : A dictionary to represent the distribution.
             Single valued variables are taken as constants.
             Two valued list variables are taken as mean and standard deviation respectively.
+        rng (function) : Random number generator. Defaults to numpy.random.default_rng().norml.
+
     Returns:
         sample_dict (dict) : A dictionary as a sample from the distribution.
     """
@@ -46,11 +53,7 @@ def get_sample_from_distribution_dict(distrubition_dict):
         # Checks if the value is a variable
         if isinstance(value, list):
             if len(value) == 2:
-                sample_dict[key] = np.random.default_rng().normal(
-                    loc=value[0],
-                    scale=value[1],
-                    size=None,
-                )
+                sample_dict[key] = rng(*value, **kwargs)
 
             # Currently, only values of length 1 or 2 make sense
             elif len(value) > 2:
@@ -60,13 +63,7 @@ def get_sample_from_distribution_dict(distrubition_dict):
 
                     if isinstance(l, list):
                         if len(l) == 2:
-                            value_list.append(
-                                np.random.default_rng().normal(
-                                    loc=l[0],
-                                    scale=l[1],
-                                    size=None,
-                                )
-                            )
+                            value_list.append(rng(*l, **kwargs))
 
                         elif len(l) == 1:
                             value_list.append(l)
