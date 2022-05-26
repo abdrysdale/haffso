@@ -5,6 +5,7 @@
 	};
 } }:
 pkgs.mkShell {
+  NIX_SHELL_PRESERVE_PROMPT=1;
   buildInputs = [
     pkgs.black
     pkgs.nbstripout

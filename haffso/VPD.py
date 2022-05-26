@@ -25,13 +25,20 @@ from haffso import Vasculature_Mesh
 from haffso import Solver
 
 # Generates model parameter files from main toml file.
-def get_sample_from_distribution_dict(distrubition_dict):
+def get_sample_from_distribution_dict(
+    distrubition_dict, rng=np.random.default_rng().normal, **kwargs
+):
     """Gets a sample from a distribution.
+
+    Defaults to a normal distribution but any can be passed. The values from the distribution dict are passed
+    to the random number generator along with all key word arguments.
 
     Args:
         distrubition_dict (dict) : A dictionary to represent the distribution.
             Single valued variables are taken as constants.
             Two valued list variables are taken as mean and standard deviation respectively.
+        rng (function) : Random number generator. Defaults to numpy.random.default_rng().norml.
+
     Returns:
         sample_dict (dict) : A dictionary as a sample from the distribution.
     """
@@ -46,11 +53,7 @@ def get_sample_from_distribution_dict(distrubition_dict):
         # Checks if the value is a variable
         if isinstance(value, list):
             if len(value) == 2:
-                sample_dict[key] = np.random.default_rng().normal(
-                    loc=value[0],
-                    scale=value[1],
-                    size=None,
-                )
+                sample_dict[key] = rng(*value, **kwargs)
 
             # Currently, only values of length 1 or 2 make sense
             elif len(value) > 2:
@@ -60,13 +63,7 @@ def get_sample_from_distribution_dict(distrubition_dict):
 
                     if isinstance(l, list):
                         if len(l) == 2:
-                            value_list.append(
-                                np.random.default_rng().normal(
-                                    loc=l[0],
-                                    scale=l[1],
-                                    size=None,
-                                )
-                            )
+                            value_list.append(rng(*l, **kwargs))
 
                         elif len(l) == 1:
                             value_list.append(l)
@@ -85,22 +82,23 @@ def get_sample_from_distribution_dict(distrubition_dict):
     return sample_dict
 
 
-def get_sample_from_distribution_array(distribution_array):
+def get_sample_from_distribution_array(
+    distribution_array,
+    rng=np.random.default_rng().normal,
+    **kwargs,
+):
     """Gets a single sample from a distribution array
 
     Args:
-        distribution_array (ndarray) : A Nx2 array containing the means and
-            standard deviations for a parameter.
+        distribution_array (ndarray) : A NxM array containing the M arguments to be passed
+            to the random number generator.
 
     Returns:
         sample_array (ndarray) A Nx1 array containing the samples.
     """
 
-    sample_array = np.random.default_rng().normal(
-        loc=distribution_array[:, 0],
-        scale=distribution_array[:, 1],
-        size=distribution_array.shape[0],
-    )
+    args = [distribution_array[:, i] for i in range(distribution_array.shape[1])]
+    sample_array = rng(*args, **kwargs)
 
     return sample_array
 
@@ -114,6 +112,7 @@ def generate_virtual_patient(
     ],
     length_col="Length (cm)",
     model_param_length_field=False,
+    **kwargs,
 ):
     """Generates a virtual patient from global values.
 
@@ -137,6 +136,8 @@ def generate_virtual_patient(
         model_param_length_field (str, optional) : The field containing the length scaling value.
             False disables length scaling.
             Defaults to False.
+        **rng (function) : Random number generator.
+        **kwargs passed directly to the random number generator.
 
     Returns:
         patient_model_params (dict) : A diction of the patient model parameters.
@@ -150,6 +151,7 @@ def generate_virtual_patient(
     # Gets a sample of the model parameters
     patient_model_params = get_sample_from_distribution_dict(
         global_model_params,
+        **kwargs,
     )
 
     # Gets a sample of the mesh
@@ -158,7 +160,7 @@ def generate_virtual_patient(
 
         # Gets a sample from the relevant columns
         mean_stdev_cols = global_mesh[variable_cols[i, :]].to_numpy()
-        col_sample = get_sample_from_distribution_array(mean_stdev_cols)
+        col_sample = get_sample_from_distribution_array(mean_stdev_cols, **kwargs)
 
         # Updates the mean column with the sampled value
         patient_mesh[variable_cols[i][0]] = col_sample
@@ -185,6 +187,7 @@ def generate_patient_files(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
+    rng_params={},
 ):
     """Generates virtual patient input files from global files
 
@@ -205,16 +208,24 @@ def generate_patient_files(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
+        rng_params (dict, optional) : A dictionary of random number parameters.
+            If passing, rng_params["rang"] is the random number generator function and all
+            other keys are passed as keyword arguments to the random number generator.
+            Defaults to None.
 
     Returns
         return value (bool) : True if successful, False otherwise.
     """
+    if isinstance(rng_params, type(None)):
+        rng_params = {}
+
     patient_model_params, patient_mesh = generate_virtual_patient(
         global_model_params,
         global_mesh,
         variable_cols=variable_cols,
         length_col="Length (cm)",
         model_param_length_field="vessel_length_scale",
+        **rng_params,
     )
 
     # Creates a directory name of the format 001 instead of 1.
@@ -248,6 +259,7 @@ def generate_vpd_input_files(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
+    rng_params=None,
 ):
     """Generates virtual patient database input files from global files
 
@@ -273,6 +285,10 @@ def generate_vpd_input_files(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
+        rng_params (dict, optional) : A dictionary of random number parameters.
+            If passing, rng_params["rang"] is the random number generator function and all
+            other keys are passed as keyword arguments to the random number generator.
+            Defaults to None.
 
     Returns
         patient_dir_list (list) : A list of the paths to the patient directories.
@@ -292,13 +308,18 @@ def generate_vpd_input_files(
     patient_indexes = range(
         (ntask - 1) * patients_per_task, ntask * patients_per_task, 1
     )
+    input_fields = [
+        global_model_params,
+        global_mesh,
+        no_patients,
+        VPD_dir,
+        variable_cols,
+    ]
+    if not isinstance(rng_params, type(None)):
+        input_fields.append(rng_params)
     inputs = zip(
         patient_indexes,
-        itertools.repeat(global_model_params),
-        itertools.repeat(global_mesh),
-        itertools.repeat(no_patients),
-        itertools.repeat(VPD_dir),
-        itertools.repeat(variable_cols),
+        *[itertools.repeat(f) for f in input_fields],
     )
     pool.starmap(
         generate_patient_files,
@@ -395,6 +416,7 @@ def generate_vpd(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
+    rng_params=None,
 ):
     """Generates a virtual patient database
 
@@ -423,6 +445,10 @@ def generate_vpd(
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
+        rng_params (dict, optional) : A dictionary of random number parameters.
+            If passing, rng_params["rang"] is the random number generator function and all
+            other keys are passed as keyword arguments to the random number generator.
+            Defaults to None.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -448,6 +474,7 @@ def generate_vpd(
             ntask=ntask,
             max_task=max_task,
             variable_cols=variable_cols,
+            rng_params=rng_params,
         )
 
     # Sets up multiprocessing
@@ -466,7 +493,7 @@ def generate_vpd(
     time_end = time.time()
 
     print(
-        f"A {no_patients} patient VPD has been created in {VPD_dir}!\n"
+        f"A {no_patients} patient VPD has been created in {VPD_dir}\n"
         f"Total time: {time_end - time_start:.3f}s\n"
     )
 
