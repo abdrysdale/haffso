@@ -160,7 +160,7 @@ def generate_virtual_patient(
 
         # Gets a sample from the relevant columns
         mean_stdev_cols = global_mesh[variable_cols[i, :]].to_numpy()
-        col_sample = get_sample_from_distribution_array(mean_stdev_cols)
+        col_sample = get_sample_from_distribution_array(mean_stdev_cols, **kwargs)
 
         # Updates the mean column with the sampled value
         patient_mesh[variable_cols[i][0]] = col_sample

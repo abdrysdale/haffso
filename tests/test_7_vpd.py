@@ -98,8 +98,8 @@ def test_generate_virtual_patient():
     # Sets up the dictionary
     distribution_dict = {
         "const_1": 0,
-        "var_1": [1, 1e-10],
-        "var_2": [100, 1],
+        "var_1": [1, 1 + 1e-10],
+        "var_2": [100, 101],
         "const_2": 7,
         "vessel_length_scale": 1,
     }
@@ -107,8 +107,10 @@ def test_generate_virtual_patient():
     # Sets up dataframe
     rows = 10
     cols = 6
-    col_labels = ["c1", "v1_mean", "v1_stdev", "l", "v2_mean", "v2_stdev"]
+    col_labels = ["c1", "v1_min", "v1_max", "l", "v2_min", "v2_max"]
     data = np.random.rand(rows, cols)
+    data[:, 2] = data[:, 1] + 1
+    data[:, 5] = data[:, 4] + 2
     distribution_dataframe = pd.DataFrame(
         data=data,
         index=None,
@@ -119,15 +121,16 @@ def test_generate_virtual_patient():
         distribution_dict,
         distribution_dataframe,
         variable_cols=[
-            ["v1_mean", "v1_stdev"],
-            ["v2_mean", "v2_stdev"],
+            ["v1_min", "v1_max"],
+            ["v2_min", "v2_max"],
         ],
         length_col="l",
+        rng=np.random.default_rng().uniform,
     )
 
     # Checks some features of the dataframe
     assert sample_df.size == rows * (cols - 2)
-    assert np.all(sample_df.columns == ["c1", "v1_mean", "l", "v2_mean"])
+    assert np.all(sample_df.columns == ["c1", "v1_min", "l", "v2_min"])
 
     # Checks are quite simplistic.
     # I'm assuming that the other functions are working okay and this
