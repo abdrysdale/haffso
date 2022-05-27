@@ -642,7 +642,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         inputs, _ = self[0]
         inputs = inputs[
             :-1
-        ]  # Removes from input (as passed directly to basis function).
+        ]  # Removes time from input (as passed directly to basis function).
         return sum([item.size()[0] for item in inputs])
 
     def __len__(self):
@@ -666,7 +666,19 @@ class FourierPressureData(torch.utils.data.Dataset):
             t_axis = torch.clone(self.prev_t[list_idx])
 
             # Gets outputs
-            output = self.prev_p_outputs[list_idx][x_idx, :]
+            patient_output = self.prev_p_outputs[list_idx]
+            if self.num_coefs is not None:
+                output = torch.tensor(
+                    haffso.basis.get_fourier_fit(
+                        t_axis.detach().cpu().numpy(),
+                        patient_output[x_idx, :].detach().cpu().numpy(),
+                        num_coefs=self.num_coefs,
+                        maxfev=int(1e6),
+                    ),
+                    dtype=torch.float,
+                )
+            else:
+                output = patient_output[x_idx:].clone()
 
         # Loads patient data from file
         else:
@@ -687,16 +699,18 @@ class FourierPressureData(torch.utils.data.Dataset):
             with h5py.File(soln_file, mode="r") as file:
                 patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
                 t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
-            output = patient_output[x_idx, :]
             if self.num_coefs is not None:
                 output = torch.tensor(
                     haffso.basis.get_fourier_fit(
                         t_axis.detach().cpu().numpy(),
-                        output.detach().cpu().numpy(),
+                        patient_output[x_idx, :].detach().cpu().numpy(),
                         num_coefs=self.num_coefs,
+                        maxfev=int(1e6),
                     ),
                     dtype=torch.float,
                 )
+            else:
+                output = patient_output[x_idx:].clone()
 
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:
