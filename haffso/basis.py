@@ -121,6 +121,6 @@ def get_fourier_fit(xdata, ydata, num_coefs=10, func=fourier_fit_wrapper, **kwar
         coefs (ndarray) : num_coefs fitted Fourier coefficients.
     """
 
-    param_init = np.zeros(num_coefs)
+    param_init = np.ones(num_coefs)
     coefs, _ = scipy.optimize.curve_fit(func, xdata, ydata, p0=param_init, **kwargs)
     return coefs
