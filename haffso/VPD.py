@@ -745,3 +745,76 @@ def gen_hdf5_from_dirs(
         )
 
     return True
+
+
+def _get_dir_list(root_dir):
+    dir_list = []
+    for (
+        _dir,
+        _,
+        _,
+    ) in os.walk(root_dir):
+        if os.path.isdir(_dir) and not os.path.samefile(_dir, root_dir):
+            dir_list.append(_dir)
+    return dir_list
+
+
+def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None):
+    """Adds fit coefficients to a virtual patient database
+
+    Args:
+        root_dir (str) : Root directory for the virtual patient database.
+        vpd_dict (dict) : A dictionary containing the VPD parameters.
+            If None, defaults to:
+                vpd_dict = {
+                    "independent_field" : "t",
+                    "dependent_field" : "P",
+                    "coef_field" : "fs_fit_P",
+                }
+            Defaults to None.
+        fit_dict (dict) : A dictionary containing the fit parameters.
+            If None, defaults to:
+                fit_dict = {
+                    "func" : haffso.basis.get_fourier_fit,
+                    "num_coefs" : 12,
+                }
+            Defaults to None.
+
+    Returns:
+        return value (bool) : True if successful, False otherwise.
+
+    """
+
+    if vpd_dict is None:
+        vpd_dict = {
+            "independent_field": "t",
+            "dependent_field": "P",
+            "coef_field": "fs_fit_P",
+        }
+
+    if fit_dict is None:
+        fit_dict = {
+            "func": haffso.basis.get_fourier_fit,
+            "num_coefs": 12,
+            "maxfev": int(1e6),
+        }
+    fn = fit_dict.pop("func")
+    dir_list = _get_dir_list(root_dir)
+
+    for _dir in tqdm(dir_list):
+        _, _, solns = get_patient_data(_dir)
+        coefs = np.zeros(
+            (solns[vpd_dict["dependent_field"]].shape[0], fit_dict["num_coefs"])
+        )
+        for row in range(solns[vpd_dict["dependent_field"]].shape[0]):
+            coefs[row, :] = fn(
+                solns[vpd_dict["independent_field"]],
+                solns[vpd_dict["dependent_field"]][row, :],
+                **fit_dict,
+            )
+
+        soln_file = os.path.join(_dir, "solution.hdf5")
+        with h5py.File(soln_file, mode="a") as file:
+            file[vpd_dict["coef_field"]] = coefs
+
+    return True
