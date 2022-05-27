@@ -640,9 +640,10 @@ class FourierPressureData(torch.utils.data.Dataset):
     def get_input_size(self):
         """Gets the input size"""
         inputs, _ = self[0]
-        inputs = inputs[
-            :-1
-        ]  # Removes time from input (as passed directly to basis function).
+        if self.num_coefs is None:
+            inputs = inputs[
+                :-1
+            ]  # Removes time from input (as passed directly to basis function).
         return sum([item.size()[0] for item in inputs])
 
     def __len__(self):
