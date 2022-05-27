@@ -20,7 +20,7 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from haffso import log
+import haffso
 
 ################# CLASSES #################
 
@@ -574,6 +574,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         vessels=None,
         vessel_x_pos=None,
         patients_in_RAM=100,
+        num_coefs=None,
     ):
         """
         Args:
@@ -602,6 +603,9 @@ class FourierPressureData(torch.utils.data.Dataset):
                 Defaults to None.
             patients_in_RAM (int, optional) : Number of patients to store in RAM
                 Defaults to 100.
+            num_coefs (int, optional) : How many Fourier coefficients to fit to the pressure wave.
+                If None, will output transient (time series) signal.
+                Defaults to None.
         """
         self.patient_dir_list = patient_dir_list
         self.model_params_file = model_params_file
@@ -612,6 +616,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.vessels = vessels
         self.vessel_x_pos = vessel_x_pos
         self.patients_in_RAM = patients_in_RAM
+        self.num_coefs = num_coefs
 
         # Gets the dataset shape
         self.vessel_boundaries = []
@@ -683,6 +688,15 @@ class FourierPressureData(torch.utils.data.Dataset):
                 patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
                 t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
             output = patient_output[x_idx, :]
+            if self.num_coefs is not None:
+                output = torch.tensor(
+                    haffso.basis.get_fourier_fit(
+                        t_axis.detach().cpu().numpy(),
+                        output.detach().cpu().numpy(),
+                        num_coefs=self.num_coefs,
+                    ),
+                    dtype=torch.float,
+                )
 
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:
@@ -716,6 +730,8 @@ class FourierPressureData(torch.utils.data.Dataset):
             ]
         ).float()
 
+        if self.num_coefs is not None:
+            return (inputs, vessel_idx, vessel_x_pos), output
         return (inputs, vessel_idx, vessel_x_pos, t_axis), output
 
     def __getitem__(self, idx):
