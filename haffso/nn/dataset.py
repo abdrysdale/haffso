@@ -637,6 +637,9 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.prev_inputs = []
         self.prev_p_outputs = []
 
+        if num_coefs is not None:
+            self.prev_coefs = torch.zeros((len(self), num_coefs), dtype=torch.float)
+
     def get_input_size(self):
         """Gets the input size"""
         inputs, _ = self[0]
@@ -656,7 +659,31 @@ class FourierPressureData(torch.utils.data.Dataset):
         indexes = list((x_pos * (vb[:, 1] - vb[:, 0]) + vb[:, 0]).int().detach().cpu())
         return indexes
 
-    def get_data(self, patient_idx, x_idx):
+    def _get_output(self, patient_x_output=None, t_axis=None, idx=None, maxfev=1e6):
+
+        # Gets Fourier series coefficients
+        if self.num_coefs is not None:
+            # Gets new coefs
+            if torch.all(self.prev_coefs[idx, :] == 0):
+                output = torch.tensor(
+                    haffso.basis.get_fourier_fit(
+                        t_axis.detach().cpu().numpy(),
+                        patient_x_output.detach().cpu().numpy(),
+                        num_coefs=self.num_coefs,
+                        maxfev=int(maxfev),
+                    ),
+                    dtype=torch.float,
+                )
+                self.prev_coefs[idx, :] = output
+            else:
+                output = self.prev_coefs[idx, :]
+        # Gets transient output
+        else:
+            output = patient_x_output.clone()
+
+        return output
+
+    def get_data(self, patient_idx, x_idx, idx=None):
 
         # Uses previous patient if possible
         if patient_idx in self.prev_p_idx:
@@ -667,19 +694,10 @@ class FourierPressureData(torch.utils.data.Dataset):
             t_axis = torch.clone(self.prev_t[list_idx])
 
             # Gets outputs
-            patient_output = self.prev_p_outputs[list_idx]
-            if self.num_coefs is not None:
-                output = torch.tensor(
-                    haffso.basis.get_fourier_fit(
-                        t_axis.detach().cpu().numpy(),
-                        patient_output[x_idx, :].detach().cpu().numpy(),
-                        num_coefs=self.num_coefs,
-                        maxfev=int(1e6),
-                    ),
-                    dtype=torch.float,
-                )
-            else:
-                output = patient_output[x_idx:].clone()
+            patient_x_output = self.prev_p_outputs[list_idx][x_idx, :]
+            output = self._get_output(
+                patient_x_output=patient_x_output, t_axis=t_axis, idx=idx
+            )
 
         # Loads patient data from file
         else:
@@ -700,18 +718,11 @@ class FourierPressureData(torch.utils.data.Dataset):
             with h5py.File(soln_file, mode="r") as file:
                 patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
                 t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
-            if self.num_coefs is not None:
-                output = torch.tensor(
-                    haffso.basis.get_fourier_fit(
-                        t_axis.detach().cpu().numpy(),
-                        patient_output[x_idx, :].detach().cpu().numpy(),
-                        num_coefs=self.num_coefs,
-                        maxfev=int(1e6),
-                    ),
-                    dtype=torch.float,
-                )
-            else:
-                output = patient_output[x_idx:].clone()
+
+            patient_x_output = patient_output[x_idx, :]
+            output = self._get_output(
+                patient_x_output=patient_x_output, t_axis=t_axis, idx=idx
+            )
 
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:
@@ -760,7 +771,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
         x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
 
-        return self.get_data(patient_idx, x_idx)
+        return self.get_data(patient_idx, x_idx, idx=idx)
 
     def to_hdf5(self, filename, save_attrs=None):
         """Saves dataset attributes to a hdf5 file
