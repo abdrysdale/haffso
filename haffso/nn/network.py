@@ -276,7 +276,7 @@ class Encoder_FC(nn.Module):
 class FourierNet(torch.nn.Module):
     """Fourier Neural Network Class"""
 
-    def __init__(self, layers, use_basis_in_training=True, **kwargs):
+    def __init__(self, layers, use_basis_in_training=False, **kwargs):
         """Class for Fourier Neural Network
 
         Args:

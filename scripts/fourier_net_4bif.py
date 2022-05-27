@@ -72,7 +72,7 @@ def train_fn(**kwargs):
     # pylint: disable=too-many-locals
 
     # File parameters
-    model_name = kwargs.get("model_name", "naive_fourier_4vessel_bif_test")
+    model_name = kwargs.get("model_name", "coef_fourier_4vessel_bif_test")
     model_save_dir = kwargs.get("model_save_dir", f"/app/data/models/{model_name}")
     db_path = kwargs.get("db_path", f"/app/data/models/{model_name}.sqlite3")
     data_path = kwargs.get("data_path", "/data/VPD_bifurcation/")
@@ -100,8 +100,8 @@ def train_fn(**kwargs):
     dropout_prob = kwargs.get("dropout_prob", 0)
 
     tolerance = kwargs.get("tolerance", 0)
-    batch_size = kwargs.get("batch_size", 1)
-    num_workers = kwargs.get("num_workers", 1)
+    batch_size = kwargs.get("batch_size", 1024)
+    num_workers = kwargs.get("num_workers", 7)
     shuffle = kwargs.get("shuffle", True)
 
     patients_in_RAM = kwargs.get("patients_in_RAM", no_patients) # pylint: disable=invalid-name
@@ -122,6 +122,7 @@ def train_fn(**kwargs):
             mesh_cols=mesh_cols,
             fields=param_fields,
             patients_in_RAM=patients_in_RAM,
+            num_coefs=layers[-1],
     )
     dataloader = torch.utils.data.DataLoader(
             dset,
@@ -325,12 +326,12 @@ def main(ntask, max_task):
 
     layer_list = [
         [50, 12],
-        [50, 31, 12],
-        [50, 36, 24, 12],
-        [50, 40, 30, 20, 12],
-        [50, 50, 12],
-        [50, 50, 50, 12],
-        [50, 50, 50, 50, 12],
+        #[50, 31, 12],
+        #[50, 36, 24, 12],
+        #[50, 40, 30, 20, 12],
+        #[50, 50, 12],
+        #[50, 50, 50, 12],
+        #[50, 50, 50, 50, 12],
     ]
 
 
@@ -339,10 +340,10 @@ def main(ntask, max_task):
         time.sleep(60)
 
     params = {
-        "no_patients" : [1000],
+        "no_patients" : [10],
         "epochs" : [1000],
         "learning_rate" : [1e-3],
-        "dropout_prob" : [0.01, 0.02, 0.03],
+        "dropout_prob" : [0],
         "num_workers" : [1],
         "layers" : layer_list,
     }
