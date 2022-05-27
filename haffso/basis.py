@@ -5,6 +5,7 @@
 import numpy as np
 import torch
 from loguru import logger
+import scipy.optimize
 
 
 def _check_fs_coef(coef):
@@ -94,3 +95,32 @@ def fourier(args, t):
         f_series += coef * fn(ang_freq * n * t)
 
     return f_series
+
+
+def fourier_fit_wrapper(xdata, *args):
+    """A wrapper for the Fourier function"""
+    return fourier([*args], xdata)
+
+
+def get_fourier_fit(xdata, ydata, num_coefs=10, func=fourier_fit_wrapper, **kwargs):
+    """Gets a Fourier fit to the data.
+
+    Finds a Fourier series fit to the first order harmonics.
+    **kwargs are passed directly to scipy.optimize.curve_fit
+
+    Args:
+        xdata (ndarray) : Independent variable where the data is measured.
+        ydata (ndarray) : The dependent data.
+        num_coefs (int, optional) : The number of Fourier coefficients to fit.
+            Naturally fits the first (num_coefs - 1) / 2 harmonics.
+            Defaults to 10.
+        func (funciton) : The Fourier function to use.
+            Defaults to haffso.basis.fourier_fit_wrapper
+
+    Returns:
+        coefs (ndarray) : num_coefs fitted Fourier coefficients.
+    """
+
+    param_init = np.zeros(num_coefs)
+    coefs, _ = scipy.optimize.curve_fit(func, xdata, ydata, p0=param_init, **kwargs)
+    return coefs
