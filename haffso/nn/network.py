@@ -276,11 +276,13 @@ class Encoder_FC(nn.Module):
 class FourierNet(torch.nn.Module):
     """Fourier Neural Network Class"""
 
-    def __init__(self, layers, **kwargs):
+    def __init__(self, layers, use_basis_in_training=True, **kwargs):
         """Class for Fourier Neural Network
 
         Args:
             layers (list) : A list of the size of each layer.
+            use_basis_in_training (bool, optional) : Whether to uses the basis function during
+                training. Defaults to True.
 
         Kwargs:
             activation (torch.nn activation function) : Module activation function.
@@ -296,11 +298,19 @@ class FourierNet(torch.nn.Module):
         self.dnn = DNN(layers, **kwargs)
         self.basis = haffso.basis.fourier
 
+        self.use_basis_in_training = use_basis_in_training
+
+    def forward(self, *args):
+        """Defines a fowrard pass"""
+        if self.use_basis_in_training:
+            return self.basis_forward(*args)
+        return self.dnn_forward(*args)
+
     def dnn_forward(self, data, vessel, x):
         """Returns a forward pass of the DNN block"""
         return self.dnn(torch.cat([data, vessel, x], dim=1))
 
-    def forward(self, data, vessel, x, t):
+    def basis_forward(self, data, vessel, x, t):
         """Forward pass including basis function predictions"""
         return self.basis(self.dnn_forward(data, vessel, x)[0], t)
 
@@ -340,7 +350,7 @@ class FourierNet(torch.nn.Module):
         # Gets the forward pass
         if not isinstance(t, type(None)):
             pred_t = t.clone().requires_grad_().float()
-            pred_pres = self.forward(pred_data, pred_vessel, pred_x, pred_t)
+            pred_pres = self.basis_forward(pred_data, pred_vessel, pred_x, pred_t)
         else:  # Returns just the Fourier coefficients
             pred_pres = self.dnn_forward(pred_data, pred_vessel, pred_x)
 
