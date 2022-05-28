@@ -621,7 +621,8 @@ class FourierPressureData(torch.utils.data.Dataset):
         # Gets the dataset shape
         self.vessel_boundaries = []
         self.num_elems_per_patient = []
-        self.var, v_bound, bound_offset = "P", "global_elems", -1
+        self.var = "P" if num_coefs is None else "fs_fit_P"
+        v_bound, bound_offset = "global_elems", -1
         for p_dir in patient_dir_list:
             patient_soln_file = os.path.join(p_dir, solutions_file)
             with h5py.File(patient_soln_file, mode="r") as f:
@@ -636,9 +637,6 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.prev_t = []
         self.prev_inputs = []
         self.prev_p_outputs = []
-
-        if num_coefs is not None:
-            self.prev_coefs = torch.zeros((len(self), num_coefs), dtype=torch.float)
 
     def get_input_size(self):
         """Gets the input size"""
@@ -659,30 +657,6 @@ class FourierPressureData(torch.utils.data.Dataset):
         indexes = list((x_pos * (vb[:, 1] - vb[:, 0]) + vb[:, 0]).int().detach().cpu())
         return indexes
 
-    def _get_output(self, patient_x_output=None, t_axis=None, idx=None, maxfev=1e6):
-
-        # Gets Fourier series coefficients
-        if self.num_coefs is not None:
-            # Gets new coefs
-            if torch.all(self.prev_coefs[idx, :] == 0):
-                output = torch.tensor(
-                    haffso.basis.get_fourier_fit(
-                        t_axis.detach().cpu().numpy(),
-                        patient_x_output.detach().cpu().numpy(),
-                        num_coefs=self.num_coefs,
-                        maxfev=int(maxfev),
-                    ),
-                    dtype=torch.float,
-                )
-                self.prev_coefs[idx, :] = output
-            else:
-                output = self.prev_coefs[idx, :]
-        # Gets transient output
-        else:
-            output = patient_x_output.clone()
-
-        return output
-
     def get_data(self, patient_idx, x_idx, idx=None):
 
         # Uses previous patient if possible
@@ -694,10 +668,7 @@ class FourierPressureData(torch.utils.data.Dataset):
             t_axis = torch.clone(self.prev_t[list_idx])
 
             # Gets outputs
-            patient_x_output = self.prev_p_outputs[list_idx][x_idx, :]
-            output = self._get_output(
-                patient_x_output=patient_x_output, t_axis=t_axis, idx=idx
-            )
+            output = self.prev_p_outputs[list_idx][x_idx, :]
 
         # Loads patient data from file
         else:
@@ -719,10 +690,7 @@ class FourierPressureData(torch.utils.data.Dataset):
                 patient_output = torch.tensor(file[self.var][:], dtype=torch.float)
                 t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
 
-            patient_x_output = patient_output[x_idx, :]
-            output = self._get_output(
-                patient_x_output=patient_x_output, t_axis=t_axis, idx=idx
-            )
+            output = patient_output[x_idx, :]
 
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:

@@ -277,6 +277,7 @@ def train_fn(**kwargs):
                 mesh_cols=mesh_cols,
                 fields=param_fields,
                 patients_in_RAM=patients_in_RAM,
+                num_coefs=layers[-1],
         )
         dataloader_temp = torch.utils.data.DataLoader(
                 dset_temp,
@@ -341,7 +342,7 @@ def main(ntask, max_task):
 
     params = {
         "no_patients" : [10],
-        "epochs" : [1000],
+        "epochs" : [100000],
         "learning_rate" : [1e-3],
         "dropout_prob" : [0],
         "num_workers" : [1],
