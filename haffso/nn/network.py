@@ -276,13 +276,24 @@ class Encoder_FC(nn.Module):
 class FourierNet(torch.nn.Module):
     """Fourier Neural Network Class"""
 
-    def __init__(self, layers, use_basis_in_training=False, **kwargs):
+    def __init__(
+        self,
+        layers,
+        use_basis_in_training=False,
+        output_mid=0,
+        output_range=1,
+        **kwargs,
+    ):
         """Class for Fourier Neural Network
 
         Args:
             layers (list) : A list of the size of each layer.
             use_basis_in_training (bool, optional) : Whether to uses the basis function during
                 training. Defaults to True.
+            output_mid (tensor) : Midpoint of standardised output - used for rescaling predictions.
+                Defaults to 0.
+            output_range (tensor) : Range of standardised output - used for rescaling predictions.
+                Default 1.
 
         Kwargs:
             activation (torch.nn activation function) : Module activation function.
@@ -300,6 +311,23 @@ class FourierNet(torch.nn.Module):
 
         self.use_basis_in_training = use_basis_in_training
 
+    def scale_output(self, output, output_mid=None, output_range=None):
+        """Scales the output for predictions
+
+        Args:
+            output_mid (tensor) : Midpoint of standardised output - used for rescaling predictions.
+                Defaults to 0.
+            output_range (tensor) : Range of standardised output - used for rescaling predictions.
+                Default 1.
+        """
+
+        if output_mid is None:
+            output_mid = self.output_mid
+        if output_range is None:
+            output_range = self.output_range
+
+        return output_range * output + output_mid
+
     def forward(self, *args):
         """Defines a fowrard pass"""
         if self.use_basis_in_training:
@@ -314,7 +342,7 @@ class FourierNet(torch.nn.Module):
         """Forward pass including basis function predictions"""
         return self.basis(self.dnn_forward(data, vessel, x)[0], t)
 
-    def predict(self, data, vessel, x, t=None):
+    def predict(self, data, vessel, x, t=None, **kwargs):
         """Evaluates the network
 
         Args:
@@ -325,6 +353,10 @@ class FourierNet(torch.nn.Module):
             t (tensor) : Time axis to evaluate the Fourier series.
                 If None, then will return Fourier coefficients.
                 Defaults to None.
+            **output_mid (tensor) : Midpoint of standardised output - used for rescaling
+                predictions.  Defaults to 0.
+            **output_range (tensor) : Range of standardised output - used for rescaling predictions.
+                Default 1.
 
         Returns:
             ves_pres (tensor) : Vessel pressure at position x evaluated at t.
@@ -354,4 +386,4 @@ class FourierNet(torch.nn.Module):
         else:  # Returns just the Fourier coefficients
             pred_pres = self.dnn_forward(pred_data, pred_vessel, pred_x)
 
-        return pred_pres.detach().cpu().numpy()
+        return self.scale_output(pred_pres, **kwargs).detach().cpu().numpy()
