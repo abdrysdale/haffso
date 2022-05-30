@@ -326,8 +326,8 @@ def main(ntask, max_task):
     )
 
     layer_list = [
-        [50, 12],
-        #[50, 31, 12],
+        #[50, 12],
+        [50, 31, 12],
         #[50, 36, 24, 12],
         #[50, 40, 30, 20, 12],
         #[50, 50, 12],
@@ -345,7 +345,7 @@ def main(ntask, max_task):
         "epochs" : [100000],
         "learning_rate" : [1e-3],
         "dropout_prob" : [0],
-        "num_workers" : [1],
+        "num_workers" : [7],
         "layers" : layer_list,
     }
 
