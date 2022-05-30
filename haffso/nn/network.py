@@ -289,7 +289,7 @@ class FourierNet(torch.nn.Module):
         Args:
             layers (list) : A list of the size of each layer.
             use_basis_in_training (bool, optional) : Whether to uses the basis function during
-                training. Defaults to True.
+                training. Defaults to False.
             output_mid (tensor) : Midpoint of standardised output - used for rescaling predictions.
                 Defaults to 0.
             output_range (tensor) : Range of standardised output - used for rescaling predictions.
