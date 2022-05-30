@@ -72,7 +72,7 @@ def train_fn(**kwargs):
     # pylint: disable=too-many-locals
 
     # File parameters
-    model_name = kwargs.get("model_name", "coef_fourier_4vessel_bif_test")
+    model_name = kwargs.get("model_name", "scaled_coef_fourier_4vessel_bif_test")
     model_save_dir = kwargs.get("model_save_dir", f"/app/data/models/{model_name}")
     db_path = kwargs.get("db_path", f"/app/data/models/{model_name}.sqlite3")
     data_path = kwargs.get("data_path", "/data/VPD_bifurcation/")
@@ -88,7 +88,6 @@ def train_fn(**kwargs):
     param_fields = kwargs.get("param_fields", None)
     mesh_cols = kwargs.get("mesh_cols", ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"])
     param_fields = kwargs.get("param_fields", ["youngs_mod", "fs_a", "fs_b", "fs_w", "bpm", "vessel_length_scale", "pres_sys"])
-   
 
     # Sets training parameters
     criterion = kwargs.get("criterion", torch.nn.MSELoss)
@@ -131,11 +130,38 @@ def train_fn(**kwargs):
             num_workers=num_workers,
     )
 
+    # Gets target standardisation variables
+    batch_mids = torch.zeros(layers[-1])
+    batch_ranges = torch.zeros(layers[-1])
+    for n, (_, target) in enumerate(dataloader):
+        batch_mids += torch.mean(target, dim=0)
+        batch_ranges += torch.std(target, dim=0)
+    batch_mids /= (n + 1)
+    batch_ranges /= (n + 1)
+    batch_ranges[batch_ranges == 0] = 1
+
+    # Reloads data with standardisation variables
+    dset = haffso.nn.dataset.FourierPressureData(
+            patient_dir_list[split_indexes[0]],
+            mesh_cols=mesh_cols,
+            fields=param_fields,
+            patients_in_RAM=patients_in_RAM,
+            num_coefs=layers[-1],
+            target_mids=batch_mids,
+            target_ranges=batch_ranges,
+    )
+    dataloader = torch.utils.data.DataLoader(
+            dset,
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+    )
+
     # Formats the model layers
     if layers[0] != dset.get_input_size():
         layers.insert(0, dset.get_input_size())
 
-    # Gets the model upper and lower bounds
+    # Gets the input upper and lower bounds
     indexes = np.cumsum(dset.num_elems_per_patient) - 1
     data = np.zeros((len(indexes), len(dset[0][0][0])))
     for i, index in enumerate(indexes):
@@ -157,6 +183,8 @@ def train_fn(**kwargs):
         "no_features" : "INTEGER",
         "mid" : "TEXT",
         "range" : "TEXT",
+        "output_mid" : "TEXT",
+        "output_range" : "TEXT",
         "train_size" : "INTEGER",
         "cv_size" : "INTEGER",
         "test_size" : "INTEGER",
@@ -184,6 +212,8 @@ def train_fn(**kwargs):
         "no_features": dset.get_input_size(),
         "mid" : mid,
         "range" : ranges,
+        "output_mid" : [b.item() for b in batch_mids],
+        "output_range" : [b.item() for b in batch_ranges],
         "train_size": len(split_indexes[0]),
         "cv_size": len(split_indexes[1]),
         "test_size": len(split_indexes[2]),
@@ -342,7 +372,7 @@ def main(ntask, max_task):
 
     params = {
         "no_patients" : [10],
-        "epochs" : [100000],
+        "epochs" : [1000],
         "learning_rate" : [1e-3],
         "dropout_prob" : [0],
         "num_workers" : [7],

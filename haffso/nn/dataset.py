@@ -575,6 +575,8 @@ class FourierPressureData(torch.utils.data.Dataset):
         vessel_x_pos=None,
         patients_in_RAM=100,
         num_coefs=None,
+        target_mids=0,
+        target_ranges=1,
     ):
         """
         Args:
@@ -618,6 +620,12 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.patients_in_RAM = patients_in_RAM
         self.num_coefs = num_coefs
 
+        # Scales outputs
+        if not isinstance(target_ranges, float) and not isinstance(target_ranges, int):
+            target_ranges[target_ranges == 0] = 1
+        self.target_ranges = target_ranges
+        self.target_mids = target_mids
+
         # Gets the dataset shape
         self.vessel_boundaries = []
         self.num_elems_per_patient = []
@@ -646,6 +654,10 @@ class FourierPressureData(torch.utils.data.Dataset):
                 :-1
             ]  # Removes time from input (as passed directly to basis function).
         return sum([item.size()[0] for item in inputs])
+
+    def scale_target(self, target):
+        """Scales the target according to target midpoints and ranges"""
+        return (target - self.target_mids) / self.target_ranges
 
     def __len__(self):
         """Gets the dataset length"""
@@ -723,6 +735,9 @@ class FourierPressureData(torch.utils.data.Dataset):
                 )
             ]
         ).float()
+
+        # Scales the target
+        output = self.scale_target(output)
 
         if self.num_coefs is not None:
             return (inputs, vessel_idx, vessel_x_pos), output
