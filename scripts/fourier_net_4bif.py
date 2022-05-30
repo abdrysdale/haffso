@@ -133,11 +133,13 @@ def train_fn(**kwargs):
     # Gets target standardisation variables
     batch_mids = torch.zeros(layers[-1])
     batch_ranges = torch.zeros(layers[-1])
-    for n, (_, target) in enumerate(dataloader):
+    num_batches = 1
+    for _, target in dataloader:
         batch_mids += torch.mean(target, dim=0)
         batch_ranges += torch.std(target, dim=0)
-    batch_mids /= (n + 1)
-    batch_ranges /= (n + 1)
+        num_batches += 1
+    batch_mids /= num_batches
+    batch_ranges /= num_batches
     batch_ranges[batch_ranges == 0] = 1
 
     # Reloads data with standardisation variables
@@ -308,6 +310,9 @@ def train_fn(**kwargs):
                 fields=param_fields,
                 patients_in_RAM=patients_in_RAM,
                 num_coefs=layers[-1],
+                target_mids=batch_mids,
+                target_ranges=batch_ranges,
+                
         )
         dataloader_temp = torch.utils.data.DataLoader(
                 dset_temp,
@@ -372,7 +377,7 @@ def main(ntask, max_task):
 
     params = {
         "no_patients" : [10],
-        "epochs" : [1000],
+        "epochs" : [10000],
         "learning_rate" : [1e-3],
         "dropout_prob" : [0],
         "num_workers" : [7],
