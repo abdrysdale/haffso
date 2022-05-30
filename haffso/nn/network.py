@@ -311,6 +311,13 @@ class FourierNet(torch.nn.Module):
 
         self.use_basis_in_training = use_basis_in_training
 
+        if not isinstance(output_mid, torch.Tensor):
+            output_mid = torch.tensor(output_mid)
+        if not isinstance(output_range, torch.Tensor):
+            output_range = torch.tensor(output_range)
+        self.output_mid = output_mid
+        self.output_range = output_range
+
     def scale_output(self, output, output_mid=None, output_range=None):
         """Scales the output for predictions
 
@@ -382,8 +389,24 @@ class FourierNet(torch.nn.Module):
         # Gets the forward pass
         if not isinstance(t, type(None)):
             pred_t = t.clone().requires_grad_().float()
-            pred_pres = self.basis_forward(pred_data, pred_vessel, pred_x, pred_t)
+
+            if self.use_basis_in_training:
+                pred_pres = self.scale_output(
+                    self.basis_forward(pred_data, pred_vessel, pred_x, pred_t),
+                    **kwargs,
+                )
+            else:
+                pred_pres = self.basis(
+                    self.scale_output(
+                        self.dnn_forward(pred_data, pred_vessel, pred_x),
+                        **kwargs,
+                    )[0],
+                    pred_t,
+                )
+
         else:  # Returns just the Fourier coefficients
             pred_pres = self.dnn_forward(pred_data, pred_vessel, pred_x)
+            if not self.use_basis_in_training:
+                self.scale_output(pred_pres, **kwargs)
 
-        return self.scale_output(pred_pres, **kwargs).detach().cpu().numpy()
+        return pred_pres.detach().cpu().numpy()
