@@ -44,7 +44,7 @@ def test_fourier():
 
     # Sets up the neural network
     layers = [dset.get_input_size(), dset.get_input_size(), 4]
-    model = haffso.nn.network.FourierNet(layers)
+    model = haffso.nn.network.FourierNet(layers, use_basis_in_training=True)
 
     # Now for the loss function and optimiser
     loss = torch.nn.MSELoss()
