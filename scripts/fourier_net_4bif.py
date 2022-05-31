@@ -85,7 +85,6 @@ def train_fn(**kwargs):
     no_patients = kwargs.get("no_patients", 100)
     split_frac = kwargs.get("split_frac", [0.8, 0.1, 0.1])
     seed = kwargs.get("seed", 42)
-    param_fields = kwargs.get("param_fields", None)
     mesh_cols = kwargs.get("mesh_cols", ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"])
     param_fields = kwargs.get("param_fields", ["youngs_mod", "fs_a", "fs_b", "fs_w", "bpm", "vessel_length_scale", "pres_sys"])
 
