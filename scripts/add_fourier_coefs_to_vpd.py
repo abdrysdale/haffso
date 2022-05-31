@@ -21,7 +21,7 @@ def main(ntask, max_task):
     """Main function for adding Fourier coefficients to a database"""
 
     root_dir = "/data/VPD_bifurcation/"
-    tol = 1e-12
+    tol = 1e-10
     fit_dict = {
         "func" : haffso.basis.get_fourier_fit,
         "num_coefs" : 12,
