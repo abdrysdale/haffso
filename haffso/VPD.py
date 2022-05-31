@@ -815,6 +815,8 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None):
 
         soln_file = os.path.join(_dir, "solution.hdf5")
         with h5py.File(soln_file, mode="a") as file:
+            if vpd_dict["coef_field"] in list(file.keys()):
+                del file[vpd_dict["coef_field"]]
             file[vpd_dict["coef_field"]] = coefs
 
     return True
