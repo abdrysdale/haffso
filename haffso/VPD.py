@@ -759,7 +759,7 @@ def _get_dir_list(root_dir):
     return dir_list
 
 
-def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None):
+def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None, idx=0, max_idx=1):
     """Adds fit coefficients to a virtual patient database
 
     Args:
@@ -779,6 +779,9 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None):
                     "num_coefs" : 12,
                 }
             Defaults to None.
+        idx (int, optional) : Current index (used for parallel implementation). Defaults to 0.
+        max_idx (int, optional) : Maximum index (used for parallel implementation).
+            Defaults to 1.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -800,6 +803,7 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None):
         }
     fn = fit_dict.pop("func")
     dir_list = _get_dir_list(root_dir)
+    dir_list = [d for i, d in enumerate(dir_list) if (i - idx) % max_idx == 0]
 
     for _dir in tqdm(dir_list):
         _, _, solns = get_patient_data(_dir)
