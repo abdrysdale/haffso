@@ -23,7 +23,7 @@ def main(ntask, max_task):
     root_dir = "/data/VPD_bifurcation/"
     fit_dict = {
         "func" : haffso.basis.get_fourier_fit,
-        "num_coefs" : 12,
+        "num_coefs" : 3,
     }
     logger.debug(
         f"Adding {fit_dict['num_coefs']} Fourier coefficients to each patient in {root_dir}"
