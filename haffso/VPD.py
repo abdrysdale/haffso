@@ -799,7 +799,6 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None, idx=0, max_idx=
         fit_dict = {
             "func": haffso.basis.get_fourier_fit,
             "num_coefs": 12,
-            "maxfev": int(1e6),
         }
     fn = fit_dict.pop("func")
     dir_list = _get_dir_list(root_dir)
