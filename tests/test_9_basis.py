@@ -8,6 +8,7 @@ import sys
 import numpy as np
 import torch
 from loguru import logger
+import h5py
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,23 +45,43 @@ def test_fourier():
 
 def test_get_fourier_fit():
 
-    tol = 1e-3
+    # Tests a sample sine wave
+    tol = 1e-2
 
-    num_coefs = 1
     params = [1, 1, 2, 2]
+    num_coefs = int(len(params) / 4)
     t = np.linspace(0, 1, 200)
-    fs_true = basis.fourier(
-        params,
-        t,
-    )
+    fs_true = basis.fourier(params, t)
 
     fit_params = basis.get_fourier_fit(fs_true, t, num_coefs=num_coefs)
-    assert np.all(np.abs(fit_params - params) / params < tol)
+    error = np.abs(fit_params - params) / params
     logger.info(
         f"Maximum error on fit: {np.max(np.abs(fit_params - params)/params)*100:.3f}%"
     )
     logger.info(
         f"Mean error on fit: {np.mean(np.abs(fit_params - params)/params)*100:.3f}%"
+    )
+    assert np.all(error < tol)
+
+    # Tests on a pressure wave
+    tol = 6e-2
+    soln_file = "tests/test_data/patient_0001/solution.hdf5"
+    with h5py.File(soln_file, "r") as file:
+        pres_wave = file["P"][:]
+        t = file["t"][:]
+        final_vessel_pos = file["global_elems"][:][-1, -1]
+
+    num_coefs = 5
+    for i in range(final_vessel_pos):
+        wave = pres_wave[i, :]
+        fit_params = basis.get_fourier_fit(wave, t, num_coefs=num_coefs)
+        param_wave = basis.fourier(fit_params, t)
+
+        error = np.abs(param_wave - wave)
+        error[wave != 0] /= wave[wave != 0]
+        assert np.all(error < tol)
+    logger.info(
+        f"Fit pressure waves with {num_coefs*4} total coefficients with < {100*tol}% error."
     )
 
 
