@@ -7,6 +7,7 @@ import sys
 # Module imports
 import numpy as np
 import torch
+from loguru import logger
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -41,7 +42,30 @@ def test_fourier():
     assert torch.all(fs_torch == fs_torch_true)
 
 
+def test_get_fourier_fit():
+
+    tol = 1e-3
+
+    num_coefs = 1
+    params = [1, 1, 2, 2]
+    t = np.linspace(0, 1, 200)
+    fs_true = basis.fourier(
+        params,
+        t,
+    )
+
+    fit_params = basis.get_fourier_fit(fs_true, t, num_coefs=num_coefs)
+    assert np.all(np.abs(fit_params - params) / params < tol)
+    logger.info(
+        f"Maximum error on fit: {np.max(np.abs(fit_params - params)/params)*100:.3f}%"
+    )
+    logger.info(
+        f"Mean error on fit: {np.mean(np.abs(fit_params - params)/params)*100:.3f}%"
+    )
+
+
 if __name__ == "__main__":
     print("Testing basis functions...")
     test_fourier()
+    test_get_fourier_fit()
     print("Basis functions passed.")

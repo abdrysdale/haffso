@@ -82,30 +82,52 @@ def fourier(args, t):
     return f_series
 
 
-def fourier_fit_wrapper(xdata, *args):
-    """A wrapper for the Fourier function"""
-    return fourier([*args], xdata)
-
-
-def get_fourier_fit(xdata, ydata, num_coefs=10, func=fourier_fit_wrapper, **kwargs):
+def get_fourier_fit(x, t, num_coefs=4):
     """Gets a Fourier fit to the data.
 
-    Finds a Fourier series fit to the first order harmonics.
-    **kwargs are passed directly to scipy.optimize.curve_fit
+    Finds a Fourier series fit using a Fourier transform
 
     Args:
-        xdata (ndarray) : Independent variable where the data is measured.
-        ydata (ndarray) : The dependent data.
-        num_coefs (int, optional) : The number of Fourier coefficients to fit.
-            Naturally fits the first (num_coefs - 1) / 2 harmonics.
-            Defaults to 10.
-        func (funciton) : The Fourier function to use.
-            Defaults to haffso.basis.fourier_fit_wrapper
+        x (ndarray) : Independent variable where the data is measured.
+        t (ndarray) : The dependent data.
+        num_coefs (int, optional) : The number of coefficients to fit.
+            For each coefficient, finds amplitude and phase for both cosine and sine.
+            Thus, num_coefs=N results in 4*N total parameters.
 
     Returns:
-        coefs (ndarray) : num_coefs fitted Fourier coefficients.
+        params (ndarray) : num_coefs fitted Fourier parameters.
     """
 
-    param_init = np.ones(num_coefs)
-    coefs, _ = scipy.optimize.curve_fit(func, xdata, ydata, p0=param_init, **kwargs)
-    return coefs
+    # Gets the Fourier transform and frequency vector
+    fft, linspace = _get_fn(
+        t,
+        np.ndarray,
+        (np.fft.fft, np.linspace),
+        (torch.fft.fft, torch.linspace),
+    )
+    x_ft = fft(x) / (len(t) / 2)
+    freq = linspace(0, len(t) / t[-1], len(t))
+
+    # Gets the one-sided spectrum
+    n_oneside = int(len(t) / 2)
+    x_ft_oneside = x_ft[:n_oneside]
+    freq_oneside = freq[:n_oneside]
+
+    # Extracts the indexes for frequencies and amplitudes
+    re, im, argsort, _abs = _get_fn(
+        t,
+        np.ndarray,
+        (np.real, np.imag, np.argsort, np.abs),
+        (torch.real, torch.imag, torch.argsort, torch.abs),
+    )
+    cos_max_idx = argsort(_abs(re(x_ft_oneside)))[-num_coefs:]
+    sin_max_idx = argsort(_abs(im(x_ft_oneside)))[-num_coefs:]
+
+    # Formats for output
+    zeros = _get_fn(t, np.ndarray, np.zeros, torch.zeros)
+    params = zeros((num_coefs, 2, 2))
+    params[:, 0, 0] = _abs(re(x_ft_oneside[cos_max_idx]))  # Cosine amplitudes
+    params[:, 0, 1] = freq_oneside[cos_max_idx]  # Cosine frequencies
+    params[:, 1, 0] = _abs(im(x_ft_oneside[sin_max_idx]))  # Sine amplitudes
+    params[:, 1, 1] = freq_oneside[sin_max_idx]  # Sine frequencies
+    return params.flatten()
