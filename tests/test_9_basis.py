@@ -56,10 +56,10 @@ def test_get_fourier_fit():
     fit_params = basis.get_fourier_fit(fs_true, t, num_coefs=num_coefs)
     error = np.abs(fit_params - params) / params
     logger.info(
-        f"Maximum error on fit: {np.max(np.abs(fit_params - params)/params)*100:.3f}%"
+        f"Maximum error on ideal fit: {np.max(np.abs(fit_params - params)/params)*100:.3f}%"
     )
     logger.info(
-        f"Mean error on fit: {np.mean(np.abs(fit_params - params)/params)*100:.3f}%"
+        f"Mean error on ideal fit: {np.mean(np.abs(fit_params - params)/params)*100:.3f}%"
     )
     assert np.all(error < tol)
 
@@ -71,7 +71,7 @@ def test_get_fourier_fit():
         t = file["t"][:]
         final_vessel_pos = file["global_elems"][:][-1, -1]
 
-    num_coefs = 5
+    num_coefs = 3
     for i in range(final_vessel_pos):
         wave = pres_wave[i, :]
         fit_params = basis.get_fourier_fit(wave, t, num_coefs=num_coefs)
@@ -81,7 +81,7 @@ def test_get_fourier_fit():
         error[wave != 0] /= wave[wave != 0]
         assert np.all(error < tol)
     logger.info(
-        f"Fit pressure waves with {num_coefs*4} total coefficients with < {100*tol}% error."
+        f"Fit real pressure waves with {num_coefs*4} total coefficients with < {100*tol}% error."
     )
 
 
