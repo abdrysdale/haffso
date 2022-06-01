@@ -10,18 +10,16 @@ import scipy.optimize
 
 def _check_fs_coef(coef):
     """Checks the formatting of the Fourier series coefficients"""
-    if len(coef) % 2 != 0:
+    if len(coef) % 4 != 0:
         logger.error(
-            f"Expected the number of coefficients to be even but got {len(coef)}."
-            "Expects the format to be: (angular_frequency, a_0, a_1, b_1, ..., a_N, b_N)."
+            f"Expected the number of coefficients to be divisible by 4 but got {len(coef)}."
+            "Expects the format to be amplitude and frequency pairs alternating"
+            "between cosine and sine components in a flattened tensor.\n"
+            "That is:\n[a_0, f_a0, b_0, f_b0, ..., a_N, f_aN, b_N, f_bN]\n"
+            "Where the subscript a and b are used to denote cosine and sine components"
+            " respectively. With f representing the associated frequency"
         )
         raise ValueError("Length of coefficients cannot be odd")
-    if len(coef) < 4:
-        logger.error(
-            "A Fourier series needs at least angular frequency, a_0, a_1 and b_1 "
-            f"coefficients. Only {len(coef)} were provided."
-        )
-        raise ValueError("Length of coefficients must be greater than 3")
 
 
 def _get_fn(var, default_type, default_fn, fallback_fn):
@@ -39,22 +37,17 @@ def _get_fn(var, default_type, default_fn, fallback_fn):
     return fallback_fn
 
 
-def _get_sine_fn(var):
-    """Returns the correct sine function for the variable
-
-    Returns:
-        sine_fn (function) :  np.sin if var is an ndarray, else torch.sin
-    """
-    return _get_fn(var, np.ndarray, np.sin, torch.sin)
-
-
-def _get_cosine_fn(var):
-    """Returns the correct sine function for the variable
-
-    Returns:
-        sine_fn (function) :  np.sin if var is an ndarray, else torch.sin
-    """
-    return _get_fn(var, np.ndarray, np.cos, torch.cos)
+def _format_input(args, t, shape=(-1, 2, 2)):
+    """Formats the input arguments accordingly"""
+    if isinstance(t, np.ndarray):
+        return np.array(args).reshape(shape)
+    elif isinstance(t, torch.Tensor):
+        return torch.tensor(args).view(shape)
+    else:
+        logger.error(
+            f"Expected t to be of type {np.ndarray} or {torch.Tensor} but got {type(t)}."
+        )
+        raise NotImplementedError("Only torch tensors or numpy arrays are supported")
 
 
 def fourier(args, t):
@@ -62,9 +55,10 @@ def fourier(args, t):
 
     Args:
         args (tuple) : Fourier series angular frequency and coefficients.
-            Expects the format to be: (angular_frequency, a_0, a_1, b_1, ..., a_N, b_N).
-            Hence, coef must be even.
-        t (ndarry or torch tensor) : Time axis to evaluate the Fourier series.
+            Expects the format to be:
+            [a_0, f_a0, b_0, f_b0, ..., a_N, f_aN, b_N, f_bN]
+            With an even number of sine and cosine parts.
+        t (ndarray or torch tensor) : Time axis to evaluate the Fourier series.
 
     Returns:
         f_series (ndarray or tensor) : Fourier series evaluated along t.
@@ -72,28 +66,19 @@ def fourier(args, t):
 
     # Checks coefficients
     _check_fs_coef(args)
+    params = _format_input(args, t, shape=(-1, 2, 2))
 
-    # Gets sine and cosine functions
-    sin, cos = _get_sine_fn(t), _get_cosine_fn(t)
+    sin, cos, zeros, pi = _get_fn(
+        t,
+        np.ndarray,
+        (np.sin, np.cos, np.zeros, np.pi),
+        (torch.sin, torch.cos, torch.zeros, torch.pi),
+    )
 
-    # Gets the angular frequency and initial amplitude
-    ang_freq = args[0]
-    a0 = args[1]
-    coef_list = args[2:]
-
-    zeros = _get_fn(t, np.ndarray, np.zeros, torch.zeros)
-    f_series = zeros(t.shape)
-
-    n = 0
-    f_series += a0 / 2
-    for i, coef in enumerate(coef_list):
-        if i % 2 == 0:
-            fn = cos
-            n += 1
-        else:
-            fn = sin
-        f_series += coef * fn(ang_freq * n * t)
-
+    f_series = zeros(len(t))
+    for i in range(params.shape[0]):
+        f_series += params[i, 0, 0] * cos(2 * pi * params[i, 0, 1] * t)
+        f_series += params[i, 1, 0] * sin(2 * pi * params[i, 1, 1] * t)
     return f_series
 
 

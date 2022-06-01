@@ -18,13 +18,11 @@ def test_fourier():
 
     # Tests numpy
     args = (1, 2, 3, 4)
-    t_axis_np = np.linspace(0, 1, 10)
+    t_axis_np = np.linspace(0, 1, 100)
 
     fs_np = basis.fourier(args, t_axis_np)
-    fs_np_true = (
-        args[1] / 2
-        + args[2] * np.cos(args[0] * t_axis_np)
-        + args[3] * np.sin(args[0] * t_axis_np)
+    fs_np_true = args[0] * np.cos(2 * np.pi * args[1] * t_axis_np) + args[2] * np.sin(
+        2 * np.pi * args[3] * t_axis_np
     )
 
     assert isinstance(fs_np, np.ndarray)
@@ -35,11 +33,9 @@ def test_fourier():
     t_axis_torch = torch.linspace(0, 1, 10)
 
     fs_torch = basis.fourier(args, t_axis_torch)
-    fs_torch_true = (
-        args[1] / 2
-        + args[2] * torch.cos(args[0] * t_axis_torch)
-        + args[3] * torch.sin(args[0] * t_axis_torch)
-    )
+    fs_torch_true = args[0] * torch.cos(2 * torch.pi * args[1] * t_axis_torch) + args[
+        2
+    ] * torch.sin(2 * torch.pi * args[3] * t_axis_torch)
 
     assert isinstance(fs_torch, torch.Tensor)
     assert torch.all(fs_torch == fs_torch_true)
