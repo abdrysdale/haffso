@@ -77,7 +77,11 @@ def fourier(args, t):
 
     f_series = zeros(len(t))
     for i in range(params.shape[0]):
-        f_series += params[i, 0, 0] * cos(2 * pi * params[i, 0, 1] * t)
+        if abs(params[i, 0, 1]) < 1e-6:
+            scale = 1 / 2
+        else:
+            scale = 1
+        f_series += scale * params[i, 0, 0] * cos(2 * pi * params[i, 0, 1] * t)
         f_series += params[i, 1, 0] * sin(2 * pi * params[i, 1, 1] * t)
     return f_series
 
