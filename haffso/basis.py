@@ -50,88 +50,78 @@ def _format_input(args, t, shape=(-1, 2, 2)):
         raise NotImplementedError("Only torch tensors or numpy arrays are supported")
 
 
-def fourier(args, t):
-    """Returns a Fourier series evaluated at t for the given coefficients
+def get_fourier_fit(signal, max_coefs=16):
+    """Gets a Fourier fit to a signal
 
     Args:
-        args (tuple) : Fourier series angular frequency and coefficients.
-            Expects the format to be:
-            [a_0, f_a0, b_0, f_b0, ..., a_N, f_aN, b_N, f_bN]
-            With an even number of sine and cosine parts.
-        t (ndarray or torch tensor) : Time axis to evaluate the Fourier series.
+        signal (ndarray or tensor) : A 1D transient signal.
+        max_coefs (int) : Maximum number of coefficients to extract.
+            If N, extracts N/2 real values and N/2 imaginary values.
+            Defaults to 16.
 
     Returns:
-        f_series (ndarray or tensor) : Fourier series evaluated along t.
+        fourier_fit (ndarray or tensor) : The first max_coef coefficients of the Fourier
+            transform. The array/tensor is constructed as [*real_values, *imaginary_values].
     """
-
-    # Checks coefficients
-    _check_fs_coef(args)
-    params = _format_input(args, t, shape=(-1, 2, 2))
-
-    sin, cos, zeros, pi = _get_fn(
-        t,
-        np.ndarray,
-        (np.sin, np.cos, np.zeros, np.pi),
-        (torch.sin, torch.cos, torch.zeros, torch.pi),
+    # Gets appropriate functions
+    fft, cat, real, imag = _get_fn(
+        signal,
+        torch.Tensor,
+        (torch.fft.fft, torch.cat, torch.real, torch.imag),
+        (np.fft.fft, np.concatenate, np.real, np.imag),
     )
-
-    f_series = zeros(len(t))
-    for i in range(params.shape[0]):
-        if abs(params[i, 0, 1]) < 1e-6:
-            scale = 1 / 2
-        else:
-            scale = 1
-        f_series += scale * params[i, 0, 0] * cos(2 * pi * params[i, 0, 1] * t)
-        f_series += params[i, 1, 0] * sin(2 * pi * params[i, 1, 1] * t)
-    return f_series
+    ft_coef = fft(signal)[: max_coefs // 2]
+    return cat((real(ft_coef), imag(ft_coef)))
 
 
-def get_fourier_fit(x, t, num_coefs=4):
-    """Gets a Fourier fit to the data.
-
-    Finds a Fourier series fit using a Fourier transform
+def fourier(ft_coefs, t):
+    """Gets an inverse Fourier transform from Fourier transform coefficients
 
     Args:
-        x (ndarray) : Independent variable where the data is measured.
-        t (ndarray) : The dependent data.
-        num_coefs (int, optional) : The number of coefficients to fit.
-            For each coefficient, finds amplitude and phase for both cosine and sine.
-            Thus, num_coefs=N results in 4*N total parameters.
+        ft_coefs (ndarray or tensor) : The first Fourier transform amplitudes in the format
+            [*real_values or *imaginary_values].
+        t (ndarray or tensor) : Time axis for the Fourier transformation
+            - just used for type and size.
 
     Returns:
-        params (ndarray) : num_coefs fitted Fourier parameters.
+        ift (ndarray or tensor) : Inverse Fourier transformation of the Fourier transformation
+            reconstructed from ft_coefs and t.
     """
-
-    # Gets the Fourier transform and frequency vector
-    fft, linspace = _get_fn(
+    # Gets correct functions
+    zeros, cat, real, imag, flip, _abs, ifft = _get_fn(
         t,
-        np.ndarray,
-        (np.fft.fft, np.linspace),
-        (torch.fft.fft, torch.linspace),
+        torch.Tensor,
+        (
+            torch.zeros,
+            torch.cat,
+            torch.real,
+            torch.imag,
+            torch.flip,
+            torch.abs,
+            torch.fft.ifft,
+        ),
+        (np.zeros, np.concatenate, np.real, np.imag, np.flip, np.abs, np.fft.ifft),
     )
-    x_ft = fft(x) / (len(t) / 2)
-    freq = linspace(0, len(t) / t[-1], len(t))
 
-    # Gets the one-sided spectrum
-    n_oneside = int(len(t) / 2)
-    x_ft_oneside = x_ft[:n_oneside]
-    freq_oneside = freq[:n_oneside]
+    # Converts ft_coefs to the correct format - done outside of _get_fn() for clarity
+    if isinstance(t, torch.Tensor) and not isinstance(ft_coefs, torch.Tensor):
+        ft_coefs = torch.tensor(ft_coefs)
+    elif isinstance(t, np.ndarray) and not isinstance(ft_coefs, np.ndarray):
+        ft_coefs = np.array(ft_coefs)
 
-    # Extracts the indexes for frequencies and amplitudes
-    re, im, argsort, _abs = _get_fn(
-        t,
-        np.ndarray,
-        (np.real, np.imag, np.argsort, np.abs),
-        (torch.real, torch.imag, torch.argsort, torch.abs),
-    )
-    cos_max_idx = argsort(_abs(re(x_ft_oneside)))[-num_coefs:]
-    sin_max_idx = argsort(_abs(im(x_ft_oneside)))[-num_coefs:]
+    # Gets one sided values
+    num_os = t.shape[0] // 2
+    ft_os = zeros(num_os, dtype="complex128")
+    ft_os[: len(ft_coefs) // 2] += ft_coefs[: len(ft_coefs) // 2]  # Real
+    ft_os[: len(ft_coefs) // 2] += ft_coefs[len(ft_coefs) // 2 :] * 1j  # Complex
 
-    # Formats for output
-    zeros = _get_fn(t, np.ndarray, np.zeros, torch.zeros)
-    params = zeros((num_coefs, 2, 2))
-    params[:, 0, 0] = _abs(re(x_ft_oneside[cos_max_idx]))  # Cosine amplitudes
-    params[:, 0, 1] = freq_oneside[cos_max_idx]  # Cosine frequencies
-    params[:, 1, 0] = _abs(im(x_ft_oneside[sin_max_idx]))  # Sine amplitudes
-    params[:, 1, 1] = freq_oneside[sin_max_idx]  # Sine frequencies
-    return params.flatten()
+    # Constructs two sided values
+    ft = zeros(t.shape[0], dtype="complex128")
+    if t.shape[0] % 2 == 1:
+        pad = [0, 0]
+    else:
+        pad = [0]
+    ft += cat((real(ft_os), pad, flip(real(ft_os)[1:])))
+    ft += cat((imag(ft_os), pad, -flip(imag(ft_os)[1:]))) * 1j
+
+    return _abs(ifft(ft))  # Should be real but enforcing this directly
