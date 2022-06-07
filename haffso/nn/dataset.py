@@ -623,6 +623,10 @@ class FourierPressureData(torch.utils.data.Dataset):
         # Scales outputs
         if not isinstance(target_ranges, float) and not isinstance(target_ranges, int):
             target_ranges[target_ranges == 0] = 1
+        if not isinstance(target_ranges, torch.Tensor):
+            target_ranges = torch.tensor(target_ranges)
+        if not isinstance(target_mids, torch.Tensor):
+            target_mids = torch.tensor(target_mids)
         self.target_ranges = target_ranges
         self.target_mids = target_mids
 

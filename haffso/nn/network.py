@@ -407,6 +407,6 @@ class FourierNet(torch.nn.Module):
         else:  # Returns just the Fourier coefficients
             pred_pres = self.dnn_forward(pred_data, pred_vessel, pred_x)
             if not self.use_basis_in_training:
-                self.scale_output(pred_pres, **kwargs)
+                pred_pres = self.scale_output(pred_pres, **kwargs)
 
         return pred_pres.detach().cpu().numpy()
