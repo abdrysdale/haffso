@@ -88,11 +88,12 @@ def fourier(ft_coefs, t):
             reconstructed from ft_coefs and t.
     """
     # Gets correct functions
-    zeros, cat, real, imag, flip, _abs, ifft = _get_fn(
+    zeros, _complex, cat, real, imag, flip, _abs, ifft = _get_fn(
         t,
         torch.Tensor,
         (
             torch.zeros,
+            torch.cfloat,
             torch.cat,
             torch.real,
             torch.imag,
@@ -100,7 +101,16 @@ def fourier(ft_coefs, t):
             torch.abs,
             torch.fft.ifft,
         ),
-        (np.zeros, np.concatenate, np.real, np.imag, np.flip, np.abs, np.fft.ifft),
+        (
+            np.zeros,
+            "complex128",
+            np.concatenate,
+            np.real,
+            np.imag,
+            np.flip,
+            np.abs,
+            np.fft.ifft,
+        ),
     )
 
     # Converts ft_coefs to the correct format - done outside of _get_fn() for clarity
@@ -111,17 +121,17 @@ def fourier(ft_coefs, t):
 
     # Gets one sided values
     num_os = t.shape[0] // 2
-    ft_os = zeros(num_os, dtype="complex128")
+    ft_os = zeros(num_os, dtype=_complex)
     ft_os[: len(ft_coefs) // 2] += ft_coefs[: len(ft_coefs) // 2]  # Real
     ft_os[: len(ft_coefs) // 2] += ft_coefs[len(ft_coefs) // 2 :] * 1j  # Complex
 
     # Constructs two sided values
-    ft = zeros(t.shape[0], dtype="complex128")
+    ft = zeros(t.shape[0], dtype=_complex)
     if t.shape[0] % 2 == 1:
-        pad = [0, 0]
+        pad = zeros(2, dtype=_complex)
     else:
-        pad = [0]
-    ft += cat((real(ft_os), pad, flip(real(ft_os)[1:])))
-    ft += cat((imag(ft_os), pad, -flip(imag(ft_os)[1:]))) * 1j
+        pad = zeros(1, dtype=_complex)
+    ft += cat((real(ft_os), pad, flip(real(ft_os)[1:], dims=[0])))
+    ft += cat((imag(ft_os), pad, -flip(imag(ft_os)[1:], dims=[0]))) * 1j
 
     return _abs(ifft(ft))  # Should be real but enforcing this directly
