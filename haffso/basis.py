@@ -88,7 +88,7 @@ def fourier(ft_coefs, t):
             reconstructed from ft_coefs and t.
     """
     # Gets correct functions
-    zeros, _complex, cat, real, imag, flip, _abs, ifft = _get_fn(
+    zeros, _complex, cat, real, imag, flip, dim, _abs, ifft = _get_fn(
         t,
         torch.Tensor,
         (
@@ -98,6 +98,7 @@ def fourier(ft_coefs, t):
             torch.real,
             torch.imag,
             torch.flip,
+            {"dims": [0]},
             torch.abs,
             torch.fft.ifft,
         ),
@@ -108,6 +109,7 @@ def fourier(ft_coefs, t):
             np.real,
             np.imag,
             np.flip,
+            {"axis": [0]},
             np.abs,
             np.fft.ifft,
         ),
@@ -131,7 +133,7 @@ def fourier(ft_coefs, t):
         pad = zeros(2, dtype=_complex)
     else:
         pad = zeros(1, dtype=_complex)
-    ft += cat((real(ft_os), pad, flip(real(ft_os)[1:], dims=[0])))
-    ft += cat((imag(ft_os), pad, -flip(imag(ft_os)[1:], dims=[0]))) * 1j
+    ft += cat((real(ft_os), pad, flip(real(ft_os)[1:], **dim)))
+    ft += cat((imag(ft_os), pad, -flip(imag(ft_os)[1:], **dim))) * 1j
 
     return _abs(ifft(ft))  # Should be real but enforcing this directly
