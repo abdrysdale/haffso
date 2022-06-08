@@ -59,7 +59,7 @@ class Trainer:
 
         # Gets the data loader
         Dataset = get_dataset_class(data.class_name)
-        dset = Dataset(
+        self.dset = Dataset(
             patient_dir_list[split_indexes[0]],
             mesh_cols=data.mesh_cols,
             fields=data.param_fields,
@@ -67,11 +67,22 @@ class Trainer:
             **data.dset_kwargs,
         )
         self.dataloader = torch.utils.data.DataLoader(
-            dset,
+            self.dset,
             batch_size=data.batch_size,
             shuffle=data.shuffle,
             num_workers=data.num_workers,
         )
+
+    def _init_model(self):
+
+        model = self.cfg.model
+
+        # Formats the model layers
+        if model.layers[0] != self.dset.get_input_size():
+            model.layers.insert(0, self.dset.get_input_size())
+
+        # Normalises model input
+        mids, ranges = self.dset.get_norm_input()
 
 
 def get_dataset_class(name):

@@ -669,6 +669,20 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.target_ranges[self.target_ranges == 0] = 1
         return (self.target_mids, self.target_ranges)
 
+    def get_norm_input(self, num_patients=None):
+        """Gets the normalisation of the input"""
+        if num_patients is None:
+            num_patients = self.patients_in_RAM
+        indexes = range(num_patients)
+        input_sample = torch.zeros((len(indexes), self.get_input_size()))
+        for idx in indexes:
+            input_sample[idx, :] = torch.cat(self.get_data(idx, 0)[0][:3])
+
+        mids = torch.mean(input_sample, dim=0)
+        ranges = torch.std(input_sample, dim=0)
+        ranges[ranges == 0] = 1
+        return (mids, ranges)
+
     def get_input_size(self):
         """Gets the input size"""
         inputs, _ = self[0]
