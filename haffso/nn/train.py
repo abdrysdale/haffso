@@ -94,8 +94,28 @@ class Trainer:
         if model.layers[0] != data.num_features:
             model.layers.insert(0, data.num_features)
 
-    def _init_db(self):
-        pass
+    def _init_train(self):
+
+        train = self.cfg.train
+        train.train_score = 1e9
+        train.cv_score = 1e9
+        train.test_score = 1e9
+
+    def _init_database(self):
+
+        file = self.cfg.file
+        table_dict = get_table_dict(flat_cfg(self.cfg))
+        database = haffso.nn.evaluate.StatsDB(
+            file.database,
+            table_name=file.name,
+            table_dict=get_table_dict,
+        )
+
+    def run(self):
+        self._init_data()
+        self._init_model()
+        self._init_train()
+        self._init_database()
 
 
 def flat_cfg(cfg):
@@ -104,6 +124,26 @@ def flat_cfg(cfg):
         OmegaConf.to_container(cfg, resolve=True), sep="-"
     ).to_dict(orient="records")
     return cfg_flat_dict
+
+
+def get_table_dict(cfg_flat_dict):
+    """Gets an SQL table dictionary from a flattened dictionary"""
+
+    table_dict = {"rowid": "INTEGER UNIQUE"}
+
+    for key in list(cfg_flat_dict.keys()):
+        if isinstance(cfg_flat_dict[key], int):
+            _type = "INTEGER"
+        elif isinstance(cfg_flat_dict[key], float):
+            _type = "REAL"
+        elif isinstance(cfg_flat_dict[key], bool):
+            _type = "BOOL"
+        else:
+            _type = "TEXT"
+
+        table_dict[key] = _value
+
+    return table_dict
 
 
 def get_dataset_class(name):
