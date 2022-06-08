@@ -64,13 +64,13 @@ class Trainer:
             mesh_cols=data.mesh_cols,
             fields=data.param_fields,
             patients_in_RAM=data.patients_in_ram,
-            num_coefs=layers[-1],
+            **data.dset_kwargs,
         )
-        dataloader = torch.utils.data.DataLoader(
+        self.dataloader = torch.utils.data.DataLoader(
             dset,
-            batch_size=batch_size,
-            shuffle=shuffle,
-            num_workers=num_workers,
+            batch_size=data.batch_size,
+            shuffle=data.shuffle,
+            num_workers=data.num_workers,
         )
 
 

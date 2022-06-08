@@ -10,5 +10,7 @@ model:
     - 30
 
 data:
+  class_name: "FourierPressureData"
   dset_kwargs:
     num_coefs: ${model.layers.1}
+    norm_output: true
