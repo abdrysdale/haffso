@@ -1,4 +1,13 @@
-f687d42 (HEAD -> main, origin/main) Updated doc string
+b84f92b (HEAD -> main, origin/main) Merge branch 'visual/fourier-data-comparison' Data comparison showed that the Fourier fit has not worked well
+8779599 (origin/visual/fourier-data-comparison) Changed the tolerance
+053b560 Added a Fourier training script
+56bebd0 Added command line arguments to function
+e24efdb Added parallel capabilities and increased precision
+781f716 Re-obtaining coefficients with more iterations
+129896e Overwrites the coefficients if necessary
+c436984 Evaluated accuracy
+d6394e1 Added a summary of the solution space data distribution
+f687d42 Updated doc string
 55d6187 Updated NN tests
 27ceaf0 Lengthier train of scaled Fourier coefficient - no success
 3530348 Added scaling of outputs
