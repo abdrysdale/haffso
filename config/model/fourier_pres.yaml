@@ -4,7 +4,7 @@ defaults:
   - _self_
 
 model:
-  name: "FourierPres"
+  class_name: "FourierNet"
   layers:
     - 50
     - 30

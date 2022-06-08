@@ -33,11 +33,38 @@ class Trainer:
         # Placeholder attributes
         self.patient_dir_list = []
 
-    def _init_data(self):
-        """Initialises the dataloader"""
+    def _init_file(self):
+
+        file = self.cfg.file
 
         # Makes the model_save_dir if needed
         os.makedirs(self.cfg.file.save_dir, exist_ok=True)
+
+        # Gets the save key
+        file.save_key = get_key(file.name)
+
+        # Gets the path name for the loss file
+        file.running_loss_path = os.path.join(
+            file.save_dir, f"{file.save_key}_running_loss.csv"
+        )
+
+        # Gets the path name for the dataset and patient lists
+        file.data_path = os.path.join(file.save_dir, f"{file.save_key}.hdf5")
+        file.train_patients_path = os.path.join(
+            file.save_dir, f"{file.save_key}_train_patients.npy"
+        )
+        file.cv_patients_path = os.path.join(
+            file.save_dir, f"{file.save_key}_cv_patients.npy"
+        )
+        file.test_patients_path = os.path.join(
+            file.save_dir, f"{file.save_key}_test_patients.npy"
+        )
+
+        file.model_path = os.path.join(file.save_dir, f"{file.save_key}.pth")
+        file.model_saved = False
+
+    def _init_data(self):
+        """Initialises the dataloader"""
 
         data = self.cfg.data
 
@@ -81,9 +108,12 @@ class Trainer:
         data.cv_size = len(split_indexes[1])
         data.test_size = len(split_indexes[2])
 
-        data.train_patients = patient_dir_list[split_indexes[0]]
-        data.cv_patients = patient_dir_list[split_indexes[1]]
-        data.test_patients = patient_dir_list[split_indexes[2]]
+        np.save(self.cfg.file.train_patients_path, patient_dir_list[split_indexes[0]])
+        np.save(self.cfg.file.cv_patients_path, patient_dir_list[split_indexes[1]])
+        np.save(self.cfg.file.test_patients_path, patient_dir_list[split_indexes[2]])
+
+        # Saves the training data
+        dset.to_hdf5(self.cfg.file.data_path)
 
     def _init_model(self):
 
@@ -94,28 +124,61 @@ class Trainer:
         if model.layers[0] != data.num_features:
             model.layers.insert(0, data.num_features)
 
+        # Gets the model class
+
     def _init_train(self):
 
         train = self.cfg.train
+
+        # Gets the optimiser
+
+        # Gets the criterion
+
+        # Placeholders for training score and time
         train.train_score = 1e9
         train.cv_score = 1e9
         train.test_score = 1e9
+        train.train_time = 1e9
 
     def _init_database(self):
 
         file = self.cfg.file
+
+        # Creates the database
         table_dict = get_table_dict(flat_cfg(self.cfg))
-        database = haffso.nn.evaluate.StatsDB(
+        self.database = haffso.nn.evaluate.StatsDB(
             file.database,
             table_name=file.name,
             table_dict=get_table_dict,
         )
 
+        # Adds current stats to database
+        database.add(flat_cfg(self.cfg))
+
     def run(self):
+
         self._init_data()
         self._init_model()
         self._init_train()
         self._init_database()
+
+        # Loads the model from the database
+
+        # Get remain epochs to train
+
+        # Starts training timer
+
+        # Trains (with checkpoints)
+
+        # Saves the model
+        torch.save(model.state_dict(), self.cfg.file.model_path)
+        self.cfg.file.model_saved = True
+
+        # Get actual epochs trained for
+
+        # Evaluate the model
+
+        # Updates the database with the model scores
 
 
 def flat_cfg(cfg):
