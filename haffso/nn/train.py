@@ -57,12 +57,13 @@ class Trainer:
             seed=data.seed,
         )
 
+        # Gets the data loader
         Dataset = get_dataset_class(data.class_name)
-        dset = haffso.nn.dataset.FourierPressureData(
+        dset = Dataset(
             patient_dir_list[split_indexes[0]],
-            mesh_cols=mesh_cols,
-            fields=param_fields,
-            patients_in_RAM=patients_in_RAM,
+            mesh_cols=data.mesh_cols,
+            fields=data.param_fields,
+            patients_in_RAM=data.patients_in_ram,
             num_coefs=layers[-1],
         )
         dataloader = torch.utils.data.DataLoader(

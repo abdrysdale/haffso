@@ -1,0 +1,5 @@
+model: 
+  name: ???
+  layers: ???
+  activation: "ReLU"
+  dropout_prob: 0
