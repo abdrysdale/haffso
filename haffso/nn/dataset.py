@@ -623,14 +623,17 @@ class FourierPressureData(torch.utils.data.Dataset):
         # Scales outputs
         if not isinstance(target_ranges, float) and not isinstance(target_ranges, int):
             target_ranges[target_ranges == 0] = 1
+        if not isinstance(target_ranges, torch.Tensor):
+            target_ranges = torch.tensor(target_ranges)
+        if not isinstance(target_mids, torch.Tensor):
+            target_mids = torch.tensor(target_mids)
         self.target_ranges = target_ranges
         self.target_mids = target_mids
 
         # Gets the dataset shape
         self.vessel_boundaries = []
         self.num_elems_per_patient = []
-        self.var = "P" if num_coefs is None else "fs_fit_P"
-        v_bound, bound_offset = "global_elems", -1
+        self.var, v_bound, bound_offset = "P", "global_elems", -1
         for p_dir in patient_dir_list:
             patient_soln_file = os.path.join(p_dir, solutions_file)
             with h5py.File(patient_soln_file, mode="r") as f:
@@ -681,6 +684,8 @@ class FourierPressureData(torch.utils.data.Dataset):
 
             # Gets outputs
             output = self.prev_p_outputs[list_idx][x_idx, :]
+            if self.num_coefs is not None:
+                output = haffso.basis.get_fourier_fit(output, max_coefs=self.num_coefs)
 
         # Loads patient data from file
         else:
@@ -703,6 +708,8 @@ class FourierPressureData(torch.utils.data.Dataset):
                 t_axis = torch.tensor(file["t"], dtype=torch.double)[:]
 
             output = patient_output[x_idx, :]
+            if self.num_coefs is not None:
+                output = haffso.basis.get_fourier_fit(output, max_coefs=self.num_coefs)
 
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:

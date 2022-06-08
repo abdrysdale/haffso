@@ -1,5 +1,44 @@
-ebb2eb7 (HEAD -> main, origin/enhance/gpu-support, enhance/gpu-support) Updated test gpu parameters
+f687d42 (HEAD -> main, origin/main) Updated doc string
+55d6187 Updated NN tests
+27ceaf0 Lengthier train of scaled Fourier coefficient - no success
+3530348 Added scaling of outputs
+e5adbb6 Added some fixes for the training script
+fa1c149 Scales the output data
+701ae09 Added function to rescale outputs
+e588afa Altered some parameters and started training
+5a8ccba Trained NN on fitted Fourier coefficients
+5edb2d3 Added a function to add fitted Fourier coefficients to a virtual database
+9f871b0 Tried to preserve Fourier coefficient calculations between epochs
+c4c6d9f Updated get_input_size function
+b8eb90e Fixed Fourier coefficients bug
+a500b66 Initialises fit parameters as ones
+4a89973 Updated training script and set FourierNet default to not use a basis during training
+e70ff3d Network can optionally use a basis function during training
+06357bb Dataset outputs fitted Fourier coefficients
+1619650 Added a Fourier fit function
+9dc615c Merge branch 'feature/VPD-creation-from-any-distribution' into 'main'
+4a256a3 VPD generation can use any* random number generator
+3347a9c Added HPC training script
+abc15a6 Merge branch 'feature/fourier-training-script' into 'main'
+2cf4525 Added a fourier training script with numerous backend fixes
+dd3840a Merge branch 'test/model-checkpoint' into 'main'
+9b3b15a Added tests for model checkpoints.
+172f55e Removed html files
+b93c7ab Removed vis-vasc as a submodule
+f00e2f5 Merge branch 'feature/fourier-network' into 'main'
+db5dbc2 Minor updates to Fourier training script
+55d7328 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd
+f204f92 Merge branch 'feature/fourier-network' into 'main'
+3e32e89 Feature/fourier network
+c59fba1 Added a Fourier basis function
+e7709c1 Updated run.sh script for option abbreviations
+f0e5aab Added the visvasc submodule
+4918cd4 Removed compiled documentation
+ab3711a Updated CHANGELOG
+e159fa7 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged between HPC and local repo
+ebb2eb7 (origin/enhance/gpu-support, enhance/gpu-support) Updated test gpu parameters
 959fd38 Added a GPU vs CPU comparison training
+49f7056 Better parallelisation of scripts
 8003a36 Added a help script for run and skips running of default command when option is specified
 f4135df Added cuda support (untested)
 c3d0370 Prints pytorch version in GPU tests
@@ -13,6 +52,7 @@ fc6134b Updated package versions for GPU usage
 6f66f86 Fixed README name type-o
 e07fd6c Changed default run script
 bd65f1a Added a build script
+494584e Changed parameters for tuning
 559573f Reformatted notebooks for new database output
 c319bbe (origin/visual/ill-posed-analysis) Updated ill-posed notebook with conclusions
 0d012ca Compared ill-posed model with distributed inputs for full model

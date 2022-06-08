@@ -776,7 +776,7 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None, idx=0, max_idx=
             If None, defaults to:
                 fit_dict = {
                     "func" : haffso.basis.get_fourier_fit,
-                    "num_coefs" : 12,
+                    "num_coefs" : 4,
                 }
             Defaults to None.
         idx (int, optional) : Current index (used for parallel implementation). Defaults to 0.
@@ -798,8 +798,7 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None, idx=0, max_idx=
     if fit_dict is None:
         fit_dict = {
             "func": haffso.basis.get_fourier_fit,
-            "num_coefs": 12,
-            "maxfev": int(1e6),
+            "num_coefs": 4,
         }
     fn = fit_dict.pop("func")
     dir_list = _get_dir_list(root_dir)
@@ -807,15 +806,17 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None, idx=0, max_idx=
 
     for _dir in tqdm(dir_list):
         _, _, solns = get_patient_data(_dir)
-        coefs = np.zeros(
-            (solns[vpd_dict["dependent_field"]].shape[0], fit_dict["num_coefs"])
-        )
         for row in range(solns[vpd_dict["dependent_field"]].shape[0]):
-            coefs[row, :] = fn(
+            fn_output = fn(
                 solns[vpd_dict["independent_field"]],
                 solns[vpd_dict["dependent_field"]][row, :],
                 **fit_dict,
             )
+            if row == 0:
+                coefs = np.zeros(
+                    (solns[vpd_dict["dependent_field"]].shape[0], fn_output.shape[0])
+                )
+            coefs[row, :] = fn_output
 
         soln_file = os.path.join(_dir, "solution.hdf5")
         with h5py.File(soln_file, mode="a") as file:

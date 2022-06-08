@@ -89,7 +89,7 @@ def train_fn(**kwargs):
     param_fields = kwargs.get("param_fields", ["youngs_mod", "fs_a", "fs_b", "fs_w", "bpm", "vessel_length_scale", "pres_sys"])
 
     # Sets training parameters
-    criterion = kwargs.get("criterion", torch.nn.MSELoss)
+    criterion = kwargs.get("criterion", haffso.nn.loss.WMSELoss)
     learning_rate = kwargs.get("learning_rate", 1e-3)
     epochs = kwargs.get("epochs", 1000)
     optim = kwargs.get("optim", torch.optim.AdamW)
@@ -287,10 +287,12 @@ def train_fn(**kwargs):
     rowid = stats_db.add(stats)
 
     # Sets training parameters
+    loss_weights = torch.ones(layers[-1])
+    loss_weights[0] = torch.sum(loss_weights[1:])
     model, return_epochs = haffso.nn.train.train_model(
         model,
         dataloader,
-        criterion=criterion(),
+        criterion=criterion(loss_weights, density=True),
         learning_rate=learning_rate,
         epochs=train_epochs,
         tol=tolerance,
@@ -322,7 +324,7 @@ def train_fn(**kwargs):
         scores[i] = haffso.nn.evaluate.test_model(
             model,
             dataloader_temp,
-            criterion=criterion(),
+            criterion=criterion(loss_weights, density=True),
         )
 
     # Saves the model

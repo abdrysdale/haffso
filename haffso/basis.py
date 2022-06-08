@@ -10,18 +10,16 @@ import scipy.optimize
 
 def _check_fs_coef(coef):
     """Checks the formatting of the Fourier series coefficients"""
-    if len(coef) % 2 != 0:
+    if len(coef) % 4 != 0:
         logger.error(
-            f"Expected the number of coefficients to be even but got {len(coef)}."
-            "Expects the format to be: (angular_frequency, a_0, a_1, b_1, ..., a_N, b_N)."
+            f"Expected the number of coefficients to be divisible by 4 but got {len(coef)}."
+            "Expects the format to be amplitude and frequency pairs alternating"
+            "between cosine and sine components in a flattened tensor.\n"
+            "That is:\n[a_0, f_a0, b_0, f_b0, ..., a_N, f_aN, b_N, f_bN]\n"
+            "Where the subscript a and b are used to denote cosine and sine components"
+            " respectively. With f representing the associated frequency"
         )
         raise ValueError("Length of coefficients cannot be odd")
-    if len(coef) < 4:
-        logger.error(
-            "A Fourier series needs at least angular frequency, a_0, a_1 and b_1 "
-            f"coefficients. Only {len(coef)} were provided."
-        )
-        raise ValueError("Length of coefficients must be greater than 3")
 
 
 def _get_fn(var, default_type, default_fn, fallback_fn):
@@ -39,88 +37,105 @@ def _get_fn(var, default_type, default_fn, fallback_fn):
     return fallback_fn
 
 
-def _get_sine_fn(var):
-    """Returns the correct sine function for the variable
-
-    Returns:
-        sine_fn (function) :  np.sin if var is an ndarray, else torch.sin
-    """
-    return _get_fn(var, np.ndarray, np.sin, torch.sin)
-
-
-def _get_cosine_fn(var):
-    """Returns the correct sine function for the variable
-
-    Returns:
-        sine_fn (function) :  np.sin if var is an ndarray, else torch.sin
-    """
-    return _get_fn(var, np.ndarray, np.cos, torch.cos)
+def _format_input(args, t, shape=(-1, 2, 2)):
+    """Formats the input arguments accordingly"""
+    if isinstance(t, np.ndarray):
+        return np.array(args).reshape(shape)
+    elif isinstance(t, torch.Tensor):
+        return torch.tensor(args).view(shape)
+    else:
+        logger.error(
+            f"Expected t to be of type {np.ndarray} or {torch.Tensor} but got {type(t)}."
+        )
+        raise NotImplementedError("Only torch tensors or numpy arrays are supported")
 
 
-def fourier(args, t):
-    """Returns a Fourier series evaluated at t for the given coefficients
+def get_fourier_fit(signal, max_coefs=16):
+    """Gets a Fourier fit to a signal
 
     Args:
-        args (tuple) : Fourier series angular frequency and coefficients.
-            Expects the format to be: (angular_frequency, a_0, a_1, b_1, ..., a_N, b_N).
-            Hence, coef must be even.
-        t (ndarry or torch tensor) : Time axis to evaluate the Fourier series.
+        signal (ndarray or tensor) : A 1D transient signal.
+        max_coefs (int) : Maximum number of coefficients to extract.
+            If N, extracts N/2 real values and N/2 imaginary values.
+            Defaults to 16.
 
     Returns:
-        f_series (ndarray or tensor) : Fourier series evaluated along t.
+        fourier_fit (ndarray or tensor) : The first max_coef coefficients of the Fourier
+            transform. The array/tensor is constructed as [*real_values, *imaginary_values].
     """
-
-    # Checks coefficients
-    _check_fs_coef(args)
-
-    # Gets sine and cosine functions
-    sin, cos = _get_sine_fn(t), _get_cosine_fn(t)
-
-    # Gets the angular frequency and initial amplitude
-    ang_freq = args[0]
-    a0 = args[1]
-    coef_list = args[2:]
-
-    zeros = _get_fn(t, np.ndarray, np.zeros, torch.zeros)
-    f_series = zeros(t.shape)
-
-    n = 0
-    f_series += a0 / 2
-    for i, coef in enumerate(coef_list):
-        if i % 2 == 0:
-            fn = cos
-            n += 1
-        else:
-            fn = sin
-        f_series += coef * fn(ang_freq * n * t)
-
-    return f_series
+    # Gets appropriate functions
+    fft, cat, real, imag = _get_fn(
+        signal,
+        torch.Tensor,
+        (torch.fft.fft, torch.cat, torch.real, torch.imag),
+        (np.fft.fft, np.concatenate, np.real, np.imag),
+    )
+    ft_coef = fft(signal)[: max_coefs // 2]
+    return cat((real(ft_coef), imag(ft_coef)))
 
 
-def fourier_fit_wrapper(xdata, *args):
-    """A wrapper for the Fourier function"""
-    return fourier([*args], xdata)
-
-
-def get_fourier_fit(xdata, ydata, num_coefs=10, func=fourier_fit_wrapper, **kwargs):
-    """Gets a Fourier fit to the data.
-
-    Finds a Fourier series fit to the first order harmonics.
-    **kwargs are passed directly to scipy.optimize.curve_fit
+def fourier(ft_coefs, t):
+    """Gets an inverse Fourier transform from Fourier transform coefficients
 
     Args:
-        xdata (ndarray) : Independent variable where the data is measured.
-        ydata (ndarray) : The dependent data.
-        num_coefs (int, optional) : The number of Fourier coefficients to fit.
-            Naturally fits the first (num_coefs - 1) / 2 harmonics.
-            Defaults to 10.
-        func (funciton) : The Fourier function to use.
-            Defaults to haffso.basis.fourier_fit_wrapper
+        ft_coefs (ndarray or tensor) : The first Fourier transform amplitudes in the format
+            [*real_values or *imaginary_values].
+        t (ndarray or tensor) : Time axis for the Fourier transformation
+            - just used for type and size.
 
     Returns:
-        coefs (ndarray) : num_coefs fitted Fourier coefficients.
+        ift (ndarray or tensor) : Inverse Fourier transformation of the Fourier transformation
+            reconstructed from ft_coefs and t.
     """
+    # Gets correct functions
+    zeros, _complex, cat, real, imag, flip, dim, _abs, ifft = _get_fn(
+        t,
+        torch.Tensor,
+        (
+            torch.zeros,
+            torch.cfloat,
+            torch.cat,
+            torch.real,
+            torch.imag,
+            torch.flip,
+            {"dims": [0]},
+            torch.abs,
+            torch.fft.ifft,
+        ),
+        (
+            np.zeros,
+            "complex128",
+            np.concatenate,
+            np.real,
+            np.imag,
+            np.flip,
+            {"axis": [0]},
+            np.abs,
+            np.fft.ifft,
+        ),
+    )
 
-    param_init = np.ones(num_coefs)
-    coefs, _ = scipy.optimize.curve_fit(func, xdata, ydata, p0=param_init, **kwargs)
-    return coefs
+    # Converts ft_coefs to the correct format - done outside of _get_fn() for clarity
+    if isinstance(t, torch.Tensor) and not isinstance(ft_coefs, torch.Tensor):
+        ft_coefs = torch.tensor(ft_coefs)
+    elif isinstance(t, np.ndarray) and not isinstance(ft_coefs, np.ndarray):
+        ft_coefs = np.array(ft_coefs)
+
+    # Gets one sided values
+    num_os = len(t.flatten()) // 2
+    num_coefs_os = len(ft_coefs.flatten()) // 2
+    ft_os = zeros(num_os, dtype=_complex)
+    ft_os[:num_coefs_os] += ft_coefs[:num_coefs_os]  # Real
+    ft_os[:num_coefs_os] += ft_coefs[num_coefs_os:] * 1j  # Complex
+
+    # Constructs two sided values
+    ft_size = len(t.flatten())
+    ft = zeros(ft_size, dtype=_complex)
+    if (ft_size) % 2 == 1:
+        pad = zeros(2, dtype=_complex)
+    else:
+        pad = zeros(1, dtype=_complex)
+    ft += cat((real(ft_os), pad, flip(real(ft_os)[1:], **dim)))
+    ft += cat((imag(ft_os), pad, -flip(imag(ft_os)[1:], **dim))) * 1j
+
+    return _abs(ifft(ft))  # Should be real but enforcing this directly
