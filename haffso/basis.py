@@ -122,14 +122,16 @@ def fourier(ft_coefs, t):
         ft_coefs = np.array(ft_coefs)
 
     # Gets one sided values
-    num_os = t.shape[0] // 2
+    num_os = len(t.flatten()) // 2
+    num_coefs_os = len(ft_coefs.flatten()) // 2
     ft_os = zeros(num_os, dtype=_complex)
-    ft_os[: len(ft_coefs) // 2] += ft_coefs[: len(ft_coefs) // 2]  # Real
-    ft_os[: len(ft_coefs) // 2] += ft_coefs[len(ft_coefs) // 2 :] * 1j  # Complex
+    ft_os[:num_coefs_os] += ft_coefs[:num_coefs_os]  # Real
+    ft_os[:num_coefs_os] += ft_coefs[num_coefs_os:] * 1j  # Complex
 
     # Constructs two sided values
-    ft = zeros(t.shape[0], dtype=_complex)
-    if t.shape[0] % 2 == 1:
+    ft_size = len(t.flatten())
+    ft = zeros(ft_size, dtype=_complex)
+    if (ft_size) % 2 == 1:
         pad = zeros(2, dtype=_complex)
     else:
         pad = zeros(1, dtype=_complex)
