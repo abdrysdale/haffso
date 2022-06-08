@@ -577,6 +577,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         num_coefs=None,
         target_mids=0,
         target_ranges=1,
+        norm_output=False,
     ):
         """
         Args:
@@ -620,16 +621,6 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.patients_in_RAM = patients_in_RAM
         self.num_coefs = num_coefs
 
-        # Scales outputs
-        if not isinstance(target_ranges, float) and not isinstance(target_ranges, int):
-            target_ranges[target_ranges == 0] = 1
-        if not isinstance(target_ranges, torch.Tensor):
-            target_ranges = torch.tensor(target_ranges)
-        if not isinstance(target_mids, torch.Tensor):
-            target_mids = torch.tensor(target_mids)
-        self.target_ranges = target_ranges
-        self.target_mids = target_mids
-
         # Gets the dataset shape
         self.vessel_boundaries = []
         self.num_elems_per_patient = []
@@ -648,6 +639,35 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.prev_t = []
         self.prev_inputs = []
         self.prev_p_outputs = []
+
+        # Scales outputs
+        if not isinstance(target_ranges, float) and not isinstance(target_ranges, int):
+            target_ranges[target_ranges == 0] = 1
+        if not isinstance(target_ranges, torch.Tensor):
+            target_ranges = torch.tensor(target_ranges)
+        if not isinstance(target_mids, torch.Tensor):
+            target_mids = torch.tensor(target_mids)
+        self.target_ranges = target_ranges
+        self.target_mids = target_mids
+
+        # Calculates the normalisation of the output and updates mids and ranges
+        if norm_output:
+            self.get_norm_output()
+
+    def get_norm_output(self, num_patients=None):
+        """Normalises the output"""
+
+        if num_patients is None:
+            num_patients = self.patients_in_RAM
+        indexes = range(sum(self.num_elems_per_patient[:num_patients]))
+        output_sample = torch.zeros((len(indexes), self.num_coefs))
+        for idx in indexes:
+            _, output_sample[idx, :] = self[idx]
+
+        self.target_mids = torch.mean(output_sample, dim=0)
+        self.target_ranges = torch.std(output_sample, dim=0)
+        self.target_ranges[self.target_ranges == 0] = 1
+        return (self.target_mids, self.target_ranges)
 
     def get_input_size(self):
         """Gets the input size"""
