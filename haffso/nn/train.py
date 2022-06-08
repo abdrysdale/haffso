@@ -16,6 +16,82 @@ from torch import nn
 import tqdm
 import h5py
 from loguru import logger
+import hydra
+from omegaconf import DictConfig, OmegaConf
+
+
+class Trainer:
+    """A class to handle the neural network training"""
+
+    def __init__(self, cfg: DictConfig):
+        """
+        Args:
+            cfg (DictConfig) : An omegaconf DictConfig object containing.
+        """
+        self.cfg = cfg
+
+        # Placeholder attributes
+        self.patient_dir_list = []
+
+    def _init_db(self):
+        pass
+
+    def _init_data(self):
+        """Initialises the dataloader"""
+
+        # Makes the model_save_dir if needed
+        os.makedirs(self.cfg.file.save_dir, exist_ok=True)
+
+        data = self.cfg.data
+
+        # Gets a list of patient directories
+        patient_dir_list = np.array(
+            haffso.nn.dataset.get_patient_dir_list(
+                data.path,
+                data.num_patients,
+            )
+        )
+        split_indexes = haffso.nn.dataset.split_data(
+            len(patient_dir_list),
+            split_frac=data.split_frac,
+            seed=data.seed,
+        )
+
+        Dataset = get_dataset_class(data.class_name)
+        dset = haffso.nn.dataset.FourierPressureData(
+            patient_dir_list[split_indexes[0]],
+            mesh_cols=mesh_cols,
+            fields=param_fields,
+            patients_in_RAM=patients_in_RAM,
+            num_coefs=layers[-1],
+        )
+        dataloader = torch.utils.data.DataLoader(
+            dset,
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+        )
+
+
+def get_dataset_class(name):
+    """Returns the dataset class from a given name
+
+    Args:
+        name (str) : The name of the dataset class.
+
+    Returns:
+        dset_class (haffso.nn.dataset class) : The selected dataset class.
+    """
+
+    implimented_classes = {
+        "FourierPressureData": haffso.nn.dataset.FourierPressureData,
+    }
+
+    if name in list(implimented_classes.keys()):
+        return implimented_classes[name]
+    else:
+        logger.error(f"The name {name} has not been assigned to a dataset class yet.")
+        raise NotImplementedError("Dataset class not found")
 
 
 def train_model(
@@ -194,3 +270,14 @@ def get_key(name):
 
     key = f"{name}--{date}--{str(random.randint(0,9999)).zfill(4)}"
     return key
+
+
+@hydra.main(
+    version_base=None, config_path="../../config", config_name="4bif_pres_fourier"
+)
+def run(cfg: DictConfig):
+    print(OmegaConf.to_yaml(cfg))
+
+
+if __name__ == "__main__":
+    run()

@@ -1,0 +1,5 @@
+layers:
+  - 50
+  - 30
+activation: "ReLU"
+dropout_prob: 0
