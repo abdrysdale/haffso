@@ -324,7 +324,7 @@ def train_fn(**kwargs):
         scores[i] = haffso.nn.evaluate.test_model(
             model,
             dataloader_temp,
-            criterion=criterion(),
+            criterion=criterion(loss_weights, density=True),
         )
 
     # Saves the model
