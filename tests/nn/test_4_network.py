@@ -82,6 +82,7 @@ def test_fourier():
     )
 
     ### Using a basis function during training ###
+    # In general this isn't a good idea as backprop has to be done through both models
 
     # Redefines data
     dset = haffso.nn.dataset.FourierPressureData(
