@@ -33,9 +33,6 @@ class Trainer:
         # Placeholder attributes
         self.patient_dir_list = []
 
-    def _init_db(self):
-        pass
-
     def _init_data(self):
         """Initialises the dataloader"""
 
@@ -59,7 +56,7 @@ class Trainer:
 
         # Gets the data loader
         Dataset = get_dataset_class(data.class_name)
-        self.dset = Dataset(
+        dset = Dataset(
             patient_dir_list[split_indexes[0]],
             mesh_cols=data.mesh_cols,
             fields=data.param_fields,
@@ -67,22 +64,46 @@ class Trainer:
             **data.dset_kwargs,
         )
         self.dataloader = torch.utils.data.DataLoader(
-            self.dset,
+            dset,
             batch_size=data.batch_size,
             shuffle=data.shuffle,
             num_workers=data.num_workers,
         )
 
+        # Gets key values
+        data.num_features = dset.get_input_size()
+        data.mid, data.range = dset.get_norm_input()
+        data.output_mid = dset.target_mids
+        data.output_ranges = dset.target_ranges
+
+        # Gets data used
+        data.train_size = len(split_indexes[0])
+        data.cv_size = len(split_indexes[1])
+        data.test_size = len(split_indexes[2])
+
+        data.train_patients = patient_dir_list[split_indexes[0]]
+        data.cv_patients = patient_dir_list[split_indexes[1]]
+        data.test_patients = patient_dir_list[split_indexes[2]]
+
     def _init_model(self):
 
         model = self.cfg.model
+        data = self.cfg.data
 
         # Formats the model layers
-        if model.layers[0] != self.dset.get_input_size():
-            model.layers.insert(0, self.dset.get_input_size())
+        if model.layers[0] != data.num_features:
+            model.layers.insert(0, data.num_features)
 
-        # Normalises model input
-        mids, ranges = self.dset.get_norm_input()
+    def _init_db(self):
+        pass
+
+
+def flat_cfg(cfg):
+    """Flattens a OmegaConf object into a single dictionary"""
+    cfg_flat_dict = pd.json_normalize(
+        OmegaConf.to_container(cfg, resolve=True), sep="-"
+    ).to_dict(orient="records")
+    return cfg_flat_dict
 
 
 def get_dataset_class(name):
@@ -289,6 +310,7 @@ def get_key(name):
 )
 def run(cfg: DictConfig):
     print(OmegaConf.to_yaml(cfg))
+    print(flat_cfg(cfg))
 
 
 if __name__ == "__main__":
