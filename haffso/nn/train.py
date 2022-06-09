@@ -301,8 +301,8 @@ class Trainer:
         self.cfg.train.epochs = return_epochs
 
         # Evaluate the model
-        scores = np.zeros(len(self.split_indexes))
-        for i, indexes in enumerate(self.split_indexes):
+        scores = []
+        for indexes in self.split_indexes:
             dset_temp = haffso.nn.dataset.FourierPressureData(
                 self.patient_dir_list[indexes],
                 mesh_cols=self.cfg.data.mesh_cols,
@@ -319,10 +319,14 @@ class Trainer:
                 num_workers=self.cfg.data.num_workers,
             )
 
-            scores[i] = haffso.nn.evaluate.test_model(
-                model,
-                dataloader_temp,
-                criterion=self.criterion,
+            scores.append(
+                float(
+                    haffso.nn.evaluate.test_model(
+                        model,
+                        dataloader_temp,
+                        criterion=self.criterion,
+                    )
+                )
             )
 
         # Updates the database with the model scores
