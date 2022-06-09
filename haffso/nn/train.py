@@ -44,8 +44,10 @@ class Trainer:
         Args:
             cfg (DictConfig) : An omegaconf DictConfig object containing.
         """
+        OmegaConf.set_struct(cfg, False)
         self.cfg = cfg
         self.orig_cfg = copy.deepcopy(cfg)
+        OmegaConf.set_struct(self.orig_cfg, True)
 
         # Placeholder attributes
         self.patient_dir_list = []
