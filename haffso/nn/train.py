@@ -222,7 +222,14 @@ class Trainer:
         # Adds current stats to database
         self.rowid = self.database.add(flat_cfg(self.cfg, sep=self.sep))
 
-    def load_model(self, query_dict, sort_by="epochs"):
+    def load_model(self, query_dict, not_query_fields=None, sort_by="epochs"):
+
+        # Removes the redundant fields
+        if not_query_fields is not None:
+            restore_removed_dict = {}
+            for field in not_query_fields:
+                restore_removed_dict[field] = query_dict.pop(field)
+
         # Loads the model from the database
         model_dict = flat_cfg(self.cfg.model, sep=self.sep)
         model_dict["activation"] = self.activation
@@ -235,6 +242,12 @@ class Trainer:
             model_class=self.model_class,
         )
 
+        # Restores the removed values
+        if not_query_fields is not None:
+            for field in not_query_fields:
+                if field not in list(stats.keys()):
+                    stats[field] = restore_removed_dict[field]
+
         return model, stats
 
     def run(self):
@@ -246,9 +259,9 @@ class Trainer:
         # Gets the model
         query_dict = flat_cfg(self.orig_cfg, sep=self.sep)
         not_query_fields = [f"train{self.sep}epochs", f"train{self.sep}checkpoint"]
-        for field in not_query_fields:
-            query_dict.pop(field)
-        model, model_dict = self.load_model(query_dict)
+        model, model_dict = self.load_model(
+            query_dict, not_query_fields=not_query_fields
+        )
 
         # Get remain epochs to train
         train_epochs = self.cfg.train.epochs - model_dict[f"train{self.sep}epochs"]
@@ -283,7 +296,7 @@ class Trainer:
         self.cfg.file.model_saved = True
 
         # Get actual epochs trained for
-        if model.train.epochs > train_epochs:
+        if self.cfg.train.epochs > train_epochs:
             return_epochs += model_dict[f"train{self.sep}epochs"]
         self.cfg.train.epochs = return_epochs
 
