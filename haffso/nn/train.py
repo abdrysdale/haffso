@@ -153,9 +153,9 @@ class Trainer:
 
         # Gets key values
         data.num_features = dset.get_input_size()
-        data.mid, data.range = dset.get_norm_input()
-        data.output_mids = dset.target_mids
-        data.output_ranges = dset.target_ranges
+        data.mid, data.range = [item.tolist() for item in dset.get_norm_input()]
+        data.output_mids = dset.target_mids.tolist()
+        data.output_ranges = dset.target_ranges.tolist()
 
         # Gets data used
         data.train_size = len(split_indexes[0])
