@@ -53,7 +53,7 @@ class Trainer:
         self.cfg = cfg
 
         # Sets separator
-        self.sep = "_"
+        self.sep = "__"
 
         # Placeholder attributes
         self.patient_dir_list = []
