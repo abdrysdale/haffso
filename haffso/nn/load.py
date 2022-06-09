@@ -18,7 +18,7 @@ import haffso
 def model_from_database(
     stats_db,
     model_dict,
-    query_fields,
+    query_dict,
     sort_by="epochs",
     model_class=haffso.nn.network.FFNN,
 ):
@@ -30,7 +30,7 @@ def model_from_database(
     Args:
         stats_db (haffso.sql.StatsDB object) : The stats database object.
         model_dict (dict) : The model dictionary of parameters to find.
-        query_fields (list) : The fields to query the database for a match.
+        query_dict (dict) : The dictionary to query the database with.
         sort_by (str) : Selects the top match result sorted by this field.
         model_class (neural network class, optional) : The class of the neural network to load.
             Defaults to haffso.nn.network.FFNN.
@@ -41,7 +41,6 @@ def model_from_database(
 
     model = model_class(**model_dict)
 
-    query_dict = {key: model_dict[key] for key in query_fields}
     results_dict = stats_db.get(query_dict)
     if len(results_dict) > 0:
         top_dict = results_dict[0]
