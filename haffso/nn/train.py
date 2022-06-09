@@ -134,7 +134,7 @@ class Trainer:
         self.split_indexes = split_indexes
 
         # Gets the data loader
-        Dataset = get_from_name(data.class_name, self.dset_classes)
+        Dataset = get_from_name(data.class_name, self.dset_dict)
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
             mesh_cols=data.mesh_cols,
