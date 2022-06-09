@@ -2,6 +2,10 @@
 data:
   path: "/data/VPD_bifurcation/"
   num_patients: 1000
+  split_frac:
+    - 0.8
+    - 0.1
+    - 0.1
   seed: 42
   mesh_cols: 
     - "Length (cm)"
