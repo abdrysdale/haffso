@@ -1,5 +1,53 @@
-b84f92b (HEAD -> main, origin/main) Merge branch 'visual/fourier-data-comparison' Data comparison showed that the Fourier fit has not worked well
-8779599 (origin/visual/fourier-data-comparison) Changed the tolerance
+192ad88 Updated tests to reflect new model loading structure
+381ec97 Formatted scores to a float
+e7cf437 Proper handling of query dict when loading a model
+cc90976 Load model returns query dict rather than model dict
+f0b1687 Updated handling of layers and epochs
+c8255d3 Load directly handles a query dict
+a31d499 Updated separator
+7a27835 Added a separator
+1189887 Renamed data as SQL tables can't start with a number
+b071bb8 Formats lists before passing to the dataset
+84c760e Converts tensors to list for SQL storage
+287ba57 Fixed norm input/output bug
+6cb2f9e Allows self.cfg to be edited in Trainer class
+6bb89f5 Added batch size to config
+35e3d16 Added split fraction to config file
+f788268 Added missing nn_dict argument
+3d35ef1 Fleshed out Trainer todos
+5d01d46 Outlines streamline process
+5087503 Added init database method
+a60b8b7 Added default training values
+d30e56d Moved input normalisation to dataset method
+15b0ac2 Data output normalisation is done internally within dataset class
+c9290f2 Added _init_data method
+8ea3562 Updated hydra configs
+1b4a7e0 Added hydra with some sample configurations
+3bbabfe Updated changelog
+91824cd Merge branch 'feature/fourier-transformation' Added Fourier fits based on Fourier transforms
+0079a09 Added comment explaining why training_basis isn't a good idea
+e687d40 Added Fourier tests, var_change_error for basis training
+e6c2a66 Basis can handle multi-dimensional tensors with one non-singular dimension
+eb830dc Updated notebook save name
+0c460de Added criterion weights to training
+29d492b Added doc strings to weighted loss
+39c59f9 Added a weighted loss
+f9ee64c Added a custom loss function
+ce6cfc2 fourier_fits not supports Numpy and Pytorch
+a5ae7f7 Added torch support to Fourier basis function
+395f303 Updated FourierPressureData class
+bcdec9c Added Fourier transform fit and tests
+9ce5417 Added Fourier data comparison with comparison
+112f136 Explored more examples in an ideal scenario
+2eba952 Updated generate coefficient script
+4daf865 Changed default fit values
+e9fb770 Minor test edits
+05db468 Added more comprehensive tests
+d6e5840 Added handling of a0 coefficient
+1235932 Used Fourier transform to fit coefficients
+b0caffa Updated Fourier function
+b84f92b Merge branch 'visual/fourier-data-comparison' Data comparison showed that the Fourier fit has not worked well
+8779599 Changed the tolerance
 053b560 Added a Fourier training script
 56bebd0 Added command line arguments to function
 e24efdb Added parallel capabilities and increased precision
@@ -45,7 +93,7 @@ f0e5aab Added the visvasc submodule
 4918cd4 Removed compiled documentation
 ab3711a Updated CHANGELOG
 e159fa7 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged between HPC and local repo
-ebb2eb7 (origin/enhance/gpu-support, enhance/gpu-support) Updated test gpu parameters
+ebb2eb7 Updated test gpu parameters
 959fd38 Added a GPU vs CPU comparison training
 49f7056 Better parallelisation of scripts
 8003a36 Added a help script for run and skips running of default command when option is specified
@@ -63,7 +111,7 @@ e07fd6c Changed default run script
 bd65f1a Added a build script
 494584e Changed parameters for tuning
 559573f Reformatted notebooks for new database output
-c319bbe (origin/visual/ill-posed-analysis) Updated ill-posed notebook with conclusions
+c319bbe Updated ill-posed notebook with conclusions
 0d012ca Compared ill-posed model with distributed inputs for full model
 9022da3 Added section on ill-posed training
 0a5edb2 Added ill-posed model analysis
@@ -75,7 +123,7 @@ f8999c8 Minor formatting
 731edf2 Updated CHANGELOG
 bb760e7 Merge branch 'visual/uncertainty-visualisation' Advanced uncertainty quantification of model predictions
 d6ec1e1 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged from HPC
-6bccfcd (origin/visual/uncertainty-visualisation) Added summary plot comparing uncertainty types
+6bccfcd Added summary plot comparing uncertainty types
 cf2b997 Added distribution uncertainty quantification
 3bf73b5 Added smarter uncertainty
 b081279 Added calculation of 95% confidence intervals
@@ -89,7 +137,7 @@ b4bc928 Replaced model loading function
 f65ab59 Updated default data directory
 fe73780 Updated changelog
 bb71156 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged from HPC
-82d742a (origin/advanced_bifurcation_analysis) Added comments throughout
+82d742a Added comments throughout
 34257d4 Removed legacy todo
 e9360a2 Added pandoc support in container
 c85e413 Added inter model comparison
@@ -137,13 +185,13 @@ d9e57a1 Prepared for HPC training
 81bb2e1 Merge branch 'feature/#12-simple-inverse' into 'main'
 63450e1 Inverse training from a simple bifurcation network to predicting Young's Modulus
 a5b2d48 Merge branch 'feature/#11-load-initials' into 'main'
-67134c7 (origin/feature/#11-load-initials) Minor spelling changes
+67134c7 Minor spelling changes
 3d08f99 Ability to pass previous flow and pressure conditions to Solver()
 40538ee Moved bifurcation.py to a notebook add graphs to motivate problem
 7216cfa Added bifurcation data
 6538c95 Removed slow windkessel function
 066ca5a Merge branch 'feature/#10-prototype-vpd' into 'main'
-2b78436 (origin/feature/#10-prototype-vpd) Did some additional training runs on the prototype VPD
+2b78436 Did some additional training runs on the prototype VPD
 b0295b4 Trained 100 patient model
 580d013 Added a bifurcation VPD that only varies Young's modulus
 6bbe024 Merge branch 'feature/#10-prototype-vpd' into 'main'
@@ -152,7 +200,7 @@ b0295b4 Trained 100 patient model
 910e74d Created a VPD on a bifurcation
 c1d904d Created data for a simple bifurcation
 d2f0365 Merge branch 'feature/#9-single_vessel' into 'main'
-a1c2734 (origin/feature/#9-single_vessel) Trained a 10000 epoch model and evaluated the results
+a1c2734 Trained a 10000 epoch model and evaluated the results
 d0c161a Updated models
 4455c9c Added loading patients into RAM rather than high read writes
 40aec59 Fixed scores bug and allowed specifying patients in RAM
@@ -180,7 +228,7 @@ cc3ee8a Updated shell.nix to include docker aliases with mounted data_dir
 b432367 Updated pre-commit hook to include docker testing
 6405c70 Moved development from nix to docker
 904928f Merge branch 'feature/whole-network-predictions' into 'main'
-d609ee3 (origin/feature/whole-network-predictions) Updated evaluate to reflect dataloader implementation
+d609ee3 Updated evaluate to reflect dataloader implementation
 92d9cf9 Updated batch training script
 844810c Saves input headers
 9c936e8 Saves dataset attributes
@@ -192,15 +240,15 @@ ec28fc5 VPD.py lint
 3336e92 Added dataset class for data handling when training
 843d84f Started to add hdf5 to generate full pressures/flows
 460d6bf Ensures poetry dependencies are installed upon using the shell
-aac33b7 (enhance/nix-docker) Merge branch 'enhance/#8-improved-vpd' into 'main'
-0912dfd (origin/enhance/#8-improved-vpd) Added passing of inflow filename to VPD
+aac33b7 Merge branch 'enhance/#8-improved-vpd' into 'main'
+0912dfd Added passing of inflow filename to VPD
 a992988 Added inflow generation with FS for use in VPD
 e1a5aeb Added a simple Fourier series heart model for inflow
 eec983f Added Z, R and C variance
 0b48096 Changed STDEV to 0 to ensure non-terminal vessels always have -ve values
 3745ec9 Added Z, R and C standard deviations
 25b2a43 Merge branch 'feature/nn_solver' into 'main'
-1395d94 (origin/feature/nn_solver) Merge branch 'feature/nn_solver' of gitlab.com:abdrysdale/ffr-cfd into feature/nn_solver
+1395d94 Merge branch 'feature/nn_solver' of gitlab.com:abdrysdale/ffr-cfd into feature/nn_solver
 9436c13 Fixed parameter sweep errors
 7b5c31f Updated param tune sbatch script to be 0 indexes
 0585675 Removed split fraction and set default n_task
@@ -210,7 +258,7 @@ ad75211 Moved top attribution scores into evaluate functions
 258c0e7 Created a hyperparameter tuning script
 a786562 Added ability to create combinations of parameters for tuning
 78babea Merge branch 'feature/nn_solver' of gitlab.com:abdrysdale/ffr-cfd into feature/nn_solver Merge from sunbird
-d843a5b (origin/feature/compare_NN_to_physics) Updated model stats
+d843a5b Updated model stats
 c5ea1d2 Added model comparison and explainable attributes
 05222cf Added linear networks if no hidden layers are passed
 a9e29a9 Added sbatch prep data script
@@ -250,7 +298,7 @@ fa3c3ae Converts to hdf5 instead of csv
 fb2594e Converts to hdf5 instead of csv
 cea0c3e Changed VPD to output 1 cardiac cycle
 3f89f73 Merge branch 'feature/get_csv_from_vpd_dirs' into 'main'
-82872f6 (origin/feature/get_csv_from_vpd_dirs) converts VPD dirs into a csv file
+82872f6 converts VPD dirs into a csv file
 b335e64 Merge branch 'enhance/optimise_for_hpc' into 'main'
 e9e403f Added batch generation of VPD
 089c7f4 Manually added missing packages when building containers
@@ -268,7 +316,7 @@ b9beebb Added (simple) virtual patient databse capabilities
 fe1aec6 Merge branch 'feature/#5-heart-model' into 'main'
 93cc66c Feature/#5 heart model
 4995888 Merge branch 'docs/update-documentation' into 'main'
-0310a64 (origin/docs/update-documentation) Updated documentation
+0310a64 Updated documentation
 f10988e Updated hooks
 315df67 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged
 dfd3070 Fixed table formatting in CONTRIBUTING
@@ -389,7 +437,7 @@ f229bf3 Updated logging.
 afb7811 Updated variable description and module layout.
 7aee0dc Removed untitled file. Seemed to be for testing.
 3c24b75 Updated shell and dependencies. Updated Lagrange function descriptions.
-fb3a85f (origin/profiling) Added profiler script.
+fb3a85f Added profiler script.
 09d91be Minor change to output messages.
 cda8197 Added docstring to allelem
 1b0d51c Updated docstrings and changed dN to DaughterN.
