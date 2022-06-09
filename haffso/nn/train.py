@@ -4,6 +4,7 @@
 # Python Imports
 import os
 import sys
+import time
 import datetime
 import re
 import random
@@ -50,6 +51,9 @@ class Trainer:
         self.orig_cfg = copy.deepcopy(cfg)
         OmegaConf.set_struct(cfg, False)
         self.cfg = cfg
+
+        # Sets separator
+        self.sep = "_"
 
         # Placeholder attributes
         self.patient_dir_list = []
@@ -208,7 +212,7 @@ class Trainer:
         file = self.cfg.file
 
         # Creates the database
-        table_dict = get_table_dict(flat_cfg(self.cfg))
+        table_dict = get_table_dict(flat_cfg(self.cfg, sep=self.sep))
         self.database = haffso.nn.evaluate.StatsDB(
             file.database,
             table_name=file.name,
@@ -216,11 +220,11 @@ class Trainer:
         )
 
         # Adds current stats to database
-        self.rowid = self.database.add(flat_cfg(self.cfg))
+        self.rowid = self.database.add(flat_cfg(self.cfg, sep=self.sep))
 
     def load_model(self, query_dict, sort_by="epochs"):
         # Loads the model from the database
-        model_dict = flat_cfg(self.cfg.model)
+        model_dict = flat_cfg(self.cfg.model, sep=self.sep)
         model_dict["activation"] = self.activation
         model_dict.pop("class_name")
         model, stats = haffso.nn.load.model_from_database(
@@ -240,20 +244,21 @@ class Trainer:
         )
 
         # Gets the model
-        query_dict = flat_cfg(self.orig_cfg)
-        not_query_fields = ["train-epochs", "train-checkpoint"]
+        query_dict = flat_cfg(self.orig_cfg, sep=self.sep)
+        not_query_fields = [f"train{self.sep}epochs", f"train{self.sep}checkpoint"]
         for field in not_query_fields:
             query_dict.pop(field)
         model, model_dict = self.load_model(query_dict)
 
         # Get remain epochs to train
-        train_epochs = model.train.epochs - model_dict["train-epochs"]
+        train_epochs = model.train.epochs - model_dict[f"train{self.sep}epochs"]
         if train_epochs < 1:
-            train_epochs = epochs
+            train_epochs = self.cfg.train.epochs
         else:
             logger.info(f"Loading model from checkpoint:\n{model_dict}")
             shutil.copy(
-                model_dict["file-running_loss_path"], self.cfg.file.running_loss_path
+                model_dict[f"file{self.sep}running_loss_path"],
+                self.cfg.file.running_loss_path,
             )
 
         # Starts training timer
@@ -279,7 +284,7 @@ class Trainer:
 
         # Get actual epochs trained for
         if model.train.epochs > train_epochs:
-            return_epochs += model_dict["train-epochs"]
+            return_epochs += model_dict[f"train{self.sep}epochs"]
         self.cfg.train.epochs = return_epochs
 
         # Evaluate the model
@@ -311,15 +316,15 @@ class Trainer:
         self.cfg.train.train_score = scores[0]
         self.cfg.train.cv_score = scores[1]
         self.cfg.train.test_score = scores[2]
-        self.database.update(self.rowid, flat_cfg(self.cfg))
+        self.database.update(self.rowid, flat_cfg(self.cfg, sep=self.sep))
 
         return True
 
 
-def flat_cfg(cfg):
+def flat_cfg(cfg, sep="/"):
     """Flattens a OmegaConf object into a single dictionary"""
     cfg_flat_dict = pd.json_normalize(
-        OmegaConf.to_container(cfg, resolve=True), sep="-"
+        OmegaConf.to_container(cfg, resolve=True), sep=sep
     ).to_dict(orient="records")[0]
     return cfg_flat_dict
 
