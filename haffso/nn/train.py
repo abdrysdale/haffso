@@ -251,9 +251,7 @@ class Trainer:
         model, model_dict = self.load_model(query_dict)
 
         # Get remain epochs to train
-        train_epochs = (
-            self.cfg.model.train.epochs - model_dict[f"train{self.sep}epochs"]
-        )
+        train_epochs = self.cfg.train.epochs - model_dict[f"train{self.sep}epochs"]
         if train_epochs < 1:
             train_epochs = self.cfg.train.epochs
         else:

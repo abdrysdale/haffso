@@ -50,6 +50,6 @@ def model_from_database(
         model.load_state_dict(torch.load(f"/app/{top_dict['model_path']}"))
     else:
         logger.warning("No model found, treating as a new model")
-        top_dict = model_dict
+        top_dict = query_dict
 
     return model, top_dict
