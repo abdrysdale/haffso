@@ -108,7 +108,12 @@ def test_model_loading():
     stats_db = haffso.nn.evaluate.StatsDB(
         db_path, table_name=model_name, table_dict=table_dict
     )
-    stats = {
+    model_dict = {
+        "input_size": input_size,
+        "output_size": output_size,
+    }
+
+    query_dict = {
         "model_path": model_path,
         "dset_size": dset_size,
         "input_size": input_size,
@@ -119,23 +124,15 @@ def test_model_loading():
         "learning_rate": learning_rate,
         "running_loss": running_loss_path,
     }
-    query_fields = [
-        "dset_size",
-        "input_size",
-        "output_size",
-        "loss",
-        "optim",
-        "learning_rate",
-    ]
 
     model, stats = haffso.nn.load.model_from_database(
         stats_db,
-        stats,
-        query_fields,
+        model_dict,
+        query_dict,
         sort_by="epochs",
         model_class=TestNetwork,
     )
-    rowid = stats_db.add(stats)
+    _ = stats_db.add(stats)
 
     # Should be equal as this is a new model
     assert epochs - stats["epochs"] == 0
@@ -162,8 +159,8 @@ def test_model_loading():
     )
     model, stats = haffso.nn.load.model_from_database(
         stats_db,
-        stats,
-        query_fields,
+        model_dict,
+        query_dict,
         sort_by="epochs",
         model_class=TestNetwork,
     )
