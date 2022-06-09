@@ -1,10 +1,10 @@
 defaults:
-  - data: 4bif_test
+  - data: bif4_test
   - model: fourier_pres
   - train: test
   - _self_
 
 file:
-  name: "4bif_pres_fourier_test"
+  name: "bif4_pres_fourier_test"
   save_dir: "/app/data/models/${file.name}"
   database: "/app/data/models/${file.name}.sqlite3"

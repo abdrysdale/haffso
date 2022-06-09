@@ -212,11 +212,11 @@ class Trainer:
         self.database = haffso.nn.evaluate.StatsDB(
             file.database,
             table_name=file.name,
-            table_dict=get_table_dict,
+            table_dict=table_dict,
         )
 
         # Adds current stats to database
-        self.rowid = database.add(flat_cfg(self.cfg))
+        self.rowid = self.database.add(flat_cfg(self.cfg))
 
     def load_model(self, query_dict, sort_by="epochs"):
         # Loads the model from the database
@@ -241,19 +241,19 @@ class Trainer:
 
         # Gets the model
         query_dict = flat_cfg(self.orig_cfg)
-        not_query_fields = ["train_epochs", "train_checkpoint"]
+        not_query_fields = ["train-epochs", "train-checkpoint"]
         for field in not_query_fields:
             query_dict.pop(field)
         model, model_dict = self.load_model(query_dict)
 
         # Get remain epochs to train
-        train_epochs = model.train.epochs - model_dict["train_epochs"]
+        train_epochs = model.train.epochs - model_dict["train-epochs"]
         if train_epochs < 1:
             train_epochs = epochs
         else:
             logger.info(f"Loading model from checkpoint:\n{model_dict}")
             shutil.copy(
-                model_dict["file_running_loss_path"], self.cfg.file.running_loss_path
+                model_dict["file-running_loss_path"], self.cfg.file.running_loss_path
             )
 
         # Starts training timer
@@ -279,7 +279,7 @@ class Trainer:
 
         # Get actual epochs trained for
         if model.train.epochs > train_epochs:
-            return_epochs += model_dict["train_epochs"]
+            return_epochs += model_dict["train-epochs"]
         self.cfg.train.epochs = return_epochs
 
         # Evaluate the model
@@ -289,7 +289,7 @@ class Trainer:
                 self.patient_dir_list[indexes],
                 mesh_cols=self.cfg.data.mesh_cols,
                 fields=self.cfg.data.param_fields,
-                patients_in_RAM=self.data.patients_in_ram,
+                patients_in_RAM=self.cfg.data.patients_in_ram,
                 target_mids=self.cfg.data.output_mids,
                 target_ranges=self.cfg.data.output_ranges,
                 **self.cfg.data.dset_kwargs,
