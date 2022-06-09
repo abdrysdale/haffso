@@ -658,7 +658,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         """Normalises the output"""
 
         if num_patients is None:
-            num_patients = self.patients_in_RAM
+            num_patients = len(self.patient_dir_list)
         indexes = range(sum(self.num_elems_per_patient[:num_patients]))
         output_sample = torch.zeros((len(indexes), self.num_coefs))
         for idx in indexes:
@@ -672,7 +672,7 @@ class FourierPressureData(torch.utils.data.Dataset):
     def get_norm_input(self, num_patients=None):
         """Gets the normalisation of the input"""
         if num_patients is None:
-            num_patients = self.patients_in_RAM
+            num_patients = len(self.patient_dir_list)
         indexes = range(num_patients)
         input_sample = torch.zeros((len(indexes), self.get_input_size()))
         for idx in indexes:
