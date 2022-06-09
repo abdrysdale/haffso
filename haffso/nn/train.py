@@ -20,6 +20,7 @@ import tqdm
 import h5py
 from loguru import logger
 import hydra
+import omegaconf
 from omegaconf import DictConfig, OmegaConf
 
 # Local imports
@@ -44,10 +45,11 @@ class Trainer:
         Args:
             cfg (DictConfig) : An omegaconf DictConfig object containing.
         """
+
+        # Allows manipulation of the cofig whilst preserving a copy of the original config
+        self.orig_cfg = copy.deepcopy(cfg)
         OmegaConf.set_struct(cfg, False)
         self.cfg = cfg
-        self.orig_cfg = copy.deepcopy(cfg)
-        OmegaConf.set_struct(self.orig_cfg, True)
 
         # Placeholder attributes
         self.patient_dir_list = []
@@ -80,6 +82,7 @@ class Trainer:
         self.activation_dict = activation_dict
 
         # Initialises features
+        self._init_file()
         self._init_data()
         self._init_model()
         self._init_train()
@@ -139,8 +142,8 @@ class Trainer:
         Dataset = get_from_name(data.class_name, self.dset_dict)
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
-            mesh_cols=data.mesh_cols,
-            fields=data.param_fields,
+            mesh_cols=OmegaConf.to_container(data.mesh_cols),
+            fields=OmegaConf.to_container(data.param_fields),
             patients_in_RAM=data.patients_in_ram,
             **data.dset_kwargs,
         )
@@ -336,7 +339,7 @@ def get_table_dict(cfg_flat_dict):
         else:
             _type = "TEXT"
 
-        table_dict[key] = _value
+        table_dict[key] = _type
 
     return table_dict
 
