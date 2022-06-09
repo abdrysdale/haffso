@@ -37,6 +37,7 @@ class Trainer:
         dset_dict=None,
         optim_dict=None,
         criterion_dict=None,
+        nn_dict=None,
         activation_dict=None,
     ):
         """
