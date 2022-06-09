@@ -3,9 +3,12 @@
 
 # Python Imports
 import os
+import sys
 import datetime
 import re
 import random
+import copy
+import shutil
 
 # Module imports
 import numpy as np
@@ -19,19 +22,65 @@ from loguru import logger
 import hydra
 from omegaconf import DictConfig, OmegaConf
 
+# Local imports
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_DIR)
+import haffso
+
 
 class Trainer:
     """A class to handle the neural network training"""
 
-    def __init__(self, cfg: DictConfig):
+    def __init__(
+        self,
+        cfg: DictConfig,
+        dset_dict=None,
+        optim_dict=None,
+        criterion_dict=None,
+        activation_dict=None,
+    ):
         """
         Args:
             cfg (DictConfig) : An omegaconf DictConfig object containing.
         """
         self.cfg = cfg
+        self.orig_cfg = copy.deepcopy(cfg)
 
         # Placeholder attributes
         self.patient_dir_list = []
+
+        # Defines the supported classes/objects
+        if dset_dict is None:
+            dset_dict = {
+                "FourierPressureData": haffso.nn.dataset.FourierPressureData,
+            }
+        self.dset_dict = dset_dict
+        if optim_dict is None:
+            optim_dict = {
+                "adam": torch.optim.Adam,
+            }
+        self.optim_dict = optim_dict
+        if criterion_dict is None:
+            criterion_dict = {
+                "mse": torch.nn.MSELoss,
+            }
+        self.criterion_dict = criterion_dict
+        if nn_dict is None:
+            nn_dict = {
+                "FourierNet": haffso.nn.network.FourierNet,
+            }
+        self.nn_dict = nn_dict
+        if activation_dict is None:
+            activation_dict = {
+                "ReLU": torch.nn.ReLU,
+            }
+        self.activation_dict = activation_dict
+
+        # Initialises features
+        self._init_data()
+        self._init_model()
+        self._init_train()
+        self._init_database()
 
     def _init_file(self):
 
@@ -75,14 +124,16 @@ class Trainer:
                 data.num_patients,
             )
         )
+        self.patient_dir_list = patient_dir_list
         split_indexes = haffso.nn.dataset.split_data(
             len(patient_dir_list),
             split_frac=data.split_frac,
             seed=data.seed,
         )
+        self.split_indexes = split_indexes
 
         # Gets the data loader
-        Dataset = get_dataset_class(data.class_name)
+        Dataset = get_from_name(data.class_name, self.dset_classes)
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
             mesh_cols=data.mesh_cols,
@@ -100,7 +151,7 @@ class Trainer:
         # Gets key values
         data.num_features = dset.get_input_size()
         data.mid, data.range = dset.get_norm_input()
-        data.output_mid = dset.target_mids
+        data.output_mids = dset.target_mids
         data.output_ranges = dset.target_ranges
 
         # Gets data used
@@ -125,14 +176,20 @@ class Trainer:
             model.layers.insert(0, data.num_features)
 
         # Gets the model class
+        self.model_class = get_from_name(model.class_name, self.nn_dict)
+
+        # Gets the activation function
+        self.activation = get_from_name(model.activation, self.activation_dict)
 
     def _init_train(self):
 
         train = self.cfg.train
 
         # Gets the optimiser
+        self.optim = get_from_name(train.optim, self.optim_dict)
 
         # Gets the criterion
+        self.criterion = get_from_name(train.criterion, self.criterion_dict)()
 
         # Placeholders for training score and time
         train.train_score = 1e9
@@ -153,39 +210,111 @@ class Trainer:
         )
 
         # Adds current stats to database
-        database.add(flat_cfg(self.cfg))
+        self.rowid = database.add(flat_cfg(self.cfg))
+
+    def load_model(self, query_dict, sort_by="epochs"):
+        # Loads the model from the database
+        model_dict = flat_cfg(self.cfg.model)
+        model_dict["activation"] = self.activation
+        model_dict.pop("class_name")
+        model, stats = haffso.nn.load.model_from_database(
+            self.database,
+            model_dict,
+            query_dict,
+            sort_by=sort_by,
+            model_class=self.model_class,
+        )
+
+        return model, stats
 
     def run(self):
+        logger.debug(
+            "Running the model with the following config:\n"
+            f"{OmegaConf.to_yaml(self.cfg, resolve=True)}"
+        )
 
-        self._init_data()
-        self._init_model()
-        self._init_train()
-        self._init_database()
-
-        # Loads the model from the database
+        # Gets the model
+        query_dict = flat_cfg(self.orig_cfg)
+        not_query_fields = ["train_epochs", "train_checkpoint"]
+        for field in not_query_fields:
+            query_dict.pop(field)
+        model, model_dict = self.load_model(query_dict)
 
         # Get remain epochs to train
+        train_epochs = model.train.epochs - model_dict["train_epochs"]
+        if train_epochs < 1:
+            train_epochs = epochs
+        else:
+            logger.info(f"Loading model from checkpoint:\n{model_dict}")
+            shutil.copy(
+                model_dict["file_running_loss_path"], self.cfg.file.running_loss_path
+            )
 
         # Starts training timer
+        start_time = time.time()
 
         # Trains (with checkpoints)
+        model, return_epochs = train_model(
+            model,
+            self.dataloader,
+            criterion=self.criterion,
+            learning_rate=self.cfg.train.learning_rate,
+            epochs=train_epochs,
+            tol=self.cfg.train.tolerance,
+            optim=self.optim,
+            loss_path=self.cfg.file.running_loss_path,
+        )
+        end_time = time.time()
+        self.cfg.train.train_time = end_time - start_time
 
         # Saves the model
         torch.save(model.state_dict(), self.cfg.file.model_path)
         self.cfg.file.model_saved = True
 
         # Get actual epochs trained for
+        if model.train.epochs > train_epochs:
+            return_epochs += model_dict["train_epochs"]
+        self.cfg.train.epochs = return_epochs
 
         # Evaluate the model
+        scores = np.zeros(len(self.split_indexes))
+        for i, indexes in enumerate(self.split_indexes):
+            dset_temp = haffso.nn.dataset.FourierPressureData(
+                self.patient_dir_list[indexes],
+                mesh_cols=self.cfg.data.mesh_cols,
+                fields=self.cfg.data.param_fields,
+                patients_in_RAM=self.data.patients_in_ram,
+                target_mids=self.cfg.data.output_mids,
+                target_ranges=self.cfg.data.output_ranges,
+                **self.cfg.data.dset_kwargs,
+            )
+            dataloader_temp = torch.utils.data.DataLoader(
+                dset_temp,
+                batch_size=self.cfg.data.batch_size,
+                shuffle=self.cfg.data.shuffle,
+                num_workers=self.cfg.data.num_workers,
+            )
+
+            scores[i] = haffso.nn.evaluate.test_model(
+                model,
+                dataloader_temp,
+                criterion=self.criterion,
+            )
 
         # Updates the database with the model scores
+        self.cfg.train.train_score = scores[0]
+        self.cfg.train.cv_score = scores[1]
+        self.cfg.train.test_score = scores[2]
+        self.database.update(self.rowid, flat_cfg(self.cfg))
+
+        return True
 
 
 def flat_cfg(cfg):
     """Flattens a OmegaConf object into a single dictionary"""
     cfg_flat_dict = pd.json_normalize(
         OmegaConf.to_container(cfg, resolve=True), sep="-"
-    ).to_dict(orient="records")
+    ).to_dict(orient="records")[0]
     return cfg_flat_dict
 
 
@@ -209,22 +338,21 @@ def get_table_dict(cfg_flat_dict):
     return table_dict
 
 
-def get_dataset_class(name):
-    """Returns the dataset class from a given name
+def get_from_name(name, obj_dict):
+    """Returns the object from obj_dict from a given name
 
     Args:
-        name (str) : The name of the dataset class.
+        name (str) : The name of the object in the config files.
+        obj_dict (dict) : Dictionary of the format { "name_1" : object_1, ... }
+            If name in obj_dict, will return the corresponding object.
+            Else, raises a NotImplementedError.
 
     Returns:
-        dset_class (haffso.nn.dataset class) : The selected dataset class.
+        obj (object) : The selected object/class.
     """
 
-    implimented_classes = {
-        "FourierPressureData": haffso.nn.dataset.FourierPressureData,
-    }
-
-    if name in list(implimented_classes.keys()):
-        return implimented_classes[name]
+    if name in list(obj_dict.keys()):
+        return obj_dict[name]
     else:
         logger.error(f"The name {name} has not been assigned to a dataset class yet.")
         raise NotImplementedError("Dataset class not found")
@@ -412,8 +540,9 @@ def get_key(name):
     version_base=None, config_path="../../config", config_name="4bif_pres_fourier"
 )
 def run(cfg: DictConfig):
-    print(OmegaConf.to_yaml(cfg))
-    print(flat_cfg(cfg))
+    logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
+    trainer = Trainer(cfg)
+    trainer.run()
 
 
 if __name__ == "__main__":
