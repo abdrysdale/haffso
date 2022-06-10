@@ -2,6 +2,10 @@
 
 #! /usr/bin/env py
 
+# Python imports
+import os
+import sys
+
 # Module imports
 import numpy as np
 import pandas as pd
@@ -10,32 +14,95 @@ import matplotlib.pyplot as plt
 import skimage.filters
 from loguru import logger
 
+# Local imports
+BASE_DIR = os.path.dirname(os.getcwd())
+sys.path.append(BASE_DIR)
+import haffso
 
-def fourier_series(x, a, b, w):
-    """Generates a Fourier Series
+
+def heart_fit(data, t, num_pulse_coefs=10, num_notch_coefs=4, tol=1e-2):
+    """Fits coefficients to a heart signal
 
     Args:
-        x (ndarray) : A 1D numpy array.
-        a (list) : A list of the cosine coefficients from a0 to aN.
-        b (list) : A list of the sine coefficients from b1 to bN.
-        w (float) : Angular frequency.
+        data (ndarray) : 1D transient signal.
+        t (ndarray) : Time axis.
+        num_pulse_coefs (int, optional) : Number of Fourier series coefficients to fit to the
+            signal pulse.
+            Defaults to 10.
+        num_notch_coefs (int, optional) : Number of Fourier series coefficients to fit to the
+            signal notch.
+            Defaults to 4.
+        tol (float, optional) : Signal values bellow this magnitude are assumed to be zero.
 
     Returns:
-        y (ndarray) : The Fourier series evaluated at x.
+        fit (dict) : A dictionary consisting of:
+            {
+                "delay" : delay_before_start_of_pulse,
+                "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
+                "notch" : [notch_duration, notch_fitted_fourier_coefficients],
+            }
+
     """
+    # Delay
+    delay_end = np.argmax(np.abs(data) >= tol)
+    delay_dur = t[delay_end]
 
-    # Initialises output array
-    y = np.zeros(x.size)
+    # Pulse
+    pulse_end = delay_end + np.argmax(data[delay_end:] <= tol)
+    pulse_dur = t[pulse_end] - t[delay_end]
+    pulse_coefs = haffso.basis.get_fourier_fit(
+        data[delay_end:pulse_end], max_coefs=num_pulse_coefs
+    )
 
-    # Adds the other coefficients
-    for i in range(len(a)):
+    # Notch
+    notch_end = data.size - np.argmax(np.flip(np.abs(data)) >= tol)
+    notch_dur = t[notch_end] - t[pulse_end]
+    notch_coefs = haffso.basis.get_fourier_fit(
+        -data[pulse_end:notch_end],
+        max_coefs=num_notch_coefs,
+    )
 
-        if i == 0:
-            y += a[0]
-        else:
-            y += a[i] * np.cos(i * x * w) + b[i - 1] * np.sin(i * x * w)
+    fit = {
+        "delay": delay_dur,
+        "pulse": [pulse_dur, pulse_coefs],
+        "notch": [notch_dur, notch_coefs],
+    }
+    return fit
 
-    return y
+
+def heart_signal_from_fit(fit_tuple, t, sigma=0):
+
+    # Unpacks fit coefficients and gets end points of each section
+    delay_dur, [pulse_dur, pulse_coefs], [notch_dur, notch_coefs] = fit_tuple
+
+    delay_end = np.argmin(np.abs(t - delay_dur))
+    pulse_end = np.argmin(np.abs(t - (delay_dur + pulse_dur)))
+    notch_end = np.argmin(np.abs(t - (delay_dur + pulse_dur + notch_dur)))
+
+    if notch_end - pulse_end < len(notch_coefs):
+        notch_end = pulse_end + len(notch_coefs)
+
+    # Intialises the signal
+    signal = np.zeros(t.size)
+
+    # Adds the pulse
+    signal[delay_end:pulse_end] = haffso.basis.fourier(
+        pulse_coefs, t[delay_end:pulse_end]
+    )
+
+    # Smooths the pulse decline
+    pulse_peak = np.argmax(signal[delay_end:pulse_end])
+    signal[pulse_peak:pulse_end] = scipy.ndimage.gaussian_filter(
+        signal[pulse_peak:pulse_end],
+        sigma=sigma,
+    )
+
+    # Adds the notch
+    signal[pulse_end:notch_end] = -haffso.basis.fourier(
+        notch_coefs, t[pulse_end:notch_end]
+    )
+
+    return signal
 
 
 def gen_inflow(a, b, w, heart_rate):
