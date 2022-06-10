@@ -9,6 +9,7 @@ import sys
 # Module imports
 import numpy as np
 import pandas as pd
+import scipy.ndimage
 import matplotlib
 import matplotlib.pyplot as plt
 import skimage.filters
@@ -20,7 +21,143 @@ sys.path.append(BASE_DIR)
 import haffso
 
 
-def heart_fit(data, t, num_pulse_coefs=10, num_notch_coefs=4, tol=1e-2):
+class AortaInflow:
+    def __init__(self, inflow_file, group="inflow", num_coefs=20):
+
+        # Reads in Aorta Inflow values
+        self.flow_data = []
+        with h5py.File(inflow_file, "r") as file:
+
+            # Flow
+            group = file.get(group)
+            for item in group.items():
+                self.flow_data.append(np.array(item))
+
+            # Sigma
+            self.sigma = np.array(file.get("sigma"))
+
+            # Notch sharpening
+            self.notch_sharp = np.array(file.get("notch_sharp"))
+
+        self.num_coefs = num_coefs
+        self._get_fit_dist(num_coefs=num_coefs)
+
+    def _get_fit_dist(self, num_coefs=20):
+
+        # Defines the arrays
+        delay_dur_ary = np.zeros((1, len(self.flow_data)))
+        pulse_dur_ary = np.zeros((1, len(self.flow_data)))
+        pulse_coef_ary = np.zeros((num_coefs, len(self.flow_data)))
+
+        # Gets the fits
+        for i, data in enumerate(self.flow_data):
+            t = np.linspace(0, 1, num=len(data))
+            fit = heart_fit(data, t, num_pulse_coefs=num_coefs)
+
+            delay_dur_ary[0, i] = fit["delay"]
+            pulse_dur_ary[0, i] = fit["pulse"][0]
+            pulse_coef_ary[:, i] = fit["pulse"][1]
+
+        self.fit_dist = {
+            "delay": delay_dur_ary,
+            "pulse": [pulse_dur_ary, pulse_coef_ary],
+        }
+
+        return self.fit_dist
+
+    def gen_synthetic_fit(
+        self,
+        seed=None,
+        num_coefs=None,
+        scale=10,
+    ):
+        """Generates a synthetic fit to a heart signal
+
+        Args:
+            seed (int, optional) : Seed used for reproducibility.
+                Defaults to None.
+            num_coefs (int) : Number of coefficients to fit.
+                If None, will used the internal attribute self.num_coefs.
+                Defaults to None.
+            scale (float, optional) : Value are obtain from a Gaussian distribution with a
+                standard deviation of abs(u/scale) where u is the mean.
+                Defaults to 10.
+
+        Returns:
+            fit (dict) : A dictionary consisting of:
+                {
+                    "delay" : delay_before_start_of_pulse,
+                    "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
+                }
+        """
+
+        if num_coefs is None:
+            num_coefs = self.num_coefs
+        elif num_coefs != self.num_coefs:
+            self._get_fit_dist(num_coefs=num_coefs)
+
+        rng = np.random.default_rng(seed)
+
+        num_orig_signals = len(self.flow_data)
+        delay_idx = rng.integers(0, num_orig_signals)
+        pulse_idx = rng.integers(0, num_orig_signals)
+        pulse_coef_idx = rng.integers(0, num_orig_signals)
+
+        def get_rand(ary, idx, scale=scale):
+            num = rng.normal(ary[idx], np.abs(ary[idx] / scale))
+            return num
+
+        delay_dur = get_rand(self.fit_dist["delay"][0, :], delay_idx)
+        pulse_dur = get_rand(self.fit_dist["pulse"][0][0, :], pulse_idx)
+
+        pulse_coef = np.zeros(num_coefs)
+        for i in range(num_coefs):
+            pulse_coef[i] = get_rand(self.fit_dist["pulse"][1][i, :], pulse_coef_idx)
+
+        fit = {
+            "delay": delay_dur,
+            "pulse": [pulse_dur, pulse_coef],
+        }
+
+        return fit
+
+    def gen_synthetic_signal(
+        self, period=1, num=100, sigma=None, notch_sharp=None, **kwargs
+    ):
+        """Generates a synthetic aorta inflow signal
+
+        Args:
+            period (float, optional) : Duration of the period (s). Defaults to 1.
+            num (int, optional) : Number of time steps.
+            sigma (float, optional) : Standard deviation for Gaussian kernel applied to pulse
+                after pulse peak. If None, will use the attribute self.sigma.
+                Defaults to None.
+            notch_sharp (float, optional) : Notch sharpening coefficient.
+                If None, will use the attribute self.notch_sharp.
+                Defaults to None.
+            **kwargs passed to self.gen_synthetic_fit()
+
+        Returns:
+            signal (ndarray) : 1D transient heart outlet flow signal.
+        """
+
+        # Checks values
+        if sigma is None:
+            sigma = self.sigma
+        if notch_sharp is None:
+            notch_sharp = self.notch_sharp
+
+        # Generates a fit
+        fit = self.gen_synthetic_fit(**kwargs)
+
+        # Gets a signal from a fit
+        t = np.linspace(0, period, num=num)
+        signal = heart_signal_from_fit(fit, t, sigma=sigma, notch_sharp=notch_sharp)
+
+        return signal
+
+
+def heart_fit(data, t, num_pulse_coefs=20, tol=1e-2):
     """Fits coefficients to a heart signal
 
     Args:
@@ -29,9 +166,6 @@ def heart_fit(data, t, num_pulse_coefs=10, num_notch_coefs=4, tol=1e-2):
         num_pulse_coefs (int, optional) : Number of Fourier series coefficients to fit to the
             signal pulse.
             Defaults to 10.
-        num_notch_coefs (int, optional) : Number of Fourier series coefficients to fit to the
-            signal notch.
-            Defaults to 4.
         tol (float, optional) : Signal values bellow this magnitude are assumed to be zero.
 
     Returns:
@@ -39,7 +173,6 @@ def heart_fit(data, t, num_pulse_coefs=10, num_notch_coefs=4, tol=1e-2):
             {
                 "delay" : delay_before_start_of_pulse,
                 "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
-                "notch" : [notch_duration, notch_fitted_fourier_coefficients],
             }
 
     """
@@ -48,41 +181,46 @@ def heart_fit(data, t, num_pulse_coefs=10, num_notch_coefs=4, tol=1e-2):
     delay_dur = t[delay_end]
 
     # Pulse
-    pulse_end = delay_end + np.argmax(data[delay_end:] <= tol)
+    pulse_end = data.size - np.argmax(np.flip(data) <= -tol)
     pulse_dur = t[pulse_end] - t[delay_end]
     pulse_coefs = haffso.basis.get_fourier_fit(
         data[delay_end:pulse_end], max_coefs=num_pulse_coefs
     )
 
-    # Notch
-    notch_end = data.size - np.argmax(np.flip(np.abs(data)) >= tol)
-    notch_dur = t[notch_end] - t[pulse_end]
-    notch_coefs = haffso.basis.get_fourier_fit(
-        -data[pulse_end:notch_end],
-        max_coefs=num_notch_coefs,
-    )
-
     fit = {
         "delay": delay_dur,
         "pulse": [pulse_dur, pulse_coefs],
-        "notch": [notch_dur, notch_coefs],
     }
     return fit
 
 
-def heart_signal_from_fit(fit_dict, t, sigma=0):
+def heart_signal_from_fit(fit_dict, t, sigma=0, notch_sharp=1, tol=1e-2):
+    """Gets a heart signal from a fit
+
+    Args:
+        fit_dict (dict) : A dictionary containing:
+            {
+                "delay" : delay_before_start_of_pulse,
+                "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
+            }
+        t (ndarray) : Time axis.
+        sigma (float, optional) : Standard deviation of Gaussian filter kernel applied to the
+            post peak pulse. Defaults to 0.
+        notch_sharp (float, optional) : Sharpens the notch by applying:
+            notch_sharp * sin([0, ..., pi]) in the region of the notch.
+            Defaults to 1.
+        tol (float, optional) : Flow values below this magnitude are taken to be zero.
+
+    Returns:
+        signal (ndarray) : A 1D transient heart flow signal.
+    """
 
     # Unpacks fit coefficients and gets end points of each section
     delay_dur = fit_dict["delay"]
     [pulse_dur, pulse_coefs] = fit_dict["pulse"]
-    [notch_dur, notch_coefs] = fit_dict["notch"]
 
     delay_end = np.argmin(np.abs(t - delay_dur))
     pulse_end = np.argmin(np.abs(t - (delay_dur + pulse_dur)))
-    notch_end = np.argmin(np.abs(t - (delay_dur + pulse_dur + notch_dur)))
-
-    if notch_end - pulse_end < len(notch_coefs):
-        notch_end = pulse_end + len(notch_coefs)
 
     # Intialises the signal
     signal = np.zeros(t.size)
@@ -99,9 +237,20 @@ def heart_signal_from_fit(fit_dict, t, sigma=0):
         sigma=sigma,
     )
 
-    # Adds the notch
-    signal[pulse_end:notch_end] = -haffso.basis.fourier(
-        notch_coefs, t[pulse_end:notch_end]
+    # Removes a potential pre-pulse notch
+    signal[delay_end] = signal[delay_end + 1] / 2
+    signal[:delay_end] = 0
+
+    # Sharpens the notch
+    notch_start = delay_end + 2 + np.argmin(np.abs(signal[delay_end + 2 : pulse_end]))
+    sharpen_fn = notch_sharp * np.sin(
+        np.linspace(0, np.pi, num=pulse_end - notch_start)
+    )
+    signal[notch_start:pulse_end] *= sharpen_fn
+
+    # Smooths the transition between pulse and notch
+    signal[notch_start - 1 : notch_start + 2] = scipy.ndimage.gaussian_filter(
+        signal[notch_start - 1 : notch_start + 2], sigma=1
     )
 
     return signal
