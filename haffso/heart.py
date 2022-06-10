@@ -14,6 +14,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import skimage.filters
 from loguru import logger
+import h5py
 
 # Local imports
 BASE_DIR = os.path.dirname(os.getcwd())
@@ -22,7 +23,20 @@ import haffso
 
 
 class AortaInflow:
-    def __init__(self, inflow_file, group="inflow", num_coefs=20):
+    """Class for generating Aorta Inflow signals and fits"""
+
+    def __init__(
+        self, inflow_file="data/aorta_inflow/inflow.hdf5", group="inflow", num_coefs=20
+    ):
+        """
+        Args:
+            inflow_file (str, optional) : Path to the hdf5 containing the inflow, sigma and notch
+                data.  Defaults to "data/aorta_inflow/inflow.hdf5".
+            group (str, optional) : Group where individual inflow data is stored in hdf5 file.
+                Defaults to "inflow".
+            num_coefs (int, optional) : Default number of Fourier coefficients to fit to the signal
+                pulse. Defaults to 20.
+        """
 
         # Reads in Aorta Inflow values
         self.flow_data = []
@@ -121,6 +135,40 @@ class AortaInflow:
 
         return fit
 
+    def get_synthetic_signal(
+        self, fit, period=1, num=100, sigma=None, notch_sharp=None
+    ):
+        """Gets a synthetic aorta inflow signal from a fit
+
+        Args:
+            fit (dict) : A dictionary consisting of:
+                {
+                    "delay" : delay_before_start_of_pulse,
+                    "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
+                }
+            period (float, optional) : Duration of the period (s). Defaults to 1.
+            num (int, optional) : Number of time steps.
+            sigma (float, optional) : Standard deviation for Gaussian kernel applied to pulse
+                after pulse peak. If None, will use the attribute self.sigma.
+                Defaults to None.
+            notch_sharp (float, optional) : Notch sharpening coefficient.
+                If None, will use the attribute self.notch_sharp.
+                Defaults to None.
+
+        Returns:
+            signal (ndarray) : 1D transient heart outlet flow signal.
+        """
+        # Checks values
+        if sigma is None:
+            sigma = self.sigma
+        if notch_sharp is None:
+            notch_sharp = self.notch_sharp
+
+        t = np.linspace(0, period, num=num)
+        signal = heart_signal_from_fit(fit, t, sigma=sigma, notch_sharp=notch_sharp)
+
+        return signal
+
     def gen_synthetic_signal(
         self, period=1, num=100, sigma=None, notch_sharp=None, **kwargs
     ):
@@ -141,19 +189,13 @@ class AortaInflow:
             signal (ndarray) : 1D transient heart outlet flow signal.
         """
 
-        # Checks values
-        if sigma is None:
-            sigma = self.sigma
-        if notch_sharp is None:
-            notch_sharp = self.notch_sharp
-
         # Generates a fit
         fit = self.gen_synthetic_fit(**kwargs)
 
         # Gets a signal from a fit
-        t = np.linspace(0, period, num=num)
-        signal = heart_signal_from_fit(fit, t, sigma=sigma, notch_sharp=notch_sharp)
-
+        signal = self.get_synthetic_signal(
+            fit, period=period, num=num, sigma=sigma, notch_sharp=notch_sharp
+        )
         return signal
 
 
@@ -256,36 +298,39 @@ def heart_signal_from_fit(fit_dict, t, sigma=0, notch_sharp=1, tol=1e-2):
     return signal
 
 
-def gen_inflow(a, b, w, heart_rate):
-    """Generates a Fourier series inflow from heart rate
+def gen_inflow(delay_dur, pulse_dur, pulse_coefs, period, num, **kwargs):
+    """One shot function to generate heart inflow from fit coefficients
+
+    For heavy use, it is recommend to create an AortaInflow object and
+    call gen_synthetic_signal as this function creates an new object
+    per call with involves reading in files each time.
 
     Args:
-        a (list) : A list of the cosine coefficients from a0 to aN.
-        b (list) : A list of the sine coefficients from b1 to bN.
-        w (float) : Angular frequency.
-        heart_rate (float) : Heart rate in beats per minute.
+        delay dur (float) : Delay before start of pulse.
+        pulse_dur (float) : Duration of pulse.
+        pulse_coefs (ndarray) : Values for fitted pulse Fourier coefficients.
+        period (float, optional) : Duration of the period (s). Defaults to 1.
+        num (int, optional) : Number of time steps.
+        **sigma (float, optional) : Standard deviation for Gaussian kernel applied to pulse
+            after pulse peak. If None, will use the attribute self.sigma.
+            Defaults to None.
+        **notch_sharp (float, optional) : Notch sharpening coefficient.
+            If None, will use the attribute self.notch_sharp.
+            Defaults to None.
+
 
     Returns:
-        q_in (ndarray) : Inflow over one cardiac cycle.
+        inflow (ndarray) : Inflow over one cardiac cycle.
         t (ndarray) : Time axis for the inflow parameter.
     """
 
-    x = np.arange(0, 1, 0.001)
-    q_in = fourier_series(x, a, b, w)
-
-    t = x * (60 / heart_rate)
-
-    return q_in, t
-
-
-if __name__ == "__main__":
-
-    matplotlib.use("TKAgg")
-
-    x = np.arange(0, 1, 0.001)
-    a = [111.7, 91.26, -90.82, -69.79, -49.8, -45.65]
-    b = [189.9, 116.3, 0.1217, 21, -23.42]
-    w = 6.396
-    y = fourier_series(x, a, b, w)
-    plt.plot(x, y)
-    plt.show()
+    aorta_inflow = AortaInflow(num_coefs=len(pulse_coefs))
+    fit = {
+        "delay": delay_dur,
+        "pulse": [pulse_dur, pulse_coefs],
+    }
+    (
+        inflow,
+        t,
+    ) = aorta_inflow.get_synthetic_signal(fit, period=period, num=num)
+    return (inflow, t)
