@@ -15,7 +15,7 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from haffso import Heart_Model
+from haffso import heart
 
 # Class for model
 class Load_Inputs:
@@ -366,7 +366,7 @@ class Load_Inputs:
             t = data["Time (s)"].to_numpy()
             inflow = data["Flow rate (ml/s)"].to_numpy()
         else:  # If no filename is provided, loads in a Fourier series inflow from heart model
-            inflow, t = Heart_Model.gen_inflow(
+            inflow, t = heart.gen_inflow(
                 self.fs_a,
                 self.fs_b,
                 self.fs_w,
