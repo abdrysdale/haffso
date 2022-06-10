@@ -70,10 +70,12 @@ def heart_fit(data, t, num_pulse_coefs=10, num_notch_coefs=4, tol=1e-2):
     return fit
 
 
-def heart_signal_from_fit(fit_tuple, t, sigma=0):
+def heart_signal_from_fit(fit_dict, t, sigma=0):
 
     # Unpacks fit coefficients and gets end points of each section
-    delay_dur, [pulse_dur, pulse_coefs], [notch_dur, notch_coefs] = fit_tuple
+    delay_dur = fit_dict["delay"]
+    [pulse_dur, pulse_coefs] = fit_dict["pulse"]
+    [notch_dur, notch_coefs] = fit_dict["notch"]
 
     delay_end = np.argmin(np.abs(t - delay_dur))
     pulse_end = np.argmin(np.abs(t - (delay_dur + pulse_dur)))
