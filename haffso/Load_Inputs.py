@@ -369,7 +369,7 @@ class Load_Inputs:
             inflow = data["Flow rate (ml/s)"].to_numpy()
         else:  # If no filename is provided, loads in a Fourier series inflow from heart model
             period = 60 / self.bpm
-            num_steps = period // self.dt
+            num_steps = int(period / self.dt)
             inflow, t = heart.gen_inflow(
                 self.delay_dur,
                 self.pulse_dur,

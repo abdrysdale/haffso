@@ -440,8 +440,6 @@ def generate_vpd_input_files(
 
 def solve_patient(
     patient_dir,
-    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
-    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
     inflow_filename=None,
     mesh_file="mesh.csv",
     model_params_file="model_params.toml",
@@ -452,10 +450,6 @@ def solve_patient(
     Args:
         patient_dir (string) : Path to the patient directory containing the input files.
             Defaults to "data/VPD_ADAN56/".
-        global_model_params_file (string, optional) : Path to global model parameters toml file.
-            Defaults to "data/VPD_ADAN56/global_model_params.toml".
-        global_mesh_file (string, optional) : Path to global mesh xls file.
-            Defaults to "data/VPD_ADAN56/global_mesh.xls".
         inflow_filename (string, optional) : Path to inflow filename.
             Defaults to None.
         mesh_file (string, optional) : The name of the mesh file in the patient directory.
@@ -468,6 +462,7 @@ def solve_patient(
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
+
     # Initialises the vascular mesh object
     mesh_path = os.path.join(patient_dir, mesh_file)
     model_params_path = os.path.join(patient_dir, model_params_file)
@@ -477,8 +472,8 @@ def solve_patient(
         inflow_filename=inflow_filename,
         load_names=True,
         scenario="ADAN56",
-        wk_model=5,
-        load_wk_values=False,
+        wk_model=3,
+        load_wk_values=True,
         load_params=True,
     )
     vessel_names = vasc_mesh.vessel_names
@@ -607,7 +602,7 @@ def generate_vpd(
     )
     time_end = time.time()
 
-    print(
+    logger.info(
         f"A {no_patients} patient VPD has been created in {VPD_dir}\n"
         f"Total time: {time_end - time_start:.3f}s\n"
     )
