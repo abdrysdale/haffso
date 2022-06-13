@@ -43,15 +43,15 @@ class AortaInflow:
         with h5py.File(inflow_file, "r") as file:
 
             # Flow
-            group = file.get(group)
-            for item in group.items():
-                self.flow_data.append(np.array(item))
+            inflow_headers = [h[0] for h in file.get(group).items()]
+            for header in inflow_headers:
+                self.flow_data.append(np.array(file.get(f"{group}/{header}")[:]))
 
             # Sigma
-            self.sigma = np.array(file.get("sigma"))
+            self.sigma = np.array(file.get("sigma")[:])
 
             # Notch sharpening
-            self.notch_sharp = np.array(file.get("notch_sharp"))
+            self.notch_sharp = np.array(file.get("notch_sharp")[:])
 
         self.num_coefs = num_coefs
         self._get_fit_dist(num_coefs=num_coefs)

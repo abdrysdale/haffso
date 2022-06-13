@@ -207,7 +207,8 @@ def generate_virtual_patient(
     """
 
     # Gets heart fit
-    heart_fit = global_model_params.pop(heart_dict.pop("input_key"))
+    h_input_key = heart_dict.pop("input_key", "heart_fit")
+    heart_fit = global_model_params.pop(h_input_key)
     h_fit_dict = generate_heart_fit(heart_fit, **heart_dict)
 
     # Converts variable_cols to numpy array
