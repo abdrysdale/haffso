@@ -8,6 +8,7 @@ import os
 import time
 import multiprocessing as mp
 import itertools
+import copy
 
 # Module imports
 import numpy as np
@@ -207,8 +208,10 @@ def generate_virtual_patient(
     """
 
     # Gets heart fit
-    h_input_key = heart_dict.pop("input_key", "heart_fit")
-    heart_fit = global_model_params.pop(h_input_key)
+    h_dict = copy.deepcopy(heart_dict)
+    h_input_key = h_dict.pop("input_key", "heart_fit")
+    g_model_params = copy.deepcopy(global_model_params)
+    heart_fit = g_model_params.pop(h_input_key)
     h_fit_dict = generate_heart_fit(heart_fit, **heart_dict)
 
     # Converts variable_cols to numpy array
@@ -216,7 +219,7 @@ def generate_virtual_patient(
 
     # Gets a sample of the model parameters
     patient_model_params = get_sample_from_distribution_dict(
-        global_model_params,
+        g_model_params,
         **kwargs,
     )
 
