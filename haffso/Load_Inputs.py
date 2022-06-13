@@ -375,7 +375,7 @@ class Load_Inputs:
                 self.pulse_dur,
                 self.pulse_coef,
                 period=period,
-                num=num_steps,
+                num=1000,
                 sigma=self.sigma,
                 notch_sharp=self.notch_sharp,
             )
