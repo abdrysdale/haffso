@@ -332,5 +332,5 @@ def gen_inflow(delay_dur, pulse_dur, pulse_coefs, period=1, num=100, **kwargs):
     (
         inflow,
         t,
-    ) = aorta_inflow.get_synthetic_signal(fit, period=period, num=num)
+    ) = aorta_inflow.get_synthetic_signal(fit, period=period, num=num, **kwargs)
     return (inflow, t)
