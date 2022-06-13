@@ -474,7 +474,7 @@ def solve_patient(
         load_names=True,
         scenario="ADAN56",
         wk_model=3,
-        load_wk_values=True,
+        load_wk_values=False,
         load_params=True,
     )
     vessel_names = vasc_mesh.vessel_names
