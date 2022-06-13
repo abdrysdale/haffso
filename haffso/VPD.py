@@ -208,6 +208,8 @@ def generate_virtual_patient(
     """
 
     # Gets heart fit
+    if heart_dict is None:
+        heart_dict = {}
     h_dict = copy.deepcopy(heart_dict)
     h_input_key = h_dict.pop("input_key", "heart_fit")
     g_model_params = copy.deepcopy(global_model_params)
@@ -260,7 +262,7 @@ def generate_patient_files(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
-    rng_params={},
+    rng_params=None,
     heart_dict=None,
 ):
     """Generates virtual patient input files from global files
@@ -283,7 +285,7 @@ def generate_patient_files(
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
         rng_params (dict, optional) : A dictionary of random number parameters.
-            If passing, rng_params["rang"] is the random number generator function and all
+            If passing, rng_params["rng"] is the random number generator function and all
             other keys are passed as keyword arguments to the random number generator.
             Defaults to None.
         heart_dict (dict, optional) : A dictionary containing the following:
@@ -414,10 +416,9 @@ def generate_vpd_input_files(
         no_patients,
         VPD_dir,
         variable_cols,
+        rng_params,
         heart_dict,
     ]
-    if not isinstance(rng_params, type(None)):
-        input_fields.append(rng_params)
     inputs = zip(
         patient_indexes,
         *[itertools.repeat(f) for f in input_fields],
