@@ -167,7 +167,7 @@ class AortaInflow:
         t = np.linspace(0, period, num=num)
         signal = heart_signal_from_fit(fit, t, sigma=sigma, notch_sharp=notch_sharp)
 
-        return signal
+        return signal, t
 
     def gen_synthetic_signal(
         self, period=1, num=100, sigma=None, notch_sharp=None, **kwargs
@@ -193,7 +193,7 @@ class AortaInflow:
         fit = self.gen_synthetic_fit(**kwargs)
 
         # Gets a signal from a fit
-        signal = self.get_synthetic_signal(
+        signal, _ = self.get_synthetic_signal(
             fit, period=period, num=num, sigma=sigma, notch_sharp=notch_sharp
         )
         return signal
