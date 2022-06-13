@@ -12,34 +12,41 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from haffso import Heart_Model
+from haffso import heart
 
 
 def test_fourier_series():
 
-    # Defines testing variables
-    x = np.arange(0, np.pi, 0.001)
+    # Defines parameters
+    num = 200
+    num_coefs = 40
+    period = 1.2
+    sigma = 0
+    notch_sharp = None
+    tol = 1e-3
+    seed = 42
 
-    # Constant output
-    a_coeff = [1]
-    b_coeff = [0]
-    omega = 1
-    output = Heart_Model.fourier_series(x, a_coeff, b_coeff, omega)
-    assert np.all(output == a_coeff)
+    aorta_inflow = heart.AortaInflow(num_coefs=num_coefs)
+    inflow, t = aorta_inflow.gen_synthetic_signal(
+        period=period,
+        num=num,
+        sigma=sigma,
+        notch_sharp=notch_sharp,
+        return_time=True,
+        seed=42,
+    )
+    fit_dict = heart.heart_fit(inflow, t, num_pulse_coefs=num_coefs)
+    reconstructed_inflow = heart.heart_signal_from_fit(
+        fit_dict,
+        t,
+        sigma=sigma,
+        notch_sharp=notch_sharp,
+    )
 
-    # Cosine output
-    a_coeff = [0, 1]
-    b_coeff = [0]
-    omega = 2
-    output = Heart_Model.fourier_series(x, a_coeff, b_coeff, omega)
-    assert np.all(output == np.cos(x * omega))
+    error = np.abs(reconstructed_inflow - inflow)
+    error[inflow != 0] /= inflow[inflow != 0]
 
-    # Sine output
-    a_coeff = [0, 0]
-    b_coeff = [1]
-    omega = 3
-    output = Heart_Model.fourier_series(x, a_coeff, b_coeff, omega)
-    assert np.all(output == np.sin(x * omega))
+    assert np.mean(error) < tol
 
 
 if __name__ == "__main__":

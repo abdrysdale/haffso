@@ -170,7 +170,13 @@ class AortaInflow:
         return signal, t
 
     def gen_synthetic_signal(
-        self, period=1, num=100, sigma=None, notch_sharp=None, **kwargs
+        self,
+        period=1,
+        num=100,
+        sigma=None,
+        notch_sharp=None,
+        return_time=False,
+        **kwargs,
     ):
         """Generates a synthetic aorta inflow signal
 
@@ -183,6 +189,7 @@ class AortaInflow:
             notch_sharp (float, optional) : Notch sharpening coefficient.
                 If None, will use the attribute self.notch_sharp.
                 Defaults to None.
+            return_time (bool, optional) : If True, returns the time axis. Defaults to False
             **kwargs passed to self.gen_synthetic_fit()
 
         Returns:
@@ -193,9 +200,11 @@ class AortaInflow:
         fit = self.gen_synthetic_fit(**kwargs)
 
         # Gets a signal from a fit
-        signal, _ = self.get_synthetic_signal(
+        signal, t = self.get_synthetic_signal(
             fit, period=period, num=num, sigma=sigma, notch_sharp=notch_sharp
         )
+        if return_time:
+            return signal, t
         return signal
 
 
@@ -236,7 +245,7 @@ def heart_fit(data, t, num_pulse_coefs=20, tol=1e-2):
     return fit
 
 
-def heart_signal_from_fit(fit_dict, t, sigma=0, notch_sharp=1, tol=1e-2):
+def heart_signal_from_fit(fit_dict, t, sigma=0, notch_sharp=None, tol=1e-2):
     """Gets a heart signal from a fit
 
     Args:
@@ -250,7 +259,8 @@ def heart_signal_from_fit(fit_dict, t, sigma=0, notch_sharp=1, tol=1e-2):
             post peak pulse. Defaults to 0.
         notch_sharp (float, optional) : Sharpens the notch by applying:
             notch_sharp * sin([0, ..., pi]) in the region of the notch.
-            Defaults to 1.
+            If None, does not sharpen notch.
+            Defaults to None.
         tol (float, optional) : Flow values below this magnitude are taken to be zero.
 
     Returns:
@@ -285,10 +295,11 @@ def heart_signal_from_fit(fit_dict, t, sigma=0, notch_sharp=1, tol=1e-2):
 
     # Sharpens the notch
     notch_start = delay_end + 2 + np.argmin(np.abs(signal[delay_end + 2 : pulse_end]))
-    sharpen_fn = notch_sharp * np.sin(
-        np.linspace(0, np.pi, num=pulse_end - notch_start)
-    )
-    signal[notch_start:pulse_end] *= sharpen_fn
+    if notch_sharp is not None:
+        sharpen_fn = notch_sharp * np.sin(
+            np.linspace(0, np.pi, num=pulse_end - notch_start)
+        )
+        signal[notch_start:pulse_end] *= sharpen_fn
 
     # Smooths the transition between pulse and notch
     signal[notch_start - 1 : notch_start + 2] = scipy.ndimage.gaussian_filter(
