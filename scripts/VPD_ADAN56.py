@@ -33,11 +33,11 @@ def main(ntask, max_task):
 
     # Generates VPD
     haffso.VPD.generate_vpd(
-            no_patients=10,
-            VPD_dir="data/VPD_ADAN56/",
+            no_patients=1000,
+            VPD_dir="/data/VPD_ADAN56/",
             patient_dirs=False,
-            global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
-            global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
+            global_model_params_file="/data/VPD_ADAN56/global_model_params.toml",
+            global_mesh_file="/data/VPD_ADAN56/global_mesh.xls",
             inflow_filename=None,
             ntask=ntask,
             max_task=max_task,
