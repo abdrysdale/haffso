@@ -144,7 +144,7 @@ def generate_heart_fit(heart_fit, **kwargs):
     fit_dict = {
         delay_field: fit["delay"],
         pulse_field: fit["pulse"][0],
-        coef_field: fit["pulse"][1],
+        coef_field: [float(c) for c in fit["pulse"][1]],
         sigma_field: aorta_inflow.sigma,
         notch_sharp_field: aorta_inflow.notch_sharp,
     }
