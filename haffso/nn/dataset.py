@@ -579,7 +579,7 @@ class PointwisePresData(FourierPressureData):
         ) // self.num_t_per_patient[p_idx]
         t_idx = (
             idx
-            - np.sum(self.num_ttl_per_patient[:p_idx])
+            - np.sum(self.num_ttl_per_patient[:p_idx], dtype=int)
             - x_idx * self.num_t_per_patient[p_idx]
         )
 
