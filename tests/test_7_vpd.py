@@ -102,6 +102,10 @@ def test_generate_virtual_patient():
         "var_2": [100, 101],
         "const_2": 7,
         "vessel_length_scale": 1,
+        "heart_fit": {
+            "num_coefs": 20,
+            "scale": 10,
+        },
     }
 
     # Sets up dataframe

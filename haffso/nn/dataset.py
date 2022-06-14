@@ -246,320 +246,6 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         return to_hdf5(self, filename, save_attrs)
 
 
-class Pointwise_Dataset(torch.utils.data.Dataset):
-    """Loads in point wise pressure/flow values."""
-
-    def __init__(
-        self,
-        patient_dir_list,
-        global_model_params_path,
-        global_mesh_path,
-        use_pressure=True,
-        model_params_file="model_params.toml",
-        mesh_file="mesh.csv",
-        solutions_file="solution.hdf5",
-        variable_cols=[
-            ["Initial radius (cm)", "Initial radius STDEV (cm)"],
-            ["Final radius (cm)", "Final radius STDEV (cm)"],
-        ],
-        var_mean=None,
-        var_stdev=None,
-        vessels=None,
-        vessel_x_pos=None,
-        patients_in_RAM=10,
-    ):
-        """
-        Args:
-            patient_dir_list (list) : A list of the patient directories in the dataset.
-            global_model_params_path (str) : Path to the global model parameters file - used
-                for mean normalisation and feature scaling.
-            global_mesh_path (str) : Path to the global mesh file - used for mean normalisation
-                and feature scaling.
-            use_pressure (bool) : If true, loads pressure values, else loads flow values.
-                Defaults to True.
-            model_params_file (str) : The filename of the patient model parameters toml file in
-                the patient directory.
-                Defaults to "model_params_file".
-            mesh_file (str) : The filename of the patient mesh csv file in the patient
-                directory.
-                Defaults to "mesh.csv".
-            solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
-                directory.
-                Defaults to "solution.hdf5".
-            variable_cols (list, optional) : A list of the variable columns.
-                List is expect to be a list of lists. That is, each item in
-                variable_cols is expected to have the format:
-                    [mean_col_index, stdev_col_index].
-                Index can either be int or string.
-                Defaults to
-                [
-                    ["Initial radius (cm)", "Initial radius STDEV (cm)"],
-                    ["Final radius (cm)", "Final radius STDEV (cm)"],
-                ]
-            var_mean (float, optional) : The mean for the variable output.
-                If None, will calculate the mean from the first patient.
-                Defaults to None.
-            var_stdev (float, optional) : The standard deviation for the variable output.
-                If None, will calculate the standard deviation from the first patient.
-                Defaults to None.
-            vessels (list, optional) : A list of vessels indexes to include in the dataset.
-                If None, then uses all vessels.
-                Defaults to None.
-            vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
-                If None, then gets the entirety of the vessel.
-                Defaults to None.
-            patients_in_RAM (int, optional) : Number of patients to store in RAM
-                Defaults to 10.
-        """
-
-        # Assigns class parameters
-        self.patient_dir_list = patient_dir_list
-        self.global_model_params_path = global_model_params_path
-        self.global_mesh_path = global_mesh_path
-        self.use_pressure = use_pressure
-        self.toml_file = model_params_file
-        self.mesh_file = mesh_file
-        self.soln_file = solutions_file
-        self.variable_cols = np.array(variable_cols)
-        self.vessels = vessels
-        self.vessel_x_pos = vessel_x_pos
-        self.patients_in_RAM = patients_in_RAM
-
-        # Loads in model and mesh parameters
-        # Gets mean and stdev
-        self.mp_dist = self.get_distribution_from_toml(
-            global_model_params_path, get_headers=True
-        )
-        self.mesh_dist = self.get_distribution_from_excel(
-            global_mesh_path, variable_cols
-        )
-
-        # Sets whether to predict pressure or flow and the accompanying vessel
-        # boundary positions
-        self.var, v_bound = (
-            ("P", "global_elems") if use_pressure else ("Q", "global_nodes")
-        )
-
-        # Loads in shapes for all patients
-        self.t = []
-        self.t_dist = []
-        self.x = []
-        self.x_pos = []
-        self.x_dist = []
-        self.vessel_boundaries = []
-        self.no_samples_per_patient = np.zeros(len(patient_dir_list), dtype=int)
-        for i, p_dir in enumerate(patient_dir_list):
-            patient_soln_file = os.path.join(p_dir, solutions_file)
-            with h5py.File(patient_soln_file, mode="r") as f:
-
-                # Gets t and normalise the time axis.
-                t = np.array(f["t"][:])
-                t_mean = np.mean(t)
-                t -= t_mean
-                t_range = np.max(t) - np.min(t)
-                t /= t_range
-                self.t.append(t)
-                self.t_dist.append([t_mean, t_range])
-
-                # Gets x as continuous vector and then normalise.
-                v_pos = np.array(f[v_bound][:])
-                v_pos[:, 0] -= 1
-                self.vessel_boundaries.append(v_pos)
-
-                # If vessel x position is specified then just get that point.
-                if vessel_x_pos:
-                    # Gets vessel_x_pos of each all vessels if vessels is None
-                    if isinstance(vessels, type(None)):
-                        x = np.arange(v_pos.shape[0]) + vessel_x_pos
-                        x_pos = v_pos[:, 0] + (
-                            vessel_x_pos * (v_pos[:, 1] - v_pos[:, 0])
-                        ).astype(int)
-                    else:  # Else just gets a single point of specified vessels
-                        x = np.array(vessels) + vessel_x_pos
-                        x_pos = v_pos[vessels, 0] + (
-                            vessel_x_pos * (v_pos[vessels, 1] - v_pos[vessels, 0])
-                        ).astype(int)
-
-                else:  # Else get whole vessel
-                    x = np.ones((v_pos[-1, 1])) * (-1)
-                    x_pos = np.arange((v_pos[-1, 1]))
-                    for j in range(v_pos.shape[0]):
-                        # Either gets specific vessels or all vessels
-                        if isinstance(vessels, type(None)) or j in vessels:
-                            no_v_pos = v_pos[j, 1] - v_pos[j, 0]
-                            x[v_pos[j, 0] : v_pos[j, 1]] = (
-                                j + np.arange(no_v_pos) / no_v_pos
-                            )
-
-                    x_pos = np.delete(x_pos, x < 0)
-                    x = np.delete(x, x < 0)
-
-                self.x_pos.append(x_pos)
-                x_mean, x_range = np.mean(x), v_pos.shape[0]
-                x = (x - x_mean) / x_range
-                self.x.append(x)
-                self.x_dist.append([x_mean, x_range])
-
-                # Gets the total number of pressure or flow points per patient.
-                self.no_samples_per_patient[i] = x.size * t.size
-
-                # Gets the mean and stdev for the first patient
-                if i == 0:
-                    self.var_mean = var_mean if var_mean else np.mean(f[self.var])
-                    self.var_stdev = var_stdev if var_stdev else np.std(f[self.var])
-
-        self.no_patients = len(patient_dir_list)
-
-        # TODO:Saves the headers for later interpretation
-        self.headers = self.get_headers()
-
-        # Stores previous patient data to avoid high I/O
-        self.prev_p_idx = []
-        self.prev_inputs = []
-        self.prev_p_var = []
-
-    def __len__(self):
-        return self.no_samples_per_patient.sum()
-
-    def __getitem__(self, idx):
-        # Gets patient, x and t indexes.
-        if idx < 0:
-            idx = self.__len__() + idx
-        culm_spp = np.cumsum(
-            self.no_samples_per_patient
-        )  # Cumulative samples per patient
-        p_idx = np.sum(idx - culm_spp >= 0)
-        x_idx = int(
-            (idx - culm_spp[p_idx] + self.no_samples_per_patient[p_idx])
-            / self.t[p_idx].size
-        )
-        t_idx = int(
-            idx
-            - x_idx * self.t[p_idx].size
-            - (culm_spp[p_idx] - self.no_samples_per_patient[p_idx])
-        )
-
-        # Uses previous patient if possible
-        if p_idx in self.prev_p_idx:
-            list_idx = self.prev_p_idx.index(p_idx)
-            inputs = np.copy(self.prev_inputs[list_idx])
-            inputs[-2] = self.x[p_idx][x_idx]
-            inputs[-1] = self.t[p_idx][t_idx]
-            output = self.prev_p_var[list_idx][x_idx, t_idx]
-
-        # Loads patient parameters from file
-        else:
-            toml_file = os.path.join(self.patient_dir_list[p_idx], self.toml_file)
-            mesh_file = os.path.join(self.patient_dir_list[p_idx], self.mesh_file)
-            soln_file = os.path.join(self.patient_dir_list[p_idx], self.soln_file)
-
-            mp_inputs = self.get_distribution_from_toml(toml_file)[:, 0]
-            mp_inputs -= self.mp_dist[:, 0]
-            mp_inputs /= self.mp_dist[:, 1]
-
-            mesh_inputs = self.get_distribution_from_excel(
-                mesh_file, self.variable_cols[:, 0]
-            )[:, 0]
-            mesh_inputs -= self.mesh_dist[:, 0]
-            mesh_inputs /= self.mesh_dist[:, 1]
-
-            inputs = np.concatenate(
-                (
-                    mp_inputs,
-                    mesh_inputs,
-                    self.x[p_idx][[x_idx]],
-                    self.t[p_idx][[t_idx]],
-                )
-            )
-
-            with h5py.File(soln_file, mode="r") as f:
-                patient_var = np.array(f[self.var])[self.x_pos[p_idx], :]
-            output = patient_var[x_idx, t_idx]
-
-            # Pops the list
-            if len(self.prev_p_idx) >= self.patients_in_RAM:
-                self.prev_p_idx.pop(0)
-                self.prev_inputs.pop(0)
-                self.prev_p_var.pop(0)
-
-            # Adds to list
-            self.prev_p_idx.append(p_idx)
-            self.prev_inputs.append(np.copy(inputs))
-            self.prev_p_var.append(np.copy(patient_var))
-
-        # Mean normalises and feature scales
-        output -= self.var_mean
-        output /= self.var_stdev
-
-        return inputs, np.array(output, ndmin=1)
-
-    def get_mesh_headers(self, column_headers, vessel_indexes):
-        """Gets the mesh headers.
-
-        Args:
-            column_headers (ndarray) : Numpy array of the column headers.
-            vessel_indexes (ndarray) : Numpy array of the vessel_indexes.
-
-        Returns:
-            mesh_headers (ndarray) : Headers for mesh file
-        """
-
-        mesh_headers = []
-        for header in column_headers:
-            for idx in vessel_indexes:
-                mesh_headers.append(f"{header}_v{str(idx)}")
-
-        return np.array(mesh_headers)
-
-    def get_headers(self):
-        """Gets the input headers"""
-
-        mesh_headers = self.get_mesh_headers(
-            self.variable_cols[:, 0], self.vessel_indexes
-        )
-        headers = np.concatenate(
-            (
-                self.mp_headers,
-                mesh_headers,
-                np.array(["x"]),
-                np.array(["t"]),
-            )
-        )
-
-        return headers
-
-    def to_hdf5(self, filename, save_attrs=None):
-
-        if isinstance(save_attrs, type(None)):
-            save_attrs = [
-                "patient_dir_list",
-                "global_model_params_path",
-                "global_mesh_path",
-                "use_pressure",
-                "toml_file",
-                "mesh_file",
-                "soln_file",
-                "variable_cols",
-                "headers",
-                "var_mean",
-                "var_stdev",
-                "vessels",
-                "vessel_x_pos",
-            ]
-
-        to_hdf5(self, filename, save_attrs=save_attrs)
-
-        return True
-
-    def get_distribution_from_toml(self, toml_file, get_headers=False):
-        """Wrapper around get_distribution_from_toml function"""
-        return get_distribution_from_toml(self, toml_file, get_headers)
-
-    def get_distribution_from_excel(self, mesh_file, variable_cols, sheet=0):
-        """Wrapper around get_distribution_from_excel function"""
-        return get_distribution_from_excel(self, mesh_file, variable_cols, sheet=sheet)
-
-
 class FourierPressureData(torch.utils.data.Dataset):
     """Class for the Fourier dataset"""
 
@@ -629,8 +315,15 @@ class FourierPressureData(torch.utils.data.Dataset):
             patient_soln_file = os.path.join(p_dir, solutions_file)
             with h5py.File(patient_soln_file, mode="r") as f:
                 vessel_boundaries = torch.tensor(f[v_bound][:] + bound_offset)
+                if vessels is not None:
+                    vessel_boundaries = vessel_boundaries[vessels]
                 self.vessel_boundaries.append(vessel_boundaries)
-                self.num_elems_per_patient.append(vessel_boundaries[-1, -1] + 1)
+                if vessel_x_pos is not None:
+                    self.num_elems_per_patient.append(vessel_boundaries.shape[0])
+                else:
+                    self.num_elems_per_patient.append(
+                        torch.sum(vessel_boundaries[:, 1] - vessel_boundaries[:, 0] + 1)
+                    )
 
         self.no_patients = len(patient_dir_list)
 
@@ -652,9 +345,9 @@ class FourierPressureData(torch.utils.data.Dataset):
 
         # Calculates the normalisation of the output and updates mids and ranges
         if norm_output:
-            self.get_norm_output()
+            self.norm_output()
 
-    def get_norm_output(self, num_patients=None):
+    def norm_output(self, num_patients=None):
         """Normalises the output"""
 
         if num_patients is None:
@@ -706,7 +399,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         indexes = list((x_pos * (vb[:, 1] - vb[:, 0]) + vb[:, 0]).int().detach().cpu())
         return indexes
 
-    def get_data(self, patient_idx, x_idx, idx=None):
+    def get_data(self, patient_idx, x_idx):
 
         # Uses previous patient if possible
         if patient_idx in self.prev_p_idx:
@@ -795,7 +488,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
         x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
 
-        return self.get_data(patient_idx, x_idx, idx=idx)
+        return self.get_data(patient_idx, x_idx)
 
     def to_hdf5(self, filename, save_attrs=None):
         """Saves dataset attributes to a hdf5 file
@@ -817,6 +510,82 @@ class FourierPressureData(torch.utils.data.Dataset):
             ]
 
         return to_hdf5(self, filename, save_attrs)
+
+
+class PointwisePresData(FourierPressureData):
+    """Loads in point wise pressure/flow values."""
+
+    def __init__(
+        self,
+        patient_dir_list,
+        **kwargs,
+    ):
+        """
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            **model_params_file (str, optional) : Filename of the patient model parameters toml
+                file in the patient directory.  Defaults to "model_params_file".
+            **mesh_file (str) : The filename of the patient mesh csv file in the patient directory.
+                Defaults to "mesh.csv".
+            **solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            **mesh_cols (list, optional) : A list of the mesh columns to include.
+                If None, includes all columns.
+                Defaults to None.
+            **fields (list, optional) : List of model parameter fields to include
+                as an output.  If None, then includes all fields.
+                Defaults to None.
+            **vessels (list, optional) : A list of vessels indexes to include in the dataset.
+                If None, then uses all vessels.
+                Defaults to None.
+            **vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
+                If None, then gets the entirety of the vessel.
+                Defaults to None.
+            **patients_in_RAM (int, optional) : Number of patients to store in RAM
+                Defaults to 10.
+        """
+        super().__init__(patient_dir_list, **kwargs, num_coefs=None)
+        self.fourier = FourierPressureData(patient_dir_list, **kwargs, num_coefs=None)
+
+        # Gets number of time axis per patient
+        self.num_t_per_patient = []
+        t_field = "t"
+        for p_dir in patient_dir_list:
+            patient_soln_file = os.path.join(p_dir, self.solutions_file)
+            with h5py.File(patient_soln_file, mode="r") as file:
+                self.num_t_per_patient.append(
+                    torch.numel(torch.tensor(file[t_field][:]))
+                )
+        self.num_ttl_per_patient = []
+        for i, num_t in enumerate(self.num_t_per_patient):
+            self.num_ttl_per_patient.append(num_t * self.num_elems_per_patient[i])
+
+    def __len__(self):
+        """Gets the dataset length"""
+        return sum(self.num_ttl_per_patient)
+
+    def __getitem__(self, idx):
+
+        # Re-indexes for negative indexes
+        if idx < 0:
+            idx = len(self) + idx
+
+        # Gets the patient, x and t index
+        cum_ttl_per_patient = np.cumsum(self.num_ttl_per_patient)
+        p_idx = np.sum(idx - cum_ttl_per_patient >= 0, dtype=int)
+        x_idx = (
+            idx - np.sum(self.num_ttl_per_patient[:p_idx], dtype=int)
+        ) // self.num_t_per_patient[p_idx]
+        t_idx = (
+            idx
+            - np.sum(self.num_ttl_per_patient[:p_idx], dtype=int)
+            - x_idx * self.num_t_per_patient[p_idx]
+        )
+
+        (inputs, vessel_idx, vessel_x_pos, t_axis), output = self.get_data(p_idx, x_idx)
+
+        return (inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]), output[t_idx]
 
 
 ################### FUNCTIONS ###################

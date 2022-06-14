@@ -34,12 +34,12 @@ def test_multiarg_collate():
 def test_dataset():
 
     patient_dirs = ["data/VPD_ADAN56/patient_08", "data/VPD_ADAN56/patient_09"]
-    global_model_params = "data/VPD_ADAN56/global_model_params.toml"
-    global_mesh_path = "data/VPD_ADAN56/global_mesh.xls"
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
 
     # Tests loading
-    dset = dataset.Pointwise_Dataset(
-        patient_dirs, global_model_params, global_mesh_path
+    dset = dataset.PointwisePresData(
+        patient_dirs,
+        mesh_cols=mesh_cols,
     )
 
     solns = os.path.join(patient_dirs[0], "solution.hdf5")
@@ -60,33 +60,13 @@ def test_dataset():
 
     # Tests items
     _, output = dset[0]
-    output *= dset.var_stdev
-    output += dset.var_mean
     assert P1[0, 0] == output
     _, output = dset[1]
-    output *= dset.var_stdev
-    output += dset.var_mean
     assert P1[0, 1] == output
 
     # Tests last entry
     _, output = dset[-1]
-    output *= dset.var_stdev
-    output += dset.var_mean
     assert P2[-1, -1] == output
-
-
-def test_load_fullfield():
-    """Tests loading of fullfield data from hdf5"""
-
-    dset_path = "tests/test_data/dset.hdf5"
-    dset = dataset.fullfield_from_hdf5(
-        dset_path,
-        patient_dir_list=["tests/test_data/patient_0001"],
-        global_model_params_path="data/VPD_bifurcation_E/global_model_params.toml",
-        global_mesh_path="data/VPD_bifurcation_E/global_mesh.xls",
-    )
-
-    assert dset[0]
 
 
 def test_interpolate_image():
@@ -116,6 +96,5 @@ if __name__ == "__main__":
     logger.debug("Testing haffso.nn.dataset module...")
     test_multiarg_collate()
     test_dataset()
-    test_load_fullfield()
     test_interpolate_image()
     logger.info("haffso.nn.dataset module passed!")

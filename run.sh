@@ -35,6 +35,10 @@ case "${1}" in
 	run=1
 	singularity exec --bind "$(pwd)":/app --bind "${data_dir}":/data --nv ${container_name}.sif \
 		python3 -m pdb ${args:2};;
+-t | --test)
+	run=1
+	singularity exec --bind "$(pwd)":/app --bind "${data_dir}":/data --nv ${container_name}.sif \
+		python3 -m pytest ${args:2};;
 -h | --help)
 	run=1
 	echo "./run.sh [OPTION] [ARGS]"

@@ -15,7 +15,7 @@ from loguru import logger
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-from haffso import Heart_Model
+from haffso import heart
 
 # Class for model
 class Load_Inputs:
@@ -152,9 +152,11 @@ class Load_Inputs:
         self.wall_const_c = data["c"]
         self.wall_const_d = data["d"]
 
-        self.fs_a = data["fs_a"]
-        self.fs_b = data["fs_b"]
-        self.fs_w = data["fs_w"]
+        self.delay_dur = data["delay_dur"]
+        self.pulse_dur = data["pulse_dur"]
+        self.pulse_coef = data["pulse_coef"]
+        self.sigma = data["sigma"]
+        self.notch_sharp = data["notch_sharp"]
         self.bpm = data["bpm"]
 
         self.pres_sys = data["pres_sys"]
@@ -366,11 +368,16 @@ class Load_Inputs:
             t = data["Time (s)"].to_numpy()
             inflow = data["Flow rate (ml/s)"].to_numpy()
         else:  # If no filename is provided, loads in a Fourier series inflow from heart model
-            inflow, t = Heart_Model.gen_inflow(
-                self.fs_a,
-                self.fs_b,
-                self.fs_w,
-                self.bpm,
+            period = 60 / self.bpm
+            num_steps = int(period / self.dt)
+            inflow, t = heart.gen_inflow(
+                self.delay_dur,
+                self.pulse_dur,
+                self.pulse_coef,
+                period=period,
+                num=1000,
+                sigma=self.sigma,
+                notch_sharp=self.notch_sharp,
             )
 
         # Updates internal variables

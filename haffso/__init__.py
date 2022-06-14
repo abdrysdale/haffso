@@ -1,5 +1,5 @@
 """Imports the necessary modules for the haffso module"""
-import haffso.Heart_Model
+import haffso.heart
 import haffso.Load_Inputs
 import haffso.Parameter_Estimations
 import haffso.Solver

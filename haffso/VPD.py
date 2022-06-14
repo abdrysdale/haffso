@@ -8,6 +8,7 @@ import os
 import time
 import multiprocessing as mp
 import itertools
+import copy
 
 # Module imports
 import numpy as np
@@ -23,6 +24,7 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from haffso import Vasculature_Mesh
 from haffso import Solver
+from haffso import heart
 
 # Generates model parameter files from main toml file.
 def get_sample_from_distribution_dict(
@@ -103,6 +105,53 @@ def get_sample_from_distribution_array(
     return sample_array
 
 
+def generate_heart_fit(heart_fit, **kwargs):
+    """Generates a heart fit.
+
+    Args:
+        heart_fit (dict) : A dictionary containing the following:
+            {
+                "scale" : heart fit perturbation scale.
+                "num_coefs" : number of coefficients for heart scale.
+            }
+        **delay_field (str, optional) : Name of output delay duration field.
+            Defaults to "delay_dur".
+        **pulse_field (str, optional) : Name of output pulse duration field.
+            Defaults to "pulse_dur".
+        **coef_field (str, optional) : Name of output pulse coefficient field.
+            Defaults to "pulse_coef".
+        **sigma_field (str, optional) : Name of output sigma field.
+            Defaults to "sigma".
+        **notch_sharp_field (str, optional) : Name of output notch sharpening field.
+            Defaults to "notch_sharp".
+
+    Returns:
+        fit_dict (dict) : A heart fit with the following fields:
+            [delay_field, pulse_field, coef_field, sigma_field and notch_sharp_field].
+    """
+
+    # Gets field names
+    delay_field = kwargs.get("delay_field", "delay_dur")
+    pulse_field = kwargs.get("pulse_field", "pulse_dur")
+    coef_field = kwargs.get("coef_field", "pulse_coef")
+    sigma_field = kwargs.get("sigma_field", "sigma")
+    notch_sharp_field = kwargs.get("notch_sharp_field", "notch_sharp")
+
+    aorta_inflow = heart.AortaInflow(num_coefs=heart_fit["num_coefs"])
+
+    fit = aorta_inflow.gen_synthetic_fit(scale=heart_fit["scale"])
+
+    fit_dict = {
+        delay_field: fit["delay"],
+        pulse_field: fit["pulse"][0],
+        coef_field: [float(c) for c in fit["pulse"][1]],
+        sigma_field: float(aorta_inflow.sigma.item()),
+        notch_sharp_field: float(aorta_inflow.notch_sharp.item()),
+    }
+
+    return fit_dict
+
+
 def generate_virtual_patient(
     global_model_params,
     global_mesh,
@@ -112,6 +161,7 @@ def generate_virtual_patient(
     ],
     length_col="Length (cm)",
     model_param_length_field=False,
+    heart_dict=None,
     **kwargs,
 ):
     """Generates a virtual patient from global values.
@@ -136,6 +186,18 @@ def generate_virtual_patient(
         model_param_length_field (str, optional) : The field containing the length scaling value.
             False disables length scaling.
             Defaults to False.
+        heart_dict (dict, optional) : A dictionary containing the following:
+            {
+                "input_key" : model parameters key for the heart_fit dictionary.
+                    Defaults to "heart_fit".
+                "coef_field" : The output field to save the coefficients as.
+                    Defaults to hf_coef_i where i is the coefficient number.
+                "sigma_field" : The output field to save the smoothing standard deviation value.
+                    Defaults to "sigma".
+                "notch_sharp_field" : The output field to save the notch sharpening value.
+                    Defaults to "notch_sharp".
+            }
+            If None, populates with default values. Defaults to None.
         **rng (function) : Random number generator.
         **kwargs passed directly to the random number generator.
 
@@ -145,14 +207,27 @@ def generate_virtual_patient(
 
     """
 
+    # Gets heart fit
+    if heart_dict is None:
+        heart_dict = {}
+    h_dict = copy.deepcopy(heart_dict)
+    h_input_key = h_dict.pop("input_key", "heart_fit")
+    g_model_params = copy.deepcopy(global_model_params)
+    heart_fit = g_model_params.pop(h_input_key)
+    h_fit_dict = generate_heart_fit(heart_fit, **heart_dict)
+
     # Converts variable_cols to numpy array
     variable_cols = np.array(variable_cols)
 
     # Gets a sample of the model parameters
     patient_model_params = get_sample_from_distribution_dict(
-        global_model_params,
+        g_model_params,
         **kwargs,
     )
+
+    # Adds heart fit into the main model parameters dictionary
+    for key in list(h_fit_dict.keys()):
+        patient_model_params[key] = h_fit_dict[key]
 
     # Gets a sample of the mesh
     patient_mesh = global_mesh.copy()
@@ -187,7 +262,8 @@ def generate_patient_files(
         ["Initial radius (cm)", "Initial radius STDEV (cm)"],
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
-    rng_params={},
+    rng_params=None,
+    heart_dict=None,
 ):
     """Generates virtual patient input files from global files
 
@@ -209,9 +285,21 @@ def generate_patient_files(
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
             ]
         rng_params (dict, optional) : A dictionary of random number parameters.
-            If passing, rng_params["rang"] is the random number generator function and all
+            If passing, rng_params["rng"] is the random number generator function and all
             other keys are passed as keyword arguments to the random number generator.
             Defaults to None.
+        heart_dict (dict, optional) : A dictionary containing the following:
+            {
+                "input_key" : model parameters key for the heart_fit dictionary.
+                    Defaults to "heart_fit".
+                "coef_field" : The output field to save the coefficients as.
+                    Defaults to hf_coef_i where i is the coefficient number.
+                "sigma_field" : The output field to save the smoothing standard deviation value.
+                    Defaults to "sigma".
+                "notch_sharp_field" : The output field to save the notch sharpening value.
+                    Defaults to "notch_sharp".
+            }
+            If None, populates with default values. Defaults to None.
 
     Returns
         return value (bool) : True if successful, False otherwise.
@@ -225,6 +313,7 @@ def generate_patient_files(
         variable_cols=variable_cols,
         length_col="Length (cm)",
         model_param_length_field="vessel_length_scale",
+        heart_dict=heart_dict,
         **rng_params,
     )
 
@@ -260,6 +349,7 @@ def generate_vpd_input_files(
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
     rng_params=None,
+    heart_dict=None,
 ):
     """Generates virtual patient database input files from global files
 
@@ -289,6 +379,18 @@ def generate_vpd_input_files(
             If passing, rng_params["rang"] is the random number generator function and all
             other keys are passed as keyword arguments to the random number generator.
             Defaults to None.
+        heart_dict (dict, optional) : A dictionary containing the following:
+            {
+                "input_key" : model parameters key for the heart_fit dictionary.
+                    Defaults to "heart_fit".
+                "coef_field" : The output field to save the coefficients as.
+                    Defaults to hf_coef_i where i is the coefficient number.
+                "sigma_field" : The output field to save the smoothing standard deviation value.
+                    Defaults to "sigma".
+                "notch_sharp_field" : The output field to save the notch sharpening value.
+                    Defaults to "notch_sharp".
+            }
+            If None, populates with default values. Defaults to None.
 
     Returns
         patient_dir_list (list) : A list of the paths to the patient directories.
@@ -314,9 +416,9 @@ def generate_vpd_input_files(
         no_patients,
         VPD_dir,
         variable_cols,
+        rng_params,
+        heart_dict,
     ]
-    if not isinstance(rng_params, type(None)):
-        input_fields.append(rng_params)
     inputs = zip(
         patient_indexes,
         *[itertools.repeat(f) for f in input_fields],
@@ -339,8 +441,6 @@ def generate_vpd_input_files(
 
 def solve_patient(
     patient_dir,
-    global_model_params_file="data/VPD_ADAN56/global_model_params.toml",
-    global_mesh_file="data/VPD_ADAN56/global_mesh.xls",
     inflow_filename=None,
     mesh_file="mesh.csv",
     model_params_file="model_params.toml",
@@ -351,10 +451,6 @@ def solve_patient(
     Args:
         patient_dir (string) : Path to the patient directory containing the input files.
             Defaults to "data/VPD_ADAN56/".
-        global_model_params_file (string, optional) : Path to global model parameters toml file.
-            Defaults to "data/VPD_ADAN56/global_model_params.toml".
-        global_mesh_file (string, optional) : Path to global mesh xls file.
-            Defaults to "data/VPD_ADAN56/global_mesh.xls".
         inflow_filename (string, optional) : Path to inflow filename.
             Defaults to None.
         mesh_file (string, optional) : The name of the mesh file in the patient directory.
@@ -367,6 +463,7 @@ def solve_patient(
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
+
     # Initialises the vascular mesh object
     mesh_path = os.path.join(patient_dir, mesh_file)
     model_params_path = os.path.join(patient_dir, model_params_file)
@@ -376,7 +473,7 @@ def solve_patient(
         inflow_filename=inflow_filename,
         load_names=True,
         scenario="ADAN56",
-        wk_model=5,
+        wk_model=3,
         load_wk_values=False,
         load_params=True,
     )
@@ -417,6 +514,7 @@ def generate_vpd(
         ["Final radius (cm)", "Final radius STDEV (cm)"],
     ],
     rng_params=None,
+    heart_dict=None,
 ):
     """Generates a virtual patient database
 
@@ -449,6 +547,18 @@ def generate_vpd(
             If passing, rng_params["rang"] is the random number generator function and all
             other keys are passed as keyword arguments to the random number generator.
             Defaults to None.
+        heart_dict (dict, optional) : A dictionary containing the following:
+            {
+                "input_key" : model parameters key for the heart_fit dictionary.
+                    Defaults to "heart_fit".
+                "coef_field" : The output field to save the coefficients as.
+                    Defaults to hf_coef_i where i is the coefficient number.
+                "sigma_field" : The output field to save the smoothing standard deviation value.
+                    Defaults to "sigma".
+                "notch_sharp_field" : The output field to save the notch sharpening value.
+                    Defaults to "notch_sharp".
+            }
+            If None, populates with default values. Defaults to None.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -475,6 +585,7 @@ def generate_vpd(
             max_task=max_task,
             variable_cols=variable_cols,
             rng_params=rng_params,
+            heart_dict=heart_dict,
         )
 
     # Sets up multiprocessing
@@ -492,7 +603,7 @@ def generate_vpd(
     )
     time_end = time.time()
 
-    print(
+    logger.info(
         f"A {no_patients} patient VPD has been created in {VPD_dir}\n"
         f"Total time: {time_end - time_start:.3f}s\n"
     )

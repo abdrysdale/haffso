@@ -9,51 +9,33 @@ dx = 2.5
 dt = 5e-3
 
 # Blood density (g cm^-3)
-rho = [1.040, 0.010]
+rho = 1.040
 
 # blood, dynamic viscosity (Pa s)
-mu = [0.04, 0.001]
+mu = 0.04
 
 # friction coefficient
 xi = 22
 
 # Velocity profile order
-eta = 2
+eta = 22
 
 # Young's modulus (Ba)
-youngs_mod = [225e4, 1e4]
+youngs_mod = [200e4, 30e4]
 
 # Wall thickness parameters:
 # h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
 # where h(x) is the wall thickness and R0 is the vessel radius
-a = [0.2802, 0.001]
-b = [-5.053, 0.010]
-c = [0.1324, 0.001]
-d = [-0.1114, 0.001]
+a = 0.2802
+b = -5.053
+c = 0.1324
+d = -0.1114
 
-# Heart model parameters
-# Fourier series coefficients
-fs_a = [
-	[111.7, 2.0],
-	[91.26, 2.0],
-	[-90.82, 2.0],
-	[-69.79, 2.0],
-	[-49.8, 1.0],
-	[-45.65, 1.0],
-]
-fs_b = [
-	[189.9, 3.0],
-	[116.3, 2.0],
-	[0.1217, 0.002],
-	[21.0, 0.2], 
-	[-23.42, 0.2],
-]
-fs_w = [6.396, 0.06]
 # Heart rate (BPM)
-bpm = [70, 10]
+bpm = [95, 15]
 
 # Scales the vessel lengths
-vessel_length_scale = [1.0, 0.1]
+vessel_length_scale = [1.0, 0.2]
 
 # Systolic blood pressure (Ba)
 pres_sys = [10e4, 1e4]
@@ -79,3 +61,9 @@ ncycle = 1
 
 # convergence tolerance
 tol = 1e-3
+
+# Heart model parameters
+# Fourier series coefficients
+[heart_fit]
+scale = 10
+num_coefs = 20
