@@ -188,6 +188,13 @@ class Trainer:
             in_features=data.num_features,
             out_features=data.num_outputs,
         )
+        # Updates the original layer config (used for query the database).
+        # This is done so that layers set up with a dictionary or list yield the same results
+        tmp_config = copy.deepcopy(self.orig_cfg)
+        OmegaConf.set_struct(tmp_config, False)
+        tmp_config.model.layers = model.layers
+        OmegaConf.set_struct(tmp_config, True)
+        self.orig_cfg = tmp_config
 
         # Gets the model class
         self.model_class = get_from_name(model.class_name, self.nn_dict)
@@ -226,7 +233,11 @@ class Trainer:
         # Adds current stats to database
         self.rowid = self.database.add(flat_cfg(self.cfg, sep=self.sep))
 
-    def load_model(self, query_dict, not_query_fields=None, sort_by="epochs"):
+    def load_model(self, query_dict, not_query_fields=None, sort_by=None):
+
+        # Gets the sort criteria
+        if sort_by is None:
+            sort_by = f"train{self.sep}epochs"
 
         # Removes the redundant fields
         if not_query_fields is not None:
