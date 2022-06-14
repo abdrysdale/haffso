@@ -6,8 +6,8 @@ defaults:
 model:
   class_name: "FourierNet"
   layers:
-    - 50
-    - 30
+    shape: "linear"
+    depth: 3
 
 data:
   class_name: "FourierPressureData"
