@@ -20,6 +20,7 @@ def model_from_database(
     model_dict,
     query_dict,
     sort_by="epochs",
+    path_field="model_path",
     model_class=haffso.nn.network.FFNN,
 ):
     """Finds the model from the database
@@ -31,7 +32,9 @@ def model_from_database(
         stats_db (haffso.sql.StatsDB object) : The stats database object.
         model_dict (dict) : The model dictionary of parameters to find.
         query_dict (dict) : The dictionary to query the database with.
-        sort_by (str) : Selects the top match result sorted by this field.
+        sort_by (str, optional) : Selects the top match result sorted by this field.
+            Defaults to "epochs".
+        path_field (str, optional): Field containing the model path. Defaults to "model_path".
         model_class (neural network class, optional) : The class of the neural network to load.
             Defaults to haffso.nn.network.FFNN.
 
@@ -47,7 +50,7 @@ def model_from_database(
         for result in results_dict:
             if result[sort_by] > top_dict[sort_by]:
                 top_dict = result
-        model.load_state_dict(torch.load(f"/app/{top_dict['model_path']}"))
+        model.load_state_dict(torch.load(f"/app/{top_dict[path_field]}"))
     else:
         logger.warning("No model found, treating as a new model")
         top_dict = query_dict
