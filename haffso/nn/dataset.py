@@ -569,7 +569,7 @@ class PointwisePresData(FourierPressureData):
 
         # Re-indexes for negative indexes
         if idx < 0:
-            idx = self.__len__() + idx
+            idx = len(self) + idx
 
         # Gets the patient, x and t index
         cum_ttl_per_patient = np.cumsum(self.num_ttl_per_patient)
