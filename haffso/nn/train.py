@@ -255,6 +255,7 @@ class Trainer:
             query_dict,
             sort_by=sort_by,
             path_field=f"file{self.sep}model_path",
+            saved_field=f"file{self.sep}model_saved",
             model_class=self.model_class,
         )
 

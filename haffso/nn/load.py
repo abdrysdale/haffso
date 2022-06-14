@@ -21,6 +21,7 @@ def model_from_database(
     query_dict,
     sort_by="epochs",
     path_field="model_path",
+    saved_field="model_saved",
     model_class=haffso.nn.network.FFNN,
 ):
     """Finds the model from the database
@@ -35,6 +36,8 @@ def model_from_database(
         sort_by (str, optional) : Selects the top match result sorted by this field.
             Defaults to "epochs".
         path_field (str, optional): Field containing the model path. Defaults to "model_path".
+        saved_field (str, optional) : Field containing the save state of the model.
+            Defaults to "model_saved".
         model_class (neural network class, optional) : The class of the neural network to load.
             Defaults to haffso.nn.network.FFNN.
 
@@ -45,8 +48,9 @@ def model_from_database(
     model = model_class(**model_dict)
 
     results_dict = stats_db.get(query_dict)
-    if len(results_dict) > 0:
-        top_dict = results_dict[0]
+    saved_models = [r for r in results_dict if r[saved_field] == 1]
+    if len(saved_models) > 0:
+        top_dict = saved_models[0]
         for result in results_dict:
             if result[sort_by] > top_dict[sort_by]:
                 top_dict = result
