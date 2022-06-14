@@ -246,82 +246,6 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         return to_hdf5(self, filename, save_attrs)
 
 
-class PointwisePresData(FourierPressureData):
-    """Loads in point wise pressure/flow values."""
-
-    def __init__(
-        self,
-        patient_dir_list,
-        **kwargs,
-    ):
-        """
-        Args:
-            patient_dir_list (list) : A list of the patient directories in the dataset.
-            **model_params_file (str, optional) : Filename of the patient model parameters toml
-                file in the patient directory.  Defaults to "model_params_file".
-            **mesh_file (str) : The filename of the patient mesh csv file in the patient directory.
-                Defaults to "mesh.csv".
-            **solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
-                directory.
-                Defaults to "solution.hdf5".
-            **mesh_cols (list, optional) : A list of the mesh columns to include.
-                If None, includes all columns.
-                Defaults to None.
-            **fields (list, optional) : List of model parameter fields to include
-                as an output.  If None, then includes all fields.
-                Defaults to None.
-            **vessels (list, optional) : A list of vessels indexes to include in the dataset.
-                If None, then uses all vessels.
-                Defaults to None.
-            **vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
-                If None, then gets the entirety of the vessel.
-                Defaults to None.
-            **patients_in_RAM (int, optional) : Number of patients to store in RAM
-                Defaults to 10.
-        """
-        super().__init__(patient_dir_list, **kwargs, num_coefs=None)
-        self.fourier = FourierPressureData(patient_dir_list, **kwargs, num_coefs=None)
-
-        # Gets number of time axis per patient
-        self.num_t_per_patient = []
-        t_field = "t"
-        for p_dir in patient_dir_list:
-            patient_soln_file = os.path.join(p_dir, solutions_file)
-            with h5py.File(patient_soln_file, mode="r") as file:
-                self.num_t_per_patient.append(
-                    torch.numel(torch.tensor(file[t_field][:]))
-                )
-        self.num_ttl_per_patient = self.num_elems_per_patient * self.num_t_per_patient
-
-    def __len__(self):
-        """Gets the dataset length"""
-        return sum(self.num_elems_per_patient * self.num_t_per_patient)
-
-    def __getitem__(self, idx):
-
-        # Re-indexes for negative indexes
-        if idx < 0:
-            idx = self.__len__() + idx
-
-        # Gets the patient, x and t index
-        cum_ttl_per_patient = np.cumsum(self.num_ttl_per_patient)
-        p_idx = np.sum(idx - cum_ttl_per_patient >= 0, dtype=int)
-        x_idx = (
-            idx - np.sum(self.num_ttl_per_patient[:p_idx], dtype=int)
-        ) // self.num_t_per_patient[p_idx]
-        t_idx = (
-            idx
-            - np.sum(self.num_ttl_per_patient[:p_idx])
-            - x_idx * self.num_t_per_patient[p:idx]
-        )
-
-        (inputs, vessel_idx, vessel_x_pos, t_axis), output = self.get_data(
-            patient_idx, x_idx
-        )
-
-        return inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]
-
-
 class FourierPressureData(torch.utils.data.Dataset):
     """Class for the Fourier dataset"""
 
@@ -586,6 +510,84 @@ class FourierPressureData(torch.utils.data.Dataset):
             ]
 
         return to_hdf5(self, filename, save_attrs)
+
+
+class PointwisePresData(FourierPressureData):
+    """Loads in point wise pressure/flow values."""
+
+    def __init__(
+        self,
+        patient_dir_list,
+        **kwargs,
+    ):
+        """
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            **model_params_file (str, optional) : Filename of the patient model parameters toml
+                file in the patient directory.  Defaults to "model_params_file".
+            **mesh_file (str) : The filename of the patient mesh csv file in the patient directory.
+                Defaults to "mesh.csv".
+            **solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            **mesh_cols (list, optional) : A list of the mesh columns to include.
+                If None, includes all columns.
+                Defaults to None.
+            **fields (list, optional) : List of model parameter fields to include
+                as an output.  If None, then includes all fields.
+                Defaults to None.
+            **vessels (list, optional) : A list of vessels indexes to include in the dataset.
+                If None, then uses all vessels.
+                Defaults to None.
+            **vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
+                If None, then gets the entirety of the vessel.
+                Defaults to None.
+            **patients_in_RAM (int, optional) : Number of patients to store in RAM
+                Defaults to 10.
+        """
+        super().__init__(patient_dir_list, **kwargs, num_coefs=None)
+        self.fourier = FourierPressureData(patient_dir_list, **kwargs, num_coefs=None)
+
+        # Gets number of time axis per patient
+        self.num_t_per_patient = []
+        t_field = "t"
+        for p_dir in patient_dir_list:
+            patient_soln_file = os.path.join(p_dir, self.solutions_file)
+            with h5py.File(patient_soln_file, mode="r") as file:
+                self.num_t_per_patient.append(
+                    torch.numel(torch.tensor(file[t_field][:]))
+                )
+        self.num_ttl_per_patient = []
+        for i, num_t in enumerate(self.num_t_per_patient):
+            self.num_ttl_per_patient.append(num_t * self.num_elems_per_patient[i])
+
+    def __len__(self):
+        """Gets the dataset length"""
+        return sum(self.num_ttl_per_patient)
+
+    def __getitem__(self, idx):
+
+        # Re-indexes for negative indexes
+        if idx < 0:
+            idx = self.__len__() + idx
+
+        # Gets the patient, x and t index
+        cum_ttl_per_patient = np.cumsum(self.num_ttl_per_patient)
+        p_idx = np.sum(idx - cum_ttl_per_patient >= 0, dtype=int)
+        x_idx = (
+            idx - np.sum(self.num_ttl_per_patient[:p_idx], dtype=int)
+        ) // self.num_t_per_patient[p_idx]
+        t_idx = (
+            idx
+            - np.sum(self.num_ttl_per_patient[:p_idx])
+            - x_idx * self.num_t_per_patient[p_idx]
+        )
+
+        (inputs, vessel_idx, vessel_x_pos, t_axis), output = self.get_data(
+            patient_idx, x_idx
+        )
+
+        return inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]
 
 
 ################### FUNCTIONS ###################

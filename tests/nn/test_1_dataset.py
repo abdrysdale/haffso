@@ -38,8 +38,8 @@ def test_dataset():
     global_mesh_path = "data/VPD_ADAN56/global_mesh.xls"
 
     # Tests loading
-    dset = dataset.Pointwise_Dataset(
-        patient_dirs, global_model_params, global_mesh_path
+    dset = dataset.PointwisePresData(
+        patient_dirs,
     )
 
     solns = os.path.join(patient_dirs[0], "solution.hdf5")
@@ -60,18 +60,12 @@ def test_dataset():
 
     # Tests items
     _, output = dset[0]
-    output *= dset.var_stdev
-    output += dset.var_mean
     assert P1[0, 0] == output
     _, output = dset[1]
-    output *= dset.var_stdev
-    output += dset.var_mean
     assert P1[0, 1] == output
 
     # Tests last entry
     _, output = dset[-1]
-    output *= dset.var_stdev
-    output += dset.var_mean
     assert P2[-1, -1] == output
 
 
