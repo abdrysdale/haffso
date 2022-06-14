@@ -246,61 +246,40 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         return to_hdf5(self, filename, save_attrs)
 
 
-class Pointwise_Dataset(torch.utils.data.Dataset):
+class PointwisePresData(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
 
     def __init__(
         self,
         patient_dir_list,
-        global_model_params_path,
-        global_mesh_path,
-        use_pressure=True,
         model_params_file="model_params.toml",
         mesh_file="mesh.csv",
         solutions_file="solution.hdf5",
-        variable_cols=[
-            ["Initial radius (cm)", "Initial radius STDEV (cm)"],
-            ["Final radius (cm)", "Final radius STDEV (cm)"],
-        ],
-        var_mean=None,
-        var_stdev=None,
+        mesh_cols=None,
+        fields=None,
         vessels=None,
         vessel_x_pos=None,
-        patients_in_RAM=10,
+        patients_in_RAM=None,
+        output_mids=0,
+        output_ranges=1,
+        norm_output=False,
     ):
         """
         Args:
             patient_dir_list (list) : A list of the patient directories in the dataset.
-            global_model_params_path (str) : Path to the global model parameters file - used
-                for mean normalisation and feature scaling.
-            global_mesh_path (str) : Path to the global mesh file - used for mean normalisation
-                and feature scaling.
-            use_pressure (bool) : If true, loads pressure values, else loads flow values.
-                Defaults to True.
-            model_params_file (str) : The filename of the patient model parameters toml file in
-                the patient directory.
-                Defaults to "model_params_file".
-            mesh_file (str) : The filename of the patient mesh csv file in the patient
-                directory.
+            model_params_file (str, optional) : Filename of the patient model parameters toml
+                file in the patient directory.  Defaults to "model_params_file".
+            mesh_file (str) : The filename of the patient mesh csv file in the patient directory.
                 Defaults to "mesh.csv".
             solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
                 directory.
                 Defaults to "solution.hdf5".
-            variable_cols (list, optional) : A list of the variable columns.
-                List is expect to be a list of lists. That is, each item in
-                variable_cols is expected to have the format:
-                    [mean_col_index, stdev_col_index].
-                Index can either be int or string.
-                Defaults to
-                [
-                    ["Initial radius (cm)", "Initial radius STDEV (cm)"],
-                    ["Final radius (cm)", "Final radius STDEV (cm)"],
-                ]
-            var_mean (float, optional) : The mean for the variable output.
-                If None, will calculate the mean from the first patient.
+            mesh_cols (list, optional) : A list of the mesh columns to include.
+                If None, includes all columns.
                 Defaults to None.
-            var_stdev (float, optional) : The standard deviation for the variable output.
-                If None, will calculate the standard deviation from the first patient.
+            fields (list, optional) : List of model parameter fields to include
+                as an output.
+                If None, then includes all fields.
                 Defaults to None.
             vessels (list, optional) : A list of vessels indexes to include in the dataset.
                 If None, then uses all vessels.
@@ -629,8 +608,15 @@ class FourierPressureData(torch.utils.data.Dataset):
             patient_soln_file = os.path.join(p_dir, solutions_file)
             with h5py.File(patient_soln_file, mode="r") as f:
                 vessel_boundaries = torch.tensor(f[v_bound][:] + bound_offset)
+                if vessels is not None:
+                    vessel_boundaries = vessel_boundaries[vessels]
                 self.vessel_boundaries.append(vessel_boundaries)
-                self.num_elems_per_patient.append(vessel_boundaries[-1, -1] + 1)
+                if vessel_x_pos is not None:
+                    self.num_elems_per_patient.append(vessel_boundaries.shape[0])
+                else:
+                    self.num_elems_per_patient.append(
+                        torch.sum(vessel_boundaries[:, 1] - vessel_boundaries[:, 0] + 1)
+                    )
 
         self.no_patients = len(patient_dir_list)
 
@@ -652,9 +638,9 @@ class FourierPressureData(torch.utils.data.Dataset):
 
         # Calculates the normalisation of the output and updates mids and ranges
         if norm_output:
-            self.get_norm_output()
+            self.norm_output()
 
-    def get_norm_output(self, num_patients=None):
+    def norm_output(self, num_patients=None):
         """Normalises the output"""
 
         if num_patients is None:
