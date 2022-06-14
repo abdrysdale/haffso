@@ -184,7 +184,9 @@ class Trainer:
 
         # Formats the model layers
         model.layers = format_layers(
-            model.layers, in_features=data.num_features, out_features=data.num_outputs
+            OmegaConf.to_container(model.layers, resolve=True),
+            in_features=data.num_features,
+            out_features=data.num_outputs,
         )
 
         # Gets the model class
