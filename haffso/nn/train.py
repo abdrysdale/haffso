@@ -163,6 +163,7 @@ class Trainer:
         data.mid, data.range = [item.tolist() for item in dset.get_norm_input()]
         data.output_mids = dset.target_mids.tolist()
         data.output_ranges = dset.target_ranges.tolist()
+        data.num_outputs = len(data.output_mids)
 
         # Gets data used
         data.train_size = len(split_indexes[0])
@@ -182,8 +183,9 @@ class Trainer:
         data = self.cfg.data
 
         # Formats the model layers
-        if model.layers[0] != data.num_features:
-            model.layers.insert(0, data.num_features)
+        model.layers = format_layers(
+            model.layers, in_features=data.num_features, out_features=data.num_outputs
+        )
 
         # Gets the model class
         self.model_class = get_from_name(model.class_name, self.nn_dict)
@@ -364,6 +366,94 @@ def get_table_dict(cfg_flat_dict):
         table_dict[key] = _type
 
     return table_dict
+
+
+def format_layers(layers, **kwargs):
+    """Formats the neural network layers
+
+    Args:
+        layers (dict or list) : A list of layers or a dictionary of layer parameters
+        **in_features (int) : Number of input features.
+        **out_features (int) : Number of output features.
+
+    Returns:
+        rtn_layers (list) : A list of the formatted layers.
+    """
+
+    if isinstance(layers, dict):
+        return _format_layer_dict(layers, **kwargs)
+    elif isinstance(layers, list):
+        return _format_layer_list(layers, **kwargs)
+    logger.critical(
+        f"Expected layers be to either a dict or list but got {type(layers)}."
+    )
+    raise TypeError("Expected layers to be either a dict or list")
+
+
+def _format_layer_dict(layers, in_features, out_features):
+    """Creates a layer list from a dict
+
+    Args:
+        layers (dict) : A dictionary containing the following fields:
+            "depth" : The total depth of the network (including initial and final layers).
+            "shape" : Either "const" or "linear" for hidden layers of constant or linearly
+                decreasing size respectively.
+        in_features (int) : Number of input features.
+        out_features (int) : Number of output features.
+
+    Returns:
+        rtn_layers (list) : A list of formatted layers.
+    """
+
+    hidden_depth = layers["depth"] - 2
+    rtn_layers = [in_features]
+    if hidden_depth > 0:
+        for i in range(hidden_depth):
+            if layers["shape"] == "const":
+                rtn_layers.append(in_features)
+            elif layers["shape"] == "linear":
+                layer_size = in_features - (i + 1) * (in_features - out_features) // (
+                    hidden_depth + 1
+                )
+                rtn_layers.append(layer_size)
+            else:
+                logger.warning(
+                    f"Layer shape {layers['shape']} not recognised!\n"
+                    "Creating layers with constant shape."
+                )
+
+                # Re calls _format_layer_dict with corrected shape
+                layers["shape"] = "const"
+                return _format_layer_dict(layers, in_features, out_features)
+
+    rtn_layers.append(out_features)
+
+    return rtn_layers
+
+
+def _format_layer_list(layers, in_features=None, out_features=None):
+    """Format the layer list
+
+    Args:
+        layers (list) : A list of layers.
+        in_features (int, optional) : Number of input features.
+            If None, does not insert an initial layer.
+            Defaults to None.
+        out_features (int, optional) : Number of output features.
+            If None, does not append a final layer.
+            Defaults to None.
+
+    Returns:
+        rtn_layers (list) : A list of formatted layers.
+    """
+    rtn_layers = copy.deepcopy(layers)
+    if in_features is not None:
+        if layers[0] != in_features:
+            rtn_layers.insert(0, in_features)
+    if out_features is not None:
+        if layers[-1] != out_features:
+            rtn_layers.append(out_features)
+    return rtn_layers
 
 
 def get_from_name(name, obj_dict):
