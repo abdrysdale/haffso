@@ -488,7 +488,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         patient_idx = np.sum(idx - cum_elems_per_patient >= 0, dtype=int)
         x_idx = idx - np.sum(self.num_elems_per_patient[:patient_idx], dtype=int)
 
-        return self.get_data(patient_idx, x_idx, idx=idx)
+        return self.get_data(patient_idx, x_idx)
 
     def to_hdf5(self, filename, save_attrs=None):
         """Saves dataset attributes to a hdf5 file
