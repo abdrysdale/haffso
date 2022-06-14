@@ -583,11 +583,9 @@ class PointwisePresData(FourierPressureData):
             - x_idx * self.num_t_per_patient[p_idx]
         )
 
-        (inputs, vessel_idx, vessel_x_pos, t_axis), output = self.get_data(
-            patient_idx, x_idx
-        )
+        (inputs, vessel_idx, vessel_x_pos, t_axis), output = self.get_data(p_idx, x_idx)
 
-        return inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]
+        return (inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]), ouptut
 
 
 ################### FUNCTIONS ###################
