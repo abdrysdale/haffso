@@ -34,12 +34,12 @@ def test_multiarg_collate():
 def test_dataset():
 
     patient_dirs = ["data/VPD_ADAN56/patient_08", "data/VPD_ADAN56/patient_09"]
-    global_model_params = "data/VPD_ADAN56/global_model_params.toml"
-    global_mesh_path = "data/VPD_ADAN56/global_mesh.xls"
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
 
     # Tests loading
     dset = dataset.PointwisePresData(
         patient_dirs,
+        mesh_cols=mesh_cols,
     )
 
     solns = os.path.join(patient_dirs[0], "solution.hdf5")
