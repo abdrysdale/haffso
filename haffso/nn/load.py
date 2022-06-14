@@ -50,7 +50,7 @@ def model_from_database(
         for result in results_dict:
             if result[sort_by] > top_dict[sort_by]:
                 top_dict = result
-        model.load_state_dict(torch.load(f"/app/{top_dict[path_field]}"))
+        model.load_state_dict(torch.load(top_dict[path_field]))
     else:
         logger.warning("No model found, treating as a new model")
         top_dict = query_dict
