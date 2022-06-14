@@ -585,7 +585,7 @@ class PointwisePresData(FourierPressureData):
 
         (inputs, vessel_idx, vessel_x_pos, t_axis), output = self.get_data(p_idx, x_idx)
 
-        return (inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]), ouptut
+        return (inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]), output
 
 
 ################### FUNCTIONS ###################
