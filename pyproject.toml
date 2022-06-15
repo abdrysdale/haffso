@@ -31,6 +31,7 @@ tinytorchtest = "^1.0.7"
 omegaconf = "^2.2.2"
 hydra-core = "^1.2.0"
 hydra-submitit-launcher = "^1.2.0"
+hydra-joblib-launcher = "^1.2.0"
 
 
 [tool.pytest.ini_options]
