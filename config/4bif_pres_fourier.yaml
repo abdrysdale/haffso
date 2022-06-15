@@ -2,6 +2,7 @@ defaults:
   - data: bif4_test
   - model: fourier_pres
   - train: test
+  - override hydra/launcher: submitit_local
   - hydra: local
   - _self_
 
