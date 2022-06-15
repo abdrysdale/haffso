@@ -51,7 +51,7 @@ def model_from_database(
     saved_models = [r for r in results_dict if r[saved_field] == 1]
     if len(saved_models) > 0:
         top_dict = saved_models[0]
-        for result in results_dict:
+        for result in saved_models:
             if result[sort_by] > top_dict[sort_by]:
                 top_dict = result
         model.load_state_dict(torch.load(top_dict[path_field]))
