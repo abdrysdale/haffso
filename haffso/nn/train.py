@@ -70,9 +70,7 @@ class Trainer:
             }
         self.optim_dict = optim_dict
         if criterion_dict is None:
-            criterion_dict = {
-                "mse": torch.nn.MSELoss,
-            }
+            criterion_dict = {"mse": torch.nn.MSELoss, "wmse": haffso.nn.WMSELoss}
         self.criterion_dict = criterion_dict
         if nn_dict is None:
             nn_dict = {
