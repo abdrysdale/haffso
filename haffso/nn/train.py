@@ -282,12 +282,14 @@ class Trainer:
         train_epochs = self.cfg.train.epochs - model_dict[f"train{self.sep}epochs"]
         if train_epochs < 1:
             train_epochs = self.cfg.train.epochs
+            prev_train_time = 0
         else:
             logger.info(f"Loading model from checkpoint:\n{model_dict}")
             shutil.copy(
                 model_dict[f"file{self.sep}running_loss_path"],
                 self.cfg.file.running_loss_path,
             )
+            prev_train_time = model_dict[f"train{self.sep}train_time"]
 
         # Starts training timer
         start_time = time.time()
@@ -304,7 +306,7 @@ class Trainer:
             loss_path=self.cfg.file.running_loss_path,
         )
         end_time = time.time()
-        self.cfg.train.train_time = end_time - start_time
+        self.cfg.train.train_time = end_time - start_time + prev_train_time
 
         # Saves the model
         torch.save(model.state_dict(), self.cfg.file.model_path)
