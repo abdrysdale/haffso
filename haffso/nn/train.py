@@ -326,11 +326,16 @@ class Trainer:
         # Evaluate the model
         scores = []
         for indexes in self.split_indexes:
-            dset_temp = haffso.nn.dataset.FourierPressureData(
+
+            # Gets the dataset
+            Dataset = get_from_name(self.cfg.data.class_name, self.dset_dict)
+            dset_temp = Dataset(
                 self.patient_dir_list[indexes],
                 mesh_cols=self.cfg.data.mesh_cols,
                 fields=self.cfg.data.param_fields,
                 patients_in_RAM=self.cfg.data.patients_in_ram,
+                vessels=self.cfg.data.vessels,
+                vessel_x_pos=self.cfg.data.vessel_x_pos,
                 target_mids=self.cfg.data.output_mids,
                 target_ranges=self.cfg.data.output_ranges,
                 **self.cfg.data.dset_kwargs,

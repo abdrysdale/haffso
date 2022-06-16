@@ -598,9 +598,11 @@ class PointwisePresData(FourierPressureData):
         num_ttl_per_patient = torch.tensor(self.num_ttl_per_patient)
         cum_ttl_per_patient = torch.cumsum(num_ttl_per_patient, 0)
         p_idx = torch.sum(idx - cum_ttl_per_patient >= 0, dtype=int)
-        x_idx = (
-            idx - torch.sum(num_ttl_per_patient[:p_idx], dtype=int)
-        ) // self.num_t_per_patient[p_idx]
+        x_idx = torch.div(
+            idx - torch.sum(num_ttl_per_patient[:p_idx], dtype=int),
+            self.num_t_per_patient[p_idx],
+            rounding_mode="trunc",
+        )
         t_idx = (
             idx
             - torch.sum(num_ttl_per_patient[:p_idx], dtype=int)
