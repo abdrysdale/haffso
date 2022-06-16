@@ -682,6 +682,7 @@ def get_key(name):
 
 @hydra.main(version_base=None, config_path="../../config", config_name="open56_pres")
 def run(cfg: DictConfig):
+    """Main call to the training module"""
     logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
     trainer = Trainer(cfg)
     trainer.run()
