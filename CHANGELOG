@@ -1,4 +1,53 @@
-af486a6 (HEAD -> main, origin/main) Streamlined model loading
+a27a1db (HEAD -> main, origin/main) Added realistic heart flows and refractored PointwiseData class
+74cda76 Merge branch 'feature/realistic-heart-flows'
+e1e3c6e (feature/realistic-heart-flows) Removed legacy idx kwarg from get_data
+b85233b Lint
+4063bdd Removed full field testing (class not supported at the moment)
+65b0328 Correctly formats PointwisePressureData length
+fdf620e Returns output only at time point
+94835a5 Fixed output variable name typo
+42fffe7 Forced t index to be an int
+0586e6e Specifies mesh columns in tests
+5483d34 Pointwise returns output as well as input
+f278c35 Fixed pointwise __len__ function
+ca76851 Changed Pointwise data to be a subclass of FourierPresData
+68ca848 Added support for specifying a vessel to FourierPressureData
+a34d589 Updated VPD test
+c2dca30 Updated heart flow tests
+a04a80d Updated ADAN56 with new model parameters
+dc7f932 Adds a test flag
+2fdf468 Removed old VPD files
+5fe0314 Updated ADAN56 script
+250c063 Doesn't load Windkessel values
+ea3ccb4 Updated model parameters to new format
+2eef8ca Fixed number of time steps to be 1000 for inflow
+523b691 get_inflow ouptuts inflow and t
+7192d57 Ensured sigma and notch_sharp are floats
+d491ac0 Fixed assigning of notch and sigma values
+dd49031 Fixed heart_dict/rng_params bug
+269af28 Passes notch_sharp and sigma to heart signal
+5eeb545 Correctly formats pulse coefficients
+a14a9db Enforced num_steps to be an int
+c54dc0a Correct headers for uniform and correctly copies dicts before pops
+bc28076 Proper reading of hdf5 file
+16a26e6 Load_Inputs reads new heart model
+ab3dddd Changed VPD file generation to generate new heart flow files
+f62c2a1 Added notch sharpening comparison
+9c05591 Updated gen_inflow function
+4c87e7b Improved notch sharpening graph
+ab38479 Added notch sharpening
+479c00e Added a heart flow class for generating signals
+110e636 Merge pulse and notch into one event
+abff26d Minor heart fit formatting
+29522cd Fixed Fourier error (outputs Real value of ift not abs value)
+8887484 Added heart functions
+f88e581 Saves the output of the heart flows
+4c94d5d Changed internal naming from Heart_Flow to heart
+c9b6273 Renamed Heart_Model
+090b0ed Updated heart flow notebook with physiologically realistic heart flows
+fe454fe Added a notebook for realistic heart flows
+19fe79b Added aorto inflow data
+af486a6 Streamlined model loading
 192ad88 Updated tests to reflect new model loading structure
 381ec97 Formatted scores to a float
 e7cf437 Proper handling of query dict when loading a model
