@@ -30,7 +30,6 @@ def main():
             f"Current device: {device} ({torch.cuda.get_device_name(device)})\n"
             f"Number of devices: {torch.cuda.device_count()}\n"
             f"Device properties: {torch.cuda.get_device_properties(device)}\n"
-            f"Peer access possible? {torch.cuda.can_device_access_peer()}\n"
         )
 
     return True
