@@ -1,3 +1,4 @@
+# @package _global_
 data:
   num_patients: 1000
   split_frac:

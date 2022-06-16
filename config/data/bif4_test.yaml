@@ -1,4 +1,6 @@
+# @package _global_
 defaults:
   - bif4
 
-num_patients: 10
+data:
+  num_patients: 10
