@@ -22,7 +22,7 @@ def model_from_database(
     sort_by="epochs",
     path_field="model_path",
     saved_field="model_saved",
-    model_class=haffso.nn.network.FFNN,
+    model_class=haffso.nn.network.DNN,
 ):
     """Finds the model from the database
 
@@ -39,7 +39,7 @@ def model_from_database(
         saved_field (str, optional) : Field containing the save state of the model.
             Defaults to "model_saved".
         model_class (neural network class, optional) : The class of the neural network to load.
-            Defaults to haffso.nn.network.FFNN.
+            Defaults to haffso.nn.network.DNN
 
     Returns:
         model (torch.nn model) : The pytorch neural network model.
