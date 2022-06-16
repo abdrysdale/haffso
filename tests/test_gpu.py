@@ -17,15 +17,23 @@ def main():
     """
 
     logger.info(
+        "General stats:\n"
         f"Pytorch version: {torch.__version__}\n"
         f"Torch built against cuda version {torch.version.cuda}\n"
         f"Cuda available? {torch.cuda.is_available()}\n"
+        f"Cuda initialised? {torch.cuda.is_initialized()}\n"
     )
     if torch.cuda.is_available():
+        device = torch.cuda.current_device()
         logger.info(
+            "Specific stats:\n"
+            f"Current device: {device} ({torch.cuda.get_device_name(device)})\n"
             f"Number of devices: {torch.cuda.device_count()}\n"
-            f"Properties: {torch.cuda.get_device_properties(torch.cuda.current_device())}\n"
+            f"Device properties: {torch.cuda.get_device_properties(device)}\n"
+            f"Peer access possible? {torch.cuda.can_device_access_peer()}\n"
         )
+
+    return True
 
 
 if __name__ == "__main__":
