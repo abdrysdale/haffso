@@ -4,7 +4,7 @@ defaults:
   - _self_
 
 model:
-  class_name: "FeedForwardNet"
+  class_name: "TimeNet"
   layers:
     shape: "linear"
     depth: 3

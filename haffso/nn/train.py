@@ -76,7 +76,7 @@ class Trainer:
         if nn_dict is None:
             nn_dict = {
                 "FourierNet": haffso.nn.network.FourierNet,
-                "FeedForwardNet": haffso.nn.network.FeedForwardNet,
+                "TimeNet": haffso.nn.network.TimeNet,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
