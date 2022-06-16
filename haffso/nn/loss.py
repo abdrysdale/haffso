@@ -25,7 +25,12 @@ class WMSELoss(torch.nn.MSELoss):
 
     def forward(self, inputs, targets):
         """Forward pass of loss function"""
+
+        # Gets a linear density weighting
+        # Equivalent of doing:
+        # self.weight = arange(N, 0, -1)
+        # self.weight /= sum(self.weight)
         if self.weight is None:
-            self.weight = torch.arange(inputs.shape[-1] + 1, 1)
-            self.weight /= torch.sum(self.weight)
+            N = inputs.shape[-1]
+            self.weight = torch.linspace(2 / (N + 1), 2 / (N**2 + N), N)
         return self.mse_loss(inputs * self.weight, targets * self.weight)
