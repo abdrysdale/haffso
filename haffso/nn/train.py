@@ -62,6 +62,7 @@ class Trainer:
         if dset_dict is None:
             dset_dict = {
                 "FourierPressureData": haffso.nn.dataset.FourierPressureData,
+                "PointwisePresData": haffso.nn.dataset.PointwisePresData,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
@@ -75,6 +76,7 @@ class Trainer:
         if nn_dict is None:
             nn_dict = {
                 "FourierNet": haffso.nn.network.FourierNet,
+                "FeedForwardNet": haffso.nn.network.FeedForwardNet,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
@@ -147,6 +149,8 @@ class Trainer:
             mesh_cols=OmegaConf.to_container(data.mesh_cols),
             fields=OmegaConf.to_container(data.param_fields),
             patients_in_RAM=data.patients_in_ram,
+            vessels=data.vessels,
+            vessel_x_pos=data.vessel_x_pos,
             **data.dset_kwargs,
         )
         self.dataloader = torch.utils.data.DataLoader(
