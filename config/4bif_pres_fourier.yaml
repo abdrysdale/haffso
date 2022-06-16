@@ -2,6 +2,8 @@ defaults:
   - data: bif4_test
   - model: fourier_pres
   - train: test
+  - launcher: joblib
+  - override hydra/launcher: ${launcher}
   - _self_
 
 file:

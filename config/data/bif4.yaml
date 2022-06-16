@@ -1,29 +1,5 @@
-# @package _global_
+defaults:
+  - default
+
 data:
   path: "/data/VPD_bifurcation/"
-  num_patients: 1000
-  split_frac:
-    - 0.8
-    - 0.1
-    - 0.1
-  seed: 42
-  mesh_cols: 
-    - "Length (cm)"
-    - "Initial radius (cm)"
-    - "Final radius (cm)"
-    - "R"
-    - "C"
-  param_fields : 
-    - "youngs_mod"
-    - "fs_a"
-    - "fs_b"
-    - "fs_w"
-    - "bpm"
-    - "vessel_length_scale"
-    - "pres_sys"
-  vessels: null
-  vessel_x_pos: null
-  patients_in_ram: ${data.num_patients}
-  num_workers: 1
-  shuffle: true
-  batch_size: 1024

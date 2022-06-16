@@ -91,66 +91,27 @@ class DNN(torch.nn.Module):
         return out
 
 
-class FFNN(nn.Module):
-    """Defines the Feedforward neural network class
+class TimeNet(nn.Module):
+    """Defines the time series Feedforward neural network class"""
 
-    Attributes:
-        no_features (int) : Number of input features.
-        out_features (int, optional) : Number of output features.
-        hidden_size (int, optional) : Number of nodes per hidden layer.
-            If None, linearly decreases hidden layer size from in_features to out_features.
-            Defaults to 512.
-        hidden_layers (int, optional) : Number of hidden layers.
-            Defaults to 5.
-        p (float, optional) : Drop out probability applied to each hidden layer.
-            Expected values are between 0 (no drop out) and 1 (drops every node).
-            Defaults to 0.
-    """
+    def __init__(self, layers, **kwargs):
+        """Class for time series Neural Network
 
-    def __init__(self, **kwargs):
-        in_features = kwargs.get("no_features", 128)
-        out_features = kwargs.get("out_features", 1)
-        hidden_size = kwargs.get("hidden_size", None)
-        hidden_layers = kwargs.get("hidden_layers", 1)
-        dropout_prob = kwargs.get("dropout_prob", 0)
+        Args:
+            layers (list) : A list of the size of each layer.
+
+        Kwargs:
+            activation (torch.nn activation function) : Module activation function.
+                Defaults to torch.nn.ReLU
+            device (str) : Device to store tensors. Defaults to "cpu".
+        """
 
         super().__init__()
-        self.flatten = nn.Flatten()
+        self.dnn = DNN(layers, **kwargs)
 
-        if hidden_size:
-            # Initial layer
-            layers = [nn.Linear(in_features, hidden_size), nn.ReLU()]
-
-            # Hidden layers
-            for i in range(hidden_layers):
-                layers.append(nn.Linear(hidden_size, hidden_size))
-                layers.append(nn.ReLU())
-                layers.append(nn.Dropout(p=dropout_prob))
-
-            # Output layer
-            layers.append(nn.Linear(hidden_size, out_features))
-        else:
-            # Initial layer
-            layers = [nn.Linear(in_features, in_features), nn.ReLU()]
-
-            layer_diff = int((in_features - out_features) / hidden_layers)
-            prev_layer_size = in_features
-            for i in range(hidden_layers):
-                layer_size = in_features - i * layer_diff
-                layers.append(nn.Linear(prev_layer_size, layer_size))
-                layers.append(nn.ReLU())
-                layers.append(nn.Dropout(p=dropout_prob))
-                prev_layer_size = layer_size
-
-            # Output layer
-            layers.append(nn.Linear(layer_size, out_features))
-
-        self.linear_relu_stack = nn.Sequential(*layers)
-
-    def forward(self, x):
-        x = self.flatten(x)
-        logits = self.linear_relu_stack(x)
-        return logits
+    def forward(self, data, vessel, x, t):
+        """Concatenates and performs a forward pass"""
+        return self.dnn(torch.cat([data, vessel, x, t], dim=1))
 
 
 class Block(nn.Module):

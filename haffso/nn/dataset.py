@@ -561,6 +561,29 @@ class PointwisePresData(FourierPressureData):
         for i, num_t in enumerate(self.num_t_per_patient):
             self.num_ttl_per_patient.append(num_t * self.num_elems_per_patient[i])
 
+    def get_norm_input(self, num_patients=None):
+        """Gets the normalisation of the input"""
+        if num_patients is None:
+            num_patients = len(self.patient_dir_list)
+        indexes = torch.multinomial(
+            torch.arange(len(self), dtype=torch.float),
+            num_samples=num_patients,
+            replacement=False,
+        )
+        input_sample = torch.zeros((len(indexes), self.get_input_size()))
+        for i, idx in enumerate(indexes):
+            input_sample[i, :] = torch.cat(self[idx][0])
+
+        mids = torch.mean(input_sample, dim=0)
+        ranges = torch.std(input_sample, dim=0)
+        ranges[ranges == 0] = 1
+        return (mids, ranges)
+
+    def get_input_size(self):
+        """Gets the input size"""
+        inputs, _ = self[0]
+        return sum([item.size()[0] for item in inputs])
+
     def __len__(self):
         """Gets the dataset length"""
         return sum(self.num_ttl_per_patient)
@@ -572,20 +595,27 @@ class PointwisePresData(FourierPressureData):
             idx = len(self) + idx
 
         # Gets the patient, x and t index
-        cum_ttl_per_patient = np.cumsum(self.num_ttl_per_patient)
-        p_idx = np.sum(idx - cum_ttl_per_patient >= 0, dtype=int)
-        x_idx = (
-            idx - np.sum(self.num_ttl_per_patient[:p_idx], dtype=int)
-        ) // self.num_t_per_patient[p_idx]
+        num_ttl_per_patient = torch.tensor(self.num_ttl_per_patient)
+        cum_ttl_per_patient = torch.cumsum(num_ttl_per_patient, 0)
+        p_idx = torch.sum(idx - cum_ttl_per_patient >= 0, dtype=int)
+        x_idx = torch.div(
+            idx - torch.sum(num_ttl_per_patient[:p_idx], dtype=int),
+            self.num_t_per_patient[p_idx],
+            rounding_mode="trunc",
+        )
         t_idx = (
             idx
-            - np.sum(self.num_ttl_per_patient[:p_idx], dtype=int)
+            - torch.sum(num_ttl_per_patient[:p_idx], dtype=int)
             - x_idx * self.num_t_per_patient[p_idx]
         )
 
         (inputs, vessel_idx, vessel_x_pos, t_axis), output = self.get_data(p_idx, x_idx)
 
-        return (inputs, vessel_idx, vessel_x_pos, t_axis[t_idx]), output[t_idx]
+        # Formats dimensions
+        t_val = t_axis[t_idx].unsqueeze(0)
+        output_val = output[t_idx].unsqueeze(0)
+
+        return (inputs, vessel_idx, vessel_x_pos, t_val), output_val
 
 
 ################### FUNCTIONS ###################

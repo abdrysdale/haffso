@@ -1,0 +1,11 @@
+defaults:
+  - default
+
+data:
+  path: "/data/VPD_ADAN56/"
+  vessels:
+    - 1   # Aortic arch (1st segment)
+    - 5   # Common carotid (right)
+    - 9   # Brachial (right)
+    - 36  # Thoracic aorta (3rd segment)
+    - 62  # Femoral (right)

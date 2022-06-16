@@ -62,6 +62,7 @@ class Trainer:
         if dset_dict is None:
             dset_dict = {
                 "FourierPressureData": haffso.nn.dataset.FourierPressureData,
+                "PointwisePresData": haffso.nn.dataset.PointwisePresData,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
@@ -70,13 +71,12 @@ class Trainer:
             }
         self.optim_dict = optim_dict
         if criterion_dict is None:
-            criterion_dict = {
-                "mse": torch.nn.MSELoss,
-            }
+            criterion_dict = {"mse": torch.nn.MSELoss, "wmse": haffso.nn.loss.WMSELoss}
         self.criterion_dict = criterion_dict
         if nn_dict is None:
             nn_dict = {
                 "FourierNet": haffso.nn.network.FourierNet,
+                "TimeNet": haffso.nn.network.TimeNet,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
@@ -149,6 +149,8 @@ class Trainer:
             mesh_cols=OmegaConf.to_container(data.mesh_cols),
             fields=OmegaConf.to_container(data.param_fields),
             patients_in_RAM=data.patients_in_ram,
+            vessels=data.vessels,
+            vessel_x_pos=data.vessel_x_pos,
             **data.dset_kwargs,
         )
         self.dataloader = torch.utils.data.DataLoader(
@@ -163,6 +165,9 @@ class Trainer:
         data.mid, data.range = [item.tolist() for item in dset.get_norm_input()]
         data.output_mids = dset.target_mids.tolist()
         data.output_ranges = dset.target_ranges.tolist()
+        data.num_outputs = (
+            1 if not isinstance(data.output_mids, list) else len(data.output_mids)
+        )
 
         # Gets data used
         data.train_size = len(split_indexes[0])
@@ -182,8 +187,18 @@ class Trainer:
         data = self.cfg.data
 
         # Formats the model layers
-        if model.layers[0] != data.num_features:
-            model.layers.insert(0, data.num_features)
+        model.layers = format_layers(
+            OmegaConf.to_container(model.layers, resolve=True),
+            in_features=data.num_features,
+            out_features=data.num_outputs,
+        )
+        # Updates the original layer config (used for query the database).
+        # This is done so that layers set up with a dictionary or list yield the same results
+        tmp_config = copy.deepcopy(self.orig_cfg)
+        OmegaConf.set_struct(tmp_config, False)
+        tmp_config.model.layers = model.layers
+        OmegaConf.set_struct(tmp_config, True)
+        self.orig_cfg = tmp_config
 
         # Gets the model class
         self.model_class = get_from_name(model.class_name, self.nn_dict)
@@ -222,7 +237,11 @@ class Trainer:
         # Adds current stats to database
         self.rowid = self.database.add(flat_cfg(self.cfg, sep=self.sep))
 
-    def load_model(self, query_dict, not_query_fields=None, sort_by="epochs"):
+    def load_model(self, query_dict, not_query_fields=None, sort_by=None):
+
+        # Gets the sort criteria
+        if sort_by is None:
+            sort_by = f"train{self.sep}epochs"
 
         # Removes the redundant fields
         if not_query_fields is not None:
@@ -239,6 +258,8 @@ class Trainer:
             model_dict,
             query_dict,
             sort_by=sort_by,
+            path_field=f"file{self.sep}model_path",
+            saved_field=f"file{self.sep}model_saved",
             model_class=self.model_class,
         )
 
@@ -267,12 +288,14 @@ class Trainer:
         train_epochs = self.cfg.train.epochs - model_dict[f"train{self.sep}epochs"]
         if train_epochs < 1:
             train_epochs = self.cfg.train.epochs
+            prev_train_time = 0
         else:
             logger.info(f"Loading model from checkpoint:\n{model_dict}")
             shutil.copy(
                 model_dict[f"file{self.sep}running_loss_path"],
                 self.cfg.file.running_loss_path,
             )
+            prev_train_time = model_dict[f"train{self.sep}train_time"]
 
         # Starts training timer
         start_time = time.time()
@@ -289,7 +312,7 @@ class Trainer:
             loss_path=self.cfg.file.running_loss_path,
         )
         end_time = time.time()
-        self.cfg.train.train_time = end_time - start_time
+        self.cfg.train.train_time = end_time - start_time + prev_train_time
 
         # Saves the model
         torch.save(model.state_dict(), self.cfg.file.model_path)
@@ -303,11 +326,16 @@ class Trainer:
         # Evaluate the model
         scores = []
         for indexes in self.split_indexes:
-            dset_temp = haffso.nn.dataset.FourierPressureData(
+
+            # Gets the dataset
+            Dataset = get_from_name(self.cfg.data.class_name, self.dset_dict)
+            dset_temp = Dataset(
                 self.patient_dir_list[indexes],
                 mesh_cols=self.cfg.data.mesh_cols,
                 fields=self.cfg.data.param_fields,
                 patients_in_RAM=self.cfg.data.patients_in_ram,
+                vessels=self.cfg.data.vessels,
+                vessel_x_pos=self.cfg.data.vessel_x_pos,
                 target_mids=self.cfg.data.output_mids,
                 target_ranges=self.cfg.data.output_ranges,
                 **self.cfg.data.dset_kwargs,
@@ -364,6 +392,94 @@ def get_table_dict(cfg_flat_dict):
         table_dict[key] = _type
 
     return table_dict
+
+
+def format_layers(layers, **kwargs):
+    """Formats the neural network layers
+
+    Args:
+        layers (dict or list) : A list of layers or a dictionary of layer parameters
+        **in_features (int) : Number of input features.
+        **out_features (int) : Number of output features.
+
+    Returns:
+        rtn_layers (list) : A list of the formatted layers.
+    """
+
+    if isinstance(layers, dict):
+        return _format_layer_dict(layers, **kwargs)
+    elif isinstance(layers, list):
+        return _format_layer_list(layers, **kwargs)
+    logger.critical(
+        f"Expected layers be to either a dict or list but got {type(layers)}."
+    )
+    raise TypeError("Expected layers to be either a dict or list")
+
+
+def _format_layer_dict(layers, in_features, out_features):
+    """Creates a layer list from a dict
+
+    Args:
+        layers (dict) : A dictionary containing the following fields:
+            "depth" : The total depth of the network (including initial and final layers).
+            "shape" : Either "const" or "linear" for hidden layers of constant or linearly
+                decreasing size respectively.
+        in_features (int) : Number of input features.
+        out_features (int) : Number of output features.
+
+    Returns:
+        rtn_layers (list) : A list of formatted layers.
+    """
+
+    hidden_depth = layers["depth"] - 2
+    rtn_layers = [in_features]
+    if hidden_depth > 0:
+        for i in range(hidden_depth):
+            if layers["shape"] == "const":
+                rtn_layers.append(in_features)
+            elif layers["shape"] == "linear":
+                layer_size = in_features - (i + 1) * (in_features - out_features) // (
+                    hidden_depth + 1
+                )
+                rtn_layers.append(layer_size)
+            else:
+                logger.warning(
+                    f"Layer shape {layers['shape']} not recognised!\n"
+                    "Creating layers with constant shape."
+                )
+
+                # Re calls _format_layer_dict with corrected shape
+                layers["shape"] = "const"
+                return _format_layer_dict(layers, in_features, out_features)
+
+    rtn_layers.append(out_features)
+
+    return rtn_layers
+
+
+def _format_layer_list(layers, in_features=None, out_features=None):
+    """Format the layer list
+
+    Args:
+        layers (list) : A list of layers.
+        in_features (int, optional) : Number of input features.
+            If None, does not insert an initial layer.
+            Defaults to None.
+        out_features (int, optional) : Number of output features.
+            If None, does not append a final layer.
+            Defaults to None.
+
+    Returns:
+        rtn_layers (list) : A list of formatted layers.
+    """
+    rtn_layers = copy.deepcopy(layers)
+    if in_features is not None:
+        if layers[0] != in_features:
+            rtn_layers.insert(0, in_features)
+    if out_features is not None:
+        if layers[-1] != out_features:
+            rtn_layers.append(out_features)
+    return rtn_layers
 
 
 def get_from_name(name, obj_dict):
@@ -564,9 +680,7 @@ def get_key(name):
     return key
 
 
-@hydra.main(
-    version_base=None, config_path="../../config", config_name="4bif_pres_fourier"
-)
+@hydra.main(version_base=None, config_path="../../config", config_name="open56_pres")
 def run(cfg: DictConfig):
     logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
     trainer = Trainer(cfg)

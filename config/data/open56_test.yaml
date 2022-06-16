@@ -1,0 +1,4 @@
+defaults:
+  - open56
+
+num_patients: 10

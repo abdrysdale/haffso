@@ -104,6 +104,7 @@ def test_model_loading():
         "optim": "TEXT",
         "learning_rate": "REAL",
         "running_loss": "TEXT",
+        "model_saved": "INTEGER",
     }
     stats_db = haffso.nn.evaluate.StatsDB(
         db_path, table_name=model_name, table_dict=table_dict
@@ -123,6 +124,7 @@ def test_model_loading():
         "optim": optim.__name__,
         "learning_rate": learning_rate,
         "running_loss": running_loss_path,
+        "model_saved": True,
     }
 
     model, stats = haffso.nn.load.model_from_database(
