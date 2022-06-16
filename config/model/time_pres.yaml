@@ -1,0 +1,15 @@
+# @package _global_
+defaults:
+  - default
+  - _self_
+
+model:
+  class_name: "FeedForwardNet"
+  layers:
+    shape: "linear"
+    depth: 3
+
+data:
+  class_name: "PointwisePresData"
+  dset_kwargs:
+    norm_output: false

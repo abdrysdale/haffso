@@ -1,0 +1,34 @@
+# @package _global_
+data:
+  path: "/data/VPD_ADAN56/"
+  num_patients: 1000
+  split_frac:
+    - 0.8
+    - 0.1
+    - 0.1
+  seed: 42
+  mesh_cols: 
+    - "Length (cm)"
+    - "Initial radius (cm)"
+    - "Final radius (cm)"
+    - "R"
+    - "C"
+  param_fields : 
+    - "youngs_mod"
+    - "fs_a"
+    - "fs_b"
+    - "fs_w"
+    - "bpm"
+    - "vessel_length_scale"
+    - "pres_sys"
+  vessels:
+    - 1   # Aortic arch (1st segment)
+    - 5   # Common carotid (right)
+    - 9   # Brachial (right)
+    - 36  # Thoracic aorta (3rd segment)
+    - 62  # Femoral (right)
+  vessel_x_pos: 0.5
+  patients_in_ram: ${data.num_patients}
+  num_workers: 1
+  shuffle: true
+  batch_size: 1024

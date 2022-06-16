@@ -1,0 +1,12 @@
+defaults:
+  - data: open56_test
+  - model: time_pres
+  - train: test
+  - launcher: joblib
+  - override hydra/launcher: ${launcher}
+  - _self_
+
+file:
+  name: "openloop56_test"
+  save_dir: "/app/data/models/${file.name}"
+  database: "/app/data/models/${file.name}.sqlite3"
