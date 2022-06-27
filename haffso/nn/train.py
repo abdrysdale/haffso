@@ -166,7 +166,9 @@ class Trainer:
         data.output_mids = dset.target_mids.tolist()
         data.output_ranges = dset.target_ranges.tolist()
         data.num_outputs = (
-            1 if not isinstance(data.output_mids, list) else len(data.output_mids)
+            1
+            if not isinstance(dset.target_mids.tolist(), list)
+            else len(data.output_mids)
         )
 
         # Gets data used
@@ -680,7 +682,9 @@ def get_key(name):
     return key
 
 
-@hydra.main(version_base=None, config_path="../../config", config_name="open56_pres")
+@hydra.main(
+    version_base=None, config_path="../../config", config_name="4bif_pres_fourier"
+)
 def run(cfg: DictConfig):
     """Main call to the training module"""
     logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
