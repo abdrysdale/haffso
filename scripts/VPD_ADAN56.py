@@ -44,7 +44,6 @@ def main(ntask, max_task):
             variable_cols=[
                 ["Initial radius (cm)", "Initial radius STDEV (cm)"],
                 ["Final radius (cm)", "Final radius STDEV (cm)"],
-                ["Z", "Z STDEV"],
                 ["R", "R STDEV"],
                 ["C", "C STDEV"],
             ],
