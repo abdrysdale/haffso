@@ -462,7 +462,10 @@ class Load_Inputs:
             self.wk_model = no_elemements
 
         # Reads in the Windkessel values
-        data = pd.read_excel(filename, sheet_name=sheet)
+        if filename.split(".")[-1] != "csv":
+            data = pd.read_excel(filename, sheet_name=sheet)
+        else:
+            data = pd.read_csv(filename)
 
         R1 = data[R1_header].to_numpy()
         self.R1 = R1[R1 > 0]
