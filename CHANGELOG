@@ -1,4 +1,43 @@
-a27a1db (HEAD -> main, origin/main) Added realistic heart flows and refractored PointwiseData class
+ca6f99e (HEAD -> main) Fixed global dataset config file bug
+174a0d5 Fixed number of output layers bug!
+4784741 Added preliminary analysis of open loop
+aab650f (origin/main) Added doc-string to run function
+deac8cc Fixed data config implementation
+d0fecb4 Updated CHANGELOG
+43f5514 Merge branch 'feature/hydra-parameter-sweeps' Implemented parameter sweeps and transient data models
+ce3debb (origin/feature/hydra-parameter-sweeps, feature/hydra-parameter-sweeps) Streamlined data structure
+5e8a8d3 Correctly formats evaluation and floor divide
+0137220 Fixed dataset dimensions
+90ab745 Fixed network layer formatting
+f8e8ebf Formatted and renamed to TimeNet for time series data
+31de475 Set up for parameter dictionaries
+a3f1276 Added transient config files
+57cd640 Removed peer access gpu test
+c055aa7 Added advanced gpu stats
+1743e7c Updated GPU tests
+923bb14 Better handling of model training times
+33994a7 Updated default slurm timeout
+eba231b Minor formatting updates to notebook analysis
+8d5b0ae Fix loss implementation bug
+dbd32b8 Streamlined launcher implementation
+94b32b2 Updated launcher configs
+05928fa Updated loss criterion options
+da74aad Updated notebook to new database structure
+81254a5 Set default launcher in config
+7ccca09 Fixed model loading bug
+3a2a4d4 Added joblib parallel plugin
+64d0e05 Do not track multirun outputs
+8554fea Added submitit_slurm config files
+bc84417 Updated tests
+3c4071c Better handling of unsaved models
+8b2744f Improved path handling by removing forced pre-pending of /app/
+efa7d1a Changed config to use layer dict setup
+81724a7 Allows specifying of model path location
+ee8029a Updates original config after getting layers
+8f77040 Formats the OmegaConf object before getting model layers
+38fa82f Better handling of layer formatting
+14c1ec2 Added sumbitit launcher hydra plugin
+a27a1db Added realistic heart flows and refractored PointwiseData class
 74cda76 Merge branch 'feature/realistic-heart-flows'
 e1e3c6e (feature/realistic-heart-flows) Removed legacy idx kwarg from get_data
 b85233b Lint
