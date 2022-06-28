@@ -687,7 +687,17 @@ def get_key(name):
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
+
+    # Sets up logging
+    logger.remove()
+    print(
+        f"Current Working Directory: {os.getcwd()}\n"
+        f"Orig Working Directory: {hydra.utils.get_original_cwd()}\n"
+    )
+    logger.add("train.log", level="DEBUG")
     logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
+
+    # Launches the trainer
     trainer = Trainer(cfg)
     trainer.run()
 
