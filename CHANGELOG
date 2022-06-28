@@ -1,4 +1,10 @@
-480047c (HEAD -> main) Updated change log
+4e5bc5a (HEAD -> main) Updated changelog
+1901d5a Merge branch 'fix/eval-stats' Evaluation stats now always uses the same criterion and pressure results
+d51c770 (fix/eval-stats) Prediction defaults to returning a tensor (toggled with use_numpy flag)
+bb7e626 Uses default evaluation loss
+4657d6f Added prediction method to switch model into evaluation mode
+f54d113 Default evaluation loss to mean absolute error
+480047c Updated change log
 342f4ac Merge branch 'fix/parallel-logs' Training logs now saved to each output directory
 638ac33 (fix/parallel-logs) Add multi-process safe logging
 a8bc89c Removed print statement
