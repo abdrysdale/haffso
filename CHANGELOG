@@ -1,4 +1,10 @@
-ca6f99e (HEAD -> main) Fixed global dataset config file bug
+480047c (HEAD -> main) Updated change log
+342f4ac Merge branch 'fix/parallel-logs' Training logs now saved to each output directory
+638ac33 (fix/parallel-logs) Add multi-process safe logging
+a8bc89c Removed print statement
+45a3bb5 Defaults to changing the directory to the current working directory
+9749e14 Add logging to a file
+ca6f99e Fixed global dataset config file bug
 174a0d5 Fixed number of output layers bug!
 4784741 Added preliminary analysis of open loop
 aab650f (origin/main) Added doc-string to run function
