@@ -113,6 +113,11 @@ class TimeNet(nn.Module):
         """Concatenates and performs a forward pass"""
         return self.dnn(torch.cat([data, vessel, x, t], dim=1))
 
+    def predict(self, *args):
+        """Prediction function"""
+        self.dnn.eval()
+        return self.forward(args)
+
 
 class Block(nn.Module):
     """Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))"""
