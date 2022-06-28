@@ -10,3 +10,7 @@ file:
   name: "bif4_pres_fourier_test"
   save_dir: "/app/data/models/${file.name}"
   database: "/app/data/models/${file.name}.sqlite3"
+
+hydra:
+  job:
+    chdir: true
