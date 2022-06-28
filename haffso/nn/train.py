@@ -690,10 +690,6 @@ def run(cfg: DictConfig):
 
     # Sets up logging
     logger.remove()
-    print(
-        f"Current Working Directory: {os.getcwd()}\n"
-        f"Orig Working Directory: {hydra.utils.get_original_cwd()}\n"
-    )
     logger.add("train.log", level="DEBUG")
     logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
 
