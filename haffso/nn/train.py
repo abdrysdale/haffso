@@ -352,13 +352,7 @@ class Trainer:
             )
 
             scores.append(
-                float(
-                    haffso.nn.evaluate.test_model(
-                        model,
-                        dataloader_temp,
-                        criterion=self.criterion,
-                    )
-                )
+                float(haffso.nn.evaluate.test_model(model.predict, dataloader_temp))
             )
 
         # Updates the database with the model scores

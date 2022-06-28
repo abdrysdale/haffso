@@ -309,7 +309,7 @@ def test_model_raw(
         test_score (float) : Test score for the test examples
     """
     # Gets the default arguments
-    criterion = kwargs.get("criterion", torch.nn.MSELoss())
+    criterion = kwargs.get("criterion", torch.nn.L1Loss())
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
