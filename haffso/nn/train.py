@@ -47,6 +47,8 @@ class Trainer:
             cfg (DictConfig) : An omegaconf DictConfig object containing.
         """
 
+        logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
+
         # Allows manipulation of the cofig whilst preserving a copy of the original config
         self.orig_cfg = copy.deepcopy(cfg)
         OmegaConf.set_struct(cfg, False)
@@ -690,8 +692,7 @@ def run(cfg: DictConfig):
 
     # Sets up logging
     logger.remove()
-    logger.add("train.log", level="DEBUG")
-    logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
+    logger.add("train.log", level="DEBUG", enqueue=True)
 
     # Launches the trainer
     trainer = Trainer(cfg)
