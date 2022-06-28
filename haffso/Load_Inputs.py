@@ -98,7 +98,7 @@ class Load_Inputs:
         self.load_wk = load_wk_values
         if load_wk_values:
             self.Load_Windkessel(
-                filename="data/ADAN56/Adan56.xls",
+                filename=mesh_filename,
                 no_elemements=wk_model,
                 R1_header="Z",
                 R2_header="R",
