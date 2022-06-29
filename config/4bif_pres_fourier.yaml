@@ -4,6 +4,7 @@ defaults:
   - train: test
   - launcher: joblib
   - override hydra/launcher: ${launcher}
+  - override hydra/job_logging: custom
   - _self_
 
 file:
