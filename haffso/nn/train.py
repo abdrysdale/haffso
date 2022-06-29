@@ -496,8 +496,8 @@ def get_from_name(name, obj_dict):
     if name in list(obj_dict.keys()):
         return obj_dict[name]
     else:
-        logger.error(f"The name {name} has not been assigned to a dataset class yet.")
-        raise NotImplementedError("Dataset class not found")
+        logger.error(f"The name {name} has not been assigned to a class/object yet.")
+        raise NotImplementedError("Class not found")
 
 
 def train_model(
