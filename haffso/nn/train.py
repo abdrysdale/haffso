@@ -364,6 +364,8 @@ class Trainer:
         self.cfg.train.test_score = scores[2]
         self.database.update(self.rowid, flat_cfg(self.cfg, sep=self.sep))
 
+        print(f"Model saved to {self.cfg.file.database} with loss {scores[0]}")
+
         return True
 
 

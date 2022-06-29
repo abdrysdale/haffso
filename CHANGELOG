@@ -1,4 +1,10 @@
-f2b14fa (HEAD -> main, origin/main) Updated bifurcation data path
+feaced8 (HEAD -> main, origin/main) Added a hydra parameter sweep file
+1f110bb Updated logging
+6665f00 Merge branch 'fix/standard-logging' Switched to standard logging from loguru
+d2640c4 (fix/standard-logging) Switched to standard logging from loguru
+e7c4654 Updated log messages
+a2d861a Config defaults to all processes with verbose output
+f2b14fa Updated bifurcation data path
 e59bdfc Updated changelog
 a63c2c8 Merge branch 'fix/database-creation' Database creation now loads windkessel values
 95fdf5f (fix/database-creation) Windkessel can be loaded from csv or excel
