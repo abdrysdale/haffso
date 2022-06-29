@@ -1,4 +1,12 @@
-4e5bc5a (HEAD -> main) Updated changelog
+f2b14fa (HEAD -> main, origin/main) Updated bifurcation data path
+e59bdfc Updated changelog
+a63c2c8 Merge branch 'fix/database-creation' Database creation now loads windkessel values
+95fdf5f (fix/database-creation) Windkessel can be loaded from csv or excel
+63c06fc Removed characteristic impedance values
+6785236 Proper saving of sigma values and improved fourier analysis
+7086f57 VPD loads windkessel values
+abbbe41 Correctly loads windkessel values
+4e5bc5a Updated changelog
 1901d5a Merge branch 'fix/eval-stats' Evaluation stats now always uses the same criterion and pressure results
 d51c770 (fix/eval-stats) Prediction defaults to returning a tensor (toggled with use_numpy flag)
 bb7e626 Uses default evaluation loss
@@ -13,7 +21,7 @@ a8bc89c Removed print statement
 ca6f99e Fixed global dataset config file bug
 174a0d5 Fixed number of output layers bug!
 4784741 Added preliminary analysis of open loop
-aab650f (origin/main) Added doc-string to run function
+aab650f Added doc-string to run function
 deac8cc Fixed data config implementation
 d0fecb4 Updated CHANGELOG
 43f5514 Merge branch 'feature/hydra-parameter-sweeps' Implemented parameter sweeps and transient data models
