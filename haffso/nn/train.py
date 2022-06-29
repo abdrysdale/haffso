@@ -11,6 +11,7 @@ import random
 import copy
 import shutil
 import logging
+import multiprocessing as mp
 
 # Module imports
 import numpy as np
@@ -546,7 +547,12 @@ def train_model(
     loss = 0
     running_loss = []
     logger.info("Training model...")
-    t = tqdm.trange(epochs, desc=f"Calculating loss...")
+    process_no = mp.current_process()._identity[0] - 1  # Current CPU processor
+    t = tqdm.trange(
+        epochs,
+        desc=f"Calculating loss... ({process_no})",
+        position=process_no,
+    )
     for epoch in t:
         for batch, true_outputs in dataloader:
 
@@ -571,7 +577,7 @@ def train_model(
 
         # Displays loss
         loss = np.mean(running_loss)
-        t.set_description(f"Loss: {100 * loss:.4}%")
+        t.set_description(f"Loss: {100 * loss:.4}% ({process_no})")
         t.refresh()
         loss_file.write(f"{loss}\n")
         if loss < tol and epoch:  # Breaks if within tolerance
