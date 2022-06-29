@@ -3,13 +3,12 @@
 
 # Python imports
 import sqlite3
+import logging
 
 # Module imports
-from loguru import logger
 import numpy as np
 
-# Local imports
-from haffso import log
+logger = logging.getLogger(__name__)
 
 
 def connect_to_database(database):

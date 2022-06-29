@@ -5,6 +5,7 @@
 import os
 import sys
 import collections
+import logging
 
 # Module imports
 import numpy as np
@@ -15,12 +16,13 @@ from torch import nn
 import tqdm
 import h5py
 import toml
-from loguru import logger
 
 # Local imports
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
 import haffso
+
+logger = logging.getLogger(__name__)
 
 ## Defines a deep neural network block
 class DNN(torch.nn.Module):

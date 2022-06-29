@@ -3,12 +3,14 @@
 
 # Python imports
 import os
+import logging
 
 # Module imports
 import pandas as pd
 from tqdm import tqdm
 import toml
-from loguru import logger
+
+logger = logging.getLogger(__name__)
 
 
 def rm_fields_from_toml(file, fields, save_loc=None):

@@ -4,6 +4,7 @@
 # Python Imports
 import os
 import sys
+import logging
 
 # Module imports
 import numpy as np
@@ -15,12 +16,13 @@ from torch import nn
 import tqdm
 import h5py
 import toml
-from loguru import logger
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 import haffso
+
+logger = logging.getLogger(__name__)
 
 ################# CLASSES #################
 

@@ -10,6 +10,7 @@ import re
 import random
 import copy
 import shutil
+import logging
 
 # Module imports
 import numpy as np
@@ -19,7 +20,6 @@ import torch.utils.data
 from torch import nn
 import tqdm
 import h5py
-from loguru import logger
 import hydra
 import omegaconf
 from omegaconf import DictConfig, OmegaConf
@@ -28,6 +28,8 @@ from omegaconf import DictConfig, OmegaConf
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
 import haffso
+
+logger = logging.getLogger(__name__)
 
 
 class Trainer:
@@ -529,7 +531,7 @@ def train_model(
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
-    logger.info("Using {} device", device)
+    logger.info(f"Using {device} device")
 
     # Transfers the model to the device
     model = model.to(device)
@@ -683,10 +685,6 @@ def get_key(name):
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
-
-    # Sets up logging
-    logger.remove()
-    logger.add("train.log", level="DEBUG", enqueue=True)
 
     # Launches the trainer
     trainer = Trainer(cfg)

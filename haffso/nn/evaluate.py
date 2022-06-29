@@ -5,18 +5,20 @@
 import os
 import ast
 import json
+import logging
 
 # Module imports
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 import torch
-from loguru import logger
 from captum.attr import IntegratedGradients
 from tqdm import tqdm
 
 # Local imports
 from haffso import sql
+
+logger = logging.getLogger(__name__)
 
 
 class StatsDB:
