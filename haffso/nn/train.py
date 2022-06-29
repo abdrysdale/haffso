@@ -547,7 +547,10 @@ def train_model(
     loss = 0
     running_loss = []
     logger.info("Training model...")
-    process_no = mp.current_process()._identity[0] - 1  # Current CPU processor
+    try:
+        process_no = mp.current_process()._identity[0] - 1  # Current CPU processor
+    except:
+        process_no = 0
     t = tqdm.trange(
         epochs,
         desc=f"Calculating loss... ({process_no})",
