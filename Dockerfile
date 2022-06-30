@@ -1,4 +1,4 @@
-# Dockerfile to create python environment
+# Dockerfile to create environment from nvidia cuda 11.6.0
 FROM nvidia/cuda:11.6.0-runtime-ubuntu20.04
 
 # Specifies container timezone for tzdata
