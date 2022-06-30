@@ -27,6 +27,62 @@ logger = logging.getLogger(__name__)
 ################# CLASSES #################
 
 
+class RawData(torch.utils.data.Dataset):
+    """Class for the raw data"""
+
+    def __init__(
+        self,
+        patient_dir_list,
+        model_params_file="model_params.toml",
+        mesh_file="mesh.csv",
+        solutions_file="solution.hdf5",
+        soln_fields=["P", "t"],
+    ):
+        """Returns the raw data
+
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            model_params_file (str) : The filename of the patient model parameters toml file in
+                the patient directory.
+                Defaults to "model_params_file".
+            mesh_file (str) : The filename of the patient mesh csv file in the patient
+                directory.
+                Defaults to "mesh.csv".
+            solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            soln_fields (list, optional) : List of headers to load from the solution file.
+                Defaults to ["P", "t"].
+        """
+
+        self.patient_dir_list = patient_dir_list
+        self.model_params_file = model_params_file
+        self.mesh_file = mesh_file
+        self.solutions_file = solutions_file
+        self.soln_fields = soln_fields
+
+    def __len__(self):
+        """Gets the lenght"""
+        return len(self.patient_dir_list)
+
+    def __getitem__(self, idx):
+        """Gets a item from the dataset"""
+
+        # Loads the files
+        param_file = os.path.join(self.patient_dir_list[idx], self.model_params_file)
+        mesh_file = os.path.join(self.patient_dir_list[idx], self.mesh_file)
+        soln_file = os.path.join(self.patient_dir_list[idx], self.solutions_file)
+
+        params = _get_model_params(param_file)
+        mesh = _get_mesh_cols(None, mesh_file)
+        solns = {}
+        with h5py.File(soln_file, mode="r") as file:
+            for field in self.soln_fields:
+                solns[field] = torch.tensor(file[field][:])
+
+        return params, mesh, solns
+
+
 class Full_Field_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
 
@@ -621,6 +677,11 @@ class PointwisePresData(FourierPressureData):
 
 
 ################### FUNCTIONS ###################
+
+
+def _get_model_params(file, sep="_"):
+    param_dict = toml.load(file)
+    return pd.json_normalize(param_dict, sep=sep).to_dict(orient="records")[0]
 
 
 def _get_mesh_cols(cols, file, sheet=0):
