@@ -31,6 +31,21 @@ def test_multiarg_collate():
     assert torch.all(collated_batch[1] - outputs == 0)
 
 
+def test_rawdata():
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    dset = dataset.RawData(patient_dirs)
+
+    # Picks some values to check everything is okay
+    assert np.all(dset[0]["mesh"]["Vessel"] == np.arange(1, 5))
+    assert dset[0]["params"]["rho"] == 1.040
+    assert dset[0]["params"]["bpm"] == 70
+    assert dset[0]["solns"]["t"][0] == 0
+    assert dset[0]["solns"]["t"][-1] == 0.86
+    assert dset[0]["solns"]["P"][0, 0] == 10
+    assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
+
+
 def test_dataset():
 
     patient_dirs = ["data/VPD_ADAN56/patient_08", "data/VPD_ADAN56/patient_09"]
@@ -94,6 +109,7 @@ def test_interpolate_image():
 if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
+    test_rawdata()
     test_multiarg_collate()
     test_dataset()
     test_interpolate_image()

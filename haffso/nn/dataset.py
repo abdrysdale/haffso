@@ -74,13 +74,18 @@ class RawData(torch.utils.data.Dataset):
         soln_file = os.path.join(self.patient_dir_list[idx], self.solutions_file)
 
         params = _get_model_params(param_file)
-        mesh = _get_mesh_cols(None, mesh_file)
+        mesh = _read_tabular(mesh_file)
         solns = {}
         with h5py.File(soln_file, mode="r") as file:
             for field in self.soln_fields:
                 solns[field] = torch.tensor(file[field][:])
 
-        return params, mesh, solns
+        rtn_dict = {
+            "params": params,
+            "mesh": mesh,
+            "solns": solns,
+        }
+        return rtn_dict
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
@@ -681,17 +686,25 @@ class PointwisePresData(FourierPressureData):
 
 def _get_model_params(file, sep="_"):
     param_dict = toml.load(file)
+    for field in list(param_dict.keys()):
+        if isinstance(param_dict[field], list):
+            param_dict[field] = {i: val for i, val in enumerate(param_dict[field])}
     return pd.json_normalize(param_dict, sep=sep).to_dict(orient="records")[0]
+
+
+def _read_tabular(file, sheet=0):
+    if file.split(".")[-1] == "csv":
+        table = pd.read_csv(file)
+    else:
+        table = pd.read_excel(file, sheet_name=sheet)
+    return table
 
 
 def _get_mesh_cols(cols, file, sheet=0):
     """Gets a vector of all the mesh columns from a file"""
 
     # Gets file name
-    if file.split(".")[-1] == "csv":
-        mesh = pd.read_csv(file)
-    else:
-        mesh = pd.read_excel(file, sheet_name=sheet)
+    mesh = _read_tabular(file, sheet)
 
     if isinstance(cols, type(None)):
         cols = mesh.columns
