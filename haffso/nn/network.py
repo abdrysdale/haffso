@@ -229,68 +229,64 @@ class MeshCNN(nn.Module):
         return self._forward(x)[-1]
 
 
-class Encoder_FC(nn.Module):
+class MeshNet(nn.Module):
+    """Full class for the Mesh CNN + Fully connected Net"""
+
     def __init__(
         self,
-        in_dims,
-        no_outputs=1,
-        chs=(3, 64, 128, 256, 512, 1024),
-        kernel_size=3,
-        pool_size=2,
-        pool_fn=nn.MaxPool2d,
-        dense_sizes=None,
-        dropout_prob=0.2,
+        dnn_layers,
+        cnn_fc_layers,
+        cnn_fc_kwargs=None,
+        init_kernel_width=6,
+        channels=(1, 4, 96, 256, 384),
+        cnn_kwargs=None,
+        **kwargs,
     ):
-        """Neural Network that includes encoder plus a fully connected layer
-
+        """
         Args:
-            in_dims (list) : The input dimensions of the data passed to the NeuralNet.
-            no_outputs (int, optional) : The number of outputs.
-                Defaults to 1.
-            chs (tuple, optional) : List of channels sizes in encoder.
-                Defaults to (3, 64, 128, 265, 512, 1024).
-            kernel_size (int, optional) : Size of the kernel.
-                Defaults to 3.
-            pool_size (int, optional) : Pooling size.
-                Defaults to 2.
-            pool_fn (torch pool function, optional) : Pooling function.
-                Defaults to torch.nn.MaxPool2d
-            dense_sizes (list, optional) : Sizes of the dense layers.
-                If None, just creates a single dense layer connecting the CNN to the output.
+            dnn_layers (list) : A list of the layer sizes for the deep neural network.
+            cnn_fc_layers (list) : A list of layer sizes for the fully connected neural network
+                after the convolutional neural network.
+            cnn_fc_kwargs (dict, optional) : Keyword arguments for the fully connected neural
+                network after the convolutional neural network.
                 Defaults to None.
-            dropout_prob (float, optional) : The dropout probability of the dense layers.
-                Defaults to 0.2.
+            init_kernel_width (int, optional) : Width of the initial kernel.
+                Defaults to 6.
+            channels (tuple, optional) : List of channels sizes in MeshCNN.
+                Defaults to (3, 64, 128, 265, 512, 1024).
+            cnn_kwargs (dict, optional)  : Keyword arguments for the convolutional neural network.
+                Defaults to None.
         """
         super().__init__()
-        self.encoder = Encoder(
-            chs=chs,
-            kernel_size=kernel_size,
-            pool_size=pool_size,
-            pool_fn=pool_fn,
-        )
-        self.flatten = nn.Flatten()
-        self.relu = nn.ReLU()
 
-        # Sets up the dense layers
-        in_features = np.prod(
-            self.encoder(torch.randn(1, 1, in_dims[0], in_dims[1]))[-1].shape
-        )
-        dense_layers = []
-        prev_size = in_features
-        if not isinstance(dense_sizes, type(None)):
-            for size in dense_sizes:
-                dense_layers.append(nn.Linear(prev_size, size))
-                dense_layers.append(nn.ReLU())
-                dense_layers.append(nn.Dropout(p=dropout_prob))
-                prev_size = size
-        dense_layers.append(nn.Linear(prev_size, no_outputs))
-        self.dense_layers = nn.Sequential(*dense_layers)
+        # Formats keyword arguments
+        if cnn_fc_kwargs is None:
+            cnn_fc_kwargs = {}
+        if cnn_kwargs is None:
+            cnn_kwargs = {}
 
-    def forward(self, x):
-        x = self.encoder(x)[-1]
-        x = self.flatten(x)
-        x = self.dense_layers(x)
-        return x
+        # Convolutional Network
+        self.cnn = MeshCNN(
+            init_kernel_width=init_kernel_width,
+            channels=channels,
+            **cnn_kwargs,
+        )
+
+        # Fully connected layers after the convolutional network
+        self.cnn_fc = DNN(cnn_fc_layers, **cnn_fc_kwargs)
+
+        # Full deep neural network
+        self.dnn = DNN(dnn_layers, **kwargs)
+
+    def forward(self, mesh, params, vessel, x, t):
+        """Forward pass for the Mesh Net"""
+
+        # CNN
+        cnn_out = self.cnn_fc(nn.Flatten(self.cnn(mesh)))
+        # DNN
+        out = self.dnn(torch.cat((cnn_out, params, vessel, x, t), dim=1))
+
+        return out
 
 
 # Fourier Neural Network class
