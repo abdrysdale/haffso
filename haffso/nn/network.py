@@ -132,6 +132,7 @@ class CNNBlock(nn.Module):
         conv_kernel_size=3,
         conv_kwargs=None,
         activation=nn.ReLU(),
+        apply_pooling=True,
         pool_kernel_size=3,
         pool_kwargs=None,
     ):
@@ -145,6 +146,8 @@ class CNNBlock(nn.Module):
             conv_kwargs (dict, optional) : Optional keyword arguments to be passed to the pytorch
                 convolution function.
             activation (torch nn module) : Activation function. Defaults to nn.ReLU().
+            apply_pooling (bool, optional) : If False, does not apply max pooling.
+                Defaults to True.
             pool_kernel_size (int, optional) : Size of the max pooling kernel.
                 Defaults to 3.
             pool_kwargs (dict, optional) : Optional keyword arguments to be passed to the pytorch
@@ -157,6 +160,7 @@ class CNNBlock(nn.Module):
             conv_kwargs = {}
         if pool_kwargs is None:
             pool_kwargs = {}
+        self.apply_pooling = apply_pooling
 
         if dim == 2:
             conv = nn.Conv2d
@@ -174,21 +178,24 @@ class CNNBlock(nn.Module):
         self.pool = pool(pool_kernel_size, **pool_kwargs)
 
     def forward(self, x):
-        return self.pool(self.activation(self.conv(x)))
+        if self.apply_pooling:
+            return self.pool(self.activation(self.conv(x)))
+        return self.activation(self.conv(x))
 
 
-class Encoder(nn.Module):
+class MeshCNN(nn.Module):
+    """Class for the 1D Mesh CNN"""
+
     def __init__(
         self,
-        chs=(3, 64, 128, 256, 512, 1024),
-        kernel_size=3,
-        pool_size=2,
-        pool_fn=nn.MaxPool2d,
+        kernel_width=6,
+        channels=(3, 64, 128, 256, 512, 1024),
+        **kwargs,
     ):
         """Encoder module
 
         Args:
-            chs (tuple, optional) : List of channels sizes in encoder.
+            channels (tuple, optional) : List of channels sizes in encoder.
                 Defaults to (3, 64, 128, 265, 512, 1024).
             kernel_size (int, optional) : Size of the kernel.
                 Defaults to 3.
