@@ -118,27 +118,63 @@ class TimeNet(nn.Module):
     def predict(self, *args):
         """Prediction function"""
         self.dnn.eval()
-        return self.forward(args)
+        return self.forward(*args)
 
 
-class Block(nn.Module):
-    """Class for individual blocks that contain perform relu(conv2(relu(conv1(x))))"""
+class CNNBlock(nn.Module):
+    """Class for individual CNN blocks"""
 
-    def __init__(self, in_ch, out_ch, kernel_size=3):
+    def __init__(
+        self,
+        in_ch,
+        out_ch,
+        dim=2,
+        conv_kernel_size=3,
+        conv_kwargs=None,
+        activation=nn.ReLU(),
+        pool_kernel_size=3,
+        pool_kwargs=None,
+    ):
         """
         Args:
             in_ch (int) : Number of input channels.
             out_ch (int) : Output number of channels
-            kernel_size (int, optional) : Size of the kernel.
+            dim (int, optional) : Number of dimensions for the input data.
+            conv_kernel_size (int, optional) : Size of the kernel.
                 Defaults to 3.
+            conv_kwargs (dict, optional) : Optional keyword arguments to be passed to the pytorch
+                convolution function.
+            activation (torch nn module) : Activation function. Defaults to nn.ReLU().
+            pool_kernel_size (int, optional) : Size of the max pooling kernel.
+                Defaults to 3.
+            pool_kwargs (dict, optional) : Optional keyword arguments to be passed to the pytorch
+                max pooling function.
         """
         super().__init__()
-        self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=kernel_size)
-        self.relu = nn.ReLU()
-        self.conv2 = nn.Conv2d(out_ch, out_ch, kernel_size=kernel_size)
+
+        # Formats inputs
+        if conv_kwargs is None:
+            conv_kwargs = {}
+        if pool_kwargs is None:
+            pool_kwargs = {}
+
+        if dim == 2:
+            conv = nn.Conv2d
+            pool = nn.MaxPool2d
+        elif dim == 1:
+            conv = nn.Conv1d
+            pool = nn.MaxPool1d
+        else:
+            logger.warning(f"{dim}D Convolutional Blocks are not supported.")
+            raise NotImplementedError("Only 1D and 2D CNN blocks are supported.")
+
+        # Sets up the blocks
+        self.conv = conv(in_ch, out_ch, kernel_size=conv_kernel_size, **conv_kwargs)
+        self.activation = activation
+        self.pool = pool(pool_kernel_size, **pool_kwargs)
 
     def forward(self, x):
-        return self.relu(self.conv2(self.relu(self.conv1(x))))
+        return self.pool(self.activation(self.conv(x)))
 
 
 class Encoder(nn.Module):
@@ -163,9 +199,8 @@ class Encoder(nn.Module):
         """
         super().__init__()
         self.enc_blocks = nn.ModuleList(
-            [Block(chs[i], chs[i + 1], kernel_size) for i in range(len(chs) - 1)]
+            [CNNBlock(chs[i], chs[i + 1], kernel_size) for i in range(len(chs) - 1)]
         )
-        self.pool = pool_fn(pool_size)
 
     def forward(self, x):
         ftrs = []
