@@ -188,34 +188,45 @@ class MeshCNN(nn.Module):
 
     def __init__(
         self,
-        kernel_width=6,
-        channels=(3, 64, 128, 256, 512, 1024),
+        init_kernel_width=6,
+        channels=(1, 4, 96, 256, 384),
         **kwargs,
     ):
-        """Encoder module
-
+        """
         Args:
-            channels (tuple, optional) : List of channels sizes in encoder.
+            init_kernel_width (int, optional) : Width of the initial kernel.
+                Defaults to 6.
+            channels (tuple, optional) : List of channels sizes in MeshCNN.
                 Defaults to (3, 64, 128, 265, 512, 1024).
-            kernel_size (int, optional) : Size of the kernel.
-                Defaults to 3.
-            pool_size (int, optional) : Pooling size.
-                Defaults to 2.
-            pool_fn (torch pool function, optional) : Pooling function.
-                Defaults to torch.nn.MaxPool2d
         """
         super().__init__()
-        self.enc_blocks = nn.ModuleList(
-            [CNNBlock(chs[i], chs[i + 1], kernel_size) for i in range(len(chs) - 1)]
-        )
+
+        # Gets the kernel size for the first block
+        conv_kernel_size = kwargs.get("conv_kernel_size", 3)
+        kwargs["pool_kernel_size"] = (kwargs.get("pool_kernel_size", 3), 1)
+
+        # Resets kernel size for remaining blocks
+        blocks = []
+        for i in range(len(channels) - 1):
+            if i == 0:
+                kwargs["conv_kernel_size"] = (conv_kernel_size, init_kernel_width)
+
+            blocks.append(CNNBlock(channels[i], channels[i + 1], dim=2, **kwargs))
+
+            if i == 0:
+                kwargs["conv_kernel_size"] = (conv_kernel_size, 1)
+
+        self.blocks = nn.ModuleList(blocks)
+
+    def _forward(self, x):
+        block_outputs = []
+        for block in self.blocks:
+            x = block(x)
+            block_outputs.append(x)
+        return block_outputs
 
     def forward(self, x):
-        ftrs = []
-        for block in self.enc_blocks:
-            x = block(x)
-            x = self.pool(x)
-            ftrs.append(x)
-        return ftrs
+        return self._forward(x)[-1]
 
 
 class Encoder_FC(nn.Module):

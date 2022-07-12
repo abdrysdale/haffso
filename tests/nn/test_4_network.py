@@ -196,8 +196,54 @@ def test_CNNBlock():
     )
 
 
+def test_MeshCNN():
+
+    # Defines test properties
+    num_samples = 10
+    num_features = 6
+    num_segments = 77
+
+    conv_kernel_size = 3
+    pool_kernel_size = 2
+    pool_kwargs = {"stride": 2}
+
+    # Sets up the inputs and outputs
+    inputs = torch.rand((num_samples, 1, num_segments, num_features))
+    outputs = torch.rand(num_samples)
+    batch = (inputs, outputs)
+
+    # Sets up the neural network
+    model = haffso.nn.network.MeshCNN(
+        init_kernel_width=num_features,
+        conv_kernel_size=conv_kernel_size,
+        pool_kernel_size=pool_kernel_size,
+        pool_kwargs=pool_kwargs,
+    )
+
+    # Now for the loss function and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Run a tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
     test_fourier()
     test_CNNBlock()
+    test_MeshCNN()
     logger.info("Neural network classes have all been tested!")
