@@ -129,7 +129,75 @@ def test_fourier():
     )
 
 
+def test_CNNBlock():
+
+    num_samples = 1
+    in_channels = 1
+    out_channels = 16
+
+    ### 2D Convolutional Blcok ###
+
+    # Sets up the inputs and outputs
+    inputs = torch.rand((num_samples, 100, 100))
+    outputs = torch.rand(num_samples)
+    batch = (inputs, outputs)
+
+    # Sets up the neural network
+    model = haffso.nn.network.CNNBlock(in_channels, out_channels)
+
+    # Now for the loss function and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Run a tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+    ### 1D Convolutional Blcok ###
+
+    # Sets up the inputs and outputs
+    inputs = torch.rand((num_samples, 100))
+    outputs = torch.rand(num_samples)
+    batch = (inputs, outputs)
+
+    # Sets up the neural network
+    model = haffso.nn.network.CNNBlock(in_channels, out_channels, dim=1)
+
+    # Now for the loss function and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Run a tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
     test_fourier()
+    test_CNNBlock()
     logger.info("Neural network classes have all been tested!")
