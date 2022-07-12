@@ -331,6 +331,7 @@ class FourierPressureData(torch.utils.data.Dataset):
 
         # Stores previous patient data to avoid high I/O
         self.prev_p_idx = []
+        self.prev_p_idx_mapping = np.zeros(len(patient_dir_list), dtype=int)
         self.prev_t = []
         self.prev_inputs = []
         self.prev_p_outputs = []
@@ -407,7 +408,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         if patient_idx in self.prev_p_idx:
 
             # Gets patient inputs
-            list_idx = self.prev_p_idx.index(patient_idx)
+            list_idx = self.prev_p_idx_mapping[patient_idx]
             inputs = torch.clone(self.prev_inputs[list_idx])
             t_axis = torch.clone(self.prev_t[list_idx])
 
@@ -443,12 +444,17 @@ class FourierPressureData(torch.utils.data.Dataset):
             # Pops the list
             if len(self.prev_p_idx) >= self.patients_in_RAM:
                 self.prev_p_idx.pop(0)
+                self.prev_p_idx_mapping -= 1
+                self.prev_p_idx_mapping[self.prev_p_idx_mapping < 0] = 0
+
                 self.prev_inputs.pop(0)
                 self.prev_t.pop(0)
                 self.prev_p_outputs.pop(0)
 
             # Adds to list
             self.prev_p_idx.append(patient_idx)
+            self.prev_p_idx_mapping[patient_idx] = len(self.prev_p_idx) - 1
+
             self.prev_inputs.append(torch.clone(inputs))
             self.prev_p_outputs.append(torch.clone(patient_output))
             self.prev_t.append(torch.clone(t_axis))
