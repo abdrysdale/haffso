@@ -12,6 +12,8 @@ import copy
 import shutil
 import logging
 import multiprocessing as mp
+import cProfile
+import pstats
 
 # Module imports
 import numpy as np
@@ -697,9 +699,17 @@ def get_key(name):
 def run(cfg: DictConfig):
     """Main call to the training module"""
 
-    # Launches the trainer
+    # Sets up the profiler and trainer
+    profile = cProfile.Profile()
     trainer = Trainer(cfg)
-    trainer.run()
+
+    # Trains and profiles
+    profile.runcall(trainer.run)
+
+    # Prints stats
+    ps = pstats.Stats(profile)
+    ps.sort_stats("cumtime")
+    ps.print_stats(0.1)
 
 
 if __name__ == "__main__":
