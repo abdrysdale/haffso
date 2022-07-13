@@ -12,6 +12,8 @@ import copy
 import shutil
 import logging
 import multiprocessing as mp
+import cProfile
+import pstats
 
 # Module imports
 import numpy as np
@@ -170,11 +172,7 @@ class Trainer:
         data.mid, data.range = [item.tolist() for item in dset.get_norm_input()]
         data.output_mids = dset.target_mids.tolist()
         data.output_ranges = dset.target_ranges.tolist()
-        data.num_outputs = (
-            1
-            if not isinstance(dset.target_mids.tolist(), list)
-            else len(data.output_mids)
-        )
+        data.num_outputs = len(dset.target_mids)
 
         # Gets data used
         data.train_size = len(split_indexes[0])
@@ -697,9 +695,17 @@ def get_key(name):
 def run(cfg: DictConfig):
     """Main call to the training module"""
 
-    # Launches the trainer
+    # Sets up the profiler and trainer
+    profile = cProfile.Profile()
     trainer = Trainer(cfg)
-    trainer.run()
+
+    # Trains and profiles
+    profile.runcall(trainer.run)
+
+    # Prints stats
+    ps = pstats.Stats(profile)
+    ps.sort_stats("cumtime")
+    ps.print_stats(0.1)
 
 
 if __name__ == "__main__":
