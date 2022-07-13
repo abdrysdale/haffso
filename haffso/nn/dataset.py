@@ -337,12 +337,24 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.prev_p_outputs = []
 
         # Scales outputs
-        if not isinstance(target_ranges, float) and not isinstance(target_ranges, int):
+        if not isinstance(target_ranges, (float, int)):
             target_ranges[target_ranges == 0] = 1
+        elif num_coefs is not None:
+            target_ranges = torch.zeros(num_coefs) + target_ranges
+        else:
+            target_ranges = torch.tensor(target_ranges)
+
+        if isinstance(target_mids, (float, int)):
+            if num_coefs is not None:
+                target_mids = torch.zeros(num_coefs) + target_mids
+            else:
+                target_mids = torch.tensor(target_mids)
+
         if not isinstance(target_ranges, torch.Tensor):
             target_ranges = torch.tensor(target_ranges)
         if not isinstance(target_mids, torch.Tensor):
             target_mids = torch.tensor(target_mids)
+
         self.target_ranges = target_ranges
         self.target_mids = target_mids
 
