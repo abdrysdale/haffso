@@ -1,4 +1,11 @@
-feaced8 (HEAD -> main, origin/main) Added a hydra parameter sweep file
+cd0d331 (HEAD -> main, origin/main) Strip notebooks + added comment on pressure
+8458129 Updated analysis notebooks
+37a06e3 Added summary print statement
+ecbfc89 Merge branch 'rework/improved-log-visuals' Output is only the training bars, logging is sent to a file
+8d61326 (rework/improved-log-visuals) Progress bar now works for single processes too
+e6c6f09 Changed default logging to only log to file
+62078e6 Parallel progress bars for parallel jobs
+feaced8 Added a hydra parameter sweep file
 1f110bb Updated logging
 6665f00 Merge branch 'fix/standard-logging' Switched to standard logging from loguru
 d2640c4 (fix/standard-logging) Switched to standard logging from loguru
