@@ -532,6 +532,67 @@ class FourierPressureData(torch.utils.data.Dataset):
         return to_hdf5(self, filename, save_attrs)
 
 
+class PressureIndexData:
+    """Returns the min, max and mean pressure for each spatial point
+
+    Returns the minimum, mean and maximum of the pressure wave at the given point.
+    """
+
+    def __init__(self, *args, **kwargs):
+        """Wraps around the Fourier pressure data"""
+
+        # Defaults to no Fourier Coefficients
+        kwargs["num_coefs"] = None
+
+        # Disables output normalisation (handled in this script)
+        norm_output = kwargs.get("norm_output", False)
+        kwargs["norm_output"] = False
+
+        # Initialises the Fourier data class
+        super().__init__(*args, **kwargs)
+        self.data = FourierPressureData(*args, **kwargs)
+
+        # Formats the normalised output.
+        if norm_output:
+            self.norm_output()
+        if len(self.target_mids) != 3:
+            self.target_mids = torch.ones(3) * self.target_mids
+        if len(self.target_ranges) != 3:
+            self.target_ranges = torch.ones(3) * self.target_ranges
+
+    def norm_output(self, num_patients=None):
+        """Normalises the output"""
+
+        if num_patients is None:
+            num_patients = len(self.data.patient_dir_list)
+        indexes = range(sum(self.data.num_elems_per_patient[:num_patients]))
+        output_sample = torch.zeros((len(indexes), 3))
+        for idx in indexes:
+            _, output_sample[idx, :] = self[idx]
+
+        self.target_mids = torch.mean(output_sample, dim=0)
+        self.target_ranges = torch.std(output_sample, dim=0)
+        self.target_ranges[self.target_ranges == 0] = 1
+        return (self.target_mids, self.target_ranges)
+
+    def __getitem__(self, idx):
+
+        inputs, output = self.data[idx]
+
+        output = torch.tensor(
+            (
+                torch.min(output),
+                torch.mean(output),
+                torch.max(output),
+            )
+        )
+
+        # Normalises the output
+        output = (output - self.target_mids) / self.target_ranges
+
+        return inputs, output
+
+
 class PointwisePresData(FourierPressureData):
     """Loads in point wise pressure/flow values."""
 
