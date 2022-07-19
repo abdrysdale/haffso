@@ -16,19 +16,47 @@ from haffso.nn import loss
 
 def test_WMSELoss():
 
+    tol = 1e-6
+
     size = 10
-    weights = torch.arange(size)
     inputs = torch.rand(size)
     targets = torch.rand(size)
 
-    WMSELoss = loss.WMSELoss(weights)
-    weighted_loss = WMSELoss(inputs, targets)
+    def _check_loss(weights, WMSELoss):
 
-    MSELoss = torch.nn.MSELoss()
-    running_loss = torch.zeros(size)
-    for i in range(size):
-        running_loss[i] = MSELoss(weights[i] * inputs[i], weights[i] * targets[i])
-    assert torch.mean(running_loss) == weighted_loss
+        assert torch.abs(torch.sum(weights) - 1) < tol
+
+        weighted_loss = WMSELoss(inputs, targets)
+
+        MSELoss = torch.nn.MSELoss()
+        running_loss = torch.zeros(size)
+        for i in range(size):
+            running_loss[i] = MSELoss(weights[i] * inputs[i], weights[i] * targets[i])
+        assert torch.abs(torch.mean(running_loss) - weighted_loss) < tol
+
+    # Linear weighting
+    WMSELoss = loss.WMSELoss()
+
+    weights = torch.linspace(size, 1, size)
+    weights /= torch.sum(weights)
+
+    _check_loss(weights, WMSELoss)
+
+    # Exponential weighting
+    WMSELoss = loss.WMSELoss_exp()
+
+    weights = torch.exp(torch.linspace(0, -(size - 1), size))
+    weights /= torch.sum(weights)
+
+    _check_loss(weights, WMSELoss)
+
+    # a0 biased weighting
+    WMSELoss = loss.WMSELoss_a0bias()
+
+    weights = torch.ones(size) * 0.5 / (size - 1)
+    weights[0] = 0.5
+
+    _check_loss(weights, WMSELoss)
 
 
 if __name__ == "__main__":

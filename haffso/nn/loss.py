@@ -34,3 +34,57 @@ class WMSELoss(torch.nn.MSELoss):
             N = inputs.shape[-1]
             self.weight = torch.linspace(2 / (N + 1), 2 / (N**2 + N), N)
         return self.mse_loss(inputs * self.weight, targets * self.weight)
+
+
+class WMSELoss_exp(torch.nn.MSELoss):
+    """Wraps around torch.nn.MSELoss and applies an exponential weighting"""
+
+    def __init__(self, **kwargs):
+        super().__init__()
+        self.mse_loss = torch.nn.MSELoss(**kwargs)
+        self.__name__ = "WMSELoss_exp"
+        self.weights = None
+
+    def forward(self, inputs, targets):
+        """Forward pass of loss function"""
+
+        # Gets an exponential density weighting
+        # Equivalent of doing:
+        # weight = torch.exp(torch.line space(0, -(N-1), N))
+        # weight /= sum(weight)
+        if self.weights is None:
+            exp = torch.exp
+            N = torch.tensor(inputs.shape[-1]) - 1
+            self.weights = (
+                (exp(torch.tensor(1)) - 1)
+                / (exp(-N) * (exp(N + 1) - 1))  # 1 / Sum of e^(-1) .. e^(-N)
+                * exp(torch.linspace(0, -N, N + 1))
+            )
+        return self.mse_loss(inputs * self.weights, targets * self.weights)
+
+
+class WMSELoss_a0bias(torch.nn.MSELoss):
+    """Wraps around torch.nn.MSELosss and applies a biased weighting to the first coefficient
+
+    The weighting for N coefficients is:
+
+    0.5, 0.5/(N-1), ..., 0.5/(N-1)
+
+    The idea being that the first coefficient is responsible for half the weighting and the
+    remaining coefficients contribute equally to the weighting.
+    """
+
+    def __init__(self, **kwargs):
+        super().__init__()
+        self.mse_loss = torch.nn.MSELoss(**kwargs)
+        self.__name__ = "WMSELoss_a0bias"
+        self.weights = None
+
+    def forward(self, inputs, targets):
+        """Forward pass of the loss function"""
+
+        if self.weights is None:
+            N = inputs.shape[-1]
+            self.weights = torch.ones(N) * 0.5 / (N - 1)
+            self.weights[0] = 0.5
+        return self.mse_loss(inputs * self.weights, targets * self.weights)
