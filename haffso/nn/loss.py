@@ -36,7 +36,7 @@ class WMSELoss(torch.nn.MSELoss):
         return self.mse_loss(inputs * self.weight, targets * self.weight)
 
 
-class WMSELoss_exp(torch.nn.MSEloss):
+class WMSELoss_exp(torch.nn.MSELoss):
     """Wraps around torch.nn.MSELoss and applies an exponential weighting"""
 
     def __init__(self, **kwargs):
@@ -50,15 +50,15 @@ class WMSELoss_exp(torch.nn.MSEloss):
 
         # Gets an exponential density weighting
         # Equivalent of doing:
-        # weight = torch.exp(torch.line space(0, -N, N))
+        # weight = torch.exp(torch.line space(0, -(N-1), N))
         # weight /= sum(weight)
         if self.weights is None:
             exp = torch.exp
-            N = inputs.shape[-1]
+            N = torch.tensor(inputs.shape[-1]) - 1
             self.weights = (
-                (exp(1) - 1)
+                (exp(torch.tensor(1)) - 1)
                 / (exp(-N) * (exp(N + 1) - 1))  # 1 / Sum of e^(-1) .. e^(-N)
-                * torch.exp(torch.linspace(0, -N, N))
+                * exp(torch.linspace(0, -N, N + 1))
             )
         return self.mse_loss(inputs * self.weights, targets * self.weights)
 
