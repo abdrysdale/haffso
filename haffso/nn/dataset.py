@@ -27,6 +27,65 @@ logger = logging.getLogger(__name__)
 ################# CLASSES #################
 
 
+class CNNPresMeshData(torch.utils.data.Dataset):
+    """CNN Pressure Mesh Data Class"""
+
+    def __init__(
+        self,
+        patient_dir_list,
+        model_params_file="model_params.toml",
+        mesh_file="mesh.csv",
+        solutions_file="solution.hdf5",
+        mesh_cols=None,
+        fields=None,
+        vessels=None,
+        vessel_x_pos=None,
+        patients_in_RAM=None,
+        target_mids=0,
+        target_ranges=1,
+        norm_output=False,
+    ):
+        """
+        Args:
+            patient_dir_list (list) : A list of the patient directories in the dataset.
+            model_params_file (str) : The filename of the patient model parameters toml file in
+                the patient directory.
+                Defaults to "model_params_file".
+            mesh_file (str) : The filename of the patient mesh csv file in the patient
+                directory.
+                Defaults to "mesh.csv".
+            solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
+                directory.
+                Defaults to "solution.hdf5".
+            mesh_cols (list, optional) : A list of the mesh columns to include.
+                If None, includes all columns.
+                Defaults to None.
+            fields (list, optional) : List of model parameter fields to include
+                as an output.
+                If None, then includes all fields.
+                Defaults to None.
+            vessels (list, optional) : A list of vessels indexes to include in the dataset.
+                If None, then uses all vessels.
+                Defaults to None.
+            vessel_x_pos (float, optional) : Only gets x at a specific point along each vessel.
+                If None, then gets the entirety of the vessel.
+                Defaults to None.
+            patients_in_RAM (int, optional) : Number of patients to store in RAM.
+                If None, patients_in_RAM is the total number of patients.
+                Defaults to None.
+            num_coefs (int, optional) : How many Fourier coefficients to fit to the pressure wave.
+                If None, will output transient (time series) signal.
+                Defaults to None.
+        """
+        pass
+
+    def __len__(self):
+        pass
+
+    def __getitem__(self, idx):
+        pass
+
+
 class Full_Field_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
 
