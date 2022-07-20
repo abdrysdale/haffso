@@ -1,4 +1,15 @@
-cd0d331 (HEAD -> main, origin/main) Strip notebooks + added comment on pressure
+450562d (HEAD -> main, origin/main, fix/periodic-database) VPD bifurcation now generates from periodic data
+3867cb5 Added analysis from periodic data training
+0d0211f Minor edits to Fourier analysis
+746ae2b Added Fourier analysis
+1722f95 Merge branch 'fix/slow-naive-nn-training' Partial fix (not still quite slow)
+0ea5fcb (fix/slow-naive-nn-training) Fixed output dimension bug
+65be056 Adds whether the output was normalised
+599a91e Profiles the training
+a2540fe Improved patient indexing
+6278799 Added a 4 vessel bifurcation training script
+a83723f Added a function comparing indexing timing methods
+cd0d331 Strip notebooks + added comment on pressure
 8458129 Updated analysis notebooks
 37a06e3 Added summary print statement
 ecbfc89 Merge branch 'rework/improved-log-visuals' Output is only the training bars, logging is sent to a file
