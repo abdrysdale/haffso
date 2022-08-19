@@ -6,8 +6,8 @@ authors = ["Alex <adrysdale@protonmail.com>"]
 license = "AGPL-3.0-or-later"
 
 [tool.poetry.dependencies]
-python = "^3.8.0"
-scipy = "^1.6.0"
+python = ">=3.10.0, <3.12"
+scipy = "^1.7.2"
 loguru = "^0.5.3"
 matplotlib = "^3.4.1"
 tk = "^0.1.0"
