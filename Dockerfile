@@ -7,6 +7,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Installs system packages
 RUN apt update && apt install -y \
+	curl \
 	pandoc \
 	texlive-xetex \
 	texlive-fonts-recommended \
@@ -25,7 +26,7 @@ WORKDIR /app
 ENV PYTHONPATH=${PYTHONPATH}:${PWD}
 
 # Installs the packages
-RUN python3 -m pip install poetry
+RUN curl -sSL https://install.python-poetry.org | python3 - --version 1.2.0b3
 RUN poetry config virtualenvs.create false
 RUN poetry install --no-interaction
 RUN pip install torch --extra-index-url https://download.pytorch.org/whl/cu113
