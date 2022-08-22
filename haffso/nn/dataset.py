@@ -36,6 +36,8 @@ class RawData(torch.utils.data.Dataset):
         model_params_file="model_params.toml",
         mesh_file="mesh.csv",
         solutions_file="solution.hdf5",
+        mesh_cols=None,
+        fields=None,
         soln_fields=["P", "t"],
         flat_params=True,
     ):
@@ -52,6 +54,13 @@ class RawData(torch.utils.data.Dataset):
             solutions_file (str) : The filename of the patient solutions hdf5 file in the patient
                 directory.
                 Defaults to "solution.hdf5".
+            mesh_cols (list, optional) : A list of the mesh columns to include.
+                If None, includes all columns.
+                Defaults to None.
+            fields (list, optional) : List of model parameter fields to include
+                as an output.
+                If None, then includes all fields.
+                Defaults to None.
             soln_fields (list, optional) : List of headers to load from the solution file.
                 Defaults to ["P", "t"].
             flat_params (bool, optional) : Whether to flatten the model parameter dictionary or
@@ -62,6 +71,8 @@ class RawData(torch.utils.data.Dataset):
         self.model_params_file = model_params_file
         self.mesh_file = mesh_file
         self.solutions_file = solutions_file
+        self.mesh_cols = mesh_cols
+        self.fields = fields
         self.soln_fields = soln_fields
         self.flat_params = flat_params
 
@@ -77,8 +88,10 @@ class RawData(torch.utils.data.Dataset):
         mesh_file = os.path.join(self.patient_dir_list[idx], self.mesh_file)
         soln_file = os.path.join(self.patient_dir_list[idx], self.solutions_file)
 
-        params = _get_model_params(param_file, flat=self.flat_params)
-        mesh = _read_tabular(mesh_file)
+        params = _get_model_params(
+            param_file, fields=self.fields, flat=self.flat_params
+        )
+        mesh = _read_tabular(mesh_file, cols=self.mesh_cols)
         solns = {}
         with h5py.File(soln_file, mode="r") as file:
             for field in self.soln_fields:
@@ -112,9 +125,22 @@ class AutoEncoderDataset(RawData):
             self.inflow_fields = inflow_fields
 
     def __getitem__(self, *args):
-        rtn_dict = super().__getitem__(*args)
-        rtn_dict.pop("solns")
-        return rtn_dict
+
+        # Gets Raw output and splits into "params", "mesh" and "inflow"
+        d = super().__getitem__(*args)
+        d["inflow"] = _get_model_params(
+            {f: d["params"].pop(f) for f in self.inflow_fields},
+            flat=True,
+        )
+        d.pop("solns")
+
+        rtn = [
+            torch.tensor(list(d[f].values()))
+            for f in d.keys()
+            if isinstance(d[f], dict)
+        ]
+        rtn.append(torch.tensor(d["mesh"].values))
+        return tuple(rtn)
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
@@ -731,7 +757,7 @@ class PointwisePresData(FourierPressureData):
 ################### FUNCTIONS ###################
 
 
-def _get_model_params(file, sep="_", flat=True):
+def _get_model_params(file, fields=None, sep="_", flat=True):
     # If file is a string, opens the file if a dict
     if isinstance(file, str):
         param_dict = toml.load(file)
@@ -743,6 +769,12 @@ def _get_model_params(file, sep="_", flat=True):
             % (file, type(file))
         )
         raise TypeError("Unexpected type")
+
+    # Selects only desired fields
+    if fields is None:
+        fields = param_dict.keys()
+    param_dict = {f: param_dict[f] for f in fields}
+
     if flat:
         for field in list(param_dict.keys()):
             if isinstance(param_dict[field], list):
@@ -751,24 +783,25 @@ def _get_model_params(file, sep="_", flat=True):
     return param_dict
 
 
-def _read_tabular(file, sheet=0):
+def _read_tabular(file, cols=None, sheet=0):
     if file.split(".")[-1] == "csv":
         table = pd.read_csv(file)
     else:
         table = pd.read_excel(file, sheet_name=sheet)
-    return table
+
+    if isinstance(cols, type(None)):
+        cols = table.columns
+
+    return table[cols]
 
 
 def _get_mesh_cols(cols, file, sheet=0):
     """Gets a vector of all the mesh columns from a file"""
 
     # Gets file name
-    mesh = _read_tabular(file, sheet)
+    mesh = _read_tabular(file, cols, sheet)
 
-    if isinstance(cols, type(None)):
-        cols = mesh.columns
-
-    return mesh[cols].values.flatten()
+    return mesh.values.flatten()
 
 
 def _get_fields(fields):

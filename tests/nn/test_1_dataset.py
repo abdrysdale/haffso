@@ -50,14 +50,16 @@ def test_autoencoder_data():
 
     # Loads a test patient
     patient_dirs = ["tests/test_data/patient_0001"]
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
     inflow_fields = ["fs_a", "fs_b", "fs_w"]
-    dset = dataset.AutoEncoderDataset(patient_dirs, inflow_fields=inflow_fields)
+    dset = dataset.AutoEncoderDataset(
+        patient_dirs,
+        mesh_cols=mesh_cols,
+        inflow_fields=inflow_fields,
+    )
 
     # Picks some values to check everything is okay
     print(dset[0])
-    assert np.all(dset[0]["mesh"]["Vessel"] == np.arange(1, 5))
-    assert dset[0]["params"]["rho"] == 1.040
-    assert dset[0]["params"]["bpm"] == 70
     logger.critical("Tests not finished!")
     assert False
 
