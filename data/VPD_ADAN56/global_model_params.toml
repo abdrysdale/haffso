@@ -24,7 +24,7 @@ eta = 22
 youngs_mod = [200e4, 30e4]
 
 # Wall thickness parameters:
-# h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
+# h(x) = R0 * (a * exp(b * x) + c * exp(d * x))
 # where h(x) is the wall thickness and R0 is the vessel radius
 a = 0.2802
 b = -5.053

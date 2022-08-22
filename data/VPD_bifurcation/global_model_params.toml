@@ -38,7 +38,7 @@ bpm = [40, 140]
 vessel_length_scale = [0.5, 1.5]
 
 # Systolic blood pressure (Ba)
-pres_sys = [9e4, 12e4]
+pres_sys = [9e4, 12e4] # This should probably be around [8kPa, 24kPa] (60mmHg -> 180mmHg)
 
 # External pressure (Ba)
 pres_ext = 0

@@ -34,7 +34,7 @@ def main(ntask, max_task):
 
 
     # Generates VPD
-    vpd_dir = "/data/VPD_bifurcation/"
+    vpd_dir = "/data/VPD_bifurcation_periodic/"
     model_params_file = os.path.join(vpd_dir, "global_model_params.toml")
     mesh_file = os.path.join(vpd_dir, "global_mesh.xls")
     rng_params = {"rng" : np.random.default_rng().uniform}
