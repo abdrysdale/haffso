@@ -1,44 +1,36 @@
-450562d (HEAD -> main, origin/main, fix/periodic-database) VPD bifurcation now generates from periodic data
-3867cb5 Added analysis from periodic data training
-0d0211f Minor edits to Fourier analysis
-746ae2b Added Fourier analysis
-1722f95 Merge branch 'fix/slow-naive-nn-training' Partial fix (not still quite slow)
-0ea5fcb (fix/slow-naive-nn-training) Fixed output dimension bug
-65be056 Adds whether the output was normalised
-599a91e Profiles the training
-a2540fe Improved patient indexing
-6278799 Added a 4 vessel bifurcation training script
-a83723f Added a function comparing indexing timing methods
-cd0d331 Strip notebooks + added comment on pressure
+756a836 (HEAD -> feature/mesh-dataset-class, origin/feature/mesh-dataset-class) Added a raw data class
+18c8d1e Added a raw data class
+f1408fe Improved heart shape
+0d7ad04 Added comments to docker file
 8458129 Updated analysis notebooks
 37a06e3 Added summary print statement
 ecbfc89 Merge branch 'rework/improved-log-visuals' Output is only the training bars, logging is sent to a file
-8d61326 (rework/improved-log-visuals) Progress bar now works for single processes too
+8d61326 Progress bar now works for single processes too
 e6c6f09 Changed default logging to only log to file
 62078e6 Parallel progress bars for parallel jobs
 feaced8 Added a hydra parameter sweep file
 1f110bb Updated logging
 6665f00 Merge branch 'fix/standard-logging' Switched to standard logging from loguru
-d2640c4 (fix/standard-logging) Switched to standard logging from loguru
+d2640c4 Switched to standard logging from loguru
 e7c4654 Updated log messages
 a2d861a Config defaults to all processes with verbose output
 f2b14fa Updated bifurcation data path
 e59bdfc Updated changelog
 a63c2c8 Merge branch 'fix/database-creation' Database creation now loads windkessel values
-95fdf5f (fix/database-creation) Windkessel can be loaded from csv or excel
+95fdf5f Windkessel can be loaded from csv or excel
 63c06fc Removed characteristic impedance values
 6785236 Proper saving of sigma values and improved fourier analysis
 7086f57 VPD loads windkessel values
 abbbe41 Correctly loads windkessel values
 4e5bc5a Updated changelog
 1901d5a Merge branch 'fix/eval-stats' Evaluation stats now always uses the same criterion and pressure results
-d51c770 (fix/eval-stats) Prediction defaults to returning a tensor (toggled with use_numpy flag)
+d51c770 Prediction defaults to returning a tensor (toggled with use_numpy flag)
 bb7e626 Uses default evaluation loss
 4657d6f Added prediction method to switch model into evaluation mode
 f54d113 Default evaluation loss to mean absolute error
 480047c Updated change log
 342f4ac Merge branch 'fix/parallel-logs' Training logs now saved to each output directory
-638ac33 (fix/parallel-logs) Add multi-process safe logging
+638ac33 Add multi-process safe logging
 a8bc89c Removed print statement
 45a3bb5 Defaults to changing the directory to the current working directory
 9749e14 Add logging to a file
@@ -49,7 +41,7 @@ aab650f Added doc-string to run function
 deac8cc Fixed data config implementation
 d0fecb4 Updated CHANGELOG
 43f5514 Merge branch 'feature/hydra-parameter-sweeps' Implemented parameter sweeps and transient data models
-ce3debb (origin/feature/hydra-parameter-sweeps, feature/hydra-parameter-sweeps) Streamlined data structure
+ce3debb (origin/feature/hydra-parameter-sweeps) Streamlined data structure
 5e8a8d3 Correctly formats evaluation and floor divide
 0137220 Fixed dataset dimensions
 90ab745 Fixed network layer formatting
@@ -83,7 +75,7 @@ ee8029a Updates original config after getting layers
 14c1ec2 Added sumbitit launcher hydra plugin
 a27a1db Added realistic heart flows and refractored PointwiseData class
 74cda76 Merge branch 'feature/realistic-heart-flows'
-e1e3c6e (feature/realistic-heart-flows) Removed legacy idx kwarg from get_data
+e1e3c6e Removed legacy idx kwarg from get_data
 b85233b Lint
 4063bdd Removed full field testing (class not supported at the moment)
 65b0328 Correctly formats PointwisePressureData length
@@ -226,7 +218,7 @@ f0e5aab Added the visvasc submodule
 4918cd4 Removed compiled documentation
 ab3711a Updated CHANGELOG
 e159fa7 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged between HPC and local repo
-ebb2eb7 (origin/enhance/gpu-support, enhance/gpu-support) Updated test gpu parameters
+ebb2eb7 (origin/enhance/gpu-support) Updated test gpu parameters
 959fd38 Added a GPU vs CPU comparison training
 49f7056 Better parallelisation of scripts
 8003a36 Added a help script for run and skips running of default command when option is specified
@@ -373,7 +365,7 @@ ec28fc5 VPD.py lint
 3336e92 Added dataset class for data handling when training
 843d84f Started to add hdf5 to generate full pressures/flows
 460d6bf Ensures poetry dependencies are installed upon using the shell
-aac33b7 (enhance/nix-docker) Merge branch 'enhance/#8-improved-vpd' into 'main'
+aac33b7 Merge branch 'enhance/#8-improved-vpd' into 'main'
 0912dfd (origin/enhance/#8-improved-vpd) Added passing of inflow filename to VPD
 a992988 Added inflow generation with FS for use in VPD
 e1a5aeb Added a simple Fourier series heart model for inflow
