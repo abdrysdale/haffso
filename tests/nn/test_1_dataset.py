@@ -46,6 +46,22 @@ def test_rawdata():
     assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
 
 
+def test_autoencoder_data():
+
+    # Loads a test patient
+    patient_dirs = ["tests/test_data/patient_0001"]
+    inflow_fields = ["fs_a", "fs_b", "fs_w"]
+    dset = dataset.AutoEncoderDataset(patient_dirs, inflow_fields=inflow_fields)
+
+    # Picks some values to check everything is okay
+    print(dset[0])
+    assert np.all(dset[0]["mesh"]["Vessel"] == np.arange(1, 5))
+    assert dset[0]["params"]["rho"] == 1.040
+    assert dset[0]["params"]["bpm"] == 70
+    logger.critical("Tests not finished!")
+    assert False
+
+
 def test_dataset():
 
     patient_dirs = ["data/VPD_ADAN56/patient_08", "data/VPD_ADAN56/patient_09"]
@@ -110,6 +126,7 @@ if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
     test_rawdata()
+    test_autoencoder_data()
     test_multiarg_collate()
     test_dataset()
     test_interpolate_image()

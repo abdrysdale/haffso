@@ -37,6 +37,7 @@ class RawData(torch.utils.data.Dataset):
         mesh_file="mesh.csv",
         solutions_file="solution.hdf5",
         soln_fields=["P", "t"],
+        flat_params=True,
     ):
         """Returns the raw data
 
@@ -53,6 +54,8 @@ class RawData(torch.utils.data.Dataset):
                 Defaults to "solution.hdf5".
             soln_fields (list, optional) : List of headers to load from the solution file.
                 Defaults to ["P", "t"].
+            flat_params (bool, optional) : Whether to flatten the model parameter dictionary or
+                return unchanged. If True, flattens the dictionary. Defaults to True.
         """
 
         self.patient_dir_list = patient_dir_list
@@ -60,6 +63,7 @@ class RawData(torch.utils.data.Dataset):
         self.mesh_file = mesh_file
         self.solutions_file = solutions_file
         self.soln_fields = soln_fields
+        self.flat_params = flat_params
 
     def __len__(self):
         """Gets the lenght"""
@@ -73,7 +77,7 @@ class RawData(torch.utils.data.Dataset):
         mesh_file = os.path.join(self.patient_dir_list[idx], self.mesh_file)
         soln_file = os.path.join(self.patient_dir_list[idx], self.solutions_file)
 
-        params = _get_model_params(param_file)
+        params = _get_model_params(param_file, flat=self.flat_params)
         mesh = _read_tabular(mesh_file)
         solns = {}
         with h5py.File(soln_file, mode="r") as file:
@@ -85,6 +89,31 @@ class RawData(torch.utils.data.Dataset):
             "mesh": mesh,
             "solns": solns,
         }
+        return rtn_dict
+
+
+class AutoEncoderDataset(RawData):
+    """Wraps around RawData class but outputs inflow coefficient data as separate data"""
+
+    def __init__(self, *args, inflow_fields=None, **kwargs):
+
+        # Ensures that the parameters model parameters are not flattened
+        kwargs["flat_params"] = False
+        super().__init__(*args, **kwargs)
+        if inflow_fields is None:
+            self.inflow_fields = [
+                "delay_dur",
+                "pulse_dur",
+                "pulse_coef",
+                "sigma",
+                "notch_sharp",
+            ]
+        else:
+            self.inflow_fields = inflow_fields
+
+    def __getitem__(self, *args):
+        rtn_dict = super().__getitem__(*args)
+        rtn_dict.pop("solns")
         return rtn_dict
 
 
@@ -702,12 +731,24 @@ class PointwisePresData(FourierPressureData):
 ################### FUNCTIONS ###################
 
 
-def _get_model_params(file, sep="_"):
-    param_dict = toml.load(file)
-    for field in list(param_dict.keys()):
-        if isinstance(param_dict[field], list):
-            param_dict[field] = {i: val for i, val in enumerate(param_dict[field])}
-    return pd.json_normalize(param_dict, sep=sep).to_dict(orient="records")[0]
+def _get_model_params(file, sep="_", flat=True):
+    # If file is a string, opens the file if a dict
+    if isinstance(file, str):
+        param_dict = toml.load(file)
+    elif isinstance(file, dict):
+        param_dict = file
+    else:
+        logger.critical(
+            "Can not interpret %s (type = %s) expected type to be dict or string."
+            % (file, type(file))
+        )
+        raise TypeError("Unexpected type")
+    if flat:
+        for field in list(param_dict.keys()):
+            if isinstance(param_dict[field], list):
+                param_dict[field] = {i: val for i, val in enumerate(param_dict[field])}
+        return pd.json_normalize(param_dict, sep=sep).to_dict(orient="records")[0]
+    return param_dict
 
 
 def _read_tabular(file, sheet=0):
