@@ -139,7 +139,7 @@ class AutoEncoderDataset(RawData):
             for f in d.keys()
             if isinstance(d[f], dict)
         ]
-        rtn.append(torch.tensor(d["mesh"].values))
+        rtn.append(torch.tensor(d["mesh"].values.flatten()))
         return tuple(rtn)
 
 
