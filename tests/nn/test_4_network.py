@@ -52,28 +52,6 @@ def test_autoencoder_fc():
     )
 
 
-def test_input_autoencoder():
-    # Sets up the dataset
-    patient_dirs = ["/app/tests/test_data/patient_0001"]
-    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
-    fields = ["youngs_mod", "bpm", "vessel_length_scale", "pres_sys"]
-    inflow_fields = ["fs_a", "fs_b", "fs_w"]
-
-    dset = haffso.nn.dataset.AutoEncoderDataset(
-        patient_dirs,
-        mesh_cols=mesh_cols,
-        fields=fields,
-        inflow_fields=inflow_fields,
-    )
-    dataloader = torch.utils.data.DataLoader(
-        dset,
-        batch_size=1,
-        shuffle=True,
-        num_workers=1,
-    )
-    batch = list(dataloader)[0]
-
-
 def test_fourier():
 
     ### No basis in training ###
