@@ -93,6 +93,21 @@ class DNN(torch.nn.Module):
         return out
 
 
+class AutoEncoderFC(nn.Module):
+    """Defines an auto-encoder class"""
+
+    def __init__(self, layers, **kwargs):
+        """Auto-Encoder Class"""
+        super().__init__()
+
+        self.encode = DNN(layers, **kwargs)
+        self.decode = DNN(list(reversed(layers)), **kwargs)
+
+    def forward(self, X):
+        """Forward step of the auto-encoder"""
+        return self.decode(self.encode(X))
+
+
 class TimeNet(nn.Module):
     """Defines the time series Feedforward neural network class"""
 

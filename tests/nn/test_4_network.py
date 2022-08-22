@@ -16,6 +16,64 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
+def test_autoencoder_fc():
+
+    # Parameters
+    input_size = 10
+    encode_size = 5
+    num_samples = 3
+
+    # Data
+    inputs = torch.rand((num_samples, input_size))
+    batch = (inputs, inputs)
+
+    # Network
+    layers = list(range(10, 5, -1))
+    autoencoder = haffso.nn.network.AutoEncoderFC(layers)
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(autoencoder.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        autoencoder,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
+def test_input_autoencoder():
+    # Sets up the dataset
+    patient_dirs = ["/app/tests/test_data/patient_0001"]
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    fields = ["youngs_mod", "bpm", "vessel_length_scale", "pres_sys"]
+    inflow_fields = ["fs_a", "fs_b", "fs_w"]
+
+    dset = haffso.nn.dataset.AutoEncoderDataset(
+        patient_dirs,
+        mesh_cols=mesh_cols,
+        fields=fields,
+        inflow_fields=inflow_fields,
+    )
+    dataloader = torch.utils.data.DataLoader(
+        dset,
+        batch_size=1,
+        shuffle=True,
+        num_workers=1,
+    )
+    batch = list(dataloader)[0]
+
+
 def test_fourier():
 
     ### No basis in training ###
@@ -131,5 +189,6 @@ def test_fourier():
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
+    test_autoencoder_fc()
     test_fourier()
     logger.info("Neural network classes have all been tested!")
