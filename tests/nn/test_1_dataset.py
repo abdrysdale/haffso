@@ -31,6 +31,41 @@ def test_multiarg_collate():
     assert torch.all(collated_batch[1] - outputs == 0)
 
 
+def test_rawdata():
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    dset = dataset.RawData(patient_dirs)
+
+    # Picks some values to check everything is okay
+    assert np.all(dset[0]["mesh"]["Vessel"] == np.arange(1, 5))
+    assert dset[0]["params"]["rho"] == 1.040
+    assert dset[0]["params"]["bpm"] == 70
+    assert dset[0]["solns"]["t"][0] == 0
+    assert dset[0]["solns"]["t"][-1] == 0.86
+    assert dset[0]["solns"]["P"][0, 0] == 10
+    assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
+
+
+def test_autoencoder_data():
+
+    # Loads a test patient
+    patient_dirs = ["tests/test_data/patient_0001"]
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    inflow_fields = ["fs_a", "fs_b", "fs_w"]
+    dset = dataset.AutoEncoderDataset(
+        patient_dirs,
+        mesh_cols=mesh_cols,
+        inflow_fields=inflow_fields,
+    )
+
+    # Picks some values to check everything is okay
+    print(dset[0])
+    assert len(dset[0]) == 3  # Model parameters, inflow and mesh
+    assert dset[0][0][0] == 2.5  # dx value
+    assert dset[0][1][0] == 6.3960  # Length of initial vessel segment
+    assert dset[0][2][0] == 7.4413765495  # First Fourier coefficient in inflow
+
+
 def test_dataset():
 
     patient_dirs = ["data/VPD_ADAN56/patient_08", "data/VPD_ADAN56/patient_09"]
@@ -94,6 +129,8 @@ def test_interpolate_image():
 if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
+    test_rawdata()
+    test_autoencoder_data()
     test_multiarg_collate()
     test_dataset()
     test_interpolate_image()

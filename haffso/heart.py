@@ -164,10 +164,10 @@ class AortaInflow:
         if notch_sharp is None:
             notch_sharp = self.notch_sharp
 
-        t = np.linspace(0, period, num=num)
+        t = np.linspace(0, 1, num=num)  # Duration coefficients defined as a percentage
         signal = heart_signal_from_fit(fit, t, sigma=sigma, notch_sharp=notch_sharp)
 
-        return signal, t
+        return signal, t * period  # Returns the signal and the time axis
 
     def gen_synthetic_signal(
         self,
