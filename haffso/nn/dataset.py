@@ -108,7 +108,32 @@ class RawData(torch.utils.data.Dataset):
 class AutoEncoderDataset(RawData):
     """Wraps around RawData class but outputs inflow coefficient data as separate data"""
 
-    def __init__(self, *args, inflow_fields=None, **kwargs):
+    def __init__(
+        self, *args, index=None, return_output=False, inflow_fields=None, **kwargs
+    ):
+        """Data class for auto-encoders
+
+        All non-recognised args and kwargs are passed to the RawData class
+
+        Args:
+            index (int, optional) : Input index to return. If None, returns all inputs. Else, will
+                return a specific index only. Defaults to None.
+            return_output (bool, optional) : If True, will return (inputs, inputs). Else will
+                return inputs. This is to be used with supervised loss functions.
+                Defaults to False.
+            inflow_fields (list, optional) : The fields to extract to form the inflow data.
+                If None, will set to:
+                    inflow_fields = [
+                        "delay_dur",
+                        "pulse_dur",
+                        "pulse_coef",
+                        "sigma",
+                        "notch_sharp",
+                   ]
+        """
+
+        self.index = index
+        self.return_output = return_output
 
         # Ensures that the parameters model parameters are not flattened
         kwargs["flat_params"] = False
@@ -140,7 +165,15 @@ class AutoEncoderDataset(RawData):
             if isinstance(d[f], dict)
         ]
         rtn.append(torch.tensor(d["mesh"].values.flatten()))
-        return tuple(rtn)
+
+        if self.index is None:
+            rtn = tuple(rtn)
+        else:
+            rtn = rtn[self.index]
+
+        if self.return_output:
+            return (rtn, rtn)
+        return rtn
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
