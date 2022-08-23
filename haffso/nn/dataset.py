@@ -132,6 +132,18 @@ class AutoEncoderDataset(RawData):
                    ]
         """
 
+        if isinstance(index, str):
+            match index:
+                case "params":
+                    index = 0
+                case "inflow":
+                    index = 1
+                case "mesh":
+                    index = 2
+                case _:
+                    logger.error("Index %s is not recognised, returning all values." % index)
+                    index = None
+
         self.index = index
         self.return_output = return_output
 
@@ -160,9 +172,8 @@ class AutoEncoderDataset(RawData):
         d.pop("solns")
 
         rtn = [
-            torch.tensor(list(d[f].values()))
-            for f in d.keys()
-            if isinstance(d[f], dict)
+            torch.tensor(list(d["params"].values())),
+            torch.tensor(list(d["inflow"].values())),
         ]
         rtn.append(torch.tensor(d["mesh"].values.flatten()))
 

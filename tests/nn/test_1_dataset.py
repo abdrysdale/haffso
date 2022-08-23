@@ -59,11 +59,26 @@ def test_autoencoder_data():
     )
 
     # Picks some values to check everything is okay
-    print(dset[0])
     assert len(dset[0]) == 3  # Model parameters, inflow and mesh
     assert dset[0][0][0] == 2.5  # dx value
     assert dset[0][1][0] == 6.3960  # Length of initial vessel segment
     assert dset[0][2][0] == 7.4413765495  # First Fourier coefficient in inflow
+
+    # Tests the indexing
+    dset = dataset.AutoEncoderDataset(
+        patient_dirs,
+        index=0,
+        mesh_cols=mesh_cols,
+        inflow_fields=inflow_fields,
+    )
+    assert dset[0][0] == 2.5  # dx value
+    dset = dataset.AutoEncoderDataset(
+        patient_dirs,
+        index="params",
+        mesh_cols=mesh_cols,
+        inflow_fields=inflow_fields,
+    )
+    assert dset[0][0] == 2.5  # dx value
 
 
 def test_dataset():
