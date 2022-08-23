@@ -4,7 +4,7 @@
 SOURCE_DIR="haffso/"
 NOTEBOOK_DIR="notebooks/"
 TEST_DIR="tests/"
-LINT_FLAGS="-t py38"
+LINT_FLAGS="-t py310"
 
 # Lints the code
 echo "Linting ${SOURCE_DIR}..."
