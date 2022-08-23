@@ -108,6 +108,49 @@ class AutoEncoderFC(nn.Module):
         return self.decode(self.encode(X))
 
 
+class MetaNet(nn.Module):
+    """Joins multiple networks together"""
+
+    def __init__(self, layers, **kwargs):
+        """Class to join multiple networks together
+
+        **kwargs are passed to the final layer creation.
+
+        Args:
+            layers (tuple) : Expects to be of the format:
+                ([list, of, paths, to, load], [list, of, final, network, layer, sizes])
+        """
+        super().__init__()
+
+        paths, final_layers = layers
+        self.paths = paths
+        self.final_layers = final_layers
+
+        self.nets = []
+        for path in paths:
+            self.nets.append(torch.load(path))
+
+        self.final = DNN(final_layers, **kwargs)
+
+    def forward(self, *args):
+        """Forward step through the MetaNet"""
+
+        print([a for a in args])
+        print("---")
+        net_outputs = []
+        for i, arg in enumerate(args):
+            net_outputs.append(self.nets[i](arg))
+
+        return self.final(torch.cat(net_outputs, dim=1))
+
+    def predict(self, *args):
+        """Switches networks to evaluate mode an makes a prediction"""
+        for net in self.nets:
+            net.eval()
+        self.final.eval()
+        return self.forward(args)
+
+
 class TimeNet(nn.Module):
     """Defines the time series Feedforward neural network class"""
 

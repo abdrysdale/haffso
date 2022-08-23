@@ -16,6 +16,52 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
+def test_metanet():
+
+    # Gets some "encoder" paths
+    num_encoders = 5
+    encoder_layers = [10, 5, 2]
+    final_layers = [num_encoders * encoder_layers[-1], 1]
+
+    directory = "/app/tests/test_data/"
+    encoder_paths = []
+    for i in range(num_encoders):
+        encoder = haffso.nn.network.DNN(encoder_layers)
+        path = os.path.join(directory, f"model_{i}.pth")
+        torch.save(encoder, path)
+        encoder_paths.append(path)
+
+    # Sets up the model
+    layers = (encoder_paths, final_layers)
+    model = haffso.nn.network.MetaNet(layers)
+
+    # Sets up data
+    num_samples = 1
+    inputs = [torch.rand((num_samples, encoder_layers[0])) for _ in range(num_encoders)]
+    outputs = torch.rand((num_samples, final_layers[-1]))
+    batch = (inputs, outputs)
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 def test_autoencoder_fc():
 
     # Parameters
@@ -168,5 +214,6 @@ def test_fourier():
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
     test_autoencoder_fc()
+    test_metanet()
     test_fourier()
     logger.info("Neural network classes have all been tested!")
