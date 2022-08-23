@@ -475,8 +475,9 @@ def _format_meta_layers(
     meta_key="metanet",
     sep="__",
     sort_by="train__cv_score",
-    path_field="file__model_path",
     layers_field="model__layers",
+    path_field="file__model_path",
+    saved_field="file__model_saved",
 ):
 
     # Extracts variables from layers dict
@@ -492,17 +493,20 @@ def _format_meta_layers(
     rtn_paths = []
     final_size = 0
     type_str = sep.join(["data", "dset_kwargs", "index"])
-    for t in net_type:
+    for i, t in enumerate(net_type):
         query_dict = {type_str: t}
         results_dict = db.get(query_dict)
 
-        saved_models = [r for r in results_dict if r[saved_field] == 1]
+        saved_models = [
+            r
+            for r in results_dict
+            if r[saved_field] == 1 and r[layers_field][0] == in_features[i]
+        ]
         if len(saved_models) > 0:
             top_dict = saved_models[0]
             for result in saved_models:
                 if result[sort_by] > top_dict[sort_by]:
                     top_dict = result
-            model.load_state_dict(torch.load(top_dict[path_field]))
         else:
             logger.critical("No model found!")
             raise ValueError(f"Model not found in {db_path}")
