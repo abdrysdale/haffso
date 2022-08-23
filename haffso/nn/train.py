@@ -437,8 +437,14 @@ def _format_layer_dict(layers, in_features, out_features):
         rtn_layers (list) : A list of formatted layers.
     """
 
+    if "metanet" in {k.lower() for k in layers.keys()}:
+        metanet_paths, in_features = _format_meta_layers(layers, in_features)
+        rtn_layers = [metanet_paths]
+    else:
+        rtn_layers = []
+
     hidden_depth = layers["depth"] - 2
-    rtn_layers = [in_features]
+    rtn_layers.append(in_features)
     if hidden_depth > 0:
         for i in range(hidden_depth):
             if layers["shape"] == "const":
@@ -461,6 +467,50 @@ def _format_layer_dict(layers, in_features, out_features):
     rtn_layers.append(out_features)
 
     return rtn_layers
+
+
+def _format_meta_layers(
+    layers,
+    in_features,
+    meta_key="metanet",
+    sep="__",
+    sort_by="train__cv_score",
+    path_field="file__model_path",
+    layers_field="model__layers",
+):
+
+    # Extracts variables from layers dict
+    db_path = layers[meta_key]["db_path"]
+    db_table = layers[meta_key]["table"]
+    net_type = layers[meta_key]["types"]
+
+    # Sets up the database
+    db = haffso.nn.evaluate.StatsDB(
+        db_path, table_name=db_table, fail_on_nonexists=True
+    )
+
+    rtn_paths = []
+    final_size = 0
+    type_str = sep.join(["data", "dset_kwargs", "index"])
+    for t in net_type:
+        query_dict = {type_str: t}
+        results_dict = db.get(query_dict)
+
+        saved_models = [r for r in results_dict if r[saved_field] == 1]
+        if len(saved_models) > 0:
+            top_dict = saved_models[0]
+            for result in saved_models:
+                if result[sort_by] > top_dict[sort_by]:
+                    top_dict = result
+            model.load_state_dict(torch.load(top_dict[path_field]))
+        else:
+            logger.critical("No model found!")
+            raise ValueError(f"Model not found in {db_path}")
+
+        rtn_paths.append(top_dict[path_field])
+        final_size += top_dict[layers_field][-1]
+
+    return rtn_paths, final_size
 
 
 def _format_layer_list(layers, in_features=None, out_features=None):
