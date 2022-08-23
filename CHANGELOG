@@ -1,4 +1,33 @@
-756a836 (HEAD -> feature/mesh-dataset-class, origin/feature/mesh-dataset-class) Added a raw data class
+78ceb84 (HEAD -> main, origin/main) Merge branch 'feature/auto-encoder-network-class' into 'main'
+ff977ed (origin/feature/auto-encoder-network-class) Removed legacy test
+b99b24e Dataset now can support supervised and specific index returning
+dc840e3 Added a simple auto encoder network
+095bd38 Removed legacy auto-encoder code
+37b3507 Merge branch 'feature/mesh-dataset-class' into 'main'
+acc8389 (origin/feature/mesh-dataset-class) Implemented a mesh data set class for auto-encoders
+90f7500 Improved handling of specific fields and mesh columns in raw data
+f0ad2da Barebones functions for auto-encoder data class
+0c0556b Pulled in changes from main branch
+19cdd59 Merge branch 'main' into feature/mesh-dataset-class
+5fad21b Minor edits
+453a94e Merge branch 'feat/more-weighted-loss-functions' Added additional exponential and a0 bias loss function weightings
+bc8f0dc Added loss function tests
+a91ed67 Corrected loss function weighting
+9620b12 Added an a0 biased weighted loss function
+7f9851b Added an exponentially weighted loss function
+450562d VPD bifurcation now generates from periodic data
+3867cb5 Added analysis from periodic data training
+0d0211f Minor edits to Fourier analysis
+746ae2b Added Fourier analysis
+1722f95 Merge branch 'fix/slow-naive-nn-training' Partial fix (not still quite slow)
+0ea5fcb (origin/fix/slow-naive-nn-training) Fixed output dimension bug
+65be056 Adds whether the output was normalised
+599a91e Profiles the training
+a2540fe Improved patient indexing
+6278799 Added a 4 vessel bifurcation training script
+a83723f Added a function comparing indexing timing methods
+cd0d331 Strip notebooks + added comment on pressure
+756a836 Added a raw data class
 18c8d1e Added a raw data class
 f1408fe Improved heart shape
 0d7ad04 Added comments to docker file
