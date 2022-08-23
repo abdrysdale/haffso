@@ -133,16 +133,7 @@ class AutoEncoderDataset(RawData):
         """
 
         if isinstance(index, str):
-            match index:
-                case "params":
-                    index = 0
-                case "inflow":
-                    index = 1
-                case "mesh":
-                    index = 2
-                case _:
-                    logger.error("Index %s is not recognised, returning all values." % index)
-                    index = None
+            index = ["params", "inflow", "mesh"].index(index)
 
         self.index = index
         self.return_output = return_output
