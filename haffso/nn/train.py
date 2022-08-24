@@ -163,18 +163,11 @@ class Trainer:
         Dataset = get_from_name(data.class_name, self.dset_dict)
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
-            mesh_cols=OmegaConf.to_container(data.mesh_cols),
-            fields=OmegaConf.to_container(data.param_fields),
-            patients_in_RAM=data.patients_in_ram,
-            vessels=data.vessels,
-            vessel_x_pos=data.vessel_x_pos,
-            **data.dset_kwargs,
+            **OmegaConf.to_container(data.dset_kwargs, resolve=True),
         )
         self.dataloader = torch.utils.data.DataLoader(
             dset,
-            batch_size=data.batch_size,
-            shuffle=data.shuffle,
-            num_workers=data.num_workers,
+            **OmegaConf.to_container(data.dloader_kwargs, resolve=True),
         )
 
         # Gets key values
