@@ -70,6 +70,7 @@ class Trainer:
             dset_dict = {
                 "FourierPressureData": haffso.nn.dataset.FourierPressureData,
                 "PointwisePresData": haffso.nn.dataset.PointwisePresData,
+                "AutoEncoderDataset": haffso.nn.dataset.AutoEncoderDataset,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
@@ -89,6 +90,7 @@ class Trainer:
             nn_dict = {
                 "FourierNet": haffso.nn.network.FourierNet,
                 "TimeNet": haffso.nn.network.TimeNet,
+                "AutoEncoderFC": haffso.nn.network.AutoEncoderFC,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
