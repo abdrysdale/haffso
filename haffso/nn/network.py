@@ -106,11 +106,16 @@ class AutoEncoderFC(nn.Module):
 
     def forward(self, X):
         """Forward step of the auto-encoder"""
+
         if self.mode == "auto":
             return self.decode(self.encode(X))
         if self.mode == "encode":
             return self.encode(X)
-        return self.decode(X)
+        if self.mode == "decode":
+            return self.decode(X)
+
+        logger.critical("Mode %s not recognised." % self.mode)
+        raise ValueError("Unrecognised auto-encoder mode.")
 
     def predict(self, X):
         self.encode.eval()
