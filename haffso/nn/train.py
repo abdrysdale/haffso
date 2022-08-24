@@ -134,6 +134,9 @@ class Trainer:
         file.model_path = os.path.join(file.save_dir, f"{file.save_key}.pth")
         file.model_saved = False
 
+        # Whether to pickle the model or save as a state dict
+        file.pickle_model = file.get("pickle_model", False)
+
     def _init_data(self):
         """Initialises the dataloader"""
 
@@ -325,7 +328,10 @@ class Trainer:
         self.cfg.train.train_time = end_time - start_time + prev_train_time
 
         # Saves the model
-        torch.save(model.state_dict(), self.cfg.file.model_path)
+        if self.cfg.file.pickle_model:
+            torch.save(model, self.cfg.file.model_path)
+        else:
+            torch.save(model.state_dict(), self.cfg.file.model_path)
         self.cfg.file.model_saved = True
 
         # Get actual epochs trained for
