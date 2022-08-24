@@ -13,3 +13,6 @@ data:
   class_name: "PointwisePresData"
   dset_kwargs:
     norm_output: false
+
+file:
+  pickle_model: false

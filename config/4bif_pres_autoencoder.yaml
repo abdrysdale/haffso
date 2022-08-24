@@ -1,0 +1,18 @@
+defaults:
+  - data: bif4_test
+  - model: autoencoder_pres
+  - train: test
+  - launcher: joblib
+  - override hydra/launcher: ${launcher}
+  - override hydra/job_logging: custom
+  - _self_
+
+file:
+  name: "bif4_pres_fourier_test"
+  save_dir: "/app/data/models/${file.name}"
+  database: "/app/data/models/${file.name}.sqlite3"
+  pickle_model: ???
+
+hydra:
+  job:
+    chdir: true

@@ -1,0 +1,20 @@
+# @package _global_
+defaults:
+  - default
+  - _self_
+
+model:
+  class_name: "AutoEncoderFC"
+  layers:
+    shape: "linear"
+    depth: 3
+
+data:
+  class_name: "AutoEncoderDataset"
+  dset_kwargs:
+    index: null
+    return_output: true
+    inflow_fields: null
+
+file:
+  pickle_model: true
