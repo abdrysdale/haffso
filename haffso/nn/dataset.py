@@ -146,8 +146,6 @@ class AutoEncoderDataset(RawData):
                 "delay_dur",
                 "pulse_dur",
                 "pulse_coef",
-                "sigma",
-                "notch_sharp",
             ]
         else:
             self.inflow_fields = inflow_fields
@@ -176,6 +174,13 @@ class AutoEncoderDataset(RawData):
         if self.return_output:
             return (rtn, rtn)
         return rtn
+
+    def get_input_size(self):
+        if self.return_output:
+            inputs, _ = self[0]
+        else:
+            inputs = self[0]
+        return [d.size()[0] for d in inputs]
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
