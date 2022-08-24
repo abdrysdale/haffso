@@ -134,16 +134,20 @@ class MetaNet(nn.Module):
         Args:
             layers (tuple) : Expects to be of the format:
                 ([list, of, paths, to, load], [list, of, final, network, layer, sizes])
+                or
+                ([list, of, models], [list, of, the, final, network, layer, sizes])
         """
         super().__init__()
 
-        paths, final_layers = layers
-        self.paths = paths
+        models, final_layers = layers
         self.final_layers = final_layers
 
-        self.nets = []
-        for path in paths:
-            self.nets.append(torch.load(path))
+        if isinstance(models[0], str):
+            self.nets = []
+            for path in models:
+                self.nets.append(torch.load(path))
+        else:
+            self.nets = models
 
         self.final = DNN(final_layers, **kwargs)
 
