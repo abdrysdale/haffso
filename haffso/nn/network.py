@@ -96,16 +96,26 @@ class DNN(torch.nn.Module):
 class AutoEncoderFC(nn.Module):
     """Defines an auto-encoder class"""
 
-    def __init__(self, layers, **kwargs):
+    def __init__(self, layers, mode="auto", **kwargs):
         """Auto-Encoder Class"""
         super().__init__()
 
+        self.mode = mode
         self.encode = DNN(layers, **kwargs)
         self.decode = DNN(list(reversed(layers)), **kwargs)
 
     def forward(self, X):
         """Forward step of the auto-encoder"""
-        return self.decode(self.encode(X))
+        if self.mode == "auto":
+            return self.decode(self.encode(X))
+        if self.mode == "encode":
+            return self.encode(X)
+        return self.decode(X)
+
+    def predict(self, X):
+        self.encode.eval()
+        self.decode.eval()
+        return self.forward(X)
 
 
 class MetaNet(nn.Module):
@@ -135,8 +145,6 @@ class MetaNet(nn.Module):
     def forward(self, *args):
         """Forward step through the MetaNet"""
 
-        print([a for a in args])
-        print("---")
         net_outputs = []
         for i, arg in enumerate(args):
             net_outputs.append(self.nets[i](arg))
