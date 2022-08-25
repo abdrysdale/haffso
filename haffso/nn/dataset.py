@@ -174,8 +174,14 @@ class AutoEncoderDataset(RawData):
             self.inflow_fields = inflow_fields
 
         # Scales the output
+        # Temporarily defines target_mids and target_ranges for scaling
+        t0, t1 = torch.tensor(0), torch.tensor(1)
+        if self.index is None:
+            self.target_mids, self.target_ranges = [t0, t0, t0], [t1, t1, t1]
+        else:
+            self.target_mids, self.target_ranges = t0, t1
         if norm_output:
-            self.target_mids, self.target_ranges = get_norm_input()
+            self.target_mids, self.target_ranges = self.get_norm_input()
         else:
             self.target_mids = self._format_scaling(target_mids)
             self.target_ranges = self._format_scaling(target_ranges)
@@ -186,8 +192,12 @@ class AutoEncoderDataset(RawData):
         return (inputs - mids) / ranges
 
     def _format_scaling(self, param):
-        if self.index is None and isinstance(param, (int, float)):
-            return TensorList([torch.tensor(param) for _ in range(3)])
+        if isinstance(param, (int, float)):
+            if self.index is None:
+                return TensorList([torch.tensor(param) for _ in range(3)])
+            elif self.return_output:
+                return torch.ones(self[0][0].size()[0]) * param
+            return torch.ones(self[0].size()[0]) * param
         return torch.tensor(param)
 
     def __getitem__(self, *args):
@@ -220,16 +230,19 @@ class AutoEncoderDataset(RawData):
             inputs, _ = self[0]
         else:
             inputs = self[0]
-        return [d.size()[0] for d in inputs]
+        if self.index is None:
+            return [d.size()[0] for d in inputs]
+        return inputs.size()[0]
 
     def get_norm_input(self, num_patients=None):
         if num_patients is None:
             num_patients = len(self)
         indexes = range(num_patients)
-        num_inputs = len(self.get_input_size())
+        input_size = self.get_input_size()
+        input_size = [input_size] if not isinstance(input_size, list) else input_size
+        num_inputs = len(input_size)
         input_samples = [
-            torch.zeros((len(indexes), self.get_input_size()[i]))
-            for i in range(num_inputs)
+            torch.zeros((len(indexes), input_size[i])) for i in range(num_inputs)
         ]
         for i in range(num_inputs):
             for idx in indexes:

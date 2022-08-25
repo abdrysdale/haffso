@@ -348,9 +348,7 @@ class Trainer:
             )
             dataloader_temp = torch.utils.data.DataLoader(
                 dset_temp,
-                batch_size=self.cfg.data.batch_size,
-                shuffle=self.cfg.data.shuffle,
-                num_workers=self.cfg.data.num_workers,
+                **self.cfg.data.dloader_kwargs,
             )
 
             scores.append(

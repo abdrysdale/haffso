@@ -5,6 +5,7 @@ defaults:
 
 data:
   path: "/data/VPD_bifurcation"
+  class_name: "AutoEncoderDataset"
   dset_kwargs:
     mesh_cols: 
       - "Initial radius (cm)"
@@ -19,3 +20,6 @@ data:
       - "delay_dur"
       - "pulse_dur"
       - "pulse_coef"
+    index: "mesh"
+    return_output: true
+    inflow_fields: null
