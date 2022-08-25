@@ -182,6 +182,23 @@ class AutoEncoderDataset(RawData):
             inputs = self[0]
         return [d.size()[0] for d in inputs]
 
+    def get_norm_input(self, num_patients=None):
+        if num_patients is None:
+            num_patients = len(self)
+        indexes = range(num_patients)
+        num_inputs = len(self.get_input_size())
+        input_samples = [
+            torch.zeros((len(i), self.get_input_size()[i])) for i in range(num_inputs)
+        ]
+        for i in num_inputs:
+            for idx in indexes:
+                input_samples[i][idx, :] = self[idx][i]
+
+        mids = [torch.mean(s, dim=0) for s in input_samples]
+        ranges = [torch.std(s, dim=0) for s in input_samples]
+        ranges[ranges == 0] = 1
+        return (mids, ranges)
+
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
