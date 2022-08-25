@@ -48,8 +48,7 @@ def model_from_database(
         model (torch.nn model) : The pytorch neural network model.
     """
 
-    if not load_pickle:
-        model = model_class(**model_dict)
+    model = model_class(**model_dict)
 
     results_dict = stats_db.get(query_dict)
     saved_models = [r for r in results_dict if r[saved_field] == 1]
