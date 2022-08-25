@@ -242,6 +242,16 @@ class AutoEncoderDataset(RawData):
         ranges = [torch.std(s, dim=0) for s in input_samples]
         return (TensorList(mids), TensorList(ranges))
 
+    def to_hdf5(self, path, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+        if save_attrs is None:
+            save_attrs = list(vars(self).keys())
+        return to_hdf5(self, path, save_attrs=save_attrs)
+
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
