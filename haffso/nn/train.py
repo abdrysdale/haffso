@@ -91,6 +91,7 @@ class Trainer:
                 "FourierNet": haffso.nn.network.FourierNet,
                 "TimeNet": haffso.nn.network.TimeNet,
                 "AutoEncoderFC": haffso.nn.network.AutoEncoderFC,
+                "MetaNet": haffso.nn.network.MetaNet,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:

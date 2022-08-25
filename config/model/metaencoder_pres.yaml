@@ -1,0 +1,17 @@
+# @package _global_
+defaults:
+  - default
+  - _self_
+
+model:
+  class_name: "MetaNet"
+  metanet:
+    db_path: "data/models/bif4_autoencoder_test.sqlite3"
+    db_table: "bif4_autoencoder_test.sqlite3"
+    types: ["mesh", "params", "inflow"]
+  layers:
+    shape: "linear"
+    depth: 3
+
+file:
+  pickle_model: false
