@@ -27,6 +27,15 @@ logger = logging.getLogger(__name__)
 ################# CLASSES #################
 
 
+class TensorList(list):
+    def __init__(self, tensor_list):
+        super().__init__(tensor_list)
+        self.tensor_list = tensor_list
+
+    def tolist(self):
+        return [tensor.tolist() for tensor in self.tensor_list]
+
+
 class RawData(torch.utils.data.Dataset):
     """Class for the raw data"""
 
@@ -109,7 +118,14 @@ class AutoEncoderDataset(RawData):
     """Wraps around RawData class but outputs inflow coefficient data as separate data"""
 
     def __init__(
-        self, *args, index=None, return_output=False, inflow_fields=None, **kwargs
+        self,
+        *args,
+        index=None,
+        return_output=False,
+        inflow_fields=None,
+        target_mids=0,
+        target_ranges=1,
+        **kwargs,
     ):
         """Data class for auto-encoders
 
@@ -130,6 +146,10 @@ class AutoEncoderDataset(RawData):
                         "sigma",
                         "notch_sharp",
                    ]
+            target_mids (int, optional) : The mean to normalise the data by.
+                Defaults to 0 (no normalisation).
+            target_ranges (int, optional) : The range to normalise the data by.
+                Defaults to 1 (no normalisation).
         """
 
         if isinstance(index, str):
@@ -188,16 +208,19 @@ class AutoEncoderDataset(RawData):
         indexes = range(num_patients)
         num_inputs = len(self.get_input_size())
         input_samples = [
-            torch.zeros((len(i), self.get_input_size()[i])) for i in range(num_inputs)
+            torch.zeros((len(indexes), self.get_input_size()[i]))
+            for i in range(num_inputs)
         ]
-        for i in num_inputs:
+        for i in range(num_inputs):
             for idx in indexes:
-                input_samples[i][idx, :] = self[idx][i]
+                if self.return_output:
+                    input_samples[i][idx, :] = self[idx][0][i]
+                else:
+                    input_samples[i][idx, :] = self[idx][i]
 
         mids = [torch.mean(s, dim=0) for s in input_samples]
         ranges = [torch.std(s, dim=0) for s in input_samples]
-        ranges[ranges == 0] = 1
-        return (mids, ranges)
+        return (TensorList(mids), TensorList(ranges))
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
