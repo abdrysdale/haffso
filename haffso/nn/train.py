@@ -269,6 +269,7 @@ class Trainer:
             path_field=f"file{self.sep}model_path",
             saved_field=f"file{self.sep}model_saved",
             model_class=self.model_class,
+            load_pickle=self.cfg.file.pickle_model,
         )
 
         # Restores the removed values

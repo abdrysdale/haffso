@@ -25,6 +25,7 @@ def model_from_database(
     path_field="model_path",
     saved_field="model_saved",
     model_class=haffso.nn.network.DNN,
+    load_pickle=False,
 ):
     """Finds the model from the database
 
@@ -47,7 +48,8 @@ def model_from_database(
         model (torch.nn model) : The pytorch neural network model.
     """
 
-    model = model_class(**model_dict)
+    if not load_pickle:
+        model = model_class(**model_dict)
 
     results_dict = stats_db.get(query_dict)
     saved_models = [r for r in results_dict if r[saved_field] == 1]
@@ -56,7 +58,10 @@ def model_from_database(
         for result in saved_models:
             if result[sort_by] > top_dict[sort_by]:
                 top_dict = result
-        model.load_state_dict(torch.load(top_dict[path_field]))
+        if not load_pickle:
+            model.load_state_dict(torch.load(top_dict[path_field]))
+        else:
+            model = torch.load(top_dict[path_field])
     else:
         logger.warning("No model found, treating as a new model")
         top_dict = query_dict
