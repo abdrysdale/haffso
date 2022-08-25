@@ -448,6 +448,11 @@ def _format_layer_dict(layers, in_features, out_features):
                     hidden_depth + 1
                 )
                 rtn_layers.append(layer_size)
+            elif layers["shape"] == "encoder_linear":
+                layer_size = in_features - (i + 1) * (
+                    in_features - layers["encoded_size"]
+                ) // (hidden_depth + 1)
+                rtn_layers.append(layer_size)
             else:
                 logger.warning(
                     f"Layer shape {layers['shape']} not recognised!\n"
@@ -458,7 +463,10 @@ def _format_layer_dict(layers, in_features, out_features):
                 layers["shape"] = "const"
                 return _format_layer_dict(layers, in_features, out_features)
 
-    rtn_layers.append(out_features)
+    if layers["shape"] == "encoder_linear":
+        rtn_layers.append(layers["encoded_size"])
+    else:
+        rtn_layers.append(out_features)
 
     return rtn_layers
 

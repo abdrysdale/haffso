@@ -6,7 +6,8 @@ defaults:
 model:
   class_name: "AutoEncoderFC"
   layers:
-    shape: "linear"
+    shape: "encoder_linear"
+    encoded_size: 5
     depth: 3
 
 file:
