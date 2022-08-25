@@ -125,6 +125,7 @@ class AutoEncoderDataset(RawData):
         inflow_fields=None,
         target_mids=0,
         target_ranges=1,
+        norm_output=False,
         **kwargs,
     ):
         """Data class for auto-encoders
@@ -150,6 +151,8 @@ class AutoEncoderDataset(RawData):
                 Defaults to 0 (no normalisation).
             target_ranges (int, optional) : The range to normalise the data by.
                 Defaults to 1 (no normalisation).
+            norm_output (bool, optional) : If True, will normalise the output and update the
+                target_mids and target_ranges.
         """
 
         if isinstance(index, str):
@@ -169,6 +172,23 @@ class AutoEncoderDataset(RawData):
             ]
         else:
             self.inflow_fields = inflow_fields
+
+        # Scales the output
+        if norm_output:
+            self.target_mids, self.target_ranges = get_norm_input()
+        else:
+            self.target_mids = self._format_scaling(target_mids)
+            self.target_ranges = self._format_scaling(target_ranges)
+
+    def normalise(self, inputs, mids, ranges):
+        if self.index is None:
+            return [(x - mids[i]) / ranges[i] for i, x in enumerate(inputs)]
+        return (inputs - mids) / ranges
+
+    def _format_scaling(self, param):
+        if self.index is None and isinstance(param, (int, float)):
+            return TensorList([torch.tensor(param) for _ in range(3)])
+        return torch.tensor(param)
 
     def __getitem__(self, *args):
 
@@ -192,7 +212,7 @@ class AutoEncoderDataset(RawData):
             rtn = rtn[self.index]
 
         if self.return_output:
-            return (rtn, rtn)
+            return (rtn, self.normalise(rtn, self.target_mids, self.target_ranges))
         return rtn
 
     def get_input_size(self):
