@@ -10,3 +10,4 @@ data:
     num_workers: 1
     shuffle: true
     batch_size: 1024
+    multiprocessing_context: null

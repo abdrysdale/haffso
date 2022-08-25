@@ -15,4 +15,4 @@ hydra:
     mmap_mode: r
 data:
   dloader_kwargs:
-    num_workers: 0
+    multiprocessing_context: 'fork'
