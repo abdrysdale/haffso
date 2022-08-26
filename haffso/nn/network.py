@@ -156,7 +156,10 @@ class MetaNet(nn.Module):
 
         net_outputs = []
         for i, arg in enumerate(args):
-            net_outputs.append(self.nets[i](arg))
+            if i < len(self.nets):
+                net_outputs.append(self.nets[i](arg))
+            else:
+                net_outputs.append(arg)
 
         return self.final(torch.cat(net_outputs, dim=1))
 
