@@ -133,14 +133,14 @@ class MetaNet(nn.Module):
 
         Args:
             layers (tuple) : Expects to be of the format:
-                ([list, of, paths, to, load], [list, of, final, network, layer, sizes])
+                ([list, of, paths, to, load], list, of, final, network, layer, sizes)
                 or
-                ([list, of, models], [list, of, the, final, network, layer, sizes])
+                ([list, of, models], list, of, the, final, network, layer, sizes)
         """
         super().__init__()
 
-        models, final_layers = layers
-        self.final_layers = final_layers
+        models = layers.pop(0)
+        self.final_layers = layers
 
         if isinstance(models[0], str):
             self.nets = []
@@ -149,7 +149,7 @@ class MetaNet(nn.Module):
         else:
             self.nets = models
 
-        self.final = DNN(final_layers, **kwargs)
+        self.final = DNN(layers, **kwargs)
 
     def forward(self, *args):
         """Forward step through the MetaNet"""
