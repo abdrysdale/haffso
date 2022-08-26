@@ -27,6 +27,15 @@ logger = logging.getLogger(__name__)
 ################# CLASSES #################
 
 
+class TensorList(list):
+    def __init__(self, tensor_list):
+        super().__init__(tensor_list)
+        self.tensor_list = tensor_list
+
+    def tolist(self):
+        return [tensor.tolist() for tensor in self.tensor_list]
+
+
 class RawData(torch.utils.data.Dataset):
     """Class for the raw data"""
 
@@ -109,7 +118,15 @@ class AutoEncoderDataset(RawData):
     """Wraps around RawData class but outputs inflow coefficient data as separate data"""
 
     def __init__(
-        self, *args, index=None, return_output=False, inflow_fields=None, **kwargs
+        self,
+        *args,
+        index=None,
+        return_output=False,
+        inflow_fields=None,
+        target_mids=0,
+        target_ranges=1,
+        norm_output=False,
+        **kwargs,
     ):
         """Data class for auto-encoders
 
@@ -130,7 +147,16 @@ class AutoEncoderDataset(RawData):
                         "sigma",
                         "notch_sharp",
                    ]
+            target_mids (int, optional) : The mean to normalise the data by.
+                Defaults to 0 (no normalisation).
+            target_ranges (int, optional) : The range to normalise the data by.
+                Defaults to 1 (no normalisation).
+            norm_output (bool, optional) : If True, will normalise the output and update the
+                target_mids and target_ranges.
         """
+
+        if isinstance(index, str):
+            index = ["params", "inflow", "mesh"].index(index)
 
         self.index = index
         self.return_output = return_output
@@ -143,11 +169,36 @@ class AutoEncoderDataset(RawData):
                 "delay_dur",
                 "pulse_dur",
                 "pulse_coef",
-                "sigma",
-                "notch_sharp",
             ]
         else:
             self.inflow_fields = inflow_fields
+
+        # Scales the output
+        # Temporarily defines target_mids and target_ranges for scaling
+        t0, t1 = torch.tensor(0), torch.tensor(1)
+        if self.index is None:
+            self.target_mids, self.target_ranges = [t0, t0, t0], [t1, t1, t1]
+        else:
+            self.target_mids, self.target_ranges = t0, t1
+        if norm_output:
+            self.target_mids, self.target_ranges = self.get_norm_input()
+        else:
+            self.target_mids = self._format_scaling(target_mids)
+            self.target_ranges = self._format_scaling(target_ranges)
+
+    def normalise(self, inputs, mids, ranges):
+        if self.index is None:
+            return [(x - mids[i]) / ranges[i] for i, x in enumerate(inputs)]
+        return (inputs - mids) / ranges
+
+    def _format_scaling(self, param):
+        if isinstance(param, (int, float)):
+            if self.index is None:
+                return TensorList([torch.tensor(param) for _ in range(3)])
+            elif self.return_output:
+                return torch.ones(self[0][0].size()[0]) * param
+            return torch.ones(self[0].size()[0]) * param
+        return torch.tensor(param)
 
     def __getitem__(self, *args):
 
@@ -160,9 +211,8 @@ class AutoEncoderDataset(RawData):
         d.pop("solns")
 
         rtn = [
-            torch.tensor(list(d[f].values()))
-            for f in d.keys()
-            if isinstance(d[f], dict)
+            torch.tensor(list(d["params"].values())),
+            torch.tensor(list(d["inflow"].values())),
         ]
         rtn.append(torch.tensor(d["mesh"].values.flatten()))
 
@@ -172,8 +222,48 @@ class AutoEncoderDataset(RawData):
             rtn = rtn[self.index]
 
         if self.return_output:
-            return (rtn, rtn)
+            return (rtn, self.normalise(rtn, self.target_mids, self.target_ranges))
         return rtn
+
+    def get_input_size(self):
+        if self.return_output:
+            inputs, _ = self[0]
+        else:
+            inputs = self[0]
+        if self.index is None:
+            return [d.size()[0] for d in inputs]
+        return inputs.size()[0]
+
+    def get_norm_input(self, num_patients=None):
+        if num_patients is None:
+            num_patients = len(self)
+        indexes = range(num_patients)
+        input_size = self.get_input_size()
+        input_size = [input_size] if not isinstance(input_size, list) else input_size
+        num_inputs = len(input_size)
+        input_samples = [
+            torch.zeros((len(indexes), input_size[i])) for i in range(num_inputs)
+        ]
+        for i in range(num_inputs):
+            for idx in indexes:
+                if self.return_output:
+                    input_samples[i][idx, :] = self[idx][0][i]
+                else:
+                    input_samples[i][idx, :] = self[idx][i]
+
+        mids = [torch.mean(s, dim=0) for s in input_samples]
+        ranges = [torch.std(s, dim=0) for s in input_samples]
+        return (TensorList(mids), TensorList(ranges))
+
+    def to_hdf5(self, path, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+        if save_attrs is None:
+            save_attrs = list(vars(self).keys())
+        return to_hdf5(self, path, save_attrs=save_attrs)
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):

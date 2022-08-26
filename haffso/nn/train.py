@@ -70,6 +70,7 @@ class Trainer:
             dset_dict = {
                 "FourierPressureData": haffso.nn.dataset.FourierPressureData,
                 "PointwisePresData": haffso.nn.dataset.PointwisePresData,
+                "AutoEncoderDataset": haffso.nn.dataset.AutoEncoderDataset,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
@@ -89,6 +90,8 @@ class Trainer:
             nn_dict = {
                 "FourierNet": haffso.nn.network.FourierNet,
                 "TimeNet": haffso.nn.network.TimeNet,
+                "AutoEncoderFC": haffso.nn.network.AutoEncoderFC,
+                "MetaNet": haffso.nn.network.MetaNet,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
@@ -134,6 +137,9 @@ class Trainer:
         file.model_path = os.path.join(file.save_dir, f"{file.save_key}.pth")
         file.model_saved = False
 
+        # Whether to pickle the model or save as a state dict
+        file.pickle_model = file.get("pickle_model", False)
+
     def _init_data(self):
         """Initialises the dataloader"""
 
@@ -158,18 +164,11 @@ class Trainer:
         Dataset = get_from_name(data.class_name, self.dset_dict)
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
-            mesh_cols=OmegaConf.to_container(data.mesh_cols),
-            fields=OmegaConf.to_container(data.param_fields),
-            patients_in_RAM=data.patients_in_ram,
-            vessels=data.vessels,
-            vessel_x_pos=data.vessel_x_pos,
-            **data.dset_kwargs,
+            **OmegaConf.to_container(data.dset_kwargs, resolve=True),
         )
         self.dataloader = torch.utils.data.DataLoader(
             dset,
-            batch_size=data.batch_size,
-            shuffle=data.shuffle,
-            num_workers=data.num_workers,
+            **OmegaConf.to_container(data.dloader_kwargs, resolve=True),
         )
 
         # Gets key values
@@ -271,6 +270,7 @@ class Trainer:
             path_field=f"file{self.sep}model_path",
             saved_field=f"file{self.sep}model_saved",
             model_class=self.model_class,
+            load_pickle=self.cfg.file.pickle_model,
         )
 
         # Restores the removed values
@@ -325,7 +325,10 @@ class Trainer:
         self.cfg.train.train_time = end_time - start_time + prev_train_time
 
         # Saves the model
-        torch.save(model.state_dict(), self.cfg.file.model_path)
+        if self.cfg.file.pickle_model:
+            torch.save(model, self.cfg.file.model_path)
+        else:
+            torch.save(model.state_dict(), self.cfg.file.model_path)
         self.cfg.file.model_saved = True
 
         # Get actual epochs trained for
@@ -341,20 +344,13 @@ class Trainer:
             Dataset = get_from_name(self.cfg.data.class_name, self.dset_dict)
             dset_temp = Dataset(
                 self.patient_dir_list[indexes],
-                mesh_cols=self.cfg.data.mesh_cols,
-                fields=self.cfg.data.param_fields,
-                patients_in_RAM=self.cfg.data.patients_in_ram,
-                vessels=self.cfg.data.vessels,
-                vessel_x_pos=self.cfg.data.vessel_x_pos,
                 target_mids=self.cfg.data.output_mids,
                 target_ranges=self.cfg.data.output_ranges,
                 **self.cfg.data.dset_kwargs,
             )
             dataloader_temp = torch.utils.data.DataLoader(
                 dset_temp,
-                batch_size=self.cfg.data.batch_size,
-                shuffle=self.cfg.data.shuffle,
-                num_workers=self.cfg.data.num_workers,
+                **self.cfg.data.dloader_kwargs,
             )
 
             scores.append(
@@ -437,8 +433,14 @@ def _format_layer_dict(layers, in_features, out_features):
         rtn_layers (list) : A list of formatted layers.
     """
 
+    if "metanet" in {k.lower() for k in layers.keys()}:
+        metanet_paths, in_features = _format_meta_layers(layers, in_features)
+        rtn_layers = [metanet_paths]
+    else:
+        rtn_layers = []
+
     hidden_depth = layers["depth"] - 2
-    rtn_layers = [in_features]
+    rtn_layers.append(in_features)
     if hidden_depth > 0:
         for i in range(hidden_depth):
             if layers["shape"] == "const":
@@ -447,6 +449,11 @@ def _format_layer_dict(layers, in_features, out_features):
                 layer_size = in_features - (i + 1) * (in_features - out_features) // (
                     hidden_depth + 1
                 )
+                rtn_layers.append(layer_size)
+            elif layers["shape"] == "encoder_linear":
+                layer_size = in_features - (i + 1) * (
+                    in_features - layers["encoded_size"]
+                ) // (hidden_depth + 1)
                 rtn_layers.append(layer_size)
             else:
                 logger.warning(
@@ -458,9 +465,60 @@ def _format_layer_dict(layers, in_features, out_features):
                 layers["shape"] = "const"
                 return _format_layer_dict(layers, in_features, out_features)
 
-    rtn_layers.append(out_features)
+    if layers["shape"] == "encoder_linear":
+        rtn_layers.append(layers["encoded_size"])
+    else:
+        rtn_layers.append(out_features)
 
     return rtn_layers
+
+
+def _format_meta_layers(
+    layers,
+    in_features,
+    meta_key="metanet",
+    sep="__",
+    sort_by="train__cv_score",
+    layers_field="model__layers",
+    path_field="file__model_path",
+    saved_field="file__model_saved",
+):
+
+    # Extracts variables from layers dict
+    db_path = layers[meta_key]["db_path"]
+    db_table = layers[meta_key]["table"]
+    net_type = layers[meta_key]["types"]
+
+    # Sets up the database
+    db = haffso.nn.evaluate.StatsDB(
+        db_path, table_name=db_table, fail_on_nonexists=True
+    )
+
+    rtn_paths = []
+    final_size = 0
+    type_str = sep.join(["data", "dset_kwargs", "index"])
+    for i, t in enumerate(net_type):
+        query_dict = {type_str: t}
+        results_dict = db.get(query_dict)
+
+        saved_models = [
+            r
+            for r in results_dict
+            if r[saved_field] == 1 and r[layers_field][0] == in_features[i]
+        ]
+        if len(saved_models) > 0:
+            top_dict = saved_models[0]
+            for result in saved_models:
+                if result[sort_by] > top_dict[sort_by]:
+                    top_dict = result
+        else:
+            logger.critical("No model found!")
+            raise ValueError(f"Model not found in {db_path}")
+
+        rtn_paths.append(top_dict[path_field])
+        final_size += top_dict[layers_field][-1]
+
+    return rtn_paths, final_size
 
 
 def _format_layer_list(layers, in_features=None, out_features=None):
@@ -695,7 +753,7 @@ def get_key(name):
 
 
 @hydra.main(
-    version_base=None, config_path="../../config", config_name="4bif_pres_fourier"
+    version_base=None, config_path="../../config", config_name="4bif_pres_metaencoder"
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""

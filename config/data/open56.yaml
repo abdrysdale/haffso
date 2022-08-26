@@ -4,9 +4,25 @@ defaults:
 
 data:
   path: "/data/VPD_ADAN56/"
-  vessels:
-    - 1   # Aortic arch (1st segment)
-    - 5   # Common carotid (right)
-    - 9   # Brachial (right)
-    - 36  # Thoracic aorta (3rd segment)
-    - 62  # Femoral (right)
+  dset_kwargs:
+    vessels:
+      - 1   # Aortic arch (1st segment)
+      - 5   # Common carotid (right)
+      - 9   # Brachial (right)
+      - 36  # Thoracic aorta (3rd segment)
+      - 62  # Femoral (right)
+    vessel_x_pos: 0.5
+    mesh_cols: 
+      - "Initial radius (cm)"
+      - "Final radius (cm)"
+      - "R"
+      - "C"
+    fields : 
+      - "youngs_mod"
+      - "bpm"
+      - "vessel_length_scale"
+      - "pres_sys"
+      - "delay_dur"
+      - "pulse_dur"
+      - "pulse_coef"
+    patients_in_ram: ${data.num_patients}

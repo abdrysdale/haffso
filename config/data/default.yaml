@@ -6,22 +6,8 @@ data:
     - 0.1
     - 0.1
   seed: 42
-  mesh_cols: 
-    - "Initial radius (cm)"
-    - "Final radius (cm)"
-    - "R"
-    - "C"
-  param_fields : 
-    - "youngs_mod"
-    - "bpm"
-    - "vessel_length_scale"
-    - "pres_sys"
-    - "delay_dur"
-    - "pulse_dur"
-    - "pulse_coef"
-  vessels: null
-  vessel_x_pos: 0.5
-  patients_in_ram: ${data.num_patients}
-  num_workers: 1
-  shuffle: true
-  batch_size: 1024
+  dloader_kwargs:
+    num_workers: 1
+    shuffle: true
+    batch_size: 1024
+    multiprocessing_context: null

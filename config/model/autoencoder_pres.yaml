@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - default
+  - _self_
+
+model:
+  class_name: "AutoEncoderFC"
+  layers:
+    shape: "encoder_linear"
+    encoded_size: 5
+    depth: 3
+
+file:
+  pickle_model: true

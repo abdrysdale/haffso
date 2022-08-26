@@ -14,4 +14,5 @@ hydra:
     max_nbytes: null
     mmap_mode: r
 data:
-  num_workers: 0
+  dloader_kwargs:
+    multiprocessing_context: 'fork'

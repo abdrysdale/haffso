@@ -29,6 +29,7 @@ class StatsDB:
         db_path,
         table_name="stats",
         table_dict=None,
+        fail_on_nonexists=False,
     ):
         """Creates a database for model stats
 
@@ -59,6 +60,8 @@ class StatsDB:
                     "running_loss" : "array",
                 }
                 Defaults to None.
+            fail_on_nonexists (bool, optional) : If True, will fail if the database doesn't exists.
+                Defaults to False.
         """
 
         # Sets internal values
@@ -75,6 +78,11 @@ class StatsDB:
             col_types = sql.get_column_types(self.connection, table_name=table_name)
             for i, header in enumerate(headers):
                 table_dict[header] = col_types[i]
+        elif fail_on_nonexists:
+            logger.critical("%s doesn't exist with table %s" % (db_path, table_name))
+            raise FileNotFoundError(
+                "%s doesn't exist with table %s" % (db_path, table_name)
+            )
         else:
             if isinstance(table_dict, type(None)):
                 table_dict = {

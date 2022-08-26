@@ -1,0 +1,22 @@
+# @package _global_
+defaults:
+  - default
+  - _self_
+
+model:
+  class_name: "MetaNet"
+  layers:
+    shape: "linear"
+    depth: 3
+    metanet:
+      db_path: "/app/data/models/bif4_pres_autoencoder_test.sqlite3"
+      table: "bif4_pres_autoencoder_test"
+      types: ["params", "inflow", "mesh"] # Need to be in the same order as data returned by the
+      # dataloader
+
+file:
+  pickle_model: false
+
+data:
+  dset_kwargs:
+    index: null

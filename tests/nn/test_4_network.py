@@ -32,7 +32,7 @@ def test_metanet():
         encoder_paths.append(path)
 
     # Sets up the model
-    layers = (encoder_paths, final_layers)
+    layers = [encoder_paths, *final_layers]
     model = haffso.nn.network.MetaNet(layers)
 
     # Sets up data

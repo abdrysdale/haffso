@@ -14,3 +14,6 @@ data:
   dset_kwargs:
     num_coefs: 30
     norm_output: true
+
+file:
+  pickle_model: false

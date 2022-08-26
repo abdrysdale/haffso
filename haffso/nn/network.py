@@ -96,16 +96,31 @@ class DNN(torch.nn.Module):
 class AutoEncoderFC(nn.Module):
     """Defines an auto-encoder class"""
 
-    def __init__(self, layers, **kwargs):
+    def __init__(self, layers, mode="auto", **kwargs):
         """Auto-Encoder Class"""
         super().__init__()
 
+        self.mode = mode
         self.encode = DNN(layers, **kwargs)
         self.decode = DNN(list(reversed(layers)), **kwargs)
 
     def forward(self, X):
         """Forward step of the auto-encoder"""
-        return self.decode(self.encode(X))
+
+        if self.mode == "auto":
+            return self.decode(self.encode(X))
+        if self.mode == "encode":
+            return self.encode(X)
+        if self.mode == "decode":
+            return self.decode(X)
+
+        logger.critical("Mode %s not recognised." % self.mode)
+        raise ValueError("Unrecognised auto-encoder mode.")
+
+    def predict(self, X):
+        self.encode.eval()
+        self.decode.eval()
+        return self.forward(X)
 
 
 class MetaNet(nn.Module):
@@ -118,25 +133,27 @@ class MetaNet(nn.Module):
 
         Args:
             layers (tuple) : Expects to be of the format:
-                ([list, of, paths, to, load], [list, of, final, network, layer, sizes])
+                ([list, of, paths, to, load], list, of, final, network, layer, sizes)
+                or
+                ([list, of, models], list, of, the, final, network, layer, sizes)
         """
         super().__init__()
 
-        paths, final_layers = layers
-        self.paths = paths
-        self.final_layers = final_layers
+        models = layers.pop(0)
+        self.final_layers = layers
 
-        self.nets = []
-        for path in paths:
-            self.nets.append(torch.load(path))
+        if isinstance(models[0], str):
+            self.nets = []
+            for path in models:
+                self.nets.append(torch.load(path))
+        else:
+            self.nets = models
 
-        self.final = DNN(final_layers, **kwargs)
+        self.final = DNN(layers, **kwargs)
 
     def forward(self, *args):
         """Forward step through the MetaNet"""
 
-        print([a for a in args])
-        print("---")
         net_outputs = []
         for i, arg in enumerate(args):
             net_outputs.append(self.nets[i](arg))
