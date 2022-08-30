@@ -17,6 +17,20 @@ from haffso.nn import dataset
 from haffso.nn import train
 
 
+def test_data_properties(dset):
+
+    # Tests if methods exist in the dataset
+    assert dset.get_input_size() is not None
+    assert dset.get_norm_input() is not None
+    assert dset[0] is not None
+    assert len(dset) is not None
+    assert dset.to_hdf5("/dev/null") is not None
+
+    # Tests if attributes exist in the dataset
+    assert dset.target_mids is not None
+    assert dset.target_ranges is not None
+
+
 def test_multiarg_collate():
 
     inputs = (torch.rand(4), torch.rand(1), torch.rand(1))
@@ -58,6 +72,9 @@ def test_autoencoder_data():
         inflow_fields=inflow_fields,
     )
 
+    # Tests methods and attributes
+    test_data_properties(dset)
+
     # Picks some values to check everything is okay
     assert len(dset[0]) == 3  # Model parameters, inflow and mesh
     assert dset[0][0][0] == 2.5  # dx value
@@ -91,6 +108,9 @@ def test_dataset():
         patient_dirs,
         mesh_cols=mesh_cols,
     )
+
+    # Tests methods and attributes
+    test_data_properties(dset)
 
     solns = os.path.join(patient_dirs[0], "solution.hdf5")
     with h5py.File(solns, mode="r") as f:
