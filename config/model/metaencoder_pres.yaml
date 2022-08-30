@@ -16,7 +16,3 @@ model:
 
 file:
   pickle_model: false
-
-data:
-  dset_kwargs:
-    index: null

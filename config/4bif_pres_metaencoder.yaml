@@ -1,5 +1,5 @@
 defaults:
-  - data: bif4_autoencoder_test
+  - data: bif4_metaencoder
   - model: metaencoder_pres
   - train: test
   - launcher: joblib
