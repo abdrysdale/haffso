@@ -424,6 +424,18 @@ class PointwiseMetaEncoderData(RawData):
 
         return (inputs, output)
 
+    def get_input_size(self):
+        """Gets the size of each item in the input"""
+        return True
+
+    def get_norm_input(self):
+        """Gets the mean and std of each item in the input"""
+        return True
+
+    def to_hdf5(self, path):
+        """Saves the data class to a hdf5 file"""
+        return True
+
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
