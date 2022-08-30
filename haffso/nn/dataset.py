@@ -416,7 +416,7 @@ class PointwiseMetaEncoderData(RawData):
             torch.tensor(raw_dict["mesh"].values.flatten()),
             vessel,
             vessel_x_pos,
-            torch.tensor(raw_dict["solns"]["t"][t_idx]),
+            raw_dict["solns"]["t"][t_idx],
         ]
 
         output = raw_dict["solns"]["P"].flatten()[flat_idx]
