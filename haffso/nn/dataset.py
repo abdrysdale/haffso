@@ -373,7 +373,7 @@ class PointwiseMetaEncoderData(RawData):
         x_segment = torch.div(
             flat_idx, self.num_t_per_patient[patient_idx], rounding_mode="floor"
         )
-        vessel = self.vessel_boundaries[patient_idx][:, 0] <= x_segment
+        vessel = torch.sum(self.vessel_boundaries[patient_idx][:, 0] <= x_segment)
         vessel_x_pos = torch.div(
             x_segment - self.vessel_boundaries[patient_idx][vessel, 0],
             (
@@ -414,9 +414,9 @@ class PointwiseMetaEncoderData(RawData):
             torch.tensor(list(raw_dict["params"].values())),
             torch.tensor(list(raw_dict["inflow"].values())),
             torch.tensor(raw_dict["mesh"].values.flatten()),
-            vessel,
-            vessel_x_pos,
-            raw_dict["solns"]["t"][t_idx],
+            vessel.unsqueeze(0),
+            vessel_x_pos.unsqueeze(0),
+            torch.tensor(raw_dict["solns"]["t"][t_idx]).unsqueeze(0),
         ]
 
         output = raw_dict["solns"]["P"].flatten()[flat_idx]
@@ -425,7 +425,7 @@ class PointwiseMetaEncoderData(RawData):
 
     def get_input_size(self):
         """Gets the size of each item in the input"""
-        return [i.size() for i in self[0][0]]
+        return [i.size()[0] for i in self[0][0]]
 
     def get_norm_input(self):
         """Gets the mean and std of each item in the input"""
