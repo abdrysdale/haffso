@@ -17,6 +17,13 @@ from haffso.nn import dataset
 from haffso.nn import train
 
 
+# Code snippet taken from: https://stackoverflow.com/a/71164113
+def nottest(obj):
+    obj.__test__ = False
+    return obj
+
+
+@nottest
 def test_data_properties(dset):
 
     # Tests if methods exist in the dataset
