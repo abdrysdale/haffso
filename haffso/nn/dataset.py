@@ -429,7 +429,16 @@ class PointwiseMetaEncoderData(RawData):
 
     def get_norm_input(self):
         """Gets the mean and std of each item in the input"""
-        return True
+        norm_inputs = []
+        indexes = self.num_elems_per_patient - 1
+        for input_size in self.get_input_size():
+            norm_inputs.append(torch.zeros((input_size)))
+
+        for idx in indexes:
+            for i, _input in enumerate(self[idx][0]):
+                norm_inputs[i] += _input / len(indexes)
+
+        return norm_inputs
 
     def to_hdf5(self, path):
         """Saves the data class to a hdf5 file"""
