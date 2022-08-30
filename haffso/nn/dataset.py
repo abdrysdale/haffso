@@ -366,8 +366,10 @@ class PointwiseMetaEncoderData(RawData):
 
         # Gets associated indexes
         cum_elems_per_patient = torch.cumsum(self.num_elems_per_patient, dim=0)
-        patient_idx = torch.sum(idx - cum_elems_per_patient >= 0, dtype=torch.int8)
-        flat_idx = idx - (cum_elems_per_patient[patient_idx] - cum_elems_per_patient[0])
+        patient_idx = torch.sum(idx - cum_elems_per_patient >= 0, dtype=torch.long)
+        flat_idx = (
+            idx - cum_elems_per_patient[patient_idx - 1] if patient_idx != 0 else idx
+        )
         t_idx = flat_idx % self.num_t_per_patient[patient_idx]
 
         x_segment = torch.div(
