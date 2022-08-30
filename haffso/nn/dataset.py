@@ -308,9 +308,9 @@ class PointwiseMetaEncoderData(RawData):
             self.inflow_fields = inflow_fields
 
         # Gets overview of data shape
-        self.num_t_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
-        self.num_x_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
-        self.num_elems_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
+        self.num_t_per_patient = torch.zeros(super().__len__(), dtype=torch.long)
+        self.num_x_per_patient = torch.zeros(super().__len__(), dtype=torch.long)
+        self.num_elems_per_patient = torch.zeros(super().__len__(), dtype=torch.long)
         self.vessel_boundaries, offset = [], -1
         for i in range(super().__len__()):
 
