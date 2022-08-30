@@ -440,9 +440,13 @@ class PointwiseMetaEncoderData(RawData):
 
         return norm_inputs
 
-    def to_hdf5(self, path):
+    def to_hdf5(self, path, save_attrs=None):
         """Saves the data class to a hdf5 file"""
-        return True
+        if save_attrs is None:
+            save_attrs = list(vars(self).keys())
+        for attr in ["prev_p_idx", "prev_p_idx_mapping", "prev_rawdict"]:
+            save_attrs.remove(attr)
+        return to_hdf5(self, path, save_attrs=save_attrs)
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
@@ -1264,16 +1268,22 @@ def to_hdf5(dset, filename, save_attrs=None):
             "var_stdev",
         ]
 
+    def _format(data):
+        if isinstance(data, np.ndarray):
+            if np.any([isinstance(i, np.unicode) for i in data.flatten()]):
+                data = np.char.encode(data, "utf-8")
+        elif isinstance(data, type(None)):
+            data = False
+        elif isinstance(data, torch.Tensor):
+            data = data.numpy()
+        elif isinstance(data, list):
+            data = [_format(d) for d in data]
+        return data
+
     with h5py.File(filename, "w") as file:
         for key in save_attrs:
             data = dset.__dict__[key]
-            if isinstance(data, np.ndarray):
-                if np.any([isinstance(i, np.unicode) for i in data.flatten()]):
-                    data = np.char.encode(data, "utf-8")
-            elif isinstance(data, type(None)):
-                data = False
-
-            file.create_dataset(key, data=data)
+            file.create_dataset(key, data=_format(data))
 
     return True
 
