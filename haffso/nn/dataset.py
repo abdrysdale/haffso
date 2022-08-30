@@ -5,6 +5,7 @@
 import os
 import sys
 import logging
+import copy
 
 # Module imports
 import numpy as np
@@ -353,8 +354,7 @@ class PointwiseMetaEncoderData(RawData):
         )
         self.prev_p_idx = []
         self.prev_p_idx_mapping = np.zeros(len(self.patient_dir_list), dtype=int)
-        self.prev_inputs = []
-        self.prev_p_outputs = []
+        self.prev_rawdict = []
 
     def __len__(self):
         return torch.sum(self.num_elems_per_patient)
@@ -364,6 +364,7 @@ class PointwiseMetaEncoderData(RawData):
         if idx < 0:
             idx += len(self)
 
+        # Gets associated indexes
         cum_elems_per_patient = torch.cumsum(self.num_elems_per_patient, dim=0)
         patient_idx = torch.sum(idx - cum_elems_per_patient >= 0, dtype=torch.int8)
         flat_idx = idx - (cum_elems_per_patient[patient_idx] - cum_elems_per_patient[0])
@@ -381,12 +382,35 @@ class PointwiseMetaEncoderData(RawData):
             ),
         )
 
-        raw_dict = super().__getitem__(patient_idx)
+        if patient_idx in self.prev_p_idx:
+
+            # Loads the inputs and outputs
+            list_idx = self.prev_p_idx_mapping[patient_idx]
+            raw_dict = self.prev_rawdict[list_idx]
+
+        else:
+
+            # Gets the inputs and outputs
+            raw_dict = super().__getitem__(patient_idx)
+
+            # Checks if the list is too long
+            if len(self.prev_p_idx) >= self.patients_in_RAM:
+                self.prev_p_idx.pop(0)
+                self.prev_p_idx_mapping -= 1
+                self.prev_p_idx_mapping[self.prev_p_idx_mapping < 0] = 0
+
+                self.prev_rawdict.pop(0)
+
+            # Adds to list
+            self.prev_p_idx.append(patient_idx)
+            self.prev_p_idx_mapping[patient_idx] = len(self.prev_p_idx) - 1
+            self.prev_rawdict.append(copy.deepcopy(raw_dict))
+
         raw_dict["inflow"] = _get_model_params(
             {f: raw_dict["params"].pop(f) for f in self.inflow_fields},
             flat=True,
         )
-        output = raw_dict["solns"]["P"].flatten()[flat_idx]
+
         inputs = [
             torch.tensor(list(raw_dict["params"].values())),
             torch.tensor(list(raw_dict["inflow"].values())),
@@ -395,6 +419,8 @@ class PointwiseMetaEncoderData(RawData):
             vessel_x_pos,
             torch.tensor(raw_dict["solns"]["t"][t_idx]),
         ]
+
+        output = raw_dict["solns"]["P"].flatten()[flat_idx]
 
         return (inputs, output)
 
