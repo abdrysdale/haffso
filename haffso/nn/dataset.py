@@ -266,6 +266,123 @@ class AutoEncoderDataset(RawData):
         return to_hdf5(self, path, save_attrs=save_attrs)
 
 
+class PointwiseMetaEncoderData(RawData):
+    """Wraps around the PointwisePresData formatting for auto-encoders"""
+
+    def __init__(
+        self,
+        *args,
+        inflow_fields=None,
+        target_mids=0,
+        target_ranges=1,
+        vessels=None,
+        vessel_x_pos=None,
+        patients_in_RAM=None,
+        **kwargs,
+    ):
+        """Data class for Pointwise MetaNet encoders
+
+        All non-recognised args and kwargs are passed to the AutoEncoderDataset class
+
+        Args:
+            target_mids (int, optional) : The mean to normalise the data by.
+                Defaults to 0 (no normalisation).
+            target_ranges (int, optional) : The range to normalise the data by.
+                Defaults to 1 (no normalisation).
+            norm_output (bool, optional) : If True, will normalise the output and update the
+                target_mids and target_ranges.
+        """
+        kwargs["flat_params"] = False
+        kwargs["soln_fields"] = ["P", "t", "globel_elems"]
+        super().__init__(*args, **kwargs)
+
+        # Defines inflow fields
+        if inflow_fields is None:
+            self.inflow_fields = [
+                "delay_dur",
+                "pulse_dur",
+                "pulse_coef",
+            ]
+        else:
+            self.inflow_fields = inflow_fields
+
+        # Gets overview of data shape
+        self.num_t_per_patient = torch.zeros(len(super()), dtype=torch.uint8)
+        self.num_x_per_patient = torch.zeros(len(super()), dtype=torch.uint8)
+        self.num_elems_per_patient = []
+        self.vessel_boundaries, offset = [], -1
+        for i in range(len(super())):
+
+            # Number of elements
+            soln = super()[i]["solns"]["P"]
+            self.num_t_per_patient[i] = soln.shape[0]
+            self.num_x_per_patient[i] = soln.shape[1]
+            self.num_elems_per_patient = soln.size()[0]
+
+            # Vessel boundaries
+            vessel_boundaries = super()[i]["solns"]["global_elems"]
+            if vessels is not None:
+                vessel_boundaries = vessel_boundaries[vessels]
+            self.vessel_boundaries.append(vessel_boundaries)
+
+            # Vessel axial position
+            if vessel_x_pos is not None:
+                self.num_elems_per_patient.append(vessel_boundaries.shape[0])
+            else:
+                self.num_elems_per_patient.append(
+                    torch.sum(vessel_boundaries[:, 1] - vessel_boundaries[:, 0] + 1)
+                )
+
+        # Target mids currently do nothing as there shouldn't be any need to normalise the
+        # output data.
+        if target_mids != 0 or target_ranges != 1:
+            logger.warning(
+                "Currently target_mids and target_ranges do nothing "
+                "but are left as placeholders for potential future usage "
+                "and for integration into the current training script."
+            )
+        self.target_mids = torch.zeros(1)
+        self.target_ranges = torch.ones(1)
+
+        # Stores previous patient data to avoid high I/O
+        self.patients_in_RAM = (
+            patients_in_RAM if patients_in_RAM is not None else len(super())
+        )
+        self.prev_p_idx = []
+        self.prev_p_idx_mapping = np.zeros(len(patient_dir_list), dtype=int)
+        self.prev_inputs = []
+        self.prev_p_outputs = []
+
+    def __len__(self):
+        return torch.sum(self.num_t_per_patient * self.num_x_per_patient)[0]
+
+    def __getitem__(self, idx):
+
+        if idx < 0:
+            idx += len(self)
+
+        cum_elems_per_patient = torch.cumsum(self.num_elems_per_patient)
+        patient_idx = torch.sum(idx - cum_elems_per_patient >= 0, dtype=torch.int8)
+        x_idx = idx - torch.sum(
+            self.num_elems_per_patient[:patient_idx], dtype=torch.int8
+        )
+        # TODO: Finish sorting the indexing
+
+        raw_dict = super()[patient_idx]
+        raw_dict["inflow"] = _get_model_params(
+            {f: raw_dict["params"].pop(f) for f in self.inflow_fields},
+            flat=True,
+        )
+        inputs = [
+            torch.tensor(list(raw_dict["params"].values())),
+            torch.tensor(list(raw_dict["inflow"].values())),
+            torch.tensor(raw_dict["mesh"].values.flatten()),
+            vessel,
+            vessel_x_pos,
+            torch.tensor(raw_dict["t"][t_idx]),
+        ]
+
+
 class Full_Field_Dataset(torch.utils.data.Dataset):
     """Loads in point wise pressure/flow values."""
 
