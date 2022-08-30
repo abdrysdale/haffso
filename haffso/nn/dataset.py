@@ -425,7 +425,7 @@ class PointwiseMetaEncoderData(RawData):
 
     def get_input_size(self):
         """Gets the size of each item in the input"""
-        return True
+        return [i.size() for i in self[0][0]]
 
     def get_norm_input(self):
         """Gets the mean and std of each item in the input"""
