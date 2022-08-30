@@ -20,10 +20,10 @@ from haffso.nn import train
 def test_data_properties(dset):
 
     # Tests if methods exist in the dataset
-    assert dset.get_input_size() is not None
-    assert dset.get_norm_input() is not None
     assert dset[0] is not None
     assert len(dset) is not None
+    assert dset.get_input_size() is not None
+    assert dset.get_norm_input() is not None
     assert dset.to_hdf5("/dev/null") is not None
 
     # Tests if attributes exist in the dataset

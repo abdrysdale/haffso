@@ -309,7 +309,7 @@ class PointwiseMetaEncoderData(RawData):
         # Gets overview of data shape
         self.num_t_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
         self.num_x_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
-        self.num_elems_per_patient = []
+        self.num_elems_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
         self.vessel_boundaries, offset = [], -1
         for i in range(super().__len__()):
 
@@ -326,10 +326,10 @@ class PointwiseMetaEncoderData(RawData):
 
             # Vessel axial position
             if vessel_x_pos is not None:
-                self.num_elems_per_patient.append(vessel_boundaries.shape[0])
+                self.num_elems_per_patient[i] = vessel_boundaries.shape[0]
             else:
-                self.num_elems_per_patient.append(
-                    torch.sum(vessel_boundaries[:, 1] - vessel_boundaries[:, 0] + 1)
+                self.num_elems_per_patient[i] = torch.sum(
+                    vessel_boundaries[:, 1] - vessel_boundaries[:, 0] + 1
                 )
 
         # Target mids currently do nothing as there shouldn't be any need to normalise the
@@ -360,7 +360,7 @@ class PointwiseMetaEncoderData(RawData):
         if idx < 0:
             idx += len(self)
 
-        cum_elems_per_patient = torch.cumsum(self.num_elems_per_patient)
+        cum_elems_per_patient = torch.cumsum(self.num_elems_per_patient, dim=0)
         patient_idx = torch.sum(idx - cum_elems_per_patient >= 0, dtype=torch.int8)
         x_idx = idx - torch.sum(
             self.num_elems_per_patient[:patient_idx], dtype=torch.int8
