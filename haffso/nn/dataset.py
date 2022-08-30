@@ -314,12 +314,12 @@ class PointwiseMetaEncoderData(RawData):
         for i in range(super().__len__()):
 
             # Number of elements
-            soln = super().__getitem__(i)["solns"]["P"]
-            self.num_t_per_patient[i] = soln.shape[0]
-            self.num_x_per_patient[i] = soln.shape[1]
+            vessel_boundaries = super().__getitem__(i)["solns"]["global_elems"]
+            soln = super().__getitem__(i)["solns"]["P"][: vessel_boundaries[-1], :]
+            self.num_x_per_patient[i] = soln.shape[0]
+            self.num_t_per_patient[i] = soln.shape[1]
 
             # Vessel boundaries
-            vessel_boundaries = super().__getitem__(i)["solns"]["global_elems"]
             if vessels is not None:
                 vessel_boundaries = vessel_boundaries[vessels]
             self.vessel_boundaries.append(vessel_boundaries)
