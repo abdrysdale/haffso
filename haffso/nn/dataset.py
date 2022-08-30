@@ -416,7 +416,7 @@ class PointwiseMetaEncoderData(RawData):
             torch.tensor(raw_dict["mesh"].values.flatten()),
             vessel.unsqueeze(0),
             vessel_x_pos.unsqueeze(0),
-            torch.tensor(raw_dict["solns"]["t"][t_idx]).unsqueeze(0),
+            raw_dict["solns"]["t"][t_idx].clone().detach().unsqueeze(0),
         ]
 
         output = raw_dict["solns"]["P"].flatten()[flat_idx]
@@ -432,13 +432,19 @@ class PointwiseMetaEncoderData(RawData):
         norm_inputs = []
         indexes = self.num_elems_per_patient - 1
         for input_size in self.get_input_size():
-            norm_inputs.append(torch.zeros((input_size)))
+            norm_inputs.append(torch.zeros((len(indexes), input_size)))
 
-        for idx in indexes:
+        for t, idx in enumerate(indexes):
             for i, _input in enumerate(self[idx][0]):
-                norm_inputs[i] += _input / len(indexes)
+                norm_inputs[i][t, :] = _input
 
-        return norm_inputs
+        mids = []
+        ranges = []
+        for _input in norm_inputs:
+            mids.append(torch.mean(_input, dim=1))
+            ranges.append(torch.std(_input, dim=1))
+
+        return (TensorList(mids), TensorList(ranges))
 
     def to_hdf5(self, path, save_attrs=None):
         """Saves the data class to a hdf5 file"""
