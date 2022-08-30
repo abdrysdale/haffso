@@ -74,6 +74,13 @@ def test_pointwise_metaencoder_data():
     # Tests method and attributes
     test_data_properties(dset)
 
+    # Picks some values to check everything is okay
+    assert len(dset[0][0]) == 6  # Model parameters, inflow and mesh, vessel, x_pos, t
+    assert dset[0][0][0][0] == 2.5  # dx value
+    assert dset[0][0][1][0] == 6.3960  # Length of initial vessel segment
+    assert dset[0][0][2][0] == 7.4413765495  # First Fourier coefficient in inflow
+    assert dset[0][1] == 10  # Pressure value at x=0 t=0
+
 
 def test_autoencoder_data():
 

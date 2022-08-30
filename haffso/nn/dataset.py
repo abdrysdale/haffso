@@ -392,6 +392,10 @@ class PointwiseMetaEncoderData(RawData):
 
             # Gets the inputs and outputs
             raw_dict = super().__getitem__(patient_idx)
+            raw_dict["inflow"] = _get_model_params(
+                {f: raw_dict["params"].pop(f) for f in self.inflow_fields},
+                flat=True,
+            )
 
             # Checks if the list is too long
             if len(self.prev_p_idx) >= self.patients_in_RAM:
@@ -405,11 +409,6 @@ class PointwiseMetaEncoderData(RawData):
             self.prev_p_idx.append(patient_idx)
             self.prev_p_idx_mapping[patient_idx] = len(self.prev_p_idx) - 1
             self.prev_rawdict.append(copy.deepcopy(raw_dict))
-
-        raw_dict["inflow"] = _get_model_params(
-            {f: raw_dict["params"].pop(f) for f in self.inflow_fields},
-            flat=True,
-        )
 
         inputs = [
             torch.tensor(list(raw_dict["params"].values())),
