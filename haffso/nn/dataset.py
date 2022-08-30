@@ -267,7 +267,7 @@ class AutoEncoderDataset(RawData):
 
 
 class PointwiseMetaEncoderData(RawData):
-    """Wraps around the PointwisePresData formatting for auto-encoders"""
+    """Wraps around the RawData formatting for auto-encoders"""
 
     def __init__(
         self,
@@ -282,7 +282,7 @@ class PointwiseMetaEncoderData(RawData):
     ):
         """Data class for Pointwise MetaNet encoders
 
-        All non-recognised args and kwargs are passed to the AutoEncoderDataset class
+        All non-recognised args and kwargs are passed to the RawData class
 
         Args:
             target_mids (int, optional) : The mean to normalise the data by.
@@ -293,7 +293,7 @@ class PointwiseMetaEncoderData(RawData):
                 target_mids and target_ranges.
         """
         kwargs["flat_params"] = False
-        kwargs["soln_fields"] = ["P", "t", "globel_elems"]
+        kwargs["soln_fields"] = ["P", "t", "global_elems"]
         super().__init__(*args, **kwargs)
 
         # Defines inflow fields
@@ -307,20 +307,19 @@ class PointwiseMetaEncoderData(RawData):
             self.inflow_fields = inflow_fields
 
         # Gets overview of data shape
-        self.num_t_per_patient = torch.zeros(len(super()), dtype=torch.uint8)
-        self.num_x_per_patient = torch.zeros(len(super()), dtype=torch.uint8)
+        self.num_t_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
+        self.num_x_per_patient = torch.zeros(super().__len__(), dtype=torch.uint8)
         self.num_elems_per_patient = []
         self.vessel_boundaries, offset = [], -1
-        for i in range(len(super())):
+        for i in range(super().__len__()):
 
             # Number of elements
-            soln = super()[i]["solns"]["P"]
+            soln = super().__getitem__(i)["solns"]["P"]
             self.num_t_per_patient[i] = soln.shape[0]
             self.num_x_per_patient[i] = soln.shape[1]
-            self.num_elems_per_patient = soln.size()[0]
 
             # Vessel boundaries
-            vessel_boundaries = super()[i]["solns"]["global_elems"]
+            vessel_boundaries = super().__getitem__(i)["solns"]["global_elems"]
             if vessels is not None:
                 vessel_boundaries = vessel_boundaries[vessels]
             self.vessel_boundaries.append(vessel_boundaries)
@@ -346,10 +345,10 @@ class PointwiseMetaEncoderData(RawData):
 
         # Stores previous patient data to avoid high I/O
         self.patients_in_RAM = (
-            patients_in_RAM if patients_in_RAM is not None else len(super())
+            patients_in_RAM if patients_in_RAM is not None else super().__len__()
         )
         self.prev_p_idx = []
-        self.prev_p_idx_mapping = np.zeros(len(patient_dir_list), dtype=int)
+        self.prev_p_idx_mapping = np.zeros(len(self.patient_dir_list), dtype=int)
         self.prev_inputs = []
         self.prev_p_outputs = []
 
@@ -368,7 +367,7 @@ class PointwiseMetaEncoderData(RawData):
         )
         # TODO: Finish sorting the indexing
 
-        raw_dict = super()[patient_idx]
+        raw_dict = super().__getitem__(patient_idx)
         raw_dict["inflow"] = _get_model_params(
             {f: raw_dict["params"].pop(f) for f in self.inflow_fields},
             flat=True,
@@ -381,6 +380,8 @@ class PointwiseMetaEncoderData(RawData):
             vessel_x_pos,
             torch.tensor(raw_dict["t"][t_idx]),
         ]
+
+        return raw_dict
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
