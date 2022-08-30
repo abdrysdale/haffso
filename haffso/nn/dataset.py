@@ -375,11 +375,12 @@ class PointwiseMetaEncoderData(RawData):
         x_segment = torch.div(
             flat_idx, self.num_t_per_patient[patient_idx], rounding_mode="floor"
         )
-        vessel = torch.sum(self.vessel_boundaries[patient_idx][:, 0] <= x_segment)
+        vessel = torch.sum(self.vessel_boundaries[patient_idx][:, 0] <= x_segment) - 1
         vessel_x_pos = torch.div(
             x_segment - self.vessel_boundaries[patient_idx][vessel, 0],
             (
-                self.vessel_boundaries[patient_idx][vessel, 1]
+                1
+                + self.vessel_boundaries[patient_idx][vessel, 1]
                 - self.vessel_boundaries[patient_idx][vessel, 0]
             ),
         )
