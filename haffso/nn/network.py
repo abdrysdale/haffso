@@ -129,7 +129,7 @@ class MetaNet(nn.Module):
     def __init__(self, layers, **kwargs):
         """Class to join multiple networks together
 
-        **kwargs are passed to the final layer creation.
+        **kwargs are passed to all neural networks.
 
         Args:
             layers (tuple) : Expects to be of the format:
@@ -148,6 +148,12 @@ class MetaNet(nn.Module):
                 self.nets.append(torch.load(path))
         else:
             self.nets = models
+
+        # Auto encoders are common with this class so this manually sets the mode
+        mode = kwargs.pop("mode", False)
+        if mode:
+            for i in range(len(self.nets)):
+                self.nets[i].mode = mode
 
         self.final = DNN(layers, **kwargs)
 
