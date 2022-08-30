@@ -171,10 +171,10 @@ class MetaNet(nn.Module):
 
     def predict(self, *args):
         """Switches networks to evaluate mode an makes a prediction"""
-        for net in self.nets:
-            net.eval()
+        for i in range(len(self.nets)):
+            self.nets[i].eval()
         self.final.eval()
-        return self.forward(args)
+        return self.forward(*args)
 
 
 class TimeNet(nn.Module):
