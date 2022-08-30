@@ -314,9 +314,8 @@ class PointwiseMetaEncoderData(RawData):
         for i in range(super().__len__()):
 
             # Number of elements
-            vessel_boundaries = super().__getitem__(i)["solns"]["global_elems"]
-            soln = super().__getitem__(i)["solns"]["P"][: vessel_boundaries[-1], :]
-            self.num_x_per_patient[i] = soln.shape[0]
+            vessel_boundaries = super().__getitem__(i)["solns"]["global_elems"] + offset
+            soln = super().__getitem__(i)["solns"]["P"][: vessel_boundaries[-1, -1], :]
             self.num_t_per_patient[i] = soln.shape[1]
 
             # Vessel boundaries
@@ -326,11 +325,16 @@ class PointwiseMetaEncoderData(RawData):
 
             # Vessel axial position
             if vessel_x_pos is not None:
-                self.num_elems_per_patient[i] = vessel_boundaries.shape[0]
+                self.num_x_per_patient[i] = vessel_boundaries.shape[0]
             else:
-                self.num_elems_per_patient[i] = torch.sum(
+                self.num_x_per_patient[i] = torch.sum(
                     vessel_boundaries[:, 1] - vessel_boundaries[:, 0] + 1
                 )
+
+            # Total number of elements per patient
+            self.num_elems_per_patient[i] = (
+                self.num_x_per_patient[i] * self.num_t_per_patient[i]
+            )
 
         # Target mids currently do nothing as there shouldn't be any need to normalise the
         # output data.
@@ -353,7 +357,7 @@ class PointwiseMetaEncoderData(RawData):
         self.prev_p_outputs = []
 
     def __len__(self):
-        return torch.sum(self.num_t_per_patient * self.num_x_per_patient)[0]
+        return torch.sum(self.num_elems_per_patient)
 
     def __getitem__(self, idx):
 
@@ -362,26 +366,37 @@ class PointwiseMetaEncoderData(RawData):
 
         cum_elems_per_patient = torch.cumsum(self.num_elems_per_patient, dim=0)
         patient_idx = torch.sum(idx - cum_elems_per_patient >= 0, dtype=torch.int8)
-        x_idx = idx - torch.sum(
-            self.num_elems_per_patient[:patient_idx], dtype=torch.int8
+        flat_idx = idx - (cum_elems_per_patient[patient_idx] - cum_elems_per_patient[0])
+        t_idx = flat_idx % self.num_t_per_patient[patient_idx]
+
+        x_segment = torch.div(
+            flat_idx, self.num_t_per_patient[patient_idx], rounding_mode="floor"
         )
-        # TODO: Finish sorting the indexing
+        vessel = self.vessel_boundaries[patient_idx][:, 0] <= x_segment
+        vessel_x_pos = torch.div(
+            x_segment - self.vessel_boundaries[patient_idx][vessel, 0],
+            (
+                self.vessel_boundaries[patient_idx][vessel, 1]
+                - self.vessel_boundaries[patient_idx][vessel, 0]
+            ),
+        )
 
         raw_dict = super().__getitem__(patient_idx)
         raw_dict["inflow"] = _get_model_params(
             {f: raw_dict["params"].pop(f) for f in self.inflow_fields},
             flat=True,
         )
+        output = raw_dict["solns"]["P"].flatten()[flat_idx]
         inputs = [
             torch.tensor(list(raw_dict["params"].values())),
             torch.tensor(list(raw_dict["inflow"].values())),
             torch.tensor(raw_dict["mesh"].values.flatten()),
             vessel,
             vessel_x_pos,
-            torch.tensor(raw_dict["t"][t_idx]),
+            torch.tensor(raw_dict["solns"]["t"][t_idx]),
         ]
 
-        return raw_dict
+        return (inputs, output)
 
 
 class Full_Field_Dataset(torch.utils.data.Dataset):
