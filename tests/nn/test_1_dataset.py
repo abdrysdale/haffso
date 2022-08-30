@@ -60,6 +60,21 @@ def test_rawdata():
     assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
 
 
+def test_pointwise_metaencoder_data():
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    inflow_fields = ["fs_a", "fs_b", "fs_w"]
+    dset = dataset.PointwiseMetaEncoderData(
+        patient_dirs,
+        mesh_cols=mesh_cols,
+        inflow_fields=inflow_fields,
+    )
+
+    # Tests method and attributes
+    test_data_properties(dset)
+
+
 def test_autoencoder_data():
 
     # Loads a test patient
@@ -165,6 +180,7 @@ if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
     test_rawdata()
+    test_pointwise_metaencoder_data()
     test_autoencoder_data()
     test_multiarg_collate()
     test_dataset()
