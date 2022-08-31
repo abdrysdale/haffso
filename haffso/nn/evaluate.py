@@ -335,7 +335,10 @@ def test_model_raw(
                 local_batch = [b.float().to(device) for b in batch]
             else:
                 local_batch = batch.float().to(device)
-            local_outputs = true_outputs.float().to(device)
+            if isinstance(true_outputs, list):
+                local_outputs = [b.float().to(device) for b in true_outputs]
+            else:
+                local_outputs = true_outputs.float().to(device)
 
             if isinstance(batch, list):
                 outputs = model(*local_batch)

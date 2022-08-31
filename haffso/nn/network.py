@@ -129,7 +129,7 @@ class MetaNet(nn.Module):
     def __init__(self, layers, **kwargs):
         """Class to join multiple networks together
 
-        **kwargs are passed to the final layer creation.
+        **kwargs are passed to all neural networks.
 
         Args:
             layers (tuple) : Expects to be of the format:
@@ -149,6 +149,12 @@ class MetaNet(nn.Module):
         else:
             self.nets = models
 
+        # Auto encoders are common with this class so this manually sets the mode
+        mode = kwargs.pop("mode", False)
+        if mode:
+            for i in range(len(self.nets)):
+                self.nets[i].mode = mode
+
         self.final = DNN(layers, **kwargs)
 
     def forward(self, *args):
@@ -156,16 +162,19 @@ class MetaNet(nn.Module):
 
         net_outputs = []
         for i, arg in enumerate(args):
-            net_outputs.append(self.nets[i](arg))
+            if i < len(self.nets):
+                net_outputs.append(self.nets[i](arg))
+            else:
+                net_outputs.append(arg)
 
         return self.final(torch.cat(net_outputs, dim=1))
 
     def predict(self, *args):
         """Switches networks to evaluate mode an makes a prediction"""
-        for net in self.nets:
-            net.eval()
+        for i in range(len(self.nets)):
+            self.nets[i].eval()
         self.final.eval()
-        return self.forward(args)
+        return self.forward(*args)
 
 
 class TimeNet(nn.Module):

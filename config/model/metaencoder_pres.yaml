@@ -13,10 +13,7 @@ model:
       table: "bif4_pres_autoencoder_test"
       types: ["params", "inflow", "mesh"] # Need to be in the same order as data returned by the
       # dataloader
+  mode: "encode"
 
 file:
   pickle_model: false
-
-data:
-  dset_kwargs:
-    index: null

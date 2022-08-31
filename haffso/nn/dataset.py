@@ -5,6 +5,7 @@
 import os
 import sys
 import logging
+import copy
 
 # Module imports
 import numpy as np
@@ -263,6 +264,197 @@ class AutoEncoderDataset(RawData):
         """
         if save_attrs is None:
             save_attrs = list(vars(self).keys())
+        return to_hdf5(self, path, save_attrs=save_attrs)
+
+
+class PointwiseMetaEncoderData(RawData):
+    """Wraps around the RawData formatting for auto-encoders"""
+
+    def __init__(
+        self,
+        *args,
+        inflow_fields=None,
+        target_mids=0,
+        target_ranges=1,
+        vessels=None,
+        vessel_x_pos=None,
+        patients_in_RAM=None,
+        **kwargs,
+    ):
+        """Data class for Pointwise MetaNet encoders
+
+        All non-recognised args and kwargs are passed to the RawData class
+
+        Args:
+            target_mids (int, optional) : The mean to normalise the data by.
+                Defaults to 0 (no normalisation).
+            target_ranges (int, optional) : The range to normalise the data by.
+                Defaults to 1 (no normalisation).
+            norm_output (bool, optional) : If True, will normalise the output and update the
+                target_mids and target_ranges.
+        """
+        kwargs["flat_params"] = False
+        kwargs["soln_fields"] = ["P", "t", "global_elems"]
+        super().__init__(*args, **kwargs)
+
+        # Defines inflow fields
+        if inflow_fields is None:
+            self.inflow_fields = [
+                "delay_dur",
+                "pulse_dur",
+                "pulse_coef",
+            ]
+        else:
+            self.inflow_fields = inflow_fields
+
+        # Gets overview of data shape
+        self.num_t_per_patient = torch.zeros(super().__len__(), dtype=torch.long)
+        self.num_x_per_patient = torch.zeros(super().__len__(), dtype=torch.long)
+        self.num_elems_per_patient = torch.zeros(super().__len__(), dtype=torch.long)
+        self.vessel_boundaries, offset = [], -1
+        for i in range(super().__len__()):
+
+            # Number of elements
+            vessel_boundaries = super().__getitem__(i)["solns"]["global_elems"] + offset
+            soln = super().__getitem__(i)["solns"]["P"][: vessel_boundaries[-1, -1], :]
+            self.num_t_per_patient[i] = soln.shape[1]
+
+            # Vessel boundaries
+            if vessels is not None:
+                vessel_boundaries = vessel_boundaries[vessels]
+            self.vessel_boundaries.append(vessel_boundaries)
+
+            # Vessel axial position
+            if vessel_x_pos is not None:
+                self.num_x_per_patient[i] = vessel_boundaries.shape[0]
+            else:
+                self.num_x_per_patient[i] = torch.sum(
+                    vessel_boundaries[:, 1] - vessel_boundaries[:, 0] + 1
+                )
+
+            # Total number of elements per patient
+            self.num_elems_per_patient[i] = (
+                self.num_x_per_patient[i] * self.num_t_per_patient[i]
+            )
+
+        # Target mids currently do nothing as there shouldn't be any need to normalise the
+        # output data.
+        if target_mids != 0 or target_ranges != 1:
+            logger.warning(
+                "Currently target_mids and target_ranges do nothing "
+                "but are left as placeholders for potential future usage "
+                "and for integration into the current training script."
+            )
+        self.target_mids = torch.zeros(1)
+        self.target_ranges = torch.ones(1)
+
+        # Stores previous patient data to avoid high I/O
+        self.patients_in_RAM = (
+            patients_in_RAM if patients_in_RAM is not None else super().__len__()
+        )
+        self.prev_p_idx = []
+        self.prev_p_idx_mapping = np.zeros(len(self.patient_dir_list), dtype=int)
+        self.prev_rawdict = []
+
+    def __len__(self):
+        return torch.sum(self.num_elems_per_patient)
+
+    def __getitem__(self, idx):
+
+        if idx < 0:
+            idx += len(self)
+
+        # Gets associated indexes
+        cum_elems_per_patient = torch.cumsum(self.num_elems_per_patient, dim=0)
+        patient_idx = torch.sum(idx - cum_elems_per_patient >= 0, dtype=torch.long)
+        flat_idx = (
+            idx - cum_elems_per_patient[patient_idx - 1] if patient_idx != 0 else idx
+        )
+        t_idx = flat_idx % self.num_t_per_patient[patient_idx]
+
+        x_segment = torch.div(
+            flat_idx, self.num_t_per_patient[patient_idx], rounding_mode="floor"
+        )
+        vessel = torch.sum(self.vessel_boundaries[patient_idx][:, 0] <= x_segment) - 1
+        vessel_x_pos = torch.div(
+            x_segment - self.vessel_boundaries[patient_idx][vessel, 0],
+            (
+                1
+                + self.vessel_boundaries[patient_idx][vessel, 1]
+                - self.vessel_boundaries[patient_idx][vessel, 0]
+            ),
+        )
+
+        if patient_idx in self.prev_p_idx:
+
+            # Loads the inputs and outputs
+            list_idx = self.prev_p_idx_mapping[patient_idx]
+            raw_dict = self.prev_rawdict[list_idx]
+
+        else:
+
+            # Gets the inputs and outputs
+            raw_dict = super().__getitem__(patient_idx)
+            raw_dict["inflow"] = _get_model_params(
+                {f: raw_dict["params"].pop(f) for f in self.inflow_fields},
+                flat=True,
+            )
+
+            # Checks if the list is too long
+            if len(self.prev_p_idx) >= self.patients_in_RAM:
+                self.prev_p_idx.pop(0)
+                self.prev_p_idx_mapping -= 1
+                self.prev_p_idx_mapping[self.prev_p_idx_mapping < 0] = 0
+
+                self.prev_rawdict.pop(0)
+
+            # Adds to list
+            self.prev_p_idx.append(patient_idx)
+            self.prev_p_idx_mapping[patient_idx] = len(self.prev_p_idx) - 1
+            self.prev_rawdict.append(copy.deepcopy(raw_dict))
+
+        inputs = [
+            torch.tensor(list(raw_dict["params"].values())),
+            torch.tensor(list(raw_dict["inflow"].values())),
+            torch.tensor(raw_dict["mesh"].values.flatten()),
+            vessel.unsqueeze(0),
+            vessel_x_pos.unsqueeze(0),
+            raw_dict["solns"]["t"][t_idx].clone().detach().unsqueeze(0),
+        ]
+
+        output = raw_dict["solns"]["P"].flatten()[flat_idx]
+
+        return (inputs, output)
+
+    def get_input_size(self):
+        """Gets the size of each item in the input"""
+        return [i.size()[0] for i in self[0][0]]
+
+    def get_norm_input(self):
+        """Gets the mean and std of each item in the input"""
+        norm_inputs = []
+        indexes = self.num_elems_per_patient - 1
+        for input_size in self.get_input_size():
+            norm_inputs.append(torch.zeros((len(indexes), input_size)))
+
+        for t, idx in enumerate(indexes):
+            for i, _input in enumerate(self[idx][0]):
+                norm_inputs[i][t, :] = _input
+
+        mids = []
+        ranges = []
+        for _input in norm_inputs:
+            mids.append(torch.mean(_input, dim=1))
+            ranges.append(torch.std(_input, dim=1))
+
+        return (TensorList(mids), TensorList(ranges))
+
+    def to_hdf5(self, path, save_attrs=None):
+        """Saves the data class to a hdf5 file"""
+        if save_attrs is None:
+            save_attrs = list(vars(self).keys())
+        for attr in ["prev_p_idx", "prev_p_idx_mapping", "prev_rawdict"]:
+            save_attrs.remove(attr)
         return to_hdf5(self, path, save_attrs=save_attrs)
 
 
@@ -1085,16 +1277,22 @@ def to_hdf5(dset, filename, save_attrs=None):
             "var_stdev",
         ]
 
+    def _format(data):
+        if isinstance(data, np.ndarray):
+            if np.any([isinstance(i, np.unicode) for i in data.flatten()]):
+                data = np.char.encode(data, "utf-8")
+        elif isinstance(data, type(None)):
+            data = False
+        elif isinstance(data, torch.Tensor):
+            data = data.numpy()
+        elif isinstance(data, list):
+            data = [_format(d) for d in data]
+        return data
+
     with h5py.File(filename, "w") as file:
         for key in save_attrs:
             data = dset.__dict__[key]
-            if isinstance(data, np.ndarray):
-                if np.any([isinstance(i, np.unicode) for i in data.flatten()]):
-                    data = np.char.encode(data, "utf-8")
-            elif isinstance(data, type(None)):
-                data = False
-
-            file.create_dataset(key, data=data)
+            file.create_dataset(key, data=_format(data))
 
     return True
 

@@ -17,6 +17,28 @@ from haffso.nn import dataset
 from haffso.nn import train
 
 
+# Code snippet taken from: https://stackoverflow.com/a/71164113
+def nottest(obj):
+    """Masks an object from pytest"""
+    obj.__test__ = False
+    return obj
+
+
+@nottest
+def test_data_properties(dset):
+
+    # Tests if methods exist in the dataset
+    assert dset[0] is not None
+    assert len(dset) is not None
+    assert dset.get_input_size() is not None
+    assert dset.get_norm_input() is not None
+    assert dset.to_hdf5("/dev/null") is not None
+
+    # Tests if attributes exist in the dataset
+    assert dset.target_mids is not None
+    assert dset.target_ranges is not None
+
+
 def test_multiarg_collate():
 
     inputs = (torch.rand(4), torch.rand(1), torch.rand(1))
@@ -46,6 +68,33 @@ def test_rawdata():
     assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
 
 
+def test_pointwise_metaencoder_data():
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    inflow_fields = ["fs_a", "fs_b", "fs_w"]
+    dset = dataset.PointwiseMetaEncoderData(
+        patient_dirs,
+        mesh_cols=mesh_cols,
+        inflow_fields=inflow_fields,
+    )
+
+    # Tests method and attributes
+    test_data_properties(dset)
+
+    # Picks some values to check everything is okay
+    assert len(dset[0][0]) == 6  # Model parameters, inflow and mesh, vessel, x_pos, t
+    assert dset[0][0][0][0] == 2.5  # dx value
+    assert dset[0][0][1][0] == 6.3960  # Length of initial vessel segment
+    assert dset[0][0][2][0] == 7.4413765495  # First Fourier coefficient in inflow
+    assert dset[0][1] == 10  # Pressure value at x=0 t=0
+    assert dset[172][1] == 10  # Pressure value at x=0 t=172
+    assert dset[1211][1] == 10.129556506397376  # Pressure value at x=7 t=0
+    assert dset[1211][0][3] == 2  # Vessel
+    assert dset[1211][0][4] == 0.5  # Axial position
+    assert dset[1211][0][5] == 0  # t
+
+
 def test_autoencoder_data():
 
     # Loads a test patient
@@ -57,6 +106,9 @@ def test_autoencoder_data():
         mesh_cols=mesh_cols,
         inflow_fields=inflow_fields,
     )
+
+    # Tests methods and attributes
+    test_data_properties(dset)
 
     # Picks some values to check everything is okay
     assert len(dset[0]) == 3  # Model parameters, inflow and mesh
@@ -91,6 +143,9 @@ def test_dataset():
         patient_dirs,
         mesh_cols=mesh_cols,
     )
+
+    # Tests methods and attributes
+    test_data_properties(dset)
 
     solns = os.path.join(patient_dirs[0], "solution.hdf5")
     with h5py.File(solns, mode="r") as f:
@@ -145,6 +200,7 @@ if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
     test_rawdata()
+    test_pointwise_metaencoder_data()
     test_autoencoder_data()
     test_multiarg_collate()
     test_dataset()

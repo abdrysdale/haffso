@@ -71,6 +71,7 @@ class Trainer:
                 "FourierPressureData": haffso.nn.dataset.FourierPressureData,
                 "PointwisePresData": haffso.nn.dataset.PointwisePresData,
                 "AutoEncoderDataset": haffso.nn.dataset.AutoEncoderDataset,
+                "PointwiseMetaEncoderData": haffso.nn.dataset.PointwiseMetaEncoderData,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
@@ -518,6 +519,10 @@ def _format_meta_layers(
         rtn_paths.append(top_dict[path_field])
         final_size += top_dict[layers_field][-1]
 
+    if len(in_features) > len(net_type):
+        for feat_size in in_features[len(net_type) :]:
+            final_size += feat_size
+
     return rtn_paths, final_size
 
 
@@ -627,7 +632,10 @@ def train_model(
                 local_batch = [b.float().to(device) for b in batch]
             else:
                 local_batch = batch.float().to(device)
-            local_outputs = true_outputs.float().to(device)
+            if isinstance(true_outputs, list):
+                local_outputs = [b.float().to(device) for b in true_outputs]
+            else:
+                local_outputs = true_outputs.float().to(device)
 
             # Model computations
             optimiser.zero_grad()
