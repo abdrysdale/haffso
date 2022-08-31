@@ -19,6 +19,7 @@ from haffso.nn import train
 
 # Code snippet taken from: https://stackoverflow.com/a/71164113
 def nottest(obj):
+    """Masks an object from pytest"""
     obj.__test__ = False
     return obj
 
@@ -87,6 +88,11 @@ def test_pointwise_metaencoder_data():
     assert dset[0][0][1][0] == 6.3960  # Length of initial vessel segment
     assert dset[0][0][2][0] == 7.4413765495  # First Fourier coefficient in inflow
     assert dset[0][1] == 10  # Pressure value at x=0 t=0
+    assert dset[172][1] == 10  # Pressure value at x=0 t=172
+    assert dset[1211][1] == 10.129556506397376  # Pressure value at x=7 t=0
+    assert dset[1211][0][3] == 2  # Vessel
+    assert dset[1211][0][4] == 0.5  # Axial position
+    assert dset[1211][0][5] == 0  # t
 
 
 def test_autoencoder_data():
