@@ -19,7 +19,8 @@ from haffso import VPD
 def test_get_sample_from_distribution_array():
 
     rows = 10
-    distribution_array = np.random.rand(rows, 2)
+    rng = np.random.default_rng(seed=42)
+    distribution_array = rng.random((rows, 2))
     distribution_array[:, 0] *= np.arange(rows)  # Adds an increasing trend
     distribution_array[0, 1] = 0  # Fixes the first value
 
@@ -31,7 +32,7 @@ def test_get_sample_from_distribution_array():
     assert sample_array[-1] > sample_array[1]
 
     # Uniform distribution
-    distribution_array = np.random.rand(rows, 2)
+    distribution_array = rng.random((rows, 2))
     distribution_array[:, 0] *= np.arange(rows)  # Adds an increasing trend
     distribution_array[:, 1] = distribution_array[:, 0] + 1
     distribution_array[0, :] = 0  # Fixes the first value
@@ -112,7 +113,8 @@ def test_generate_virtual_patient():
     rows = 10
     cols = 6
     col_labels = ["c1", "v1_min", "v1_max", "l", "v2_min", "v2_max"]
-    data = np.random.rand(rows, cols)
+    rng = np.random.default_rng(seed=42)
+    data = rng.random((rows, cols))
     data[:, 2] = data[:, 1] + 1
     data[:, 5] = data[:, 4] + 2
     distribution_dataframe = pd.DataFrame(
