@@ -181,16 +181,21 @@ class AutoEncoderDataset(RawData):
             self.target_mids, self.target_ranges = [t0, t0, t0], [t1, t1, t1]
         else:
             self.target_mids, self.target_ranges = t0, t1
-        if norm_output:
+        if norm_output and target_mids == 0 and target_ranges == 1:
             self.target_mids, self.target_ranges = self.get_norm_input()
         else:
             self.target_mids = self._format_scaling(target_mids)
             self.target_ranges = self._format_scaling(target_ranges)
 
     def normalise(self, inputs, mids, ranges):
+        def _norm(x, m, r):
+            norm = x - m
+            norm[r != 0] /= r[r != 0]
+            return norm
+
         if self.index is None:
-            return [(x - mids[i]) / ranges[i] for i, x in enumerate(inputs)]
-        return (inputs - mids) / ranges
+            return [_norm(x, mids[i], ranges[i]) for i, x in enumerate(inputs)]
+        return _norm(inputs, torch.tensor(mids.tolist()), torch.tensor(ranges.tolist()))
 
     def _format_scaling(self, param):
         if isinstance(param, (int, float)):
@@ -245,12 +250,19 @@ class AutoEncoderDataset(RawData):
         input_samples = [
             torch.zeros((len(indexes), input_size[i])) for i in range(num_inputs)
         ]
-        for i in range(num_inputs):
+        if num_inputs == 1:
             for idx in indexes:
                 if self.return_output:
-                    input_samples[i][idx, :] = self[idx][0][i]
+                    input_samples[0][idx, :] = self[idx][0]
                 else:
-                    input_samples[i][idx, :] = self[idx][i]
+                    input_samples[0][idx, :] = self[idx]
+        else:
+            for i in range(num_inputs):
+                for idx in indexes:
+                    if self.return_output:
+                        input_samples[i][idx, :] = self[idx][0][i]
+                    else:
+                        input_samples[i][idx, :] = self[idx][i]
 
         mids = [torch.mean(s, dim=0) for s in input_samples]
         ranges = [torch.std(s, dim=0) for s in input_samples]
