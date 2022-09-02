@@ -157,7 +157,7 @@ class MetaNet(nn.Module):
         # Auto encoders are common with this class so this manually sets the mode
         mode = kwargs.pop("mode", False)
         if mode:
-            for i, _ in enumerate(self.nets)):
+            for i, _ in enumerate(self.nets):
                 self.nets[i].mode = mode
 
         self.final = DNN(layers, **kwargs)
