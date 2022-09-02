@@ -262,8 +262,8 @@ class Trainer:
         # Loads the model from the database
         model_dict = flat_cfg(self.cfg.model, sep=self.sep)
         model_dict["activation"] = self.activation
-        model_dict["mid"] = self.cfg.data.mid
-        model_dict["range"] = self.cfg.data.range
+        model_dict["mid"] = OmegaConf.to_container(self.cfg.data.mid, resolve=True)
+        model_dict["range"] = OmegaConf.to_container(self.cfg.data.range, resolve=True)
         model_dict.pop("class_name")
         model, stats = haffso.nn.load.model_from_database(
             self.database,
