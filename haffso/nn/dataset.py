@@ -190,6 +190,10 @@ class AutoEncoderDataset(RawData):
     def normalise(self, inputs, mids, ranges):
         if self.index is None:
             return [(x - mids[i]) / ranges[i] for i, x in enumerate(inputs)]
+        elif isinstance(mids or ranges, TensorList):
+            return (inputs - torch.tensor(mids.tolist())) / torch.tensor(
+                ranges.tolist()
+            )
         return (inputs - mids) / ranges
 
     def _format_scaling(self, param):
