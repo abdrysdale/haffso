@@ -1,4 +1,7 @@
-3efac2a (HEAD -> main, origin/main) Stripped out notebook and updated changelog
+175ad4d (HEAD -> main, origin/main) Updated changelog
+61f0ef5 Merge branch 'analysis/auto-encoder-mesh' Minor bits of extra auto-encoder analysis
+3a923ff Added inflow and mesh parameters
+3efac2a Stripped out notebook and updated changelog
 8334b8d Merge branch 'analysis/fully-connected-auto-encoder' Merged as data normalisation is needed
 c99f40e First analysis run of auto-encoders - needs normalisation
 393960d Merge branch 'feature/bif4-metanet-pres' into 'main'
