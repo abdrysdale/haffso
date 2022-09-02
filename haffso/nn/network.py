@@ -160,7 +160,14 @@ class MetaNet(nn.Module):
             for i, _ in enumerate(self.nets):
                 self.nets[i].mode = mode
 
+        self.mid = kwargs.pop("mid", 0)
+        self.range = kwargs.pop("range", 1)
+
         self.final = DNN(layers, **kwargs)
+
+    def normalise(self, data, mid, _range):
+        """Normalises the data"""
+        return (data - mid) / _range
 
     def forward(self, *args):
         """Forward step through the MetaNet"""
@@ -170,6 +177,9 @@ class MetaNet(nn.Module):
             if i < len(self.nets):
                 net_outputs.append(self.nets[i](arg))
             else:
+                # Only normalises the data for the final network
+                if self.mid != 0 and self.range != 1:
+                    arg = self.normalise(arg, self.mid[i], self.range[i])
                 net_outputs.append(arg)
 
         return self.final(torch.cat(net_outputs, dim=1))
