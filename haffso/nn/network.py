@@ -101,7 +101,12 @@ class AutoEncoderFC(nn.Module):
         super().__init__()
 
         self.mode = mode
-        self.encode = DNN(layers, **kwargs)
+        self.encode = DNN(
+            layers,
+            mid=kwargs.pop("mid", 0),
+            range=kwargs.pop("range", 1),
+            **kwargs,
+        )
         self.decode = DNN(list(reversed(layers)), **kwargs)
 
     def forward(self, X):
