@@ -1,4 +1,72 @@
-78ceb84 (HEAD -> main, origin/main) Merge branch 'feature/auto-encoder-network-class' into 'main'
+393960d (HEAD -> main, origin/main) Merge branch 'feature/bif4-metanet-pres' into 'main'
+7c02663 (origin/feature/bif4-metanet-pres) Seeded distribution tests
+f8ae062 More comprehensive tests
+b72fc67 Updated tests for pytest
+1a242e8 Fixed indexing
+ea583bb Fixed predict function on metanet
+795bb69 Defaults MetaNet to encode in config file
+8ba0e3b Testing handles list outputs
+4a569f7 Added a mode option for the metanet
+569f222 Fixed indexing
+52e8d49 Corrected get_norm_input() function
+b94ec9c Formatted inputs and get_input_size()
+a3817d5 Accounting for potentially very large datasets
+017bad7 Integrated metaencoder into training script
+70d9b7b Added metaencoder config files
+4c9ecd9 Added a to_hdf5 method
+f8c772a Filled out get_norm_input() function
+de874bb Actually added get_input_size()
+4d48e05 get_input_size() complte
+eacf413 Tests key values
+50dda33 Added placeholder methods
+600254c Added storing of values in RAM
+63adbeb Implemented __getitem__ and __len__ methods
+0e35daa Fixed x and t indexing
+65fbf57 Updated the cumsum call
+aa7963a Fixed access of inherited methods
+6805e9a Added skeleton MetaEncoder data script
+d0b0ca8 Added basic tests for the pointwise metaencoder dataset class
+fde9a79 Updated tests to test attributes
+2072272 MetaNet handles inputs that are passed directly to the final network
+38ccebc Merge branch 'feature/integration-with-training-script' into 'main'
+45330db (origin/feature/integration-with-training-script) Updated tests for new metanet structure
+40ef484 Better handling of layer unpacking in metanet
+e175fb8 Formatted metanet layers correctly
+a680033 Added metaencoder template config files
+9ee4def Fix load model bug that could not return new models
+b156470 Set joblib multiprocessing_context in config
+70eb9af Updated launcher config to new dloader_kwargs format
+7b6b8c2 Allows model loading to be pickled or state_dict
+91a8713 Specifies encoded size via config file
+97e7f39 Integrated dataset class into training script
+82e8576 Added a to_hdf5 method
+7d73548 Added target scaling
+342d910 Added a custom list class to support .tolist() method
+de48092 Added a get_norm_input function
+9f0c33a Bumped project version due to breaking change
+ba9d335 Fixed evaluation dataset loading
+7fd6d9f Added get_input_size methods
+6a2bdff Refractored dataset kwargs handling
+84139f2 Changed default config to auto_encoder
+0a318fb Specifies auto-encoder classes
+3a7478e Specifies model pickling in config
+cd954e6 Updated config for model pickling
+d6fdc77 Allows option to pickle models
+7946497 MetaNet can now load models as well as paths to models
+bde0630 Handles erroneous modes rather than assuming decoder
+1bcde4b Added auto-encoder to be loaded as an encoder or decoder
+f8486fd Checks the input dimensions for the MetaNet loading
+2fd4726 Bumped dev tools to py310
+392548c Enabled building of metanets from training script
+a8820cb Tidied up index implementation
+a2f22f2 Added a fail on non existence flag for StatsDB
+8e1cb1b Can specify AutoEncoderDataset index by key or integer
+64874ca (origin/v0, v0) Updated changelog
+c581ca3 Merge branch 'feature/meta-encoder' Adds a meta network class
+1eef848 Added MetaNetwork class
+7d091cb Fixed bug in tests
+f2bdff4 Adds tests for MetaEncoder
+78ceb84 Merge branch 'feature/auto-encoder-network-class' into 'main'
 ff977ed (origin/feature/auto-encoder-network-class) Removed legacy test
 b99b24e Dataset now can support supervised and specific index returning
 dc840e3 Added a simple auto encoder network
