@@ -262,6 +262,8 @@ class Trainer:
         # Loads the model from the database
         model_dict = flat_cfg(self.cfg.model, sep=self.sep)
         model_dict["activation"] = self.activation
+        model_dict["mid"] = self.cfg.data.mid
+        model_dict["range"] = self.cfg.data.range
         model_dict.pop("class_name")
         model, stats = haffso.nn.load.model_from_database(
             self.database,
@@ -761,7 +763,7 @@ def get_key(name):
 
 
 @hydra.main(
-    version_base=None, config_path="../../config", config_name="4bif_pres_metaencoder"
+    version_base=None, config_path="../../config", config_name="4bif_pres_autoencoder"
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
