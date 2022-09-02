@@ -1,4 +1,13 @@
-175ad4d (HEAD -> main, origin/main) Updated changelog
+26b5a60 (HEAD -> main, origin/main) Default autoencoder config includes normalisation
+8fb8b9b Updated CHANGELOG
+761598c Merge branch 'feature/auto-encoder-normalisation' Normalised auto-encoder and meta-encoder
+1c383a5 Fix bug: gets data mids and ranges in load_model
+42449cb Added metanet normalisation
+c11e094 Fixed minor bug
+519b226 Minor syntax formatting
+976991d Training script enforces normalisation
+42f5820 Added mids and ranges as an auto-encoder input
+175ad4d Updated changelog
 61f0ef5 Merge branch 'analysis/auto-encoder-mesh' Minor bits of extra auto-encoder analysis
 3a923ff Added inflow and mesh parameters
 3efac2a Stripped out notebook and updated changelog
