@@ -1,4 +1,7 @@
-393960d (HEAD -> main, origin/main) Merge branch 'feature/bif4-metanet-pres' into 'main'
+3efac2a (HEAD -> main, origin/main) Stripped out notebook and updated changelog
+8334b8d Merge branch 'analysis/fully-connected-auto-encoder' Merged as data normalisation is needed
+c99f40e First analysis run of auto-encoders - needs normalisation
+393960d Merge branch 'feature/bif4-metanet-pres' into 'main'
 7c02663 (origin/feature/bif4-metanet-pres) Seeded distribution tests
 f8ae062 More comprehensive tests
 b72fc67 Updated tests for pytest
