@@ -333,17 +333,16 @@ def test_model_raw(
             # Transfers to device (hopefully GPU)
             if isinstance(batch, list):
                 local_batch = [b.float().to(device) for b in batch]
+                outputs = model(*local_batch)
             else:
                 local_batch = batch.float().to(device)
+                outputs = model(local_batch)
+
             if isinstance(true_outputs, list):
                 local_outputs = [b.float().to(device) for b in true_outputs]
             else:
                 local_outputs = true_outputs.float().to(device)
 
-            if isinstance(batch, list):
-                outputs = model(*local_batch)
-            else:
-                outputs = model(local_batch)
             loss = criterion(outputs, local_outputs)
             scores[i] = np.abs(loss.item() / local_outputs.mean().cpu())
 
