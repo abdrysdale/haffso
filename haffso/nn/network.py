@@ -167,7 +167,7 @@ class MetaNet(nn.Module):
 
     def normalise(self, data, mid, _range):
         """Normalises the data"""
-        return (data - mid) / _range
+        return (data - torch.tensor(mid)) / torch.tensor(_range)
 
     def forward(self, *args):
         """Forward step through the MetaNet"""

@@ -763,7 +763,7 @@ def get_key(name):
 
 
 @hydra.main(
-    version_base=None, config_path="../../config", config_name="4bif_pres_autoencoder"
+    version_base=None, config_path="../../config", config_name="4bif_pres_metaencoder"
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""

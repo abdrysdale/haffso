@@ -456,8 +456,8 @@ class PointwiseMetaEncoderData(RawData):
         mids = []
         ranges = []
         for _input in norm_inputs:
-            mids.append(torch.mean(_input, dim=1))
-            ranges.append(torch.std(_input, dim=1))
+            mids.append(torch.mean(_input, dim=0))
+            ranges.append(torch.std(_input, dim=0))
 
         return (TensorList(mids), TensorList(ranges))
 
