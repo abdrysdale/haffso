@@ -1,4 +1,8 @@
-26b5a60 (HEAD -> main, origin/main) Default autoencoder config includes normalisation
+f6fd5ba (HEAD -> main, origin/main) Updated changelog
+21e4227 Merge branch 'fix/tensorlist-normalisation-bug' Fixed normalisation bug
+e0ed95e Fixed normalisation for auto-encoder
+2d87ef0 Fixed TensorList and Tensor compatibility
+26b5a60 Default autoencoder config includes normalisation
 8fb8b9b Updated CHANGELOG
 761598c Merge branch 'feature/auto-encoder-normalisation' Normalised auto-encoder and meta-encoder
 1c383a5 Fix bug: gets data mids and ranges in load_model
