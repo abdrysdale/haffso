@@ -1,4 +1,11 @@
-f6fd5ba (HEAD -> main, origin/main) Updated changelog
+60f41f5 (HEAD -> main, origin/main) Fixed metaencoder normalisation
+c9eec9e Minor formatting to evaluate function
+9a5501b Fixed metaencoder normalisation
+0ddf06c Updated CHANGELOG
+2a4d742 Merge branch 'analysis/auto-encoder-fully-connected' Preliminary analysis
+424ee79 Basic analysis of preliminary auto-encoder results
+fbfcb58 Added preliminary analysis for auto-encoder database
+f6fd5ba Updated changelog
 21e4227 Merge branch 'fix/tensorlist-normalisation-bug' Fixed normalisation bug
 e0ed95e Fixed normalisation for auto-encoder
 2d87ef0 Fixed TensorList and Tensor compatibility
