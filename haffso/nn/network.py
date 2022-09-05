@@ -171,8 +171,14 @@ class MetaNet(nn.Module):
         self.final = DNN(layers, **kwargs)
 
     def freeze(self):
+        """Freezes the sub networks of the meta-encoder"""
         for i, _ in enumerate(self.nets):
             self.nets[i].eval()
+
+    def unfreeze(self):
+        """Unfreezes the sub networks of the meta-encoder"""
+        for i, _ in enumerate(self.nets):
+            self.nets[i].train()
 
     def normalise(self, data, mid, _range):
         """Normalises the data"""
