@@ -14,6 +14,7 @@ model:
       types: ["params", "inflow", "mesh"] # Need to be in the same order as data returned by the
       # dataloader
   mode: "encode"
+  freeze: true
 
 file:
   pickle_model: false
