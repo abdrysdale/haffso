@@ -160,10 +160,19 @@ class MetaNet(nn.Module):
             for i, _ in enumerate(self.nets):
                 self.nets[i].mode = mode
 
+        # Freezes the nets
+        freeze = kwargs.pop("freeze", True)
+        if freeze:
+            self.freeze()
+
         self.mid = kwargs.pop("mid", 0)
         self.range = kwargs.pop("range", 1)
 
         self.final = DNN(layers, **kwargs)
+
+    def freeze(self):
+        for i, _ in enumerate(self.nets):
+            self.nets[i].eval()
 
     def normalise(self, data, mid, _range):
         """Normalises the data"""
