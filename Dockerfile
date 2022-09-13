@@ -23,6 +23,7 @@ COPY poetry.lock /app/
 # Sets up the environment
 WORKDIR /app
 ENV PYTHONPATH=${PYTHONPATH}:${PWD}
+RUN export PIP_DEFAULT_TIMEOUT=300
 
 # Installs the packages
 RUN python3 -m pip install poetry
