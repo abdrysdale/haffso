@@ -32,7 +32,7 @@ omegaconf = "^2.2.2"
 hydra-core = "^1.2.0"
 hydra-submitit-launcher = "^1.2.0"
 hydra-joblib-launcher = "^1.2.0"
-pft = "^0.3.0"
+pft = "^0.4.2"
 
 
 [tool.pytest.ini_options]
