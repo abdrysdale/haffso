@@ -1,4 +1,10 @@
-60f41f5 (HEAD -> main, origin/main) Fixed metaencoder normalisation
+6eaf74a (HEAD -> main, origin/main) Updated packages and dockerfile timeout
+f7d143e Updated CHANGELOG
+b85f90c Merge branch 'feature/freeze-nets-in-metanet' Allowed freezing of metanet subnets during training
+0e44cf4 (feature/freeze-nets-in-metanet) Updates config to allow for subnet freezing
+70aaee3 Added an freeze method
+ffcd080 Adds a freeze method that freezes the subnets
+60f41f5 Fixed metaencoder normalisation
 c9eec9e Minor formatting to evaluate function
 9a5501b Fixed metaencoder normalisation
 0ddf06c Updated CHANGELOG
