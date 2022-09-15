@@ -1,5 +1,5 @@
-# Dockerfile to create environment from nvidia cuda 11.6.0
-FROM nvidia/cuda:11.6.0-runtime-ubuntu20.04
+# Dockerfile to create python environment
+FROM nvidia/cuda:11.7.1-runtime-ubuntu22.04
 
 # Specifies container timezone for tzdata
 ENV TZ=Europe/London
@@ -12,7 +12,10 @@ RUN apt update && apt install -y \
 	texlive-fonts-recommended \
 	texlive-plain-generic \
 	python3 \
-	pip
+	pip \
+	liblapack-dev \
+	libblas-dev \
+	gfortran
 
 # Sets up the /app/ directory with the correct scripts
 RUN mkdir -p /app
@@ -26,7 +29,7 @@ ENV PYTHONPATH=${PYTHONPATH}:${PWD}
 RUN export PIP_DEFAULT_TIMEOUT=300
 
 # Installs the packages
-RUN python3 -m pip install poetry
+RUN pip install poetry==1.2.0b3
 RUN poetry config virtualenvs.create false
 RUN poetry install --no-interaction
 RUN pip install torch --extra-index-url https://download.pytorch.org/whl/cu113
