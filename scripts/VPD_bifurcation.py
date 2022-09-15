@@ -50,8 +50,8 @@ def main(ntask, max_task):
             variable_cols=[
                 ["Initial radius (cm)", "Initial radius MAX (cm)"],
                 ["Final radius (cm)", "Final radius MAX (cm)"],
-                ["Z", "Z MAX"],
                 ["R", "R MAX"],
+                ["C", "C MAX"],
             ],
             rng_params=rng_params,
     )

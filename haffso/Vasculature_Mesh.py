@@ -578,6 +578,10 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
             self.C1 = C1
             self.C2 = C2
 
+        # Calculates characteristic impedance
+        else:
+            self.R1 = R1
+
         return True
 
     def Windkessel_Position(self):
