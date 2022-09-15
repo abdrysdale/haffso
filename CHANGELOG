@@ -1,7 +1,11 @@
-6eaf74a (HEAD -> main, origin/main) Updated packages and dockerfile timeout
+de9f94b (HEAD -> main, origin/main) Updated CHANGELOG
+57b9f15 Merge branch 'analysis/fc-meta-encoder' Results bad due to poor encoder performance
+4cf0ff7 Strips out notebook
+81e46f9 Added initial analysis results - getting weird results
+6eaf74a Updated packages and dockerfile timeout
 f7d143e Updated CHANGELOG
 b85f90c Merge branch 'feature/freeze-nets-in-metanet' Allowed freezing of metanet subnets during training
-0e44cf4 (feature/freeze-nets-in-metanet) Updates config to allow for subnet freezing
+0e44cf4 Updates config to allow for subnet freezing
 70aaee3 Added an freeze method
 ffcd080 Adds a freeze method that freezes the subnets
 60f41f5 Fixed metaencoder normalisation
