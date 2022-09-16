@@ -1,4 +1,13 @@
-de9f94b (HEAD -> main, origin/main) Updated CHANGELOG
+190334e (HEAD -> main, origin/main) Merge branch 'feature/principal-fourier-componants'
+32b1299 Updated analysis with periodic results
+3a5e938 Updated CHANGELOG
+eae57fb Merge branch 'feature/periodic-bifurcation' Fixed periodic wave forms for bifurcation
+b45f154 Updated notebook
+76dfe57 VPD depends on R & C not Z
+ee79da8 Added characteristic impedance calculation
+9a44761 Compared principal Fourier coefs to first Fourier coefs
+363a037 Bumped pft version
+de9f94b Updated CHANGELOG
 57b9f15 Merge branch 'analysis/fc-meta-encoder' Results bad due to poor encoder performance
 4cf0ff7 Strips out notebook
 81e46f9 Added initial analysis results - getting weird results
@@ -113,6 +122,10 @@ acc8389 (origin/feature/mesh-dataset-class) Implemented a mesh data set class fo
 f0ad2da Barebones functions for auto-encoder data class
 0c0556b Pulled in changes from main branch
 19cdd59 Merge branch 'main' into feature/mesh-dataset-class
+019c8d6 (origin/feature/principal-fourier-componants) Minor analysis of principal Fourier components
+9d164fa Updated scipy version due to bug
+24d8fbb Allows building of scipy from source due to poetry bug
+25ace34 Installs beta version of poetry
 5fad21b Minor edits
 453a94e Merge branch 'feat/more-weighted-loss-functions' Added additional exponential and a0 bias loss function weightings
 bc8f0dc Added loss function tests
