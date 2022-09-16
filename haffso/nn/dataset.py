@@ -704,7 +704,7 @@ class FourierPressureData(torch.utils.data.Dataset):
         fields=None,
         vessels=None,
         vessel_x_pos=None,
-        patients_in_RAM=100,
+        patients_in_RAM=None,
         num_coefs=None,
         target_mids=0,
         target_ranges=1,
@@ -749,7 +749,9 @@ class FourierPressureData(torch.utils.data.Dataset):
         self.fields = _get_fields(fields)
         self.vessels = vessels
         self.vessel_x_pos = vessel_x_pos
-        self.patients_in_RAM = patients_in_RAM
+        self.patients_in_RAM = (
+            patients_in_RAM if patients_in_RAM is not None else len(patient_dir_list)
+        )
         self.num_coefs = num_coefs
 
         # Gets the dataset shape
