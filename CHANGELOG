@@ -1,4 +1,8 @@
-190334e (HEAD -> main, origin/main) Merge branch 'feature/principal-fourier-componants'
+994f15a (HEAD -> main, origin/main) Updated CHANGELOG
+582905f Merge branch 'analysis/fourier-periodic' 1st analysis run and improved dataset speed
+1407f79 patients in RAM defaults to whole dataset size
+64f86fc Re-ran analysis with periodic data - seems like better results!
+190334e Merge branch 'feature/principal-fourier-componants'
 32b1299 Updated analysis with periodic results
 3a5e938 Updated CHANGELOG
 eae57fb Merge branch 'feature/periodic-bifurcation' Fixed periodic wave forms for bifurcation
