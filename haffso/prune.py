@@ -5,18 +5,30 @@ import numpy as np
 import scipy.ndimage
 
 
-def check_periodic(signal, tol=0.1):
+def check_periodic(signal, tol=0.1, axis=0):
     """Checks if a signal is periodic
 
     Args:
-        signal (ndarray) : A 1D signal.
+        signal (ndarray) : A 1D signal or a matrix of 1D signals.
         tol (float, optional) : Absolute tolerance between the first and last values.
             Defaults to 0.1
+        axis (int, optional) : If 0, takes each row of the 2D array to be a signal.
+            Else, takes each column of the 2D array to be a signal.
 
     Returns:
         return_val (bool) : True if the signal is periodic, False otherwise.
     """
-    return np.abs(signal[0] - signal[-1]) < tol
+    if len(signal.shape) == 1:
+        return np.abs(signal[0] - signal[-1]) < tol
+    elif len(signal.shape) == 2:
+        if axis == 0:
+            return np.all(np.abs(signal[:, 0] - signal[:, -1]) < tol)
+        elif axis == 1:
+            return np.all(np.abs(signal[0, :] - signal[-1, :]) < tol)
+        else:
+            raise NotImplementedError(f"Axis {axis} is not supported")
+    else:
+        raise NotImplementedError(f"{len(signal.shape}D arrays are not supported")
 
 
 def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5):
