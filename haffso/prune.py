@@ -1,5 +1,9 @@
 """Functions for pruning signals"""
 
+# Module imports
+import numpy as np
+import scipy.ndimage
+
 
 def check_periodic(signal, tol=0.1):
     """Checks if a signal is periodic
@@ -12,7 +16,7 @@ def check_periodic(signal, tol=0.1):
     Returns:
         return_val (bool) : True if the signal is periodic, False otherwise.
     """
-    return abs(signal[0] - signal[-1]) < tol
+    return np.abs(signal[0] - signal[-1]) < tol
 
 
 def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5):
