@@ -29,7 +29,7 @@ def check_periodic(signal, tol=0.1, axis=0):
         else:
             raise NotImplementedError(f"Axis {axis} is not supported")
     else:
-        raise NotImplementedError(f"{len(signal.shape}D arrays are not supported")
+        raise NotImplementedError(f"{len(signal.shape)}D arrays are not supported")
 
 
 def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5, axis=0):
@@ -69,3 +69,21 @@ def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5, axis=0
             raise NotImplementedError(f"Axis {axis} is not supported.")
 
     raise NotImplementedError(f"{len(signal.shape)}D array is not supported")
+
+
+def check_realistic(signal, periodic_kwargs=None, tp_kwargs=None):
+    """Checks if a signal is physiologically realistic
+
+    Args:
+        signal (ndarray) : 1D signal or 2D array of signals.
+        periodic_kwargs (dict, optional) : Keyword arguments for the check_periodic function.
+            Defaults to None.
+        tp_kwargs (dict, optional) : Keyword arguments for the check_turning_points function.
+            Defaults to None.
+
+    Returns:
+        return_val (bool) : True if patient is realistic, False otherwise.
+    """
+    periodic = check_periodic(signal, **periodic_kwargs)
+    turning_points = check_turning_points(signal, **tp_kwargs)
+    return periodic and turning_points
