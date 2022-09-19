@@ -1,4 +1,8 @@
-994f15a (HEAD -> main, origin/main) Updated CHANGELOG
+72ba670 (HEAD -> main, origin/main) Updated CHANGELOG
+619ec83 Merge branch 'analysis/fourier-periodic' Analysed periodic Fourier net after 10,000 epochs
+063d26a (analysis/fourier-periodic) Removed typeos
+cbb300b Updated analysis scripts
+994f15a Updated CHANGELOG
 582905f Merge branch 'analysis/fourier-periodic' 1st analysis run and improved dataset speed
 1407f79 patients in RAM defaults to whole dataset size
 64f86fc Re-ran analysis with periodic data - seems like better results!
