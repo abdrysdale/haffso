@@ -1,8 +1,20 @@
 """Functions for pruning signals"""
 
+# Local imports
+import os
+import sys
+import shutil
+
 # Module imports
 import numpy as np
 import scipy.ndimage
+from tqdm import tqdm
+import toml
+
+# Local imports
+BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_PATH)
+from haffso import VPD
 
 
 def check_periodic(signal, tol=0.1, axis=0):
@@ -94,3 +106,32 @@ def check_realistic(signal, periodic_kwargs=None, tp_kwargs=None):
     periodic = check_periodic(signal, **periodic_kwargs)
     turning_points = check_turning_points(signal, **tp_kwargs)
     return periodic and turning_points
+
+
+def remove_unrealistic(path, fields=("P", "Q"), **kwargs):
+    """Removes unphysiological patients"""
+
+    dirs_removed = 0
+    for _dir in tqdm(VPD._get_dir_list(path)):
+        _, _, solns = VPD.get_patient_data(_dir)
+        for f in fields:
+            if not check_realistic(solns[f], **kwargs):
+                shutil.rmtree(_dir)
+                dirs_removed += 1
+                break
+
+    print(f"{dirs_removed} directories removed.")
+    return dirs_removed
+
+
+def remove_unrealistic_from_toml(file="data/prune.toml"):
+    """Removes unphysiological patients from config file"""
+    _dict = toml.load(file)
+    remove_unrealistic(**_dict)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        remove_unrealistic_from_toml(sys.argv[1])
+    else:
+        remove_unrealistic_from_toml()
