@@ -55,6 +55,11 @@ def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5, axis=0
             sigma = [sigma, 1]
         elif axis == 1:
             sigma = [1, sigma]
+    elif len(signal.shape) > 2:
+        raise NotImplementedError(f"{len(signal.shape)}D arrays are not supported")
+
+    if axis > 1:
+        raise NotImplementedError(f"Axis {axis} is not supported")
 
     tp = np.abs(np.diff(scipy.ndimage.gaussian_filter(signal, sigma), axis=axis)) < tol
 
@@ -63,12 +68,9 @@ def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5, axis=0
     elif len(signal.shape) == 2:
         if axis == 0:
             return np.all(np.sum(tp[:, 1:] > tp[:, :-1]) < max_turning_points)
-        elif axis == 1:
-            return np.all(np.sum(tp[1:, :] > tp[:-1, :]) < max_turning_points)
         else:
-            raise NotImplementedError(f"Axis {axis} is not supported.")
-
-    raise NotImplementedError(f"{len(signal.shape)}D array is not supported")
+            return np.all(np.sum(tp[1:, :] > tp[:-1, :]) < max_turning_points)
+    raise ValueError("Signal is empty")
 
 
 def check_realistic(signal, periodic_kwargs=None, tp_kwargs=None):
@@ -84,6 +86,11 @@ def check_realistic(signal, periodic_kwargs=None, tp_kwargs=None):
     Returns:
         return_val (bool) : True if patient is realistic, False otherwise.
     """
+    if periodic_kwargs is None:
+        periodic_kwargs = {}
+    if tp_kwargs is None:
+        tp_kwargs = {}
+
     periodic = check_periodic(signal, **periodic_kwargs)
     turning_points = check_turning_points(signal, **tp_kwargs)
     return periodic and turning_points
