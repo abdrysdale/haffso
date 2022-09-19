@@ -1,0 +1,11 @@
+path = "/data/VPD_bifurcation_periodic_pruned"
+fields = ["P"]
+[periodic_kwargs]
+	tol = 0.1
+	axis = 0
+[tp_kwargs]
+	tol = 1e-3
+	sigma = 2
+	max_turning_points = 1e9
+	axis = 0
+
