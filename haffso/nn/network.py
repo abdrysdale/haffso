@@ -167,6 +167,7 @@ class CNN1DNet(nn.Module):
         activation=None,
         pool=None,
         pool_kernel_size=None,
+        conv=None,
         **kwargs,
     ):
         """1D CNN Network
@@ -180,6 +181,9 @@ class CNN1DNet(nn.Module):
                 If None, will use torch.nn.MaxPool1D. Defaults to None.
             pool_kernel_size (int, optional) : Pool kernel size.
                 If None, will use the convolutional kernel size.
+                Defaults to None.
+            conv (function, optional) : Convolutional function.
+                If None, will use torch.nn.Conv1d.
                 Defaults to None.
         """
         super().__init__()
@@ -195,6 +199,7 @@ class CNN1DNet(nn.Module):
                         activation=activation,
                         pool=pool,
                         pool_kernel_size=pool_kernel_size,
+                        conv=conv,
                         **kwargs,
                     ),
                 )
@@ -223,6 +228,7 @@ class CNN1DEncoder(nn.Module):
         activation=None,
         pool=None,
         pool_kernel_size=None,
+        conv=None,
         **kwargs,
     ):
         """1D CNN Encoder
@@ -237,6 +243,9 @@ class CNN1DEncoder(nn.Module):
             pool_kernel_size (int, optional) : Pool kernel size.
                 If None, will use the convolutional kernel size.
                 Defaults to None.
+            conv (function, optional) : Convolutional function.
+                If None, will use torch.nn.Conv1d.
+                Defaults to None.
         """
         super().__init__()
 
@@ -249,6 +258,7 @@ class CNN1DEncoder(nn.Module):
                     activation=activation,
                     pool=pool,
                     pool_kernel_size=pool_kernel_size,
+                    conv=conv,
                     **kwargs,
                 ),
             ),
