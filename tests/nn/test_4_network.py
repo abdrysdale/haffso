@@ -16,6 +16,136 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
+def test_cnn():
+
+    ###### TESTS 1D CNN BLOCK #####
+
+    num_samples = 10
+    num_features = 64
+    num_channels = 8
+    out_channels = 16
+    kernel_size = 3
+
+    # Data
+    data = torch.rand((num_samples, num_channels, num_features))
+    targets = torch.rand(
+        (num_samples, out_channels, (num_features - (kernel_size - 1)) // kernel_size)
+    )
+    batch = (data, targets)
+
+    # Model
+    model = haffso.nn.network.CNN1DBlock(
+        num_channels,
+        out_channels,
+        kernel_size,
+    )
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+    ## Tests with different pooling
+
+    # Data
+    pool_kernel_size = 2
+    data = torch.rand((num_samples, num_channels, num_features))
+    targets = torch.rand(
+        (
+            num_samples,
+            out_channels,
+            (num_features - (kernel_size - 1)) // pool_kernel_size,
+        )
+    )
+    batch = (data, targets)
+
+    # Model
+    model = haffso.nn.network.CNN1DBlock(
+        num_channels,
+        out_channels,
+        kernel_size,
+        pool=torch.nn.AvgPool1d,
+        pool_kernel_size=pool_kernel_size,
+    )
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+    ## Tests with different kernel_size
+
+    kernel_size = 8
+
+    # Data
+    data = torch.rand((num_samples, num_channels, num_features))
+    targets = torch.rand(
+        (
+            num_samples,
+            out_channels,
+            (num_features - (kernel_size - 1)) // kernel_size,
+        )
+    )
+    batch = (data, targets)
+
+    # Model
+    model = haffso.nn.network.CNN1DBlock(
+        num_channels,
+        out_channels,
+        kernel_size,
+    )
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 def test_metanet():
 
     # Gets some "encoder" paths
@@ -213,6 +343,7 @@ def test_fourier():
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
+    test_cnn()
     test_autoencoder_fc()
     test_metanet()
     test_fourier()

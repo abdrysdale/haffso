@@ -93,6 +93,58 @@ class DNN(torch.nn.Module):
         return out
 
 
+class CNN1DBlock(nn.Module):
+    def __init__(
+        self,
+        in_channels,
+        out_channels,
+        kernel_size,
+        activation=None,
+        pool=None,
+        pool_kernel_size=None,
+        **kwargs,
+    ):
+        """1D CNN block
+
+        All keyword arguments not listed will be passed to torch.nn.Conv1d
+
+        Args:
+        in_channels (int) : Number of input channels.
+        out_channels (int) : Number of output channels.
+        kernel_size (int) : Size of convolutional kernel.
+        activation (function, optional) : Activation function.
+            If None, will use torch.nn.ReLU. Defaults to None.
+        Pool1DMaxPool1Dool (function, optional) : Pooling function.
+            If None, will use torch.nn.MaxPool1D. Defaults to None.
+        pool_kernel_size (int, optional) : Pool kernel size.
+            If None, will use the convolutional kernel size.
+            Defaults to None.
+        """
+        super().__init__()
+
+        if activation is None:
+            self.activation = torch.nn.ReLU()
+        else:
+            self.activation = activation()
+
+        pool_kernel_size = kernel_size if pool_kernel_size is None else pool_kernel_size
+        if pool is None:
+            self.pool = torch.nn.MaxPool1d(pool_kernel_size)
+        else:
+            self.pool = pool(pool_kernel_size)
+
+        self.layer = torch.nn.Conv1d(
+            in_channels=in_channels,
+            out_channels=out_channels,
+            kernel_size=kernel_size,
+            **kwargs,
+        )
+
+    def forward(self, data):
+        """Forward pass of the neural network"""
+        return self.activation(self.pool(self.layer(data)))
+
+
 class AutoEncoderFC(nn.Module):
     """Defines an auto-encoder class"""
 
