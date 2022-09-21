@@ -114,7 +114,7 @@ class CNN1DBlock(nn.Module):
         kernel_size (int) : Size of convolutional kernel.
         activation (function, optional) : Activation function.
             If None, will use torch.nn.ReLU. Defaults to None.
-        Pool1DMaxPool1Dool (function, optional) : Pooling function.
+        pool (function, optional) : Pooling function.
             If None, will use torch.nn.MaxPool1D. Defaults to None.
         pool_kernel_size (int, optional) : Pool kernel size.
             If None, will use the convolutional kernel size.
@@ -143,6 +143,61 @@ class CNN1DBlock(nn.Module):
     def forward(self, data):
         """Forward pass of the neural network"""
         return self.activation(self.pool(self.layer(data)))
+
+
+class CNN1DNet(nn.Module):
+    """Class for a 1D CNN network"""
+
+    def __init__(
+        self,
+        channels,
+        kernel_size,
+        activation=None,
+        pool=None,
+        pool_kernel_size=None,
+        **kwargs,
+    ):
+        """1D CNN Network
+
+        Args:
+        channels (list) : List of channel sizes.
+        kernel_size (list) : List of 1D CNN kernel sizes.
+        activation (function, optional) : Activation function.
+            If None, will use torch.nn.ReLU. Defaults to None.
+        pool (function, optional) : Pooling function.
+            If None, will use torch.nn.MaxPool1D. Defaults to None.
+        pool_kernel_size (int, optional) : Pool kernel size.
+            If None, will use the convolutional kernel size.
+            Defaults to None.
+        """
+        super().__init__()
+
+        layer_dict = collections.OrderedDict(
+            [
+                (
+                    f"block_{i}",
+                    CNN1DBlock(
+                        channels[i],
+                        channels[i + 1],
+                        kernel_size,
+                        activation=activation,
+                        pool=pool,
+                        pool_kernel_size=pool_kernel_size,
+                        **kwargs,
+                    ),
+                )
+                for i, _ in enumerate(channels[:-1])
+            ]
+        )
+        self.layers = torch.nn.Sequential(layer_dict)
+
+    def forward(self, data):
+        """Forward pass of the 1D CNN Network"""
+        out = []
+        for layer in self.layers:
+            data = layer(data)
+            out.append(data)
+        return out[-1]
 
 
 class AutoEncoderFC(nn.Module):

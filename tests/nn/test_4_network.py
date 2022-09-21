@@ -16,7 +16,7 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
-def test_cnn():
+def test_cnn_block():
 
     ###### TESTS 1D CNN BLOCK #####
 
@@ -123,6 +123,51 @@ def test_cnn():
         num_channels,
         out_channels,
         kernel_size,
+    )
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
+def test_cnn_net():
+
+    # Data
+    num_samples = 10
+    num_features = 64
+    channels = [8, 16, 32]
+    kernel_size = 3
+    pool_kernel_size = 2
+
+    # Data
+    data = torch.rand((num_samples, channels[0], num_features))
+    out_features = num_features
+    for _ in channels:
+        out_features = (out_features - (kernel_size - 1)) // kernel_size
+    targets = torch.rand((num_samples, channels[-1], out_features))
+    batch = (data, targets)
+
+    # Model
+    model = haffso.nn.network.CNN1DNet(
+        channels,
+        kernel_size,
+        pool_kernel_size=pool_kernel_size,
     )
 
     # Loss and optimiser
@@ -343,7 +388,8 @@ def test_fourier():
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
-    test_cnn()
+    test_cnn_block()
+    test_cnn_net()
     test_autoencoder_fc()
     test_metanet()
     test_fourier()
