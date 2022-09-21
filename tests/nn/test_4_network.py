@@ -240,12 +240,6 @@ def test_cnn_encoder():
     )
 
 
-def test_cnn_decoder():
-
-    # TODO: Implement decoder with MaxUnpool1d and ConvTranspose1d
-    pass
-
-
 def test_metanet():
 
     # Gets some "encoder" paths
@@ -446,7 +440,6 @@ if __name__ == "__main__":
     test_cnn_block()
     test_cnn_net()
     test_cnn_encoder()
-    test_cnn_decoder()
     test_autoencoder_fc()
     test_metanet()
     test_fourier()
