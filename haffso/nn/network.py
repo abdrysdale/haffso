@@ -364,8 +364,8 @@ class CNN1DAutoEncoder(nn.Module):
         # Convolution
         for conv in self.conv_layers:
             data = conv(data)
-            data, p_idx = self.pool(data)
             data = self.activation(data)
+            data, p_idx = self.pool(data)
 
             out.append(data)
             pool_indexes.append(p_idx)
