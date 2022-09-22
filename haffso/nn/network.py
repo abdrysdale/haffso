@@ -279,6 +279,17 @@ class CNN1DEncoder(nn.Module):
         return self.layers(data)
 
 
+def CNN1DAutoEncoderWrapper(layers, **kwargs):
+    """Wraps around the CNN1DAutoEncoder class for training script integration"""
+    channels = layers.pop("channels")
+    kernel_size = layers.pop("kernel_size")
+    encoded_size = layers.pop("encoded_size")
+    input_size = layers.pop("input_size")
+    return CNN1DAutoEncoder(
+        channels, kernel_size, encoded_size, input_size, **layers, **kwargs
+    )
+
+
 class CNN1DAutoEncoder(nn.Module):
     """Class for the 1D CNN auto-encoder"""
 

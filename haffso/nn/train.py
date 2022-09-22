@@ -93,6 +93,7 @@ class Trainer:
                 "TimeNet": haffso.nn.network.TimeNet,
                 "AutoEncoderFC": haffso.nn.network.AutoEncoderFC,
                 "MetaNet": haffso.nn.network.MetaNet,
+                "CNN1DAutoEncoder": haffso.nn.network.CNN1DAutoEncoderWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
@@ -439,6 +440,10 @@ def _format_layer_dict(layers, in_features, out_features):
     if "metanet" in {k.lower() for k in layers.keys()}:
         metanet_paths, in_features = _format_meta_layers(layers, in_features)
         rtn_layers = [metanet_paths]
+    # Separate handling for CNN1DAutoEncoder
+    elif "channels" in {k.lower() for k in layers.keys()}:
+        layers["input_size"] = in_features
+        return layers
     else:
         rtn_layers = []
 
