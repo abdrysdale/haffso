@@ -329,6 +329,18 @@ class CNN1DAutoEncoder(nn.Module):
         # Assigns attributes
         self.channels = channels
         self.mode = mode
+        self.mid = kwargs.pop("mid", 0)
+        self.range = kwargs.pop("range", 1)
+
+        # Checks mids and ranges are the correct format
+        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
+            self.mid = torch.tensor(self.mid).float()
+        if isinstance(self.range, tuple) or isinstance(self.range, list):
+            self.range = torch.tensor(self.range).float()
+
+        # Checks for dividing by zero errors
+        if not isinstance(self.range, int) and not isinstance(self.range, float):
+            self.range[self.range == 0] = 1
 
         # Pooling
         pool_kernel_size = kernel_size if pool_kernel_size is None else pool_kernel_size
@@ -379,6 +391,13 @@ class CNN1DAutoEncoder(nn.Module):
         self.fc_encode = torch.nn.Linear(out_features, encoded_size)
         self.fc_decode = torch.nn.Linear(encoded_size, out_features)
 
+    def scale_input(self, x):
+        """Scales the input
+
+        x_scaled = (x - mid) / range
+        """
+        return (x - self.mid) / self.range
+
     def encode(self, data):
         """Encodes the data"""
 
@@ -425,6 +444,7 @@ class CNN1DAutoEncoder(nn.Module):
                 self.mode == 'decode'. Otherwise, not used.
         """
 
+        data = self.scale_input(data)
         if self.mode == "auto":
             out, pool_indexes = self.encode(data)
             out += self.decode(out[-1], pool_indexes)
