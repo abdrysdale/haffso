@@ -245,10 +245,10 @@ def test_cnn_autoencoder():
     # Data
     num_samples = 10
     num_features = 64
-    channels = [8, 16, 32, 64]
+    channels = [8, 16, 32, 64, 32, 8]
     kernel_size = 3
     pool_kernel_size = 2
-    encoded_size = 4
+    encoded_size = 0.8
 
     # Data
     data = torch.rand((num_samples, channels[0], num_features))
@@ -262,6 +262,7 @@ def test_cnn_autoencoder():
         num_features,
         pool_kernel_size=pool_kernel_size,
     )
+    print(model)
 
     # Loss and optimiser
     loss = torch.nn.MSELoss()

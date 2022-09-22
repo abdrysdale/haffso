@@ -326,32 +326,39 @@ class CNN1DAutoEncoder(nn.Module):
         self.flat = torch.nn.Flatten()
 
         # Convolutional layers
-        self.conv_layers = [
-            torch.nn.Conv1d(
-                in_channels=channels[i],
-                out_channels=channels[i + 1],
-                kernel_size=kernel_size,
-                padding=1,
-                **kwargs,
-            )
-            for i, _ in enumerate(channels[:-1])
-        ]
-        self.deconv_layers = [
-            torch.nn.ConvTranspose1d(
-                in_channels=channels[i],
-                out_channels=channels[i - 1],
-                kernel_size=kernel_size,
-                padding=1,
-                **kwargs,
-            )
-            for i in range(len(channels) - 1, 0, -1)
-        ]
+        self.conv_layers = torch.nn.Sequential(
+            *[
+                torch.nn.Conv1d(
+                    in_channels=channels[i],
+                    out_channels=channels[i + 1],
+                    kernel_size=kernel_size,
+                    padding=1,
+                    **kwargs,
+                )
+                for i, _ in enumerate(channels[:-1])
+            ]
+        )
+        self.deconv_layers = torch.nn.Sequential(
+            *[
+                torch.nn.ConvTranspose1d(
+                    in_channels=channels[i],
+                    out_channels=channels[i - 1],
+                    kernel_size=kernel_size,
+                    padding=1,
+                    **kwargs,
+                )
+                for i in range(len(channels) - 1, 0, -1)
+            ]
+        )
 
         # Fully connected network
         out_features = input_size
         for _ in channels[1:]:
             out_features = out_features // pool_kernel_size
         out_features *= channels[-1]
+
+        if 0 < encoded_size < 1:
+            encoded_size = int(encoded_size * out_features)
         self.fc_encode = torch.nn.Linear(out_features, encoded_size)
         self.fc_decode = torch.nn.Linear(encoded_size, out_features)
 
