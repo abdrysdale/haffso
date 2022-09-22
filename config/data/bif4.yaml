@@ -3,7 +3,7 @@ defaults:
   - default
 
 data:
-  path: "/data/VPD_bifurcation/"
+  path: "/data/VPD_ADAN56/"
   dset_kwargs:
     mesh_cols: 
       - "Initial radius (cm)"

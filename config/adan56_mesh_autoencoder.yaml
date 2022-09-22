@@ -1,0 +1,18 @@
+defaults:
+  - data: adan56_autoencoder_test
+  - model: cnn_autoencoder_mesh
+  - train: test
+  - launcher: joblib
+  - override hydra/launcher: ${launcher}
+  - override hydra/job_logging: custom
+  - _self_
+
+file:
+  name: "adan56_mesh_autoencoder_test"
+  save_dir: "/app/data/models/${file.name}"
+  database: "/app/data/models/${file.name}.sqlite3"
+  pickle_model: ???
+
+hydra:
+  job:
+    chdir: true

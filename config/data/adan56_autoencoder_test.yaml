@@ -1,0 +1,6 @@
+# @package _global_
+defaults:
+  - adan56_autoencoder
+
+data:
+  num_patients: 10
