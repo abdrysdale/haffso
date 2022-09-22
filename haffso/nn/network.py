@@ -298,7 +298,8 @@ class CNN1DAutoEncoder(nn.Module):
         Args:
             channels (list) : List of channel sizes.
             kernel_size (list) : List of 1D CNN kernel sizes.
-            encoded_size (int) : The size of the encoded network.
+            encoded_size (int, float) : The size of the encoded network.
+                If 0 < encoded_size < 1 then will reduce the output dimension by a fraction.
             input_size (int) : The size of the input vector.
             activation (function, optional) : Activation function.
                 If None, will use torch.nn.ReLU. Defaults to None.
@@ -359,6 +360,7 @@ class CNN1DAutoEncoder(nn.Module):
 
         if 0 < encoded_size < 1:
             encoded_size = int(encoded_size * out_features)
+
         self.fc_encode = torch.nn.Linear(out_features, encoded_size)
         self.fc_decode = torch.nn.Linear(encoded_size, out_features)
 
