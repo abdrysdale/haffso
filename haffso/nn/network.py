@@ -380,7 +380,7 @@ class CNN1DAutoEncoder(nn.Module):
         )
 
         # Fully connected network
-        out_features = input_size
+        out_features = input_size // channels[0]
         for _ in channels[1:]:
             out_features = out_features // pool_kernel_size
         out_features *= channels[-1]
@@ -445,6 +445,10 @@ class CNN1DAutoEncoder(nn.Module):
         """
 
         data = self.scale_input(data)
+        if len(data.shape) < 3:
+            data = torch.swapdims(
+                data.reshape(data.shape[0], -1, self.channels[0]), 1, 2
+            )
         if self.mode == "auto":
             out, pool_indexes = self.encode(data)
             out += self.decode(out[-1], pool_indexes)

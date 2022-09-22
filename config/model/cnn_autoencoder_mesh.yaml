@@ -9,9 +9,6 @@ model:
       - 4
       - 16
       - 32
-      - 64
-      - 32
-      - 16
       - 8
     kernel_size: 3
     encoded_size: 0.9
