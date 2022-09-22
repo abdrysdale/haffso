@@ -279,6 +279,143 @@ class CNN1DEncoder(nn.Module):
         return self.layers(data)
 
 
+class CNN1DAutoEncoder(nn.Module):
+    """Class for the 1D CNN auto-encoder"""
+
+    def __init__(
+        self,
+        channels,
+        kernel_size,
+        encoded_size,
+        input_size,
+        activation=None,
+        pool_kernel_size=None,
+        mode="auto",
+        **kwargs,
+    ):
+        """1D CNN AutoEncoder
+
+        Args:
+            channels (list) : List of channel sizes.
+            kernel_size (list) : List of 1D CNN kernel sizes.
+            encoded_size (int) : The size of the encoded network.
+            input_size (int) : The size of the input vector.
+            activation (function, optional) : Activation function.
+                If None, will use torch.nn.ReLU. Defaults to None.
+            pool_kernel_size (int, optional) : Pool kernel size.
+                If None, will use the convolutional kernel size.
+                Defaults to None.
+            mode (str, optional) : Whether to use the network as an auto-encoder ('auto'),
+                encoder ('encode') or decoder ('decode'). Defaults to 'auto'.
+        """
+        super().__init__()
+
+        # Assigns attributes
+        self.channels = channels
+        self.mode = mode
+
+        # Pooling
+        pool_kernel_size = kernel_size if pool_kernel_size is None else pool_kernel_size
+        self.pool = torch.nn.MaxPool1d(pool_kernel_size, return_indices=True)
+        self.unpool = torch.nn.MaxUnpool1d(pool_kernel_size)
+
+        # Activation
+        self.activation = torch.nn.ReLU() if activation is None else activation()
+
+        # Flat
+        self.flat = torch.nn.Flatten()
+
+        # Convolutional layers
+        self.conv_layers = [
+            torch.nn.Conv1d(
+                in_channels=channels[i],
+                out_channels=channels[i + 1],
+                kernel_size=kernel_size,
+                padding=1,
+                **kwargs,
+            )
+            for i, _ in enumerate(channels[:-1])
+        ]
+        self.deconv_layers = [
+            torch.nn.ConvTranspose1d(
+                in_channels=channels[i],
+                out_channels=channels[i - 1],
+                kernel_size=kernel_size,
+                padding=1,
+                **kwargs,
+            )
+            for i in range(len(channels) - 1, 0, -1)
+        ]
+
+        # Fully connected network
+        out_features = input_size
+        for _ in channels[1:]:
+            out_features = out_features // pool_kernel_size
+        out_features *= channels[-1]
+        self.fc_encode = torch.nn.Linear(out_features, encoded_size)
+        self.fc_decode = torch.nn.Linear(encoded_size, out_features)
+
+    def encode(self, data):
+        """Encodes the data"""
+
+        pool_indexes = []
+        out = []
+
+        # Convolution
+        for conv in self.conv_layers:
+            data = conv(data)
+            data, p_idx = self.pool(data)
+            data = self.activation(data)
+
+            out.append(data)
+            pool_indexes.append(p_idx)
+
+        # Flattens and passes through a fully connected layer
+        out.append(self.fc_encode(self.flat(out[-1])))
+
+        return out, pool_indexes
+
+    def decode(self, data, pool_indexes):
+        """Decodes the data"""
+
+        out = []
+
+        # Deconvolution
+        out.append(self.fc_decode(data).reshape(data.shape[0], self.channels[-1], -1))
+        data = out[-1]
+        for i, deconv in enumerate(self.deconv_layers):
+            data = self.unpool(data, pool_indexes[-(i + 1)])
+            data = self.activation(data)
+            data = deconv(data)
+
+            out.append(data)
+
+        return out
+
+    def forward(self, data, pool_indexes=None):
+        """Forward pass of the auto-encoder
+
+        Args:
+            data (tensor) : Input data.
+            pool_indexes (tensor) : Pooling indexes. Must be supplied if
+                self.mode == 'decode'. Otherwise, not used.
+        """
+
+        if self.mode == "auto":
+            out, pool_indexes = self.encode(data)
+            out += self.decode(out[-1], pool_indexes)
+        elif self.mode == "encode":
+            out, _ = self.encode(data)
+        elif self.mode == "decode":
+            out = self.decode(data, pool_indexes)
+        else:
+            msg = f"Mode {self.mode} is not recognised"
+            logger.critical(msg)
+            raise ValueError(msg)
+
+        return out[-1]
+
+
 class AutoEncoderFC(nn.Module):
     """Defines an auto-encoder class"""
 

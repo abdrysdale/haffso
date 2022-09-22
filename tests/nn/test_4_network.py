@@ -240,6 +240,50 @@ def test_cnn_encoder():
     )
 
 
+def test_cnn_autoencoder():
+
+    # Data
+    num_samples = 10
+    num_features = 64
+    channels = [8, 16, 32, 64]
+    kernel_size = 3
+    pool_kernel_size = 2
+    encoded_size = 4
+
+    # Data
+    data = torch.rand((num_samples, channels[0], num_features))
+    batch = (data, data)
+
+    # Model
+    model = haffso.nn.network.CNN1DAutoEncoder(
+        channels,
+        kernel_size,
+        encoded_size,
+        num_features,
+        pool_kernel_size=pool_kernel_size,
+    )
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 def test_metanet():
 
     # Gets some "encoder" paths
@@ -440,6 +484,7 @@ if __name__ == "__main__":
     test_cnn_block()
     test_cnn_net()
     test_cnn_encoder()
+    test_cnn_autoencoder()
     test_autoencoder_fc()
     test_metanet()
     test_fourier()
