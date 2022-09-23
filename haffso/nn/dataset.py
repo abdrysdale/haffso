@@ -50,6 +50,7 @@ class RawData(torch.utils.data.Dataset):
         fields=None,
         soln_fields=["P", "t"],
         flat_params=True,
+        patients_in_RAM=None,
     ):
         """Returns the raw data
 
@@ -85,6 +86,13 @@ class RawData(torch.utils.data.Dataset):
         self.fields = fields
         self.soln_fields = soln_fields
         self.flat_params = flat_params
+        self.patients_in_RAM = (
+            len(patient_dir_list) if patients_in_RAM is None else patients_in_RAM
+        )
+
+        self.prev_output = []
+        self.prev_output_idx = set()
+        self.prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
 
     def __len__(self):
         """Gets the lenght"""
@@ -94,25 +102,45 @@ class RawData(torch.utils.data.Dataset):
         """Gets a item from the dataset"""
 
         # Loads the files
-        param_file = os.path.join(self.patient_dir_list[idx], self.model_params_file)
-        mesh_file = os.path.join(self.patient_dir_list[idx], self.mesh_file)
-        soln_file = os.path.join(self.patient_dir_list[idx], self.solutions_file)
+        if idx not in self.prev_output_idx:
+            param_file = os.path.join(
+                self.patient_dir_list[idx], self.model_params_file
+            )
+            mesh_file = os.path.join(self.patient_dir_list[idx], self.mesh_file)
+            soln_file = os.path.join(self.patient_dir_list[idx], self.solutions_file)
 
-        params = _get_model_params(
-            param_file, fields=self.fields, flat=self.flat_params
-        )
-        mesh = _read_tabular(mesh_file, cols=self.mesh_cols)
-        solns = {}
-        with h5py.File(soln_file, mode="r") as file:
-            for field in self.soln_fields:
-                solns[field] = torch.tensor(file[field][:])
+            params = _get_model_params(
+                param_file, fields=self.fields, flat=self.flat_params
+            )
+            mesh = _read_tabular(mesh_file, cols=self.mesh_cols)
+            solns = {}
+            with h5py.File(soln_file, mode="r") as file:
+                for field in self.soln_fields:
+                    solns[field] = torch.tensor(file[field][:])
 
-        rtn_dict = {
-            "params": params,
-            "mesh": mesh,
-            "solns": solns,
-        }
-        return rtn_dict
+            rtn_dict = {
+                "params": params,
+                "mesh": mesh,
+                "solns": solns,
+            }
+
+            # Checks if too many patients are being stored in RAM
+            if len(self.prev_output) >= self.patients_in_RAM:
+                self.prev_output.pop(0)
+                self.pre_output_idx.discard(idx)
+                self.prev_output_idx_map -= 1
+                self.prev_output_idx_map[self.prev_p_idx_mapping < 0] = 0
+
+            # Adds patient to RAM
+            self.prev_output.append(copy.deepcopy(rtn_dict))
+            self.prev_output_idx.add(idx)
+            self.prev_output_idx_map[idx] = len(self.prev_output) - 1
+
+        # Gets the return dictionary from memory
+        else:
+            rtn_dict = self.prev_output[self.prev_output_idx_map[idx]]
+
+        return copy.deepcopy(rtn_dict)
 
 
 class AutoEncoderDataset(RawData):
@@ -274,8 +302,9 @@ class AutoEncoderDataset(RawData):
         Returns:
             return value (bool) : True if successful, False otherwise.
         """
+        ignore_keys = {"prev_output", "prev_output_idx", "prev_output_idx_map"}
         if save_attrs is None:
-            save_attrs = list(vars(self).keys())
+            save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
         return to_hdf5(self, path, save_attrs=save_attrs)
 
 
