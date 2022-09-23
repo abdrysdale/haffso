@@ -472,6 +472,10 @@ class CNN1DAutoEncoder(nn.Module):
 
         return out[-1]
 
+    def predict(self, data):
+        self.eval()
+        return self.forward(data)
+
 
 class AutoEncoderFC(nn.Module):
     """Defines an auto-encoder class"""
