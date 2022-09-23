@@ -492,10 +492,16 @@ class PointwiseMetaEncoderData(RawData):
 
     def to_hdf5(self, path, save_attrs=None):
         """Saves the data class to a hdf5 file"""
+        ignore_keys = {
+            "prev_output",
+            "prev_output_idx",
+            "prev_output_idx_map",
+            "prev_p_idx",
+            "prev_p_idx_mapping",
+            "prev_rawdict",
+        }
         if save_attrs is None:
-            save_attrs = list(vars(self).keys())
-        for attr in ["prev_p_idx", "prev_p_idx_mapping", "prev_rawdict"]:
-            save_attrs.remove(attr)
+            save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
         return to_hdf5(self, path, save_attrs=save_attrs)
 
 
