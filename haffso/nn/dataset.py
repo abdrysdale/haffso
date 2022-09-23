@@ -91,7 +91,7 @@ class RawData(torch.utils.data.Dataset):
         )
 
         self.prev_output = []
-        self.prev_output_idx = {}
+        self.prev_output_idx = set()
         self.prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
 
     def __len__(self):
@@ -128,8 +128,8 @@ class RawData(torch.utils.data.Dataset):
             if len(self.prev_output) >= self.patients_in_RAM:
                 self.prev_output.pop(0)
                 self.pre_output_idx.discard(idx)
-                self.prev_p_idx_mapping -= 1
-                self.prev_p_idx_mapping[self.prev_p_idx_mapping < 0] = 0
+                self.prev_output_idx_map -= 1
+                self.prev_output_idx_map[self.prev_p_idx_mapping < 0] = 0
 
             # Adds patient to RAM
             self.prev_output.append(copy.deepcopy(rtn_dict))
@@ -140,7 +140,7 @@ class RawData(torch.utils.data.Dataset):
         else:
             rtn_dict = self.prev_output[self.prev_output_idx_map[idx]]
 
-        return rtn_dict
+        return copy.deepcopy(rtn_dict)
 
 
 class AutoEncoderDataset(RawData):
@@ -302,8 +302,9 @@ class AutoEncoderDataset(RawData):
         Returns:
             return value (bool) : True if successful, False otherwise.
         """
+        ignore_keys = {"prev_output", "prev_output_idx", "prev_output_idx_map"}
         if save_attrs is None:
-            save_attrs = list(vars(self).keys())
+            save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
         return to_hdf5(self, path, save_attrs=save_attrs)
 
 
