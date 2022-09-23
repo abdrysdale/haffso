@@ -288,10 +288,10 @@ def test_cnn_autoencoder():
     # Data
     num_samples = 10
     num_features = 77
-    channels = [8, 16, 32, 64, 32, 16, 8]
+    channels = [4, 16, 32, 8]
     kernel_size = 3
     pool_kernel_size = 2
-    encoded_size = 0.8
+    encoded_size = 0.9
 
     # Data
     data = torch.rand((num_samples, channels[0] * num_features))

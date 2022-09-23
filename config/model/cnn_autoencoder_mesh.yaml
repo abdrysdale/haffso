@@ -12,6 +12,7 @@ model:
       - 8
     kernel_size: 3
     encoded_size: 0.9
+    pool_kernel_size: 2
   activation: "ReLU"
 
 file:
