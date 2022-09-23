@@ -6,6 +6,7 @@ import os
 import sys
 import collections
 import logging
+from math import ceil
 
 # Module imports
 import numpy as np
@@ -379,8 +380,15 @@ class CNN1DAutoEncoder(nn.Module):
             ]
         )
 
+        # Padding for the number of features
+        self.num_feat_pad = int(
+            2 ** len(self.conv_layers)
+            * ceil((input_size / channels[0]) / 2 ** len(self.conv_layers))
+            - (input_size // channels[0])
+        )
+
         # Fully connected network
-        out_features = input_size // channels[0]
+        out_features = input_size // channels[0] + self.num_feat_pad
         for _ in channels[1:]:
             out_features = out_features // pool_kernel_size
         out_features *= channels[-1]
@@ -445,10 +453,15 @@ class CNN1DAutoEncoder(nn.Module):
         """
 
         data = self.scale_input(data)
+        swap_dims = False
         if len(data.shape) < 3:
+            swap_dims = True
             data = torch.swapdims(
                 data.reshape(data.shape[0], -1, self.channels[0]), 1, 2
             )
+        if self.num_feat_pad != 0:
+            pad = torch.zeros(data.shape[0], data.shape[1], self.num_feat_pad)
+            data = torch.cat((data, pad), dim=2)
         if self.mode == "auto":
             out, pool_indexes = self.encode(data)
             out += self.decode(out[-1], pool_indexes)
@@ -460,6 +473,11 @@ class CNN1DAutoEncoder(nn.Module):
             msg = f"Mode {self.mode} is not recognised"
             logger.critical(msg)
             raise ValueError(msg)
+
+        if self.num_feat_pad:
+            out[-1] = out[-1][:, :, : -self.num_feat_pad]
+        if swap_dims:
+            out[-1] = out[-1].reshape(data.shape[0], -1)
 
         return out[-1]
 

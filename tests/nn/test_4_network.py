@@ -259,10 +259,52 @@ def test_cnn_autoencoder():
         channels,
         kernel_size,
         encoded_size,
-        num_features,
+        num_features * channels[0],
         pool_kernel_size=pool_kernel_size,
     )
-    print(model)
+
+    # Loss and optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+    ### Simulate Mesh Output ###
+
+    # Data
+    num_samples = 10
+    num_features = 77
+    channels = [8, 16, 32, 64, 32, 16, 8]
+    kernel_size = 3
+    pool_kernel_size = 2
+    encoded_size = 0.8
+
+    # Data
+    data = torch.rand((num_samples, channels[0] * num_features))
+    batch = (data, data)
+
+    # Model
+    model = haffso.nn.network.CNN1DAutoEncoder(
+        channels,
+        kernel_size,
+        encoded_size,
+        num_features * channels[0],
+        pool_kernel_size=pool_kernel_size,
+    )
 
     # Loss and optimiser
     loss = torch.nn.MSELoss()
