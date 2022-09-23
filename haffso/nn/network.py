@@ -6,6 +6,7 @@ import os
 import sys
 import collections
 import logging
+from math import ceil
 
 # Module imports
 import numpy as np
@@ -102,6 +103,7 @@ class CNN1DBlock(nn.Module):
         activation=None,
         pool=None,
         pool_kernel_size=None,
+        conv=None,
         **kwargs,
     ):
         """1D CNN block
@@ -114,35 +116,365 @@ class CNN1DBlock(nn.Module):
         kernel_size (int) : Size of convolutional kernel.
         activation (function, optional) : Activation function.
             If None, will use torch.nn.ReLU. Defaults to None.
-        Pool1DMaxPool1Dool (function, optional) : Pooling function.
+        pool (function, optional) : Pooling function.
             If None, will use torch.nn.MaxPool1D. Defaults to None.
         pool_kernel_size (int, optional) : Pool kernel size.
             If None, will use the convolutional kernel size.
+            Defaults to None.
+        conv (function, optional) : Convolutional function.
+            If None, will use torch.nn.Conv1d.
             Defaults to None.
         """
         super().__init__()
 
         if activation is None:
-            self.activation = torch.nn.ReLU()
+            activation = torch.nn.ReLU()
         else:
-            self.activation = activation()
+            activation = activation()
 
         pool_kernel_size = kernel_size if pool_kernel_size is None else pool_kernel_size
         if pool is None:
-            self.pool = torch.nn.MaxPool1d(pool_kernel_size)
+            pool = torch.nn.MaxPool1d(pool_kernel_size)
         else:
-            self.pool = pool(pool_kernel_size)
+            pool = pool(pool_kernel_size)
 
-        self.layer = torch.nn.Conv1d(
+        if conv is None:
+            conv = torch.nn.Conv1d
+
+        conv = conv(
             in_channels=in_channels,
             out_channels=out_channels,
             kernel_size=kernel_size,
             **kwargs,
         )
 
+        layer = collections.OrderedDict(
+            [("conv", conv), ("pool", pool), ("activation", activation)]
+        )
+        self.layers = torch.nn.Sequential(layer)
+
     def forward(self, data):
         """Forward pass of the neural network"""
-        return self.activation(self.pool(self.layer(data)))
+        return self.layers(data)
+
+
+class CNN1DNet(nn.Module):
+    """Class for a 1D CNN network"""
+
+    def __init__(
+        self,
+        channels,
+        kernel_size,
+        activation=None,
+        pool=None,
+        pool_kernel_size=None,
+        conv=None,
+        **kwargs,
+    ):
+        """1D CNN Network
+
+        Args:
+            channels (list) : List of channel sizes.
+            kernel_size (list) : List of 1D CNN kernel sizes.
+            activation (function, optional) : Activation function.
+                If None, will use torch.nn.ReLU. Defaults to None.
+            pool (function, optional) : Pooling function.
+                If None, will use torch.nn.MaxPool1D. Defaults to None.
+            pool_kernel_size (int, optional) : Pool kernel size.
+                If None, will use the convolutional kernel size.
+                Defaults to None.
+            conv (function, optional) : Convolutional function.
+                If None, will use torch.nn.Conv1d.
+                Defaults to None.
+        """
+        super().__init__()
+
+        layer_dict = collections.OrderedDict(
+            [
+                (
+                    f"block_{i}",
+                    CNN1DBlock(
+                        channels[i],
+                        channels[i + 1],
+                        kernel_size,
+                        activation=activation,
+                        pool=pool,
+                        pool_kernel_size=pool_kernel_size,
+                        conv=conv,
+                        **kwargs,
+                    ),
+                )
+                for i, _ in enumerate(channels[:-1])
+            ]
+        )
+        self.layers = torch.nn.Sequential(layer_dict)
+
+    def forward(self, data):
+        """Forward pass of the 1D CNN Network"""
+        out = []
+        for layer in self.layers:
+            data = layer(data)
+            out.append(data)
+        return out[-1]
+
+
+class CNN1DEncoder(nn.Module):
+    """1D CNN Encoder Network"""
+
+    def __init__(
+        self,
+        channels,
+        kernel_size,
+        layers,
+        activation=None,
+        pool=None,
+        pool_kernel_size=None,
+        conv=None,
+        **kwargs,
+    ):
+        """1D CNN Encoder
+
+        Args:
+            channels (list) : List of channel sizes.
+            kernel_size (list) : List of 1D CNN kernel sizes.
+            activation (function, optional) : Activation function.
+                If None, will use torch.nn.ReLU. Defaults to None.
+            pool (function, optional) : Pooling function.
+                If None, will use torch.nn.MaxPool1D. Defaults to None.
+            pool_kernel_size (int, optional) : Pool kernel size.
+                If None, will use the convolutional kernel size.
+                Defaults to None.
+            conv (function, optional) : Convolutional function.
+                If None, will use torch.nn.Conv1d.
+                Defaults to None.
+        """
+        super().__init__()
+
+        layer_list = [
+            (
+                "conv",
+                CNN1DNet(
+                    channels,
+                    kernel_size,
+                    activation=activation,
+                    pool=pool,
+                    pool_kernel_size=pool_kernel_size,
+                    conv=conv,
+                    **kwargs,
+                ),
+            ),
+            ("flat", torch.nn.Flatten()),
+        ]
+
+        activation = torch.nn.ReLU() if activation is None else activation()
+        for i, layer in enumerate(layers[:-1]):
+            layer_list.append((f"linear_{i}", torch.nn.Linear(layer, layers[i + 1])))
+            if i != len(layers) - 2:
+                layer_list.append((f"activation_{i}", activation))
+        layer_dict = collections.OrderedDict(layer_list)
+
+        self.layers = torch.nn.Sequential(layer_dict)
+
+    def forward(self, data):
+        """Forward pass of the 1D Convolution Encoder"""
+        return self.layers(data)
+
+
+def CNN1DAutoEncoderWrapper(sep="__", **kwargs):
+    """Wraps around the CNN1DAutoEncoder class for training script integration"""
+    kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
+    return CNN1DAutoEncoder(**kwargs)
+
+
+class CNN1DAutoEncoder(nn.Module):
+    """Class for the 1D CNN auto-encoder"""
+
+    def __init__(
+        self,
+        channels,
+        kernel_size,
+        encoded_size,
+        input_size,
+        activation=None,
+        pool_kernel_size=None,
+        mode="auto",
+        **kwargs,
+    ):
+        """1D CNN AutoEncoder
+
+        Args:
+            channels (list) : List of channel sizes.
+            kernel_size (list) : List of 1D CNN kernel sizes.
+            encoded_size (int, float) : The size of the encoded network.
+                If 0 < encoded_size < 1 then will reduce the output dimension by a fraction.
+            input_size (int) : The size of the input vector.
+            activation (function, optional) : Activation function.
+                If None, will use torch.nn.ReLU. Defaults to None.
+            pool_kernel_size (int, optional) : Pool kernel size.
+                If None, will use the convolutional kernel size.
+                Defaults to None.
+            mode (str, optional) : Whether to use the network as an auto-encoder ('auto'),
+                encoder ('encode') or decoder ('decode'). Defaults to 'auto'.
+        """
+        super().__init__()
+
+        # Assigns attributes
+        self.channels = channels
+        self.mode = mode
+        self.mid = kwargs.pop("mid", 0)
+        self.range = kwargs.pop("range", 1)
+
+        # Checks mids and ranges are the correct format
+        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
+            self.mid = torch.tensor(self.mid).float()
+        if isinstance(self.range, tuple) or isinstance(self.range, list):
+            self.range = torch.tensor(self.range).float()
+
+        # Checks for dividing by zero errors
+        if not isinstance(self.range, int) and not isinstance(self.range, float):
+            self.range[self.range == 0] = 1
+
+        # Pooling
+        pool_kernel_size = kernel_size if pool_kernel_size is None else pool_kernel_size
+        self.pool = torch.nn.MaxPool1d(pool_kernel_size, return_indices=True)
+        self.unpool = torch.nn.MaxUnpool1d(pool_kernel_size)
+
+        # Activation
+        self.activation = torch.nn.ReLU() if activation is None else activation()
+
+        # Flat
+        self.flat = torch.nn.Flatten()
+
+        # Convolutional layers
+        self.conv_layers = torch.nn.Sequential(
+            *[
+                torch.nn.Conv1d(
+                    in_channels=channels[i],
+                    out_channels=channels[i + 1],
+                    kernel_size=kernel_size,
+                    padding=1,
+                    **kwargs,
+                )
+                for i, _ in enumerate(channels[:-1])
+            ]
+        )
+        self.deconv_layers = torch.nn.Sequential(
+            *[
+                torch.nn.ConvTranspose1d(
+                    in_channels=channels[i],
+                    out_channels=channels[i - 1],
+                    kernel_size=kernel_size,
+                    padding=1,
+                    **kwargs,
+                )
+                for i in range(len(channels) - 1, 0, -1)
+            ]
+        )
+
+        # Padding for the number of features
+        self.num_feat_pad = int(
+            2 ** len(self.conv_layers)
+            * ceil((input_size / channels[0]) / 2 ** len(self.conv_layers))
+            - (input_size // channels[0])
+        )
+
+        # Fully connected network
+        out_features = input_size // channels[0] + self.num_feat_pad
+        for _ in channels[1:]:
+            out_features = out_features // pool_kernel_size
+        out_features *= channels[-1]
+
+        if 0 < encoded_size < 1:
+            encoded_size = int(encoded_size * out_features)
+
+        self.fc_encode = torch.nn.Linear(out_features, encoded_size)
+        self.fc_decode = torch.nn.Linear(encoded_size, out_features)
+
+    def scale_input(self, x):
+        """Scales the input
+
+        x_scaled = (x - mid) / range
+        """
+        return (x - self.mid) / self.range
+
+    def encode(self, data):
+        """Encodes the data"""
+
+        pool_indexes = []
+        out = []
+
+        # Convolution
+        for conv in self.conv_layers:
+            data = conv(data)
+            data = self.activation(data)
+            data, p_idx = self.pool(data)
+
+            out.append(data)
+            pool_indexes.append(p_idx)
+
+        # Flattens and passes through a fully connected layer
+        out.append(self.fc_encode(self.flat(out[-1])))
+
+        return out, pool_indexes
+
+    def decode(self, data, pool_indexes):
+        """Decodes the data"""
+
+        out = []
+
+        # Deconvolution
+        out.append(self.fc_decode(data).reshape(data.shape[0], self.channels[-1], -1))
+        data = out[-1]
+        for i, deconv in enumerate(self.deconv_layers):
+            data = self.unpool(data, pool_indexes[-(i + 1)])
+            data = self.activation(data)
+            data = deconv(data)
+
+            out.append(data)
+
+        return out
+
+    def forward(self, data, pool_indexes=None):
+        """Forward pass of the auto-encoder
+
+        Args:
+            data (tensor) : Input data.
+            pool_indexes (tensor) : Pooling indexes. Must be supplied if
+                self.mode == 'decode'. Otherwise, not used.
+        """
+
+        data = self.scale_input(data)
+        swap_dims = False
+        if len(data.shape) < 3:
+            swap_dims = True
+            data = torch.swapdims(
+                data.reshape(data.shape[0], -1, self.channels[0]), 1, 2
+            )
+        if self.num_feat_pad != 0:
+            pad = torch.zeros(data.shape[0], data.shape[1], self.num_feat_pad)
+            data = torch.cat((data, pad), dim=2)
+        if self.mode == "auto":
+            out, pool_indexes = self.encode(data)
+            out += self.decode(out[-1], pool_indexes)
+        elif self.mode == "encode":
+            out, _ = self.encode(data)
+        elif self.mode == "decode":
+            out = self.decode(data, pool_indexes)
+        else:
+            msg = f"Mode {self.mode} is not recognised"
+            logger.critical(msg)
+            raise ValueError(msg)
+
+        if self.num_feat_pad:
+            out[-1] = out[-1][:, :, : -self.num_feat_pad]
+        if swap_dims:
+            out[-1] = out[-1].reshape(data.shape[0], -1)
+
+        return out[-1]
+
+    def predict(self, data):
+        self.eval()
+        return self.forward(data)
 
 
 class AutoEncoderFC(nn.Module):

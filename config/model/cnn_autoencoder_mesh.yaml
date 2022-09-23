@@ -1,0 +1,19 @@
+# @package _global_
+defaults:
+  - _self_
+
+model:
+  class_name: "CNN1DAutoEncoder"
+  layers:
+    channels: 
+      - 4
+      - 16
+      - 32
+      - 8
+    kernel_size: 3
+    encoded_size: 0.9
+    pool_kernel_size: 2
+  activation: "ReLU"
+
+file:
+  pickle_model: true
