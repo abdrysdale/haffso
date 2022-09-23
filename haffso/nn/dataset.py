@@ -127,7 +127,7 @@ class RawData(torch.utils.data.Dataset):
             # Checks if too many patients are being stored in RAM
             if len(self.prev_output) >= self.patients_in_RAM:
                 self.prev_output.pop(0)
-                self.pre_output_idx.discard(idx)
+                self.prev_output_idx.discard(idx)
                 self.prev_output_idx_map -= 1
                 self.prev_output_idx_map[self.prev_p_idx_mapping < 0] = 0
 
