@@ -1,6 +1,38 @@
-72ba670 (HEAD -> main, origin/main) Updated CHANGELOG
+62f69da (HEAD -> main, origin/main) Merge branch 'feature/1d-cnn'
+79701b2 (feature/1d-cnn) Adds a predict function
+3cac200 Better CNN 1D wrapper handling
+c159c44 Fixed erroneous change of data path
+47e05e8 Added reshaping and padding to the network
+6e1d6ec Correctly handles mesh data scaling
+bd60c08 Added input scaling
+c221f13 Updated wrapper function
+dd275e1 Updated config files
+9136afb Added a 1D CNN Wrapper
+2a78dc1 Updated doc strings and tests
+5cbb31b Added sequential layers and float encoded_sizes
+73e114b Applied pooling after activation
+07d3ebb Added cnn auto-encoder class and tests
+bcd3c92 Updated default y-axis scales and models to show
+26683e3 Removed decoder tests
+88929e3 Added placeholder tests
+8d510e9 Added flexibility to specify conv layer
+9e3c9c4 Updated tests
+e3030ea Added CNN encoder class
+335326b Added a convolutional 1D network class
+8c8ec50 Adds tests for a 1D CNN block
+7b46b8b Updated changelog
+cfcc445 Merge branch 'feature/patient-signal-checks' Added a script to prune the dataset for realistic signals
+9211b4b Removed turning point checks
+4ba9912 Enables removing of pruning from toml config
+a1400e6 Added pruning tests
+16f5a4f Added global checks if patient is realistic
+049a9ff Added 2D array support
+9c0e4f4 Added support for 2D array periodic checking
+851d545 Added module imports
+e845862 Added sample signal pruning functions
+72ba670 Updated CHANGELOG
 619ec83 Merge branch 'analysis/fourier-periodic' Analysed periodic Fourier net after 10,000 epochs
-063d26a (analysis/fourier-periodic) Removed typeos
+063d26a Removed typeos
 cbb300b Updated analysis scripts
 994f15a Updated CHANGELOG
 582905f Merge branch 'analysis/fourier-periodic' 1st analysis run and improved dataset speed
