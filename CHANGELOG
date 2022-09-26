@@ -1,4 +1,12 @@
-62f69da (HEAD -> main, origin/main) Merge branch 'feature/1d-cnn'
+c9798a5 (HEAD -> main, origin/main) Updated traning scripts
+ca97cd9 Added ignore save fields to PointwisePresEncoder
+6161943 Fixed typo
+95bb786 Updated CHANELOG
+ac3a356 Merge branch 'fix/slow-raw-data-speeds' Fixed slowing training speeds by implementing in RawData
+c64244f (fix/slow-raw-data-speeds) Reset default config to ADAN56 auto-encoder
+75de010 Updated handling of saves
+85b85e6 Added fix to RawData
+62f69da Merge branch 'feature/1d-cnn'
 79701b2 (feature/1d-cnn) Adds a predict function
 3cac200 Better CNN 1D wrapper handling
 c159c44 Fixed erroneous change of data path
