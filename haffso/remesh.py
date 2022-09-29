@@ -42,6 +42,22 @@ def load_mesh(file, **kwargs):
     return pd.read_excel(file, **kwargs)
 
 
+def save_mesh(mesh, file, **kwargs):
+    """Loads the mesh file
+
+    All kwargs passed to the pandas read_csv or read_excel
+
+    Args:
+        file (str) : Path to the mesh file.
+
+    Returns:
+        mesh (pandas DataFrame) : Pandas DataFrame of the loaded mesh.
+    """
+    if file.split(".")[-1] == "csv":
+        return mesh.to_csv(file, **kwargs)
+    return mesh.to_excel(file, engine="openpyxl", **kwargs)
+
+
 def get_target_size(num_vessels, base=2, rounding="nearest"):
     """Gets the target number of vessels.
 
@@ -74,6 +90,14 @@ def get_target_size(num_vessels, base=2, rounding="nearest"):
 
 
 def split_vessels(input_mesh, target_size, mesh_dict=None):
+    """Splits the vessels into smaller vessels
+
+    input_mesh (pandas DataFrame) : Pandas DataFrame of the mesh.
+    target_size (int) : Target number of vessel sections.
+    mesh_dict (dict, optional) : A dictionary containing the mesh structure.
+        If None, will load a default from load_mesh_dict().
+        Defaults to None.
+    """
 
     if mesh_dict is None:
         md = load_mesh_dict()
@@ -126,8 +150,10 @@ def split_vessels(input_mesh, target_size, mesh_dict=None):
     return mesh
 
 
-def remesh(mesh_file, save_dest=None, base=2, rounding="ceil"):
-    """
+def remesh(mesh_file, save_dest=None, base=2, rounding="ceil", **kwargs):
+    """Remeshes a file to a given base.
+
+    All keyword arguments are passed to split_vessels().
 
     Args:
         mesh_file (str) : Path to the mesh file.
@@ -147,16 +173,16 @@ def remesh(mesh_file, save_dest=None, base=2, rounding="ceil"):
     mesh = load_mesh(mesh_file)
     target_size = get_target_size(mesh.shape[0], base=base, rounding=rounding)
 
-    if mesh.shape[0] < target_size:
+    if mesh.shape[0] > target_size:
         raise NotImplementedError(
             "A function that joins vessels has not been implemented yet."
         )
-    if mesh.shape[0] > target_size:
-        rtn_mesh = split_vessels(mesh, target_size)
+    if mesh.shape[0] < target_size:
+        rtn_mesh = split_vessels(mesh, target_size, **kwargs)
     else:
         rtn_mesh = mesh
 
     if save_dest is not None:
-        rtn_mesh.to_csv(mesh_file)
+        save_mesh(rtn_mesh, save_dest)
 
     return rtn_mesh
