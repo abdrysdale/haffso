@@ -1,4 +1,8 @@
-c9798a5 (HEAD -> main, origin/main) Updated traning scripts
+1adfc07 (HEAD -> main, origin/main) Updated CHANGELOG
+11076ba Merge branch 'analysis/fully_connected_auto_encoder' Merged analysis results
+5f4d9d1 (analysis/fully_connected_auto_encoder) Updated analysis script
+379ce60 Added initial analysis
+c9798a5 Updated traning scripts
 ca97cd9 Added ignore save fields to PointwisePresEncoder
 6161943 Fixed typo
 95bb786 Updated CHANELOG
