@@ -8,6 +8,8 @@ import haffso.Vasculature_Mesh
 import haffso.cli_debugger
 import haffso.log
 import haffso.basis
+import haffso.remesh
+import haffso.prune
 import haffso.nn
 import haffso.nn.dataset
 import haffso.nn.network
