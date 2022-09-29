@@ -69,6 +69,10 @@ def test_split_vessels():
     assert mesh.iloc[1].equals(new_mesh.iloc[1])
     assert mesh["Beta_start"].iloc[0] == new_mesh["Beta_start"].iloc[0]
     assert mesh["Beta_end"].iloc[0] == new_mesh["Beta_end"].iloc[-1]
+    assert (
+        mesh["Initial radius (cm)"].iloc[0] == new_mesh["Initial radius (cm)"].iloc[0]
+    )
+    assert mesh["Final radius (cm)"].iloc[0] == new_mesh["Final radius (cm)"].iloc[-1]
     assert sum(mesh["Length (cm)"]) == sum(new_mesh["Length (cm)"])
 
 

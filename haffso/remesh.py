@@ -81,37 +81,42 @@ def split_vessels(input_mesh, target_size, mesh_dict=None):
         md = mesh_dict
 
     mesh = copy.deepcopy(input_mesh)
+    mesh.is_copy = False
+
     idx = mesh[md["length"]].argmax()
-    new_row = mesh.iloc[[idx]]
+    new_row = mesh.iloc[[idx]].copy()
+    new_row.is_copy = False
 
     # Length
     l = mesh[md["length"]].iloc[idx]
-    mesh[md["length"]].iloc[idx] = l / 2
+    mesh[md["length"]].iat[idx] = l / 2
     new_row[md["length"]] = l / 2
 
     # Linearly increasing values (radius, beta, etc.)
     for key in list(md["linear_cols"].keys()):
         mid = (
-            mesh[md["linear_cols"][key][1]].iloc[idx] / 2
-            + mesh[md["linear_cols"][key][0]].iloc[idx] / 2
+            mesh[md["linear_cols"][key][1]].iat[idx] / 2
+            + mesh[md["linear_cols"][key][0]].iat[idx] / 2
         )
-        mesh[md["linear_cols"][key][1]].iloc[idx] = mid
+        mesh[md["linear_cols"][key][1]].iat[idx] = mid
         new_row[md["linear_cols"][key][0]] = mid
 
     # Windkessel
-    mesh[md["windkessel"]].iloc[idx] = [-1, -1, -1]
+    for col in md["windkessel"]:
+        mesh[col].iat[idx] = -1
 
     # Terminal vessel status
-    mesh[md["terminal"]].iloc[idx] = 0
+    mesh[md["terminal"]].iat[idx] = 0
 
     # Name and index
-    mesh[md["v_name"]].iloc[idx] += "_1"
+    mesh[md["v_name"]].iat[idx] += "_1"
     new_row[md["v_name"]] += "_2"
     new_row[md["v_idx"]] = mesh.shape[0] + 1
 
     # Daughters
-    mesh[md["daughters"][0]].iloc[idx] = new_row[md["v_idx"]]
-    mesh[md["daughters"][1:]].iloc[idx] = [0, 0]
+    mesh[md["daughters"][0]].iat[idx] = new_row[md["v_idx"]]
+    for col in md["daughters"][1:]:
+        mesh[col].iat[idx] = 0
 
     mesh = pd.concat((mesh, new_row), axis=0, ignore_index=True)
 
