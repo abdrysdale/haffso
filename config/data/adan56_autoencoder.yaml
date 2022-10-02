@@ -4,7 +4,7 @@ defaults:
   - default
 
 data:
-  path: "/data/VPD_ADAN56/"
+  path: "/data/VPD_ADAN56_remesh_base_2/"
   class_name: "AutoEncoderDataset"
   dset_kwargs:
     mesh_cols: 

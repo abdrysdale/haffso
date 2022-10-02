@@ -316,7 +316,7 @@ def test_cnn_autoencoder():
         loss,
         optim,
         batch,
-        device="cpu",
+        device="cuda:0",
         supervised=True,
         seed=42,
     )
@@ -324,6 +324,7 @@ def test_cnn_autoencoder():
         test_vars_change=True,
         test_nan_vals=True,
         test_inf_vals=True,
+        test_gpu_available=True,
     )
 
 
