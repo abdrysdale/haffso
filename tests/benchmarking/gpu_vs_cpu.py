@@ -70,20 +70,20 @@ def sweep():
     """Sweeps over benchmarking"""
 
     num_epochs = [10, 100, 1000]
-    num_samples = [100, 1000, 10000]
+    num_samples = list(range(100, 1000, 100))
 
     # Clears the csv file
-    file_name = "cpu_vs_gpu.csv"
+    file_name = "tests/benchmarking/cpu_vs_gpu.csv"
     with open(file_name, "w", encoding="utf-8") as file:
-        pass
+        file.write("Number of samples,Epochs,Time (s),Device\n")
 
     # Sets up the csv file
-    with open(file_name, "a", encoding="utf-8") as file:
+    for epoch, sample in list(itertools.product(num_epochs, num_samples)):
+        time_dict = benchmark_cnn_autoencoder(epochs=epoch, num_samples=sample)
 
-        file.write("num_samples,epochs,cpu,gpu\n")
-        for epoch, sample in list(itertools.product(num_epochs, num_samples)):
-            time_dict = benchmark_cnn_autoencoder(epochs=epoch, num_samples=sample)
-            file.write(f"{sample},{epoch},{time_dict['cpu']},{time_dict['cuda:0']}\n")
+        with open(file_name, "a", encoding="utf-8") as file:
+            file.write(f"{sample},{epoch},{time_dict['cpu']},cpu\n")
+            file.write(f"{sample},{epoch},{time_dict['cuda:0']},gpu\n")
 
 
 if __name__ == "__main__":
