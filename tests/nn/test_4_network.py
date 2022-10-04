@@ -287,7 +287,7 @@ def test_cnn_autoencoder():
 
     # Data
     num_samples = 10
-    num_features = 77
+    num_features = 128
     channels = [4, 16, 32, 8]
     kernel_size = 3
     pool_kernel_size = 2
