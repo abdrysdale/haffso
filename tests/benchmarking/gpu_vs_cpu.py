@@ -20,7 +20,7 @@ def benchmark_cnn_autoencoder():
 
     # Training parameters
     epochs = 1000
-    num_samples = 10
+    num_samples = 1000
     devices = ["cpu", "cuda:0"]
     time_dict = {}
 
@@ -60,7 +60,9 @@ def benchmark_cnn_autoencoder():
         time_dict[device] = time.time() - time_dict[device]
 
     for device in devices:
-        print(f"{device}:\t{time_dict[device]:.4f} ({epochs} epochs)")
+        print(
+            f"{device}:\t{time_dict[device]:.4f} ({epochs} epochs, {num_samples} samples)"
+        )
 
 
 if __name__ == "__main__":
