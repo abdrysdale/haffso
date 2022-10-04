@@ -1,5 +1,5 @@
 # Dockerfile to create python environment
-FROM nvidia/cuda:11.7.1-runtime-ubuntu22.04
+FROM nvidia/cuda:11.7.1-cudnn8-runtime-ubuntu22.04
 
 # Specifies container timezone for tzdata
 ENV TZ=Europe/London
@@ -26,13 +26,13 @@ COPY poetry.lock /app/
 # Sets up the environment
 WORKDIR /app
 ENV PYTHONPATH=${PYTHONPATH}:${PWD}
+RUN ln -s /bin/python3 /bin/python
 RUN export PIP_DEFAULT_TIMEOUT=300
 
 # Installs the packages
-RUN pip install poetry==1.2.0b3
+RUN pip install poetry
 RUN poetry config virtualenvs.create false
 RUN poetry install --no-interaction
-RUN pip install torch --extra-index-url https://download.pytorch.org/whl/cu113
 
 # Runs the a script in poetry
 CMD ["python", "$@"]
