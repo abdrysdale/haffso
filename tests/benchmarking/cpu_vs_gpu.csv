@@ -1,4 +1,4 @@
-Number of samples,Epochs,Time (s),Device
+Batch size,Epochs,Time (s),Device
 100,10,0.34397125244140625,cpu
 100,10,6.3527867794036865,gpu
 200,10,0.39225268363952637,cpu
