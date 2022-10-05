@@ -70,7 +70,7 @@ def sweep():
     """Sweeps over benchmarking"""
 
     num_epochs = [10, 100, 1000]
-    num_samples = [2**b for b in range(4, 13)]
+    num_samples = [2**b for b in range(4, 15)]
 
     # Clears the csv file
     file_name = "tests/benchmarking/cpu_vs_gpu.csv"
