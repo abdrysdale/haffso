@@ -8,7 +8,7 @@ pkgs.mkShell {
   NIX_SHELL_PRESERVE_PROMPT=1;
   buildInputs = [
     pkgs.nbstripout
-	pkgs.cudaPackages.cudatoolkit_11_3
+    pkgs.cudaPackages.cudatoolkit_11_6
     pkgs.python310Packages.black
     pkgs.python310Packages.poetry
   ];

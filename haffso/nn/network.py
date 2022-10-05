@@ -324,6 +324,9 @@ class CNN1DAutoEncoder(nn.Module):
         self.mid = kwargs.pop("mid", 0)
         self.range = kwargs.pop("range", 1)
 
+        # Sets device
+        device = kwargs.pop("device", "cuda:0" if torch.cuda.is_available() else "cpu")
+
         # Checks mids and ranges are the correct format
         if isinstance(self.mid, tuple) or isinstance(self.mid, list):
             self.mid = torch.tensor(self.mid).float()
@@ -353,6 +356,7 @@ class CNN1DAutoEncoder(nn.Module):
                     out_channels=channels[i + 1],
                     kernel_size=kernel_size,
                     padding=1,
+                    device=device,
                     **kwargs,
                 )
                 for i, _ in enumerate(channels[:-1])
@@ -365,6 +369,7 @@ class CNN1DAutoEncoder(nn.Module):
                     out_channels=channels[i - 1],
                     kernel_size=kernel_size,
                     padding=1,
+                    device=device,
                     **kwargs,
                 )
                 for i in range(len(channels) - 1, 0, -1)
@@ -387,8 +392,8 @@ class CNN1DAutoEncoder(nn.Module):
         if 0 < encoded_size < 1:
             encoded_size = int(encoded_size * out_features)
 
-        self.fc_encode = torch.nn.Linear(out_features, encoded_size)
-        self.fc_decode = torch.nn.Linear(encoded_size, out_features)
+        self.fc_encode = torch.nn.Linear(out_features, encoded_size, device=device)
+        self.fc_decode = torch.nn.Linear(encoded_size, out_features, device=device)
 
     def scale_input(self, x):
         """Scales the input
