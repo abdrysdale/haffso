@@ -75,7 +75,7 @@ def sweep():
     # Clears the csv file
     file_name = "tests/benchmarking/cpu_vs_gpu.csv"
     with open(file_name, "w", encoding="utf-8") as file:
-        file.write("Batch size,Epochs,Time (s),Device\n")
+        file.write("Number of samples,Epochs,Time (s),Device\n")
 
     # Sets up the csv file
     for epoch, sample in list(itertools.product(num_epochs, num_samples)):
