@@ -67,7 +67,10 @@ def benchmark_cnn_autoencoder(epochs=1000, num_samples=1000):
 
 
 def sweep():
-    """Sweeps over benchmarking"""
+    """Sweeps over benchmarking
+
+    This takes a long time!
+    """
 
     num_epochs = [10, 100, 1000]
     num_samples = [2**b for b in range(4, 15)]
