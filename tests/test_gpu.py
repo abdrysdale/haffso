@@ -2,6 +2,9 @@
 
 #! /usr/bin/env python
 
+# Python imports
+import os
+
 # Module imports
 import torch
 from loguru import logger
@@ -18,6 +21,7 @@ def main():
 
     logger.info(
         "General stats:\n"
+        f"Device query: {os.system('__nvcc_device_query')}\n"
         f"Pytorch version: {torch.__version__}\n"
         f"Torch built against cuda version {torch.version.cuda}\n"
         f"Cuda available? {torch.cuda.is_available()}\n"
