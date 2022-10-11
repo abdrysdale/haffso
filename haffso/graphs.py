@@ -17,7 +17,7 @@ def load_dataframe(file):
     return pd.read_excel(file)
 
 
-def graph_from_input_file(
+def graph_from_df(
     df,
     index_col="Vessel",
     daughter_cols=None,
