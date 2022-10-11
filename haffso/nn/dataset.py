@@ -201,9 +201,9 @@ class DistanceMatrixMesh(RawData):
         inputs = torch.zeros((num_patients, *self.get_input_size()))
         for i, data in enumerate(self):
             inputs[i] = data
-        mids = torch.mean(inputs, dim=0)
-        ranges = torch.std(inputs, dim=0)
-        return mids, ranges
+        self.target_mids = torch.mean(inputs, dim=0)
+        self.target_ranges = torch.std(inputs, dim=0)
+        return self.target_mids, self.target_ranges
 
     def to_hdf5(self, path, save_attrs=None):
         """Saves dataset attributes to a hdf5 file
