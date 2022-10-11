@@ -52,6 +52,8 @@ def graph_from_df(
             "Initial radius",
             "Delta radius",
         ]
+    elif not isinstance(weight_cols, list or tuple):
+        weight_cols = [weight_cols]
 
     # Initialises the graph
     if isinstance(weight_cols, list or tuple) and len(weight_cols) > 1:
@@ -73,22 +75,22 @@ def graph_from_df(
                 data_dict = {key: df[key][dau_idx].item() for key in weight_cols}
             else:
                 data_dict = {weight_cols: df[weight_cols][dau_idx].item()}
-            vessel_graph.add_edge(
-                vessel,
-                df[dcol][par_idx].item(),
-                **data_dict,
-            )
 
-            # Adds the inlet
-            if i == 0:
-                if isinstance(weight_cols, list or tuple):
-                    data_dict = {key: df[key][par_idx].item() for key in weight_cols}
-                else:
-                    data_dict = {weight_cols: df[weight_cols][par_idx].item()}
+            for key in weight_cols:
                 vessel_graph.add_edge(
-                    vessel - 1,
                     vessel,
-                    **data_dict,
+                    df[dcol][par_idx].item(),
+                    weight=df[key][dau_idx].item(),
+                    key=key,
                 )
+
+                # Adds the inlet
+                if i == 0:
+                    vessel_graph.add_edge(
+                        vessel - 1,
+                        vessel,
+                        weight=df[key][par_idx].item(),
+                        key=key,
+                    )
 
     return vessel_graph
