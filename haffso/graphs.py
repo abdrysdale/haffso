@@ -71,11 +71,6 @@ def graph_from_df(
             dau_idx = df[index_col] == df[dcol][par_idx].item()
 
             # Assigns daughter weights to edge between parent and daughter
-            if isinstance(weight_cols, list or tuple):
-                data_dict = {key: df[key][dau_idx].item() for key in weight_cols}
-            else:
-                data_dict = {weight_cols: df[weight_cols][dau_idx].item()}
-
             for key in weight_cols:
                 vessel_graph.add_edge(
                     vessel,
@@ -84,7 +79,7 @@ def graph_from_df(
                     key=key,
                 )
 
-                # Adds the inlet
+                # Adds a node for the inlet
                 if i == 0:
                     vessel_graph.add_edge(
                         vessel - 1,
