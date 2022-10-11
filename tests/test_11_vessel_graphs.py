@@ -30,6 +30,7 @@ def test_graph_from_df():
 
     # Checks
     assert list(vg.edges[1, 2].keys())[0] == "Length (cm)"
+    assert vg.edges[0, 1]["Length (cm)"] == 7.4413765495
     assert vg.edges[1, 2]["Length (cm)"] == 4.7351277755000005
     assert vg.edges[1, 3]["Length (cm)"] == 0.9603836388
     assert vg.edges[2, 4]["Length (cm)"] == 1.5740629027000002

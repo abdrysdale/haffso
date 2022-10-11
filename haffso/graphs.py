@@ -62,7 +62,7 @@ def graph_from_df(
 
     # Adds the weight column information
     for dcol in daughter_cols:
-        for vessel in df[index_col][df[dcol] != 0]:
+        for i, vessel in enumerate(df[index_col][df[dcol] != 0]):
 
             # Gets the row position of the parent and daughter vessels
             par_idx = df[index_col] == vessel
@@ -78,5 +78,17 @@ def graph_from_df(
                 df[dcol][par_idx].item(),
                 **data_dict,
             )
+
+            # Adds the inlet
+            if i == 0:
+                if isinstance(weight_cols, list or tuple):
+                    data_dict = {key: df[key][par_idx].item() for key in weight_cols}
+                else:
+                    data_dict = {weight_cols: df[weight_cols][par_idx].item()}
+                vessel_graph.add_edge(
+                    vessel - 1,
+                    vessel,
+                    **data_dict,
+                )
 
     return vessel_graph
