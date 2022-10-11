@@ -10,6 +10,7 @@ import haffso.log
 import haffso.basis
 import haffso.remesh
 import haffso.prune
+import haffso.graphs
 import haffso.nn
 import haffso.nn.dataset
 import haffso.nn.network

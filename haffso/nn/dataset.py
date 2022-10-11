@@ -11,6 +11,7 @@ import copy
 import numpy as np
 import scipy
 import pandas as pd
+import networkx as nx
 import torch
 import torch.utils.data
 from torch import nn
@@ -141,6 +142,79 @@ class RawData(torch.utils.data.Dataset):
             rtn_dict = self.prev_output[self.prev_output_idx_map[idx]]
 
         return copy.deepcopy(rtn_dict)
+
+
+class DistanceMatrixMesh(RawData):
+    """Returns the mesh distance matrix
+
+    All other arguments are passed to RawData
+
+    Args:
+        channels (list) : List of channel column names.
+        index_col (str, optional) : The index column name.
+            Defaults to "Vessel".
+        daughter_cols (list, optional) : The daughter column names.
+            Defaults to None.
+    """
+
+    def __init__(
+        self,
+        channels,
+        *args,
+        index_col="Vessel",
+        daughter_cols=None,
+        **kwargs,
+    ):
+        """Initialises the DistanceMatrixMesh"""
+
+        super().__init__(*args, **kwargs)
+
+        # Assigns attributes
+        self.index_col = index_col
+        self.daughter_cols = daughter_cols
+        self.channels = channels if isinstance(channels, list or tuple) else [channels]
+
+    def __getitem__(self, idx):
+        d = super().__getitem__(idx)
+        graph_dict = haffso.graphs.graph_from_df(
+            d["mesh"],
+            index_col=self.index_col,
+            daughter_cols=self.daughter_cols,
+            weight_cols=self.channels,
+        )
+
+        dist_mesh = torch.zeros(
+            (len(self.channels), len(d["mesh"]) + 1, len(d["mesh"]) + 1),
+            dtype=torch.float,
+        )
+        for i, col in enumerate(self.channels):
+            dist_mesh[i, :, :] = torch.tensor(nx.floyd_warshall_numpy(graph_dict[col]))
+
+        return dist_mesh
+
+    def get_input_size(self):
+        return self[0].shape
+
+    def get_norm_input(self, num_patients=None):
+        if num_patients is None:
+            num_patients = len(self)
+        inputs = torch.zeros((num_patients, *self.get_input_size()))
+        for i, data in enumerate(self):
+            inputs[i] = data
+        self.target_mids = torch.mean(inputs, dim=0)
+        self.target_ranges = torch.std(inputs, dim=0)
+        return self.target_mids, self.target_ranges
+
+    def to_hdf5(self, path, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+        ignore_keys = {"prev_output", "prev_output_idx", "prev_output_idx_map"}
+        if save_attrs is None:
+            save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
+        return to_hdf5(self, path, save_attrs=save_attrs)
 
 
 class AutoEncoderDataset(RawData):

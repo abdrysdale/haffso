@@ -68,6 +68,14 @@ def test_rawdata():
     assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
 
 
+def test_distance_matrix_mesh():
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    channels = "Length (cm)"
+    dset = dataset.DistanceMatrixMesh(channels, patient_dirs)
+    test_data_properties(dset)
+
+
 def test_pointwise_metaencoder_data():
 
     patient_dirs = ["tests/test_data/patient_0001"]
@@ -200,6 +208,7 @@ if __name__ == "__main__":
 
     logger.debug("Testing haffso.nn.dataset module...")
     test_rawdata()
+    test_distance_matrix_mesh()
     test_pointwise_metaencoder_data()
     test_autoencoder_data()
     test_multiarg_collate()
