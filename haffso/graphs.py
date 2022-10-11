@@ -66,16 +66,16 @@ def graph_from_df(
 
             # Gets the row position of the parent and daughter vessels
             par_idx = df[index_col] == vessel
-            dau_idx = df[index_col] == df.iloc[par_idx][dcol]
+            dau_idx = df[index_col] == df[dcol][par_idx].item()
 
             # Assigns daughter weights to edge between parent and daughter
             if isinstance(weight_cols, list or tuple):
-                data_dict = {key: df.iloc[dau_idx][key] for key in weight_cols}
+                data_dict = {key: df[key][dau_idx].item() for key in weight_cols}
             else:
-                data_dict = {weight_cols: df.iloc[dau_idx][weight_cols]}
+                data_dict = {weight_cols: df[weight_cols][dau_idx].item()}
             vessel_graph.add_edge(
                 vessel,
-                df[dcol][par_idx],
+                df[dcol][par_idx].item(),
                 **data_dict,
             )
 
