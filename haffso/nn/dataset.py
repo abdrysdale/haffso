@@ -167,7 +167,7 @@ class DistanceMatrixMesh(RawData):
     ):
         """Initialises the DistanceMatrixMesh"""
 
-        super().__self__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         # Assigns attributes
         self.index_col = index_col
