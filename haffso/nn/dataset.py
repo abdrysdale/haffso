@@ -175,16 +175,16 @@ class DistanceMatrixMesh(RawData):
         self.channels = channels if isinstance(channels, list or tuple) else [channels]
 
     def __getitem__(self, idx):
-        inputs, _ = super().__getitem__(idx)
+        d = super().__getitem__(idx)
         graph_dict = haffso.graphs(
-            inputs["mesh"],
+            d["mesh"],
             index_col=self.index_col,
             daughter_cols=self.daughter_cols,
             weight_cols=self.channels,
         )
 
         dist_mesh = torch.zeros(
-            (len(self.channels), len(inputs["mesh"]), len(inputs["mesh"])),
+            (len(self.channels), len(d["mesh"]), len(d["mesh"])),
             dtype=torch.float,
         )
         for i, col in enumerate(self.channels):
