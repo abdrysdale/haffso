@@ -176,7 +176,7 @@ class DistanceMatrixMesh(RawData):
 
     def __getitem__(self, idx):
         d = super().__getitem__(idx)
-        graph_dict = haffso.graphs(
+        graph_dict = haffso.graphs.graph_from_df(
             d["mesh"],
             index_col=self.index_col,
             daughter_cols=self.daughter_cols,
