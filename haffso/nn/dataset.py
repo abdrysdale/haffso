@@ -195,6 +195,16 @@ class DistanceMatrixMesh(RawData):
     def get_input_size(self):
         return self[0].shape
 
+    def get_norm_input(self, num_patients=None):
+        if num_patients is None:
+            num_patients = len(self)
+        inputs = torch.zeros((num_patients, *self.get_input_size))
+        for i, data in enumerate(self):
+            inputs[i] = data
+        mids = torch.mean(inputs, dim=0)
+        ranges = torch.std(inputs, dim=0)
+        return mids, ranges
+
 
 class AutoEncoderDataset(RawData):
     """Wraps around RawData class but outputs inflow coefficient data as separate data"""
