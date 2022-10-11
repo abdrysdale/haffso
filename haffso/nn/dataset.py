@@ -192,6 +192,9 @@ class DistanceMatrixMesh(RawData):
 
         return dist_mesh
 
+    def get_input_size(self):
+        return self[0].shape
+
 
 class AutoEncoderDataset(RawData):
     """Wraps around RawData class but outputs inflow coefficient data as separate data"""
