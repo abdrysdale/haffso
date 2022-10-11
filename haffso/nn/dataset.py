@@ -198,7 +198,7 @@ class DistanceMatrixMesh(RawData):
     def get_norm_input(self, num_patients=None):
         if num_patients is None:
             num_patients = len(self)
-        inputs = torch.zeros((num_patients, *self.get_input_size))
+        inputs = torch.zeros((num_patients, *self.get_input_size()))
         for i, data in enumerate(self):
             inputs[i] = data
         mids = torch.mean(inputs, dim=0)
