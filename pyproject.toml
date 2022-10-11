@@ -34,13 +34,14 @@ hydra-submitit-launcher = "^1.2.0"
 hydra-joblib-launcher = "^1.2.0"
 pft = "^0.4.2"
 torch = {version = "^1.13.0.dev20220930+cu117", source = "torch"}
+networkx = "^2.8.7"
 
 
 [[tool.poetry.source]]
 name = "torch"
 url = "https://download.pytorch.org/whl/nightly/cu117"
 default = false
-secondary = false
+secondary = true
 
 [tool.pytest.ini_options]
 addopts = "--cov=src --cov-report html"
