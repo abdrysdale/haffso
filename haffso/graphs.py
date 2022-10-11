@@ -39,7 +39,8 @@ def graph_from_df(
             Defaults to None.
 
     Returns:
-        vessel_graph (nx Graph) : networkx graph object.
+        graph_dict (dict of nx Graph) : Dictionary of nx Graphs.
+            Dictionary is of the format weight_col : graph.
     """
 
     # Sets default values
@@ -56,11 +57,10 @@ def graph_from_df(
         weight_cols = [weight_cols]
 
     # Initialises the graph
-    if isinstance(weight_cols, list or tuple) and len(weight_cols) > 1:
-        vessel_graph = nx.MultiGraph()
-    else:
-        vessel_graph = nx.Graph()
-    vessel_graph.add_nodes_from(df[index_col])
+    graph_dict = {}
+    for col in weight_cols:
+        graph_dict[col] = nx.Graph()
+        graph_dict[col].add_nodes_from(df[index_col])
 
     # Adds the weight column information
     for dcol in daughter_cols:
@@ -71,21 +71,21 @@ def graph_from_df(
             dau_idx = df[index_col] == df[dcol][par_idx].item()
 
             # Assigns daughter weights to edge between parent and daughter
-            for key in weight_cols:
-                vessel_graph.add_edge(
+            for col in weight_cols:
+                graph_dict[col].add_edge(
                     vessel,
                     df[dcol][par_idx].item(),
-                    weight=df[key][dau_idx].item(),
-                    key=key,
+                    weight=df[col][dau_idx].item(),
+                    key=col,
                 )
 
                 # Adds a node for the inlet
                 if i == 0:
-                    vessel_graph.add_edge(
+                    graph_dict[col].add_edge(
                         vessel - 1,
                         vessel,
-                        weight=df[key][par_idx].item(),
-                        key=key,
+                        weight=df[col][par_idx].item(),
+                        key=col,
                     )
 
-    return vessel_graph
+    return graph_dict

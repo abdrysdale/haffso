@@ -21,7 +21,7 @@ def test_graph_from_df():
 
     ### Single Weighted Graph ###
     # Loads the vessel graph
-    vg = graphs.graph_from_df(
+    graph_dict = graphs.graph_from_df(
         df,
         index_col="Vessel",
         daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
@@ -29,6 +29,7 @@ def test_graph_from_df():
     )
 
     # Checks
+    vg = graph_dict["Length (cm)"]
     assert vg.edges[0, 1]["key"] == "Length (cm)"
     assert vg.edges[0, 1]["weight"] == 7.4413765495
     assert vg.edges[1, 2]["weight"] == 4.7351277755000005
@@ -37,7 +38,7 @@ def test_graph_from_df():
 
     ### Multi Weighted Graph ###
     # Loads the vessel graph
-    vg = graphs.graph_from_df(
+    graph_dict = graphs.graph_from_df(
         df,
         index_col="Vessel",
         daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
@@ -45,15 +46,17 @@ def test_graph_from_df():
     )
 
     # Checks
-    assert vg.edges[0, 1, "Length (cm)"]["weight"] == 7.4413765495
-    assert vg.edges[1, 2, "Length (cm)"]["weight"] == 4.7351277755000005
-    assert vg.edges[1, 3, "Length (cm)"]["weight"] == 0.9603836388
-    assert vg.edges[2, 4, "Length (cm)"]["weight"] == 1.5740629027000002
+    vg = graph_dict["Length (cm)"]
+    assert vg.edges[0, 1]["weight"] == 7.4413765495
+    assert vg.edges[1, 2]["weight"] == 4.7351277755000005
+    assert vg.edges[1, 3]["weight"] == 0.9603836388
+    assert vg.edges[2, 4]["weight"] == 1.5740629027000002
 
-    assert vg.edges[0, 1, "Initial radius (cm)"]["weight"] == 1.595
-    assert vg.edges[1, 2, "Initial radius (cm)"]["weight"] == 0.672809
-    assert vg.edges[1, 3, "Initial radius (cm)"]["weight"] == 1.2952439865
-    assert vg.edges[2, 4, "Initial radius (cm)"]["weight"] == 0.4895629999999999
+    vg = graph_dict["Initial radius (cm)"]
+    assert vg.edges[0, 1]["weight"] == 1.595
+    assert vg.edges[1, 2]["weight"] == 0.672809
+    assert vg.edges[1, 3]["weight"] == 1.2952439865
+    assert vg.edges[2, 4]["weight"] == 0.4895629999999999
 
 
 if __name__ == "__main__":
