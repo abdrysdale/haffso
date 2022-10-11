@@ -11,6 +11,7 @@ import copy
 import numpy as np
 import scipy
 import pandas as pd
+import networkx as nx
 import torch
 import torch.utils.data
 from torch import nn
@@ -141,6 +142,55 @@ class RawData(torch.utils.data.Dataset):
             rtn_dict = self.prev_output[self.prev_output_idx_map[idx]]
 
         return copy.deepcopy(rtn_dict)
+
+
+class DistanceMatrixMesh(RawData):
+    """Returns the mesh distance matrix
+
+    All other arguments are passed to RawData
+
+    Args:
+        channels (list) : List of channel column names.
+        index_col (str, optional) : The index column name.
+            Defaults to "Vessel".
+        daughter_cols (list, optional) : The daughter column names.
+            Defaults to None.
+    """
+
+    def __init__(
+        self,
+        channels,
+        *args,
+        index_col="Vessel",
+        daughter_cols=None,
+        **kwargs,
+    ):
+        """Initialises the DistanceMatrixMesh"""
+
+        super().__self__(*args, **kwargs)
+
+        # Assigns attributes
+        self.index_col = index_col
+        self.daughter_cols = daughter_cols
+        self.channels = channels if isinstance(channels, list or tuple) else [channels]
+
+    def __getitem__(self, idx):
+        inputs, _ = super().__getitem__(idx)
+        graph_dict = haffso.graphs(
+            inputs["mesh"],
+            index_col=self.index_col,
+            daughter_cols=self.daughter_cols,
+            weight_cols=self.channels,
+        )
+
+        dist_mesh = torch.zeros(
+            (len(self.channels), len(inputs["mesh"]), len(inputs["mesh"])),
+            dtype=torch.float,
+        )
+        for i, col in enumerate(self.channels):
+            dist_mesh[i, :, :] = torch.tensor(nx.floyd_warshall_numpy(graph_dict[col]))
+
+        return dist_mesh
 
 
 class AutoEncoderDataset(RawData):
