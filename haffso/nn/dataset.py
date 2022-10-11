@@ -184,7 +184,7 @@ class DistanceMatrixMesh(RawData):
         )
 
         dist_mesh = torch.zeros(
-            (len(self.channels), len(d["mesh"]), len(d["mesh"])),
+            (len(self.channels), len(d["mesh"]) + 1, len(d["mesh"]) + 1),
             dtype=torch.float,
         )
         for i, col in enumerate(self.channels):
