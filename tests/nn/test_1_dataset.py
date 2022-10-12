@@ -68,6 +68,24 @@ def test_rawdata():
     assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
 
 
+def test_feature_and_adjancey_matrix():
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    index_col = "Vessel"
+    daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
+    weight_col = "Length (cm)"
+    mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "Z", "R", "C"]
+
+    dset = dataset.FeatureAndAdjacencyMatrix(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+    )
+    test_data_properties(dset)
+
+
 def test_distance_matrix_mesh():
 
     patient_dirs = ["tests/test_data/patient_0001"]
@@ -209,6 +227,7 @@ if __name__ == "__main__":
     logger.debug("Testing haffso.nn.dataset module...")
     test_rawdata()
     test_distance_matrix_mesh()
+    test_feature_and_adjancey_matrix()
     test_pointwise_metaencoder_data()
     test_autoencoder_data()
     test_multiarg_collate()

@@ -144,6 +144,72 @@ class RawData(torch.utils.data.Dataset):
         return copy.deepcopy(rtn_dict)
 
 
+class FeatureAndAdjacencyMatrix(RawData):
+    """Returns the feature matrix and distance matrix for a vasculature mesh
+
+    All other arguments are passed to RawData
+
+    """
+
+    def __init__(
+        self,
+        *args,
+        index_col="Vessel",
+        daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
+        weight_col="Length (cm)",
+        **kwargs,
+    ):
+        """Feature matrix and distance matrix for a vasculature mesh
+
+        Args:
+            index_col (str, optional) : The index column name.
+                Defaults to "Vessel".
+            daughter_cols (list, optional) : The daughter column names.
+                Defaults to ["Daughter 1", "Daughter 2", "Daughter 3"].
+            weight_col (str, optional) : The weight column name.
+                Defaults to "Length (cm)".
+        """
+
+        # Adds required columns
+        if "mesh_cols" in list(kwargs.keys()):
+            if weight_col not in kwargs["mesh_cols"]:
+                kwargs["mesh_cols"].append(weight_col)
+            if index_col not in kwargs["mesh_cols"]:
+                kwargs["mesh_cols"].append(index_col)
+            for col in daughter_cols:
+                if col not in kwargs["mesh_cols"]:
+                    kwargs["mesh_cols"].append(col)
+        super().__init__(*args, **kwargs)
+
+        # Assigns attributes
+        self.index_col = index_col
+        self.daughter_cols = daughter_cols
+        self.weight_col = weight_col
+
+    def __getitem__(self, idx):
+        d = super().__getitem__(idx)
+        graph = haffso.graphs.graph_from_df(
+            d["mesh"],
+            index_col=self.index_col,
+            daughter_cols=self.daughter_cols,
+            weight_cols=self.weight_col,
+        )[self.weight_col]
+
+        # Adjacency matrix
+        adj_mat = nx.adjacency_matrix(graph, weight=self.weight_col).todense()
+        adj_mat = torch.tensor(adj_mat)
+        adj_mat += torch.diag(torch.ones_like(adj_mat))
+
+        # Feature matrix
+        feat_mat = torch.tensor(d["mesh"].drop(self.weight_col, axis=1).to_numpy())
+
+        return adj_mat, feat_mat
+
+    def get_input_size(self):
+        """Returns the number of channels of the feature matrix"""
+        return self[0][1].shape[1]
+
+
 class DistanceMatrixMesh(RawData):
     """Returns the mesh distance matrix
 
