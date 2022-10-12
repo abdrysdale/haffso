@@ -207,6 +207,16 @@ class FeatureAndEdgeMatrix(RawData):
         """Returns the number of channels of the feature matrix"""
         return self[0][1].shape[1]
 
+    def get_norm_input(self, num_patients=None):
+        if num_patients is None:
+            num_patients = len(self)
+        inputs = torch.zeros((num_patients, self[0].shape[0], self[1].shape[1]))
+        for i, data in enumerate(self):
+            inputs[i, :, :] = data[1]
+        self.target_mids = torch.mean(inputs, dim=0)
+        self.target_ranges = torch.std(inputs, dim=0)
+        return self.target_mids, self.target_ranges
+
 
 class DistanceMatrixMesh(RawData):
     """Returns the mesh distance matrix
