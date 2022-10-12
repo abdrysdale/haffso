@@ -217,6 +217,17 @@ class FeatureAndEdgeMatrix(RawData):
         self.target_ranges = torch.std(inputs, dim=0)
         return self.target_mids, self.target_ranges
 
+    def to_hdf5(self, path, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+        ignore_keys = {"prev_output", "prev_output_idx", "prev_output_idx_map"}
+        if save_attrs is None:
+            save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
+        return to_hdf5(self, path, save_attrs=save_attrs)
+
 
 class DistanceMatrixMesh(RawData):
     """Returns the mesh distance matrix
