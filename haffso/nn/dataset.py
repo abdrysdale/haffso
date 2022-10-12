@@ -196,10 +196,20 @@ class FeatureAndEdgeMatrix(RawData):
         )[self.weight_col]
 
         # Edge matrix
-        edg_mat = torch.tensor([e for e in graph.edges]).transpose(0, 1)
+        edg_mat = torch.tensor([e for e in graph.edges], dtype=torch.long).transpose(
+            0, 1
+        )
 
         # Feature matrix
-        feat_mat = torch.tensor(d["mesh"].drop(self.weight_col, axis=1).to_numpy())
+        feat_mat = torch.tensor(
+            d["mesh"]
+            .drop(
+                self.weight_col,
+                axis=1,
+                dtype=torch.float,
+            )
+            .to_numpy()
+        )
 
         return edg_mat, feat_mat
 
