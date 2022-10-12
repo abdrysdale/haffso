@@ -16,6 +16,54 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
+def test_vgae():
+
+    ### Tests Variational Graph Auto-Encoder ###
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    index_col = "Vessel"
+    daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
+    weight_col = "Length (cm)"
+    mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "Z", "R", "C"]
+
+    # Data
+    batch = haffso.dataset.FeatureAndEdgeMatrix(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+    )
+    edge_index = batch[0][0]
+
+    # Model
+    model = haffso.nn.network.VGAE(len(mesh_cols), len(mesh_cols) // 2)
+
+    # Loss
+    def _loss(z):
+        loss = model.recon_loss(z, edge_index)
+        loss += (1 / edge_index.shape[1]) * model.kl_loss()
+
+    # Optimiser
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        _loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=False,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 def test_cnn_block():
 
     ###### TESTS 1D CNN BLOCK #####
@@ -562,6 +610,7 @@ def test_fourier():
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
+    test_vgae()
     test_cnn_block()
     test_cnn_net()
     test_cnn_encoder()
