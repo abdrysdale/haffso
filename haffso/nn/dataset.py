@@ -144,7 +144,7 @@ class RawData(torch.utils.data.Dataset):
         return copy.deepcopy(rtn_dict)
 
 
-class FeatureAndAdjacencyMatrix(RawData):
+class FeatureAndEdgeMatrix(RawData):
     """Returns the feature matrix and distance matrix for a vasculature mesh
 
     All other arguments are passed to RawData
@@ -195,15 +195,13 @@ class FeatureAndAdjacencyMatrix(RawData):
             weight_cols=self.weight_col,
         )[self.weight_col]
 
-        # Adjacency matrix
-        adj_mat = nx.adjacency_matrix(graph, weight=self.weight_col).todense()
-        adj_mat = torch.tensor(adj_mat)
-        adj_mat += torch.diag(torch.ones_like(adj_mat))
+        # Edge matrix
+        edg_mat = torch.tensor([e for e in graph.edges])
 
         # Feature matrix
         feat_mat = torch.tensor(d["mesh"].drop(self.weight_col, axis=1).to_numpy())
 
-        return adj_mat, feat_mat
+        return edg_mat, feat_mat
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
