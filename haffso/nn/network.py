@@ -13,7 +13,6 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.utils.data
-from torch import nn
 import tqdm
 import h5py
 import toml
@@ -95,7 +94,7 @@ class DNN(torch.nn.Module):
         return out
 
 
-class CNN1DBlock(nn.Module):
+class CNN1DBlock(torch.nn.Module):
     def __init__(
         self,
         in_channels,
@@ -159,7 +158,7 @@ class CNN1DBlock(nn.Module):
         return self.layers(data)
 
 
-class CNN1DNet(nn.Module):
+class CNN1DNet(torch.nn.Module):
     """Class for a 1D CNN network"""
 
     def __init__(
@@ -219,7 +218,7 @@ class CNN1DNet(nn.Module):
         return out[-1]
 
 
-class CNN1DEncoder(nn.Module):
+class CNN1DEncoder(torch.nn.Module):
     """1D CNN Encoder Network"""
 
     def __init__(
@@ -287,7 +286,7 @@ def CNN1DAutoEncoderWrapper(sep="__", **kwargs):
     return CNN1DAutoEncoder(**kwargs)
 
 
-class CNN1DAutoEncoder(nn.Module):
+class CNN1DAutoEncoder(torch.nn.Module):
     """Class for the 1D CNN auto-encoder"""
 
     def __init__(
@@ -483,7 +482,7 @@ class CNN1DAutoEncoder(nn.Module):
         return self.forward(data)
 
 
-class AutoEncoderFC(nn.Module):
+class AutoEncoderFC(torch.nn.Module):
     """Defines an auto-encoder class"""
 
     def __init__(self, layers, mode="auto", **kwargs):
@@ -518,7 +517,7 @@ class AutoEncoderFC(nn.Module):
         return self.forward(X)
 
 
-class MetaNet(nn.Module):
+class MetaNet(torch.nn.Module):
     """Joins multiple networks together"""
 
     def __init__(self, layers, **kwargs):
@@ -601,7 +600,7 @@ class MetaNet(nn.Module):
         return self.forward(*args)
 
 
-class TimeNet(nn.Module):
+class TimeNet(torch.nn.Module):
     """Defines the time series Feedforward neural network class"""
 
     def __init__(self, layers, **kwargs):
