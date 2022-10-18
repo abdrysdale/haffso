@@ -14,7 +14,6 @@ import pandas as pd
 import torch
 import torch.utils.data
 from torch import nn
-import torch_geometric as tg
 import tqdm
 import h5py
 import toml
@@ -25,28 +24,6 @@ sys.path.append(BASE_DIR)
 import haffso
 
 logger = logging.getLogger(__name__)
-
-## Variational Graph Encoder
-class VariationalGCNEncoder(torch.nn.Module):
-    """Variation Graph Encoder"""
-
-    def __init__(self, in_channels, out_channels):
-        """Variation Graph Encoder"""
-        super().__init__()
-        self.conv1 = tg.nn.GCNConv(in_channels, 2 * out_channels)
-        self.conv_mu = tg.nn.GCNConv(2 * out_channels, out_channels)
-        self.conv_logstd = tg.nn.GCNConv(2 * out_channels, out_channels)
-
-    def forward(self, x, edge_index):
-        """Forward pass"""
-        x = self.conv1(x, edge_index).relu()
-        return self.conv_mu(x, edge_index), self.conv_logstd(x, edge_index)
-
-
-## Variational Graph Auto-Encoder
-def VGAE(in_channels, out_channels):
-    """Returns the variational graph auto-encoder"""
-    return tg.nn.VGAE(VariationalGCNEncoder(in_channels, out_channels))
 
 
 ## Defines a deep neural network block
