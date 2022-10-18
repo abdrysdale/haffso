@@ -25,6 +25,65 @@ import haffso
 logger = logging.getLogger(__name__)
 
 
+class GCN(torch.nn.Module):
+    """Simple GCN layer based off of https://arxiv.org/abs/1609.02907"""
+
+    def __init__(
+        self,
+        in_features,
+        out_features,
+        activation=None,
+    ):
+        """Returns a GCN layer
+
+        Args:
+            in_features (int) : Number of input features.
+            out_features (int) : Number of output features.
+            activation (function, optional) : Activation function.
+                If None, no activation function is used.
+                Defaults to None.
+        """
+        super().__init__()
+
+        self.in_features = in_features
+        self.out_features = out_features
+        self.act = lambda x: x if activation is None else activation
+        self.weight = torch.nn.parameter.Parameter(
+            torch.FloatTensor(in_features, out_features)
+        )
+        self.reset_parameters()
+
+    def reset_parameters(self):
+        torch.nn.init.xavier_uniform_(self.weight)
+
+    def forward(self, feat, adj, deg=None):
+        """Forward pass of the graph convolutional network
+
+        .. math::
+                        H^{l + 1} =
+                                \sigma \big(
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        \tilde{A}
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        H^{(l)}
+                                        W^{(l)}
+                                \big)
+
+        Args:
+            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+            adj (torch.tensor) : D^{-1/2} A D^{-1/2}. Where A is the adjacency matrix
+                with added self connections and D is the degree matrix of A.
+        """
+        support = torch.mm(input, self.weight)
+        return self.act(torch.spmm(adj, support))
+
+    def __str__(self):
+        return f"{self.__class__.__name__} ({self.in_features} -> {self.out_features})"
+
+    def __repr__(self):
+        return str(self)
+
+
 ## Defines a deep neural network block
 class DNN(torch.nn.Module):
     """Basic deep neural network class"""
