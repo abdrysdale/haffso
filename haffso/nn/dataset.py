@@ -183,12 +183,6 @@ class GraphData(RawData):
                 if col not in kwargs["mesh_cols"]:
                     kwargs["mesh_cols"].append(col)
 
-        # Gets the number of patient in RAM
-        patients_in_RAM = kwargs.get("patients_in_RAM", None)
-        self.patients_in_RAM = (
-            len(patient_dir_list) if patients_in_RAM is None else patients_in_RAM
-        )
-
         super().__init__(*args, **kwargs)
 
         # Assigns attributes
