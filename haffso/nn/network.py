@@ -88,6 +88,80 @@ class GCN(torch.nn.Module):
         return str(self)
 
 
+class VGAE(torch.nn.Module):
+    """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#"""
+
+    def __init__(
+        self, input_feat_dim, hidden_dim1, hidden_dim2, dropout=0, mode="auto"
+    ):
+        """Variational Graph Auto-Encoder
+
+        Args:
+            input_feat_dim (int) : The number of input features.
+            hidden_dim1 (int) : The size of the first hidden layer.
+            hidden_dim2 (int) : The size of the output hidden layer.
+            dropout (float, optional) : The dropout of each layer between 0 and 1.
+                Defaults to 0.
+            mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode')
+                or decoder ('decode'). Defaults to 'auto'.
+        """
+        super().__init__()
+        self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, act=F.relu)
+        self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, act=None)
+        self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, act=None)
+        self.dc = InnerProductDecoder(dropout, act=None)
+
+        self.mode = mode
+
+    def encode(self, x, adj):
+        hidden1 = self.gc1(x, adj)
+        return self.gc2(hidden1, adj), self.gc3(hidden1, adj)
+
+    def reparameterize(self, mu, logvar):
+        if self.training:
+            std = torch.exp(logvar)
+            eps = torch.randn_like(std)
+            return eps.mul(std).add_(mu)
+        else:
+            return mu
+
+    def forward(self, x, adj):
+
+        # Decodes
+        if self.mode == "decode":
+            return self.dc(self.reparameterize(x, adj))
+
+        mu, logvar = self.encode(x, adj)
+
+        # Encodes
+        if self.mode == "encode":
+            return mu, logvar
+
+        z = self.reparameterize(mu, logvar)
+        return self.dc(z), mu, logvar
+
+
+class InnerProductDecoder(torch.nn.Module):
+    """Decoder for using inner product for prediction."""
+
+    def __init__(self, dropout, act=None):
+        """Inner Product Decoder
+
+        Args:
+            dropout (float) : Dropout probability between 0 and 1.
+            act (function, optional) : Activation function. If None, no activation function is
+                used. Defaults to None.
+        """
+        super().__init__()
+        self.dropout = dropout
+        self.act = lambda x: x if activation is None else activation
+
+    def forward(self, z):
+        z = torch.nn.functional.dropout(z, self.dropout, training=self.training)
+        adj = self.act(torch.mm(z, z.t()))
+        return adj
+
+
 ## Defines a deep neural network block
 class DNN(torch.nn.Module):
     """Basic deep neural network class"""
