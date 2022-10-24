@@ -25,12 +25,12 @@ def test_gcn():
     #
     in_features = 10
     out_features = 5
-
-    edge_index = torch.tensor(([0, 1], [0, 2], [2, 3], [3, 4]))
     num_nodes = 5
+
+    adj = torch.rand((num_nodes, num_nodes))
     feat = torch.rand((num_nodes, in_features))
     out = torch.rand((num_nodes, out_features))
-    batch = ((feat, edge_index), out)
+    batch = ((feat, adj), out)
 
     # Sets up data and model
     model = haffso.nn.network.GCN(in_features, out_features)
@@ -66,7 +66,7 @@ def test_vgae():
     mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "Z", "R", "C"]
 
     # Data
-    batch = haffso.dataset.FeatureAndEdgeMatrix(
+    batch = haffso.nn.dataset.FeatureAndEdgeMatrix(
         patient_dirs,
         index_col=index_col,
         daughter_cols=daughter_cols,
