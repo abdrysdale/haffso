@@ -130,7 +130,7 @@ class RawData(torch.utils.data.Dataset):
                 self.prev_output.pop(0)
                 self.prev_output_idx.discard(idx)
                 self.prev_output_idx_map -= 1
-                self.prev_output_idx_map[self.prev_p_idx_mapping < 0] = 0
+                self.prev_output_idx_map[self.prev_output_idx_map < 0] = 0
 
             # Adds patient to RAM
             self.prev_output.append(copy.deepcopy(rtn_dict))
@@ -229,7 +229,7 @@ class GraphData(RawData):
                 self.prev_output.pop(0)
                 self.prev_output_idx.discard(idx)
                 self.prev_output_idx_map -= 1
-                self.prev_output_idx_map[self.prev_p_idx_mapping < 0] = 0
+                self.prev_output_idx_map[self.prev_output_idx_map < 0] = 0
 
             # Adds patient to RAM
             self.prev_output.append(copy.deepcopy((feat_mat, adj_norm)))
