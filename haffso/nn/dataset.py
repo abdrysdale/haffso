@@ -182,7 +182,13 @@ class GraphData(RawData):
             for col in daughter_cols:
                 if col not in kwargs["mesh_cols"]:
                     kwargs["mesh_cols"].append(col)
-        self.patients_in_RAM = kwargs.get("patients_in_RAM", None)
+
+        # Gets the number of patient in RAM
+        patients_in_RAM = kwargs.get("patients_in_RAM", None)
+        self.patients_in_RAM = (
+            len(patient_dir_list) if patients_in_RAM is None else patients_in_RAM
+        )
+
         super().__init__(*args, **kwargs)
 
         # Assigns attributes
@@ -190,31 +196,54 @@ class GraphData(RawData):
         self.daughter_cols = daughter_cols
         self.weight_col = weight_col
 
+        # Stores data in RAM
+        self.prev_output = []
+        self.prev_output_idx = set()
+        self.prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
+
     def __getitem__(self, idx):
-        d = super().__getitem__(idx)
-        graph = haffso.graphs.graph_from_df(
-            d["mesh"],
-            index_col=self.index_col,
-            daughter_cols=self.daughter_cols,
-            weight_cols=self.weight_col,
-        )[self.weight_col]
 
-        # Adjacency and degree matrix
-        adj = nx.adjacency_matrix(graph)
-        adj += sp.sparse.eye(adj.shape[0])
-        deg = np.array(adj.sum(1))
+        if idx not in self.prev_output_idx:
 
-        # Calculating D^(-1/2) A D^(-1/2)
-        deg_inv_sqrt = sp.sparse.diags(np.power(deg, -0.5).flatten())
-        adj_norm = sparse_mx_to_torch_sparse_tensor(
-            adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).tocoo()
-        )
+            d = super().__getitem__(idx)
+            graph = haffso.graphs.graph_from_df(
+                d["mesh"],
+                index_col=self.index_col,
+                daughter_cols=self.daughter_cols,
+                weight_cols=self.weight_col,
+            )[self.weight_col]
 
-        # Feature matrix
-        feat_mat = torch.tensor(
-            d["mesh"].drop(self.weight_col, axis=1).to_numpy(),
-            dtype=torch.float,
-        )
+            # Adjacency and degree matrix
+            adj = nx.adjacency_matrix(graph)
+            adj += sp.sparse.eye(adj.shape[0])
+            deg = np.array(adj.sum(1))
+
+            # Calculating D^(-1/2) A D^(-1/2)
+            deg_inv_sqrt = sp.sparse.diags(np.power(deg, -0.5).flatten())
+            adj_norm = sparse_mx_to_torch_sparse_tensor(
+                adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).tocoo()
+            )
+
+            # Feature matrix
+            feat_mat = torch.tensor(
+                d["mesh"].drop(self.weight_col, axis=1).to_numpy(),
+                dtype=torch.float,
+            )
+
+            # Checks if too many patients are being stored in RAM
+            if len(self.prev_output) >= self.patients_in_RAM:
+                self.prev_output.pop(0)
+                self.prev_output_idx.discard(idx)
+                self.prev_output_idx_map -= 1
+                self.prev_output_idx_map[self.prev_p_idx_mapping < 0] = 0
+
+            # Adds patient to RAM
+            self.prev_output.append(copy.deepcopy((feat_mat, adj_norm)))
+            self.prev_output_idx.add(idx)
+            self.prev_output_idx_map[idx] = len(self.prev_output) - 1
+
+        else:
+            feat_mat, adj_norm = self.prev_output[self.prev_output_idx_map[idx]]
 
         return feat_mat, adj_norm
 
