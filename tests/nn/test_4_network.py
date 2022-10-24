@@ -66,22 +66,39 @@ def test_vgae():
     mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "Z", "R", "C"]
 
     # Data
-    batch = haffso.nn.dataset.FeatureAndEdgeMatrix(
+    batch = haffso.nn.dataset.GraphData(
         patient_dirs,
         index_col=index_col,
         daughter_cols=daughter_cols,
         weight_col=weight_col,
         mesh_cols=mesh_cols,
+    )[0]
+    _, adj = batch
+    norm = (
+        adj.shape[0]
+        * adj.shape[0]
+        / float((adj.shape[0] * adj.shape[0] - adj.sum()) * 2)
     )
-    edge_index = batch[0][0]
 
     # Model
-    model = haffso.nn.network.VGAE(len(mesh_cols), len(mesh_cols) // 2)
+    model = haffso.nn.network.VGAE(len(mesh_cols), len(mesh_cols) // 2, len(mesh_cols))
 
     # Loss
-    def _loss(z):
-        loss = model.recon_loss(z, edge_index)
-        loss += (1 / edge_index.shape[1]) * model.kl_loss()
+    def _loss(outputs, data):
+        dc_z, mu, logvar = outputs
+        feat, adj = data
+
+        n_nodes = adj.shape[0]
+
+        cost = norm * torch.functional.binary_cross_entropy_with_logits(dc_z, feat)
+
+        KLD = (
+            -0.5
+            / n_nodes
+            * torch.mean(torch.sum(1 + 2 * logvar - mu.pow(2) - logvar.exp().pow(2), 1))
+        )
+
+        return cost + KLD
 
     # Optimiser
     optim = torch.optim.Adam(model.parameters(), lr=0.01)
