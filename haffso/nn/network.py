@@ -32,6 +32,7 @@ class GCN(torch.nn.Module):
         self,
         in_features,
         out_features,
+        dropout=float(0),
         activation=None,
     ):
         """Returns a GCN layer
@@ -39,6 +40,7 @@ class GCN(torch.nn.Module):
         Args:
             in_features (int) : Number of input features.
             out_features (int) : Number of output features.
+            dropout (float, optional) : Dropout value between 0 and 1. Defaults to 0.
             activation (function, optional) : Activation function.
                 If None, no activation function is used.
                 Defaults to None.
@@ -48,6 +50,7 @@ class GCN(torch.nn.Module):
         self.in_features = in_features
         self.out_features = out_features
         self.act = lambda x: x if activation is None else activation
+        self.dropout = dropout
         self.weight = torch.nn.parameter.Parameter(
             torch.FloatTensor(in_features, out_features)
         )
@@ -56,7 +59,7 @@ class GCN(torch.nn.Module):
     def reset_parameters(self):
         torch.nn.init.xavier_uniform_(self.weight)
 
-    def forward(self, feat, adj, deg=None):
+    def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
 
         .. math::
@@ -74,6 +77,7 @@ class GCN(torch.nn.Module):
             adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
                 with added self connections and D is the degree matrix of A.
         """
+        feat = torch.nn.functional.dropout(feat, self.dropout, self.training)
         support = torch.mm(feat, self.weight)
         return self.act(torch.spmm(adj, support))
 
