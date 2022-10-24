@@ -71,7 +71,7 @@ class GCN(torch.nn.Module):
 
         Args:
             feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
-            adj (torch.tensor) : D^{-1/2} A D^{-1/2}. Where A is the adjacency matrix
+            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
                 with added self connections and D is the degree matrix of A.
         """
         support = torch.mm(feat, self.weight)
