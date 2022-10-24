@@ -9,7 +9,7 @@ import copy
 
 # Module imports
 import numpy as np
-import scipy
+import scipy as sp
 import pandas as pd
 import networkx as nx
 import torch
@@ -144,8 +144,8 @@ class RawData(torch.utils.data.Dataset):
         return copy.deepcopy(rtn_dict)
 
 
-class FeatureAndEdgeMatrix(RawData):
-    """Returns the feature matrix and distance matrix for a vasculature mesh
+class GraphData(RawData):
+    """Returns the feature matrix and adjacency matrix for a vasculature mesh
 
     All other arguments are passed to RawData
 
@@ -168,6 +168,9 @@ class FeatureAndEdgeMatrix(RawData):
                 Defaults to ["Daughter 1", "Daughter 2", "Daughter 3"].
             weight_col (str, optional) : The weight column name.
                 Defaults to "Length (cm)".
+            patients_in_RAM (int, optional) : The number of patients to store in RAM.
+                If None, will store all.
+                Defaults to None.
         """
 
         # Adds required columns
@@ -179,6 +182,7 @@ class FeatureAndEdgeMatrix(RawData):
             for col in daughter_cols:
                 if col not in kwargs["mesh_cols"]:
                     kwargs["mesh_cols"].append(col)
+        self.patients_in_RAM = kwargs.get("patients_in_RAM", None)
         super().__init__(*args, **kwargs)
 
         # Assigns attributes
@@ -195,9 +199,15 @@ class FeatureAndEdgeMatrix(RawData):
             weight_cols=self.weight_col,
         )[self.weight_col]
 
-        # Edge matrix
-        edg_mat = torch.tensor([e for e in graph.edges], dtype=torch.long).transpose(
-            0, 1
+        # Adjacency and degree matrix
+        adj = nx.adjacency_matrix(graph)
+        adj += sp.sparse.eye(adj.shape[0])
+        deg = np.array(adj.sum(1))
+
+        # Calculating D^(-1/2) A D^(-1/2)
+        deg_inv_sqrt = sp.sparse.diags(np.power(deg, -0.5).flatten())
+        adj_norm = sparse_mx_to_torch_sparse_tensor(
+            adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).tocoo()
         )
 
         # Feature matrix
@@ -206,7 +216,7 @@ class FeatureAndEdgeMatrix(RawData):
             dtype=torch.float,
         )
 
-        return edg_mat, feat_mat
+        return feat_mat, adj_norm
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
@@ -1695,7 +1705,7 @@ def interpolate_image(image, new_dims):
 
     y_old = np.linspace(0, image.shape[0], num=image.shape[0])
     x_old = np.linspace(0, image.shape[1], num=image.shape[1])
-    f_int = scipy.interpolate.RectBivariateSpline(y_old, x_old, image)
+    f_int = sp.interpolate.RectBivariateSpline(y_old, x_old, image)
 
     y_new = np.linspace(0, image.shape[0], num=new_dims[0])
     x_new = np.linspace(0, image.shape[1], num=new_dims[1])
@@ -1739,3 +1749,14 @@ def _check_dims(tensor):
     if tensor.size()[0] != 1 or len(tensor.size()) <= 1:
         return tensor.unsqueeze(0)
     return tensor
+
+
+def sparse_mx_to_torch_sparse_tensor(sparse_mx):
+    """Convert a scipy sparse matrix to a torch sparse tensor."""
+    sparse_mx = sparse_mx.tocoo().astype(np.float32)
+    indices = torch.from_numpy(
+        np.vstack((sparse_mx.row, sparse_mx.col)).astype(np.int64)
+    )
+    values = torch.from_numpy(sparse_mx.data)
+    shape = torch.Size(sparse_mx.shape)
+    return torch.sparse.FloatTensor(indices, values, shape)
