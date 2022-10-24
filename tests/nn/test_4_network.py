@@ -16,6 +16,45 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
+def test_gcn():
+
+    # Sets up a graph and data
+    #       __1__
+    # __0__/
+    #      \__2__ __3__ __4__
+    #
+    in_features = 10
+    out_features = 5
+
+    edge_index = torch.tensor(([0, 1], [0, 2], [2, 3], [3, 4]))
+    num_nodes = 5
+    feat = torch.rand((num_nodes, in_features))
+    out = torch.rand((num_nodes, out_features))
+    batch = ((feat, edge_index), out)
+
+    # Sets up data and model
+    model = haffso.nn.network.GCN(in_features, out_features)
+
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 def test_vgae():
 
     ### Tests Variational Graph Auto-Encoder ###
@@ -610,6 +649,7 @@ def test_fourier():
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
+    test_gcn()
     test_vgae()
     test_cnn_block()
     test_cnn_net()
