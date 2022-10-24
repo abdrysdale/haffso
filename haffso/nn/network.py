@@ -106,10 +106,12 @@ class VGAE(torch.nn.Module):
                 or decoder ('decode'). Defaults to 'auto'.
         """
         super().__init__()
-        self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, act=F.relu)
-        self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, act=None)
-        self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, act=None)
-        self.dc = InnerProductDecoder(dropout, act=None)
+        self.gc1 = GCN(
+            input_feat_dim, hidden_dim1, dropout, activation=torch.nn.functional.relu
+        )
+        self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
+        self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
+        self.dc = InnerProductDecoder(dropout, activation=None)
 
         self.mode = mode
 
@@ -144,13 +146,13 @@ class VGAE(torch.nn.Module):
 class InnerProductDecoder(torch.nn.Module):
     """Decoder for using inner product for prediction."""
 
-    def __init__(self, dropout, act=None):
+    def __init__(self, dropout, activation=None):
         """Inner Product Decoder
 
         Args:
             dropout (float) : Dropout probability between 0 and 1.
-            act (function, optional) : Activation function. If None, no activation function is
-                used. Defaults to None.
+            activation (function, optional) : Activation function. If None, no activation function
+                is used. Defaults to None.
         """
         super().__init__()
         self.dropout = dropout
