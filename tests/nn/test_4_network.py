@@ -64,6 +64,7 @@ def test_vgae():
     daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
     weight_col = "Length (cm)"
     mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "Z", "R", "C"]
+    num_features = len(mesh_cols)
 
     # Data
     batch = haffso.nn.dataset.GraphData(
@@ -81,7 +82,13 @@ def test_vgae():
     )
 
     # Model
-    model = haffso.nn.network.VGAE(len(mesh_cols), len(mesh_cols) // 2, len(mesh_cols))
+    model = haffso.nn.network.VGAE(
+        num_features,
+        num_features // 2,
+        num_features,
+        dropout=0,
+        mode="auto",
+    )
 
     # Loss
     def _loss(outputs, data):
