@@ -49,7 +49,7 @@ class GCN(torch.nn.Module):
 
         self.in_features = in_features
         self.out_features = out_features
-        self.act = lambda x: x if activation is None else activation
+        self.act = activation if activation is not None else lambda x: x
         self.dropout = dropout
         self.weight = torch.nn.parameter.Parameter(
             torch.FloatTensor(in_features, out_features)
