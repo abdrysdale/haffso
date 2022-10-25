@@ -97,7 +97,7 @@ def test_vgae():
 
         n_nodes = adj.shape[0]
 
-        cost = norm * torch.functional.binary_cross_entropy_with_logits(dc_z, feat)
+        cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, feat)
 
         KLD = (
             -0.5
