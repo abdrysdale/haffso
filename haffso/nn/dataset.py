@@ -220,7 +220,9 @@ class GraphData(RawData):
 
             # Feature matrix
             feat_mat = torch.tensor(
-                d["mesh"].drop(self.weight_col, axis=1).to_numpy(),
+                d["mesh"]
+                .drop(columns=[self.weight_col, self.index_col, *self.daughter_cols])
+                .to_numpy(),
                 dtype=torch.float,
             )
 
