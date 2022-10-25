@@ -596,7 +596,7 @@ format-nongpl = ["fqdn", "idna", "isoduration", "jsonpointer (>1.13)", "rfc3339-
 
 [[package]]
 name = "jupyter-client"
-version = "7.4.3"
+version = "7.4.4"
 description = "Jupyter protocol implementation and client libraries"
 category = "main"
 optional = false
@@ -1697,7 +1697,7 @@ python-versions = ">=3.7"
 
 [[package]]
 name = "torch"
-version = "1.13.0.dev20220930+cu117"
+version = "1.14.0.dev20221012+cu117"
 description = "Tensors and Dynamic neural networks in Python with strong GPU acceleration"
 category = "main"
 optional = false
@@ -1828,7 +1828,7 @@ test = ["pytest", "pytest-cov"]
 [metadata]
 lock-version = "1.1"
 python-versions = ">=3.10.0, <3.12"
-content-hash = "cdaff56eedc73c19e5fcae1a2e6a868aa9a3750d73cf0e547e1887330b05f19f"
+content-hash = "f13f6d11d577b42c8d01c02a3d23e0fd181fafe2821590bc32ec732267f6d2ba"
 
 [metadata.files]
 alabaster = [
@@ -2252,8 +2252,8 @@ jsonschema = [
     {file = "jsonschema-4.16.0.tar.gz", hash = "sha256:165059f076eff6971bae5b742fc029a7b4ef3f9bcf04c14e4776a7605de14b23"},
 ]
 jupyter-client = [
-    {file = "jupyter_client-7.4.3-py3-none-any.whl", hash = "sha256:8845e3f5a339734b1ecc21d2100638aa1c7a145e356a31845f155cda5b624b1c"},
-    {file = "jupyter_client-7.4.3.tar.gz", hash = "sha256:4fa2514cdb54dd9fbdcf7d7e4c5c3c8a973028168a8b4fc097b6aef625be13b0"},
+    {file = "jupyter_client-7.4.4-py3-none-any.whl", hash = "sha256:1c1d418ef32a45a1fae0b243e6f01cc9bf65fa8ddbd491a034b9ba6ac6502951"},
+    {file = "jupyter_client-7.4.4.tar.gz", hash = "sha256:5616db609ac720422e6a4b893d6572b8d655ff41e058367f4459a0d2c0726832"},
 ]
 jupyter-core = [
     {file = "jupyter_core-4.11.2-py3-none-any.whl", hash = "sha256:3815e80ec5272c0c19aad087a0d2775df2852cfca8f5a17069e99c9350cecff8"},
@@ -3135,15 +3135,15 @@ tomli = [
     {file = "tomli-2.0.1.tar.gz", hash = "sha256:de526c12914f0c550d15924c62d72abc48d6fe7364aa87328337a31007fe8a4f"},
 ]
 torch = [
-    {file = "torch-1.13.0.dev20220930+cu117-cp310-cp310-linux_x86_64.whl", hash = "sha256:7fec4fe27c231228038bdb79525de0337993771844da956690e105f22a569a6c"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp310-cp310-win_amd64.whl", hash = "sha256:46ac91ff8e4dc65f3a75ec12604f486711b146fb6f495aa6524c4feea48fad0c"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp311-cp311-linux_x86_64.whl", hash = "sha256:673acc6f134d3139a1c61e6ad3a528686ece3553ddcc2b89196dcbadce625e43"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp37-cp37m-linux_x86_64.whl", hash = "sha256:ac816ace2c02cacba73e401ab14c07f7c80543dbfc78e8b32eb9be901cba2567"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp37-cp37m-win_amd64.whl", hash = "sha256:95f80b07c7ad7e6ac3242b4b27ed268a245c6d81e379a570c562410e87004ec6"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp38-cp38-linux_x86_64.whl", hash = "sha256:3f874b4c8ca48800bb334fbf79e85a14d9fcc1a01f44077dafa335bebe08d98b"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp38-cp38-win_amd64.whl", hash = "sha256:3eefd3a679801634b00220440196c893ce3645b48fcbf3da8c41e3eb2789a188"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp39-cp39-linux_x86_64.whl", hash = "sha256:44452c23663d206681b224579b738de9bc6aaa48ff265a9d7a920dbff0ec23c9"},
-    {file = "torch-1.13.0.dev20220930+cu117-cp39-cp39-win_amd64.whl", hash = "sha256:cd29e86c589e9c375df5093462286fb5dc3a371a0e73e1787f95bf10f6ed205c"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp310-cp310-linux_x86_64.whl", hash = "sha256:8e7957743e00bc5a8c855668522f7c44698b6d72e70042eb419fec11224f1dc7"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp310-cp310-win_amd64.whl", hash = "sha256:93e39961ceda6cdf2d19b487cf356f89863fce2fde9c7833e230c1d6bb7c17e1"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp311-cp311-linux_x86_64.whl", hash = "sha256:f49804be3c47b02a3ca8ce170ddf83e14f3110a9ae9898f4e8e5d5b09fdc4ff3"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp37-cp37m-linux_x86_64.whl", hash = "sha256:574684ace7c2fabee6910edfc2ae877ae032beca3b61b9507131dfaaadfdd9ce"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp37-cp37m-win_amd64.whl", hash = "sha256:8d6ff7f84438f9ebb2df730b36d4b051b2e0874e6c554f41735c4e784f77a7e6"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp38-cp38-linux_x86_64.whl", hash = "sha256:dbefa5b02bfcc175b671609c23de2c528ef2611a3966b3eed13df0f9691cf796"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp38-cp38-win_amd64.whl", hash = "sha256:80bc5aab13e55bea3aa9d065fde0c50bf2aad18b855ea82e5b30ff54ce72081c"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp39-cp39-linux_x86_64.whl", hash = "sha256:5fbb5a010053f6227cad21bc1fca2dd8c9e685241671a6bb6b3ad54c93e03f24"},
+    {file = "torch-1.14.0.dev20221012+cu117-cp39-cp39-win_amd64.whl", hash = "sha256:780e909c754bc0c1dec4f5bcf3b1f75d3f1381841cb5937a8c3c681ea09949a6"},
 ]
 tornado = [
     {file = "tornado-6.2-cp37-abi3-macosx_10_9_universal2.whl", hash = "sha256:20f638fd8cc85f3cbae3c732326e96addff0a15e22d80f049e00121651e82e72"},
