@@ -226,6 +226,13 @@ class GraphData(RawData):
                 dtype=torch.float,
             )
 
+            # Pads with inlet feature (if needed)
+            if feat_mat.shape[0] == adj_norm.shape[0] - 1:
+                feat_mat = torch.cat(
+                    (torch.zeros((1, feat_mat.shape[1])), feat_mat),
+                    dim=0,
+                )
+
             # Checks if too many patients are being stored in RAM
             if len(self.prev_output) >= self.patients_in_RAM:
                 self.prev_output.pop(0)
