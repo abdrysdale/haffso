@@ -259,7 +259,7 @@ class GraphData(RawData):
             num_patients = len(self)
         inputs = torch.zeros((num_patients, self[0][1].shape[0], self[0][1].shape[1]))
         for i, data in enumerate(self):
-            inputs[i, :, :] = data[1]
+            inputs[i, :, :] = data[0]
         self.target_mids = torch.mean(inputs, dim=0)
         self.target_ranges = torch.std(inputs, dim=0)
         return self.target_mids, self.target_ranges
