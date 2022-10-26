@@ -92,8 +92,14 @@ class WMSELoss_a0bias(torch.nn.MSELoss):
 
 def VGAELoss(outputs, data):
     """Implements the variation auto-encoder loss function"""
-    dc_z, mu, logvar = outputs
+
+    # Unpacks data
+    dc_z, mu, logvar, (mean, var) = outputs
     feat, adj = data
+
+    # Normalises
+    feat -= mean
+    feat[var != 0] /= var[var != 0]
 
     norm = (
         adj.shape[0]

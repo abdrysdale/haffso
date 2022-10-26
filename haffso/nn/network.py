@@ -102,7 +102,6 @@ class VGAE(torch.nn.Module):
         hidden_dim2,
         dropout=0,
         mode="auto",
-        batch_norm=True,
         **kwargs,
     ):
         """Variational Graph Auto-Encoder
@@ -126,32 +125,7 @@ class VGAE(torch.nn.Module):
 
         self.mode = mode
 
-        self.mid = kwargs.get("mid", 0)
-        self.range = kwargs.get("range", 1)
-
-        # Batch normalisation
-        if batch_norm:
-            self.batch_norm = torch.nn.BatchNorm1d(input_feat_dim)
-        else:
-
-            # Checks mids and ranges are the correct format
-            if isinstance(self.mid, tuple) or isinstance(self.mid, list):
-                self.mid = torch.tensor(self.mid).float().to(device)
-            if isinstance(self.range, tuple) or isinstance(self.range, list):
-                self.range = torch.tensor(self.range).float().to(device)
-
-            # Checks for dividing by zero errors
-            if not isinstance(self.range, int) and not isinstance(self.range, float):
-                self.range[self.range == 0] = 1
-
-            self.batch_norm = self._scale_input
-
-    def _scale_input(self, x):
-        """Scales the input
-
-        x_scaled = (x - mid) / range
-        """
-        return (x - self.mid) / self.range
+        self.batch_norm = torch.nn.BatchNorm1d(input_feat_dim)
 
     def encode(self, x, adj):
         hidden1 = self.gc1(x, adj)
@@ -179,7 +153,12 @@ class VGAE(torch.nn.Module):
             return mu, logvar
 
         z = self.reparameterize(mu, logvar)
-        return self.dc(z), mu, logvar
+        return (
+            self.dc(z),
+            mu,
+            logvar,
+            (self.batch_norm.running_mean, self.batch_norm.running_var),
+        )
 
 
 class InnerProductDecoder(torch.nn.Module):
