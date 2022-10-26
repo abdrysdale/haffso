@@ -772,7 +772,9 @@ def get_key(name):
 
 
 @hydra.main(
-    version_base=None, config_path="../../config", config_name="adan56_mesh_autoencoder"
+    version_base=None,
+    config_path="../../config",
+    config_name="adan56_mesh_variational_graph_auto_encoder",
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
