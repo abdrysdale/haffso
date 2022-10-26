@@ -21,11 +21,10 @@ def main():
 
     logger.info(
         "General stats:\n"
-        f"Device query: {os.system('__nvcc_device_query')}\n"
         f"Pytorch version: {torch.__version__}\n"
-        f"Torch built against cuda version {torch.version.cuda}\n"
-        f"Cuda available? {torch.cuda.is_available()}\n"
-        f"Cuda initialised? {torch.cuda.is_initialized()}\n"
+        f"Torch built against CUDA version {torch.version.cuda}\n"
+        f"CUDA available? {torch.cuda.is_available()}\n"
+        f"CUDA initialised? {torch.cuda.is_initialized()}\n"
     )
     if torch.cuda.is_available():
         device = torch.cuda.current_device()
@@ -34,6 +33,12 @@ def main():
             f"Current device: {device} ({torch.cuda.get_device_name(device)})\n"
             f"Number of devices: {torch.cuda.device_count()}\n"
             f"Device properties: {torch.cuda.get_device_properties(device)}\n"
+        )
+    else:
+        logger.info(
+            "CUDA doesn't seem to be available on the container.\n"
+            "If you think it should be, try running the following command on the host system:\n"
+            "__nvcc_device_query\n"
         )
 
     return True
