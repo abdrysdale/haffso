@@ -88,6 +88,10 @@ class GCN(torch.nn.Module):
         return str(self)
 
 
+def VGAEWrapper(layer_list, *args, **kwargs):
+    return VGAE(*layer_list, *args, **kwargs)
+
+
 class VGAE(torch.nn.Module):
     """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#"""
 

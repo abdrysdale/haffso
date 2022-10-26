@@ -72,11 +72,13 @@ class Trainer:
                 "PointwisePresData": haffso.nn.dataset.PointwisePresData,
                 "AutoEncoderDataset": haffso.nn.dataset.AutoEncoderDataset,
                 "PointwiseMetaEncoderData": haffso.nn.dataset.PointwiseMetaEncoderData,
+                "GraphData": haffso.nn.dataset.GraphData,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
             optim_dict = {
                 "adam": torch.optim.Adam,
+                "adamW": torch.optim.AdamW,
             }
         self.optim_dict = optim_dict
         if criterion_dict is None:
@@ -85,6 +87,7 @@ class Trainer:
                 "wmse": haffso.nn.loss.WMSELoss,
                 "wmse_exp": haffso.nn.loss.WMSELoss_exp,
                 "wmse_a0bias": haffso.nn.loss.WMSELoss_a0bias,
+                "vgae_loss": haffso.nn.loss.VGAELoss,
             }
         self.criterion_dict = criterion_dict
         if nn_dict is None:
@@ -94,6 +97,7 @@ class Trainer:
                 "AutoEncoderFC": haffso.nn.network.AutoEncoderFC,
                 "MetaNet": haffso.nn.network.MetaNet,
                 "CNN1DAutoEncoder": haffso.nn.network.CNN1DAutoEncoderWrapper,
+                "VGAE": haffso.nn.network.VGAEWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
