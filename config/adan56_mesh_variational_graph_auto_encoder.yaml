@@ -8,7 +8,7 @@ defaults:
   - _self_
 
 file:
-  name: "adan56_mesh_autoencoder_test"
+  name: "adan56_mesh_vgae_test"
   save_dir: "/app/data/models/${file.name}"
   database: "/app/data/models/${file.name}.sqlite3"
   pickle_model: ???

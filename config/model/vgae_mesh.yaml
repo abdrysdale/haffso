@@ -5,7 +5,7 @@ defaults:
 model:
   class_name: "VGAE"
   layers:
-    3
+    - 3
   activation: "ReLU"
   dropout: 0
 
