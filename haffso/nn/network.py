@@ -88,8 +88,9 @@ class GCN(torch.nn.Module):
         return str(self)
 
 
-def VGAEWrapper(layer_list, *args, **kwargs):
-    return VGAE(*layer_list, *args, **kwargs)
+def VGAEWrapper(**layer_dict):
+    layers = layer_dict.pop("layers")
+    return VGAE(*layers, **layer_dict)
 
 
 class VGAE(torch.nn.Module):
