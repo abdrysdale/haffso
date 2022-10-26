@@ -74,12 +74,6 @@ def test_vgae():
         weight_col=weight_col,
         mesh_cols=mesh_cols,
     )[0]
-    _, adj = batch
-    norm = (
-        adj.shape[0]
-        * adj.shape[0]
-        / float((adj.shape[0] * adj.shape[0] - adj.sum()) * 2)
-    )
 
     # Model
     model = haffso.nn.network.VGAE(
@@ -90,30 +84,13 @@ def test_vgae():
         mode="auto",
     )
 
-    # Loss
-    def _loss(outputs, data):
-        dc_z, mu, logvar = outputs
-        feat, adj = data
-
-        n_nodes = adj.shape[0]
-
-        cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, feat)
-
-        KLD = (
-            -0.5
-            / n_nodes
-            * torch.mean(torch.sum(1 + 2 * logvar - mu.pow(2) - logvar.exp().pow(2), 1))
-        )
-
-        return cost + KLD
-
     # Optimiser
     optim = torch.optim.Adam(model.parameters(), lr=0.01)
 
     # Tiny test
     test = ttt.TinyTorchTest(
         model,
-        _loss,
+        haffso.nn.loss.VGAELoss,
         optim,
         batch,
         device="cpu",
