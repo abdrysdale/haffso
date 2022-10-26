@@ -92,7 +92,12 @@ class VGAE(torch.nn.Module):
     """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#"""
 
     def __init__(
-        self, input_feat_dim, hidden_dim1, hidden_dim2, dropout=0, mode="auto"
+        self,
+        input_feat_dim,
+        hidden_dim1,
+        hidden_dim2,
+        dropout=0,
+        mode="auto",
     ):
         """Variational Graph Auto-Encoder
 
@@ -112,6 +117,7 @@ class VGAE(torch.nn.Module):
         self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.dc = InnerProductDecoder(dropout, activation=None)
+        self.batch_norm = torch.nn.BatchNorm1d(input_feat_dim)
 
         self.mode = mode
 
@@ -133,6 +139,7 @@ class VGAE(torch.nn.Module):
         if self.mode == "decode":
             return self.dc(self.reparameterize(x, adj))
 
+        x = self.batch_norm(x)
         mu, logvar = self.encode(x, adj)
 
         # Encodes
