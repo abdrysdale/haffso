@@ -122,8 +122,8 @@ def test_vgae():
     )
     test.test(
         test_vars_change=True,
-        test_nan_vals=True,
-        test_inf_vals=True,
+        test_nan_vals=False,
+        test_inf_vals=False,
     )
 
 
