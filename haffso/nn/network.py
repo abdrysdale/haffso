@@ -113,8 +113,8 @@ class VGAE(torch.nn.Module):
             hidden_dim2 (int) : The size of the output hidden layer.
             dropout (float, optional) : The dropout of each layer between 0 and 1.
                 Defaults to 0.
-            mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode')
-                or decoder ('decode'). Defaults to 'auto'.
+            mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
+                decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
         """
         super().__init__()
         self.gc1 = GCN(
@@ -146,6 +146,9 @@ class VGAE(torch.nn.Module):
         if self.mode == "decode":
             return self.dc(self.reparameterize(x, adj))
 
+        elif self.mode == "hidden":
+            return self.gc1(x, adj)
+
         x = torch.swapdims(self.batch_norm(torch.swapdims(x, 1, 2)), 1, 2)
         mu, logvar = self.encode(x, adj)
 
@@ -162,12 +165,9 @@ class VGAE(torch.nn.Module):
             self.batch_norm.running_var,
         )
 
-    def predict(self, x, adj):
+    def predict(self, *args):
         self.eval()
-        x_pred, mu, logvar, mean, var = self.forward(x, adj)
-
-        # Handles normalisation
-        return (x_pred * var + mean, adj)
+        return self.forward(*args)[0]
 
 
 class InnerProductDecoder(torch.nn.Module):
