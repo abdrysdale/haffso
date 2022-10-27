@@ -90,6 +90,10 @@ class WMSELoss_a0bias(torch.nn.MSELoss):
         return self.mse_loss(inputs * self.weights, targets * self.weights)
 
 
+def VGAELossWrapper():
+    return VGAELoss
+
+
 def VGAELoss(outputs, data):
     """Implements the variation auto-encoder loss function"""
 

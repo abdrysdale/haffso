@@ -16,6 +16,9 @@ file:
 data:
   num_patients: 10
 
+train:
+  criterion: vgae_loss
+
 hydra:
   job:
     chdir: true
