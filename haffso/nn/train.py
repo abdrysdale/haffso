@@ -329,6 +329,7 @@ class Trainer:
             optim=self.optim,
             loss_path=self.cfg.file.running_loss_path,
             supervised=self.cfg.data.get("supervised", True),
+            optim_kwargs=self.cfg.train.get("optim_kwargs", dict()),
         )
         end_time = time.time()
         self.cfg.train.train_time = end_time - start_time + prev_train_time
@@ -616,6 +617,7 @@ def train_model(
     optim = kwargs.get("optim", torch.optim.AdamW)
     loss_path = kwargs.get("loss_path", "loss.csv")
     supervised = kwargs.get("supervised", True)
+    optim_kwargs = kwargs.get("optim_kwargs", dict())
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -625,7 +627,7 @@ def train_model(
     model = model.to(device)
 
     # Initialises optimiser
-    optimiser = optim(model.parameters(), lr=learning_rate)
+    optimiser = optim(model.parameters(), lr=learning_rate, **optim_kwargs)
 
     # Sets up running loss file
     loss_file = open(loss_path, "a", encoding="utf-8")
