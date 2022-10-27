@@ -36,4 +36,4 @@ file.name=adan56_mesh_autoencoder \
 data.path="/data/VPD_ADAN56" \
 model.layers.encoded_size=0.5,0.9 \
 train.learning_rate=1e-3,1e-6,1e-9,1e-12 \
-train.epochs=1000
+train.epochs=30000

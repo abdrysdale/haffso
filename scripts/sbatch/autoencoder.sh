@@ -11,7 +11,7 @@
 # Number of task
 #SBATCH --ntasks=1
 # Number of CPUs per task
-#SBATCH --cpus-per-task=16
+#SBATCH --cpus-per-task=8
 # Number of GPUs per task
 #SBATCH --gres=gpu:0
 # Account name
@@ -34,9 +34,9 @@ model=autoencoder_pres \
 train=hpc \
 file.name=bif4_pres_autoencoder \
 data.path="/data/VPD_bifurcation" \
-data.dset_kwargs.index="params" \
-model.layers.depth=1,2 \
-model.layers.encoded_size=2,3 \
-train.learning_rate=1e-3,1e-6,1e-9,1e-12 \
+data.dset_kwargs.index="inflow" \
+model.layers.depth=1,2,3,4 \
+model.layers.encoded_size=6,11 \
+train.learning_rate=1e-3 \
 train.epochs=10000 \
 train.criterion=mse
