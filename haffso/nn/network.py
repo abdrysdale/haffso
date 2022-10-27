@@ -158,12 +158,13 @@ class VGAE(torch.nn.Module):
             self.dc(z),
             mu,
             logvar,
-            (self.batch_norm.running_mean, self.batch_norm.running_var),
+            self.batch_norm.running_mean,
+            self.batch_norm.running_var,
         )
 
     def predict(self, x, adj):
         self.eval()
-        x_pred, mu, logvar, (mean, var) = self.forward(x, adj)
+        x_pred, mu, logvar, mean, var = self.forward(x, adj)
 
         # Handles normalisation
         return (x_pred * var + mean, adj)

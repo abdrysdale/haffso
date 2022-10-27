@@ -94,7 +94,7 @@ def VGAELoss(outputs, data):
     """Implements the variation auto-encoder loss function"""
 
     # Unpacks data
-    dc_z, mu, logvar, (mean, var) = outputs
+    dc_z, mu, logvar, mean, var = outputs
     feat, adj = data
 
     # Normalises
