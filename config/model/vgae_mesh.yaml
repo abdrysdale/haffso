@@ -1,0 +1,13 @@
+# @package _global_
+defaults:
+  - _self_
+
+model:
+  class_name: "VGAE"
+  layers:
+    - 3
+  activation: "ReLU"
+  dropout: 0
+
+file:
+  pickle_model: false

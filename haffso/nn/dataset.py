@@ -9,7 +9,7 @@ import copy
 
 # Module imports
 import numpy as np
-import scipy
+import scipy as sp
 import pandas as pd
 import networkx as nx
 import torch
@@ -52,6 +52,7 @@ class RawData(torch.utils.data.Dataset):
         soln_fields=["P", "t"],
         flat_params=True,
         patients_in_RAM=None,
+        **kwargs,
     ):
         """Returns the raw data
 
@@ -130,7 +131,7 @@ class RawData(torch.utils.data.Dataset):
                 self.prev_output.pop(0)
                 self.prev_output_idx.discard(idx)
                 self.prev_output_idx_map -= 1
-                self.prev_output_idx_map[self.prev_p_idx_mapping < 0] = 0
+                self.prev_output_idx_map[self.prev_output_idx_map < 0] = 0
 
             # Adds patient to RAM
             self.prev_output.append(copy.deepcopy(rtn_dict))
@@ -142,6 +143,156 @@ class RawData(torch.utils.data.Dataset):
             rtn_dict = self.prev_output[self.prev_output_idx_map[idx]]
 
         return copy.deepcopy(rtn_dict)
+
+
+class GraphData(RawData):
+    """Returns the feature matrix and adjacency matrix for a vasculature mesh
+
+    All other arguments are passed to RawData
+
+    """
+
+    def __init__(
+        self,
+        *args,
+        index_col="Vessel",
+        daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
+        weight_col="Length (cm)",
+        **kwargs,
+    ):
+        """Feature matrix and distance matrix for a vasculature mesh
+
+        Args:
+            index_col (str, optional) : The index column name.
+                Defaults to "Vessel".
+            daughter_cols (list, optional) : The daughter column names.
+                Defaults to ["Daughter 1", "Daughter 2", "Daughter 3"].
+            weight_col (str, optional) : The weight column name.
+                Defaults to "Length (cm)".
+            patients_in_RAM (int, optional) : The number of patients to store in RAM.
+                If None, will store all.
+                Defaults to None.
+        """
+
+        # Adds required columns
+        if "mesh_cols" in list(kwargs.keys()):
+            if weight_col not in kwargs["mesh_cols"]:
+                kwargs["mesh_cols"].append(weight_col)
+            if index_col not in kwargs["mesh_cols"]:
+                kwargs["mesh_cols"].append(index_col)
+            for col in daughter_cols:
+                if col not in kwargs["mesh_cols"]:
+                    kwargs["mesh_cols"].append(col)
+
+        super().__init__(*args, **kwargs)
+
+        # Assigns attributes
+        self.index_col = index_col
+        self.daughter_cols = daughter_cols
+        self.weight_col = weight_col
+
+        # Stores data in RAM for the graph outputs
+        self.g_prev_output = []
+        self.g_prev_output_idx = set()
+        self.g_prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
+
+    def __getitem__(self, idx):
+
+        if idx not in self.g_prev_output_idx:
+
+            d = super().__getitem__(idx)
+            graph = haffso.graphs.graph_from_df(
+                d["mesh"],
+                index_col=self.index_col,
+                daughter_cols=self.daughter_cols,
+                weight_cols=self.weight_col,
+            )[self.weight_col]
+
+            # Adjacency and degree matrix
+            adj = nx.to_scipy_sparse_matrix(graph)
+            adj += sp.sparse.eye(adj.shape[0])
+            deg = np.array(adj.sum(1))
+
+            # Calculating D^(-1/2) A D^(-1/2)
+            # For now, uses dense matrix representation rather than sparse.
+            # Although a sparse representation seems like the clearer choice
+            # torch.sparse is currently in beta and moreover doesn't support torch.as_stridded
+            # which is essential to the torch.matmul method, torch.spmm can be used but this
+            # doesn't support batching.
+            # Moreover the sparse matrix backend (SparseCPU) doesn't support GPU.
+            # The options were as follows:
+            #   1) Use SpraseCPU backend without batched data and GPU.
+            #   2) Use CUDA backend with batched data but with out sparse matrix multiplication
+            # Option 2 seems like the better option for now.
+            deg_inv_sqrt = sp.sparse.diags(np.power(deg, -0.5).flatten())
+            adj_norm = torch.tensor(
+                adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).toarray(),
+                dtype=torch.float,
+            )
+
+            # Feature matrix
+            feat_mat = torch.tensor(
+                d["mesh"]
+                .drop(columns=[self.weight_col, self.index_col, *self.daughter_cols])
+                .to_numpy(),
+                dtype=torch.float,
+            )
+
+            # Pads with inlet feature (if needed)
+            if feat_mat.shape[0] == adj_norm.shape[0] - 1:
+                feat_mat = torch.cat(
+                    (torch.zeros((1, feat_mat.shape[1])), feat_mat),
+                    dim=0,
+                )
+
+            # Checks if too many patients are being stored in RAM
+            if len(self.g_prev_output) >= self.patients_in_RAM:
+                self.g_prev_output.pop(0)
+                self.g_prev_output_idx.discard(idx)
+                self.g_prev_output_idx_map -= 1
+                self.g_prev_output_idx_map[self.g_prev_output_idx_map < 0] = 0
+
+            # Adds patient to RAM
+            self.g_prev_output.append(copy.deepcopy((feat_mat, adj_norm)))
+            self.g_prev_output_idx.add(idx)
+            self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
+
+        else:
+            feat_mat, adj_norm = self.g_prev_output[self.g_prev_output_idx_map[idx]]
+
+        return feat_mat, adj_norm
+
+    def get_input_size(self):
+        """Returns the number of channels of the feature matrix"""
+        return self[0][0].shape[1]
+
+    def get_norm_input(self, num_patients=None):
+        if num_patients is None:
+            num_patients = len(self)
+        inputs = torch.zeros((num_patients, self[0][0].shape[0], self[0][0].shape[1]))
+        for i, data in enumerate(self):
+            inputs[i, :, :] = data[0]
+        self.target_mids = torch.mean(inputs, dim=0)
+        self.target_ranges = torch.std(inputs, dim=0)
+        return self.target_mids, self.target_ranges
+
+    def to_hdf5(self, path, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+        ignore_keys = {
+            "prev_output",
+            "prev_output_idx",
+            "prev_output_idx_map",
+            "g_prev_output",
+            "g_prev_output_idx",
+            "g_prev_output_idx_map",
+        }
+        if save_attrs is None:
+            save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
+        return to_hdf5(self, path, save_attrs=save_attrs)
 
 
 class DistanceMatrixMesh(RawData):
@@ -1407,6 +1558,8 @@ def to_hdf5(dset, filename, save_attrs=None):
         elif isinstance(data, type(None)):
             data = False
         elif isinstance(data, torch.Tensor):
+            if data.is_sparse:
+                data = data.dense()
             data = data.numpy()
         elif isinstance(data, list):
             data = [_format(d) for d in data]
@@ -1605,7 +1758,7 @@ def interpolate_image(image, new_dims):
 
     y_old = np.linspace(0, image.shape[0], num=image.shape[0])
     x_old = np.linspace(0, image.shape[1], num=image.shape[1])
-    f_int = scipy.interpolate.RectBivariateSpline(y_old, x_old, image)
+    f_int = sp.interpolate.RectBivariateSpline(y_old, x_old, image)
 
     y_new = np.linspace(0, image.shape[0], num=new_dims[0])
     x_new = np.linspace(0, image.shape[1], num=new_dims[1])
@@ -1649,3 +1802,14 @@ def _check_dims(tensor):
     if tensor.size()[0] != 1 or len(tensor.size()) <= 1:
         return tensor.unsqueeze(0)
     return tensor
+
+
+def sparse_mx_to_torch_sparse_tensor(sparse_mx):
+    """Convert a scipy sparse matrix to a torch sparse tensor."""
+    sparse_mx = sparse_mx.tocoo().astype(np.float32)
+    indices = torch.from_numpy(
+        np.vstack((sparse_mx.row, sparse_mx.col)).astype(np.int64)
+    )
+    values = torch.from_numpy(sparse_mx.data)
+    shape = torch.Size(sparse_mx.shape)
+    return torch.sparse.FloatTensor(indices, values, shape)

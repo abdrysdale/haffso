@@ -72,11 +72,13 @@ class Trainer:
                 "PointwisePresData": haffso.nn.dataset.PointwisePresData,
                 "AutoEncoderDataset": haffso.nn.dataset.AutoEncoderDataset,
                 "PointwiseMetaEncoderData": haffso.nn.dataset.PointwiseMetaEncoderData,
+                "GraphData": haffso.nn.dataset.GraphData,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
             optim_dict = {
                 "adam": torch.optim.Adam,
+                "adamW": torch.optim.AdamW,
             }
         self.optim_dict = optim_dict
         if criterion_dict is None:
@@ -85,6 +87,7 @@ class Trainer:
                 "wmse": haffso.nn.loss.WMSELoss,
                 "wmse_exp": haffso.nn.loss.WMSELoss_exp,
                 "wmse_a0bias": haffso.nn.loss.WMSELoss_a0bias,
+                "vgae_loss": haffso.nn.loss.VGAELossWrapper,
             }
         self.criterion_dict = criterion_dict
         if nn_dict is None:
@@ -94,6 +97,7 @@ class Trainer:
                 "AutoEncoderFC": haffso.nn.network.AutoEncoderFC,
                 "MetaNet": haffso.nn.network.MetaNet,
                 "CNN1DAutoEncoder": haffso.nn.network.CNN1DAutoEncoderWrapper,
+                "VGAE": haffso.nn.network.VGAEWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
@@ -324,6 +328,8 @@ class Trainer:
             tol=self.cfg.train.tolerance,
             optim=self.optim,
             loss_path=self.cfg.file.running_loss_path,
+            supervised=self.cfg.data.get("supervised", True),
+            optim_kwargs=self.cfg.train.get("optim_kwargs", dict()),
         )
         end_time = time.time()
         self.cfg.train.train_time = end_time - start_time + prev_train_time
@@ -358,7 +364,13 @@ class Trainer:
             )
 
             scores.append(
-                float(haffso.nn.evaluate.test_model(model.predict, dataloader_temp))
+                float(
+                    haffso.nn.evaluate.test_model(
+                        model.predict,
+                        dataloader_temp,
+                        supervised=self.cfg.data.get("supervised", True),
+                    )
+                )
             )
 
         # Updates the database with the model scores
@@ -604,6 +616,8 @@ def train_model(
     tol = kwargs.get("tol", 1e-4)
     optim = kwargs.get("optim", torch.optim.AdamW)
     loss_path = kwargs.get("loss_path", "loss.csv")
+    supervised = kwargs.get("supervised", True)
+    optim_kwargs = kwargs.get("optim_kwargs", dict())
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -613,7 +627,7 @@ def train_model(
     model = model.to(device)
 
     # Initialises optimiser
-    optimiser = optim(model.parameters(), lr=learning_rate)
+    optimiser = optim(model.parameters(), lr=learning_rate, **optim_kwargs)
 
     # Sets up running loss file
     loss_file = open(loss_path, "a", encoding="utf-8")
@@ -632,17 +646,26 @@ def train_model(
         position=process_no,
     )
     for epoch in t:
-        for batch, true_outputs in dataloader:
+        for data in dataloader:
 
             # Transfers to device (hopefully GPU)
+            if supervised:
+                batch, true_outputs = data
+
+                if isinstance(true_outputs, list):
+                    local_outputs = [b.float().to(device) for b in true_outputs]
+                else:
+                    local_outputs = true_outputs.float().to(device)
+            else:
+                batch = data
+
             if isinstance(batch, list):
                 local_batch = [b.float().to(device) for b in batch]
             else:
                 local_batch = batch.float().to(device)
-            if isinstance(true_outputs, list):
-                local_outputs = [b.float().to(device) for b in true_outputs]
-            else:
-                local_outputs = true_outputs.float().to(device)
+
+            if not supervised:
+                local_outputs = local_batch
 
             # Model computations
             optimiser.zero_grad()
@@ -650,10 +673,15 @@ def train_model(
                 output = model(*local_batch)
             else:
                 output = model(local_batch)
+
             loss = criterion(output, local_outputs)
             loss.backward()
             optimiser.step()
 
+            # This is really hacky but just extras the adj matrix from the variational graph
+            # auto-encoder
+            if not supervised:
+                local_outputs = local_outputs[1]
             running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
 
         # Displays loss
@@ -768,7 +796,9 @@ def get_key(name):
 
 
 @hydra.main(
-    version_base=None, config_path="../../config", config_name="adan56_mesh_autoencoder"
+    version_base=None,
+    config_path="../../config",
+    config_name="adan56_mesh_variational_graph_auto_encoder",
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""

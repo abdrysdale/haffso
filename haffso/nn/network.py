@@ -13,7 +13,6 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.utils.data
-from torch import nn
 import tqdm
 import h5py
 import toml
@@ -24,6 +23,173 @@ sys.path.append(BASE_DIR)
 import haffso
 
 logger = logging.getLogger(__name__)
+
+
+class GCN(torch.nn.Module):
+    """Simple GCN layer based off of https://arxiv.org/abs/1609.02907"""
+
+    def __init__(
+        self,
+        in_features,
+        out_features,
+        dropout=float(0),
+        activation=None,
+    ):
+        """Returns a GCN layer
+
+        Args:
+            in_features (int) : Number of input features.
+            out_features (int) : Number of output features.
+            dropout (float, optional) : Dropout value between 0 and 1. Defaults to 0.
+            activation (function, optional) : Activation function.
+                If None, no activation function is used.
+                Defaults to None.
+        """
+        super().__init__()
+
+        self.in_features = in_features
+        self.out_features = out_features
+        self.act = activation if activation is not None else lambda x: x
+        self.dropout = dropout
+        self.weight = torch.nn.parameter.Parameter(
+            torch.FloatTensor(in_features, out_features)
+        )
+        self.reset_parameters()
+
+    def reset_parameters(self):
+        torch.nn.init.xavier_uniform_(self.weight)
+
+    def forward(self, feat, adj):
+        """Forward pass of the graph convolutional network
+
+        .. math::
+                        H^{l + 1} =
+                                \sigma \big(
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        \tilde{A}
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        H^{(l)}
+                                        W^{(l)}
+                                \big)
+
+        Args:
+            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
+                with added self connections and D is the degree matrix of A.
+        """
+        feat = torch.nn.functional.dropout(feat, self.dropout, self.training)
+        support = torch.matmul(feat, self.weight)
+        return self.act(torch.matmul(adj, support))
+
+    def __str__(self):
+        return f"{self.__class__.__name__} ({self.in_features} -> {self.out_features})"
+
+    def __repr__(self):
+        return str(self)
+
+
+def VGAEWrapper(**layer_dict):
+    layers = layer_dict.pop("layers")
+    return VGAE(*layers, **layer_dict)
+
+
+class VGAE(torch.nn.Module):
+    """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#"""
+
+    def __init__(
+        self,
+        input_feat_dim,
+        hidden_dim1,
+        hidden_dim2,
+        dropout=0,
+        mode="auto",
+        **kwargs,
+    ):
+        """Variational Graph Auto-Encoder
+
+        Args:
+            input_feat_dim (int) : The number of input features.
+            hidden_dim1 (int) : The size of the first hidden layer.
+            hidden_dim2 (int) : The size of the output hidden layer.
+            dropout (float, optional) : The dropout of each layer between 0 and 1.
+                Defaults to 0.
+            mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
+                decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
+        """
+        super().__init__()
+        self.gc1 = GCN(
+            input_feat_dim, hidden_dim1, dropout, activation=torch.nn.functional.relu
+        )
+        self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
+        self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
+        self.dc = InnerProductDecoder(dropout, activation=None)
+
+        self.mode = mode
+
+        self.batch_norm = torch.nn.BatchNorm1d(input_feat_dim)
+
+    def encode(self, x, adj):
+        hidden1 = self.gc1(x, adj)
+        return self.gc2(hidden1, adj), self.gc3(hidden1, adj)
+
+    def reparameterize(self, mu, logvar):
+        if self.training:
+            std = torch.exp(logvar)
+            eps = torch.randn_like(std)
+            return eps.mul(std).add_(mu)
+        else:
+            return mu
+
+    def forward(self, x, adj):
+
+        # Decodes
+        if self.mode == "decode":
+            return self.dc(self.reparameterize(x, adj))
+
+        elif self.mode == "hidden":
+            return self.gc1(x, adj)
+
+        x = torch.swapdims(self.batch_norm(torch.swapdims(x, 1, 2)), 1, 2)
+        mu, logvar = self.encode(x, adj)
+
+        # Encodes
+        if self.mode == "encode":
+            return mu, logvar
+
+        z = self.reparameterize(mu, logvar)
+        return (
+            self.dc(z),
+            mu,
+            logvar,
+            self.batch_norm.running_mean,
+            self.batch_norm.running_var,
+        )
+
+    def predict(self, *args):
+        self.eval()
+        return self.forward(*args)[0]
+
+
+class InnerProductDecoder(torch.nn.Module):
+    """Decoder for using inner product for prediction."""
+
+    def __init__(self, dropout, activation=None):
+        """Inner Product Decoder
+
+        Args:
+            dropout (float) : Dropout probability between 0 and 1.
+            activation (function, optional) : Activation function.
+                If None, no activation function is used. Defaults to None.
+        """
+        super().__init__()
+        self.dropout = dropout
+        self.act = lambda x: x if activation is None else activation
+
+    def forward(self, z):
+        z = torch.nn.functional.dropout(z, self.dropout, training=self.training)
+        adj = self.act(torch.matmul(z, torch.transpose(z, -2, -1)))
+        return adj
+
 
 ## Defines a deep neural network block
 class DNN(torch.nn.Module):
@@ -94,7 +260,7 @@ class DNN(torch.nn.Module):
         return out
 
 
-class CNN1DBlock(nn.Module):
+class CNN1DBlock(torch.nn.Module):
     def __init__(
         self,
         in_channels,
@@ -158,7 +324,7 @@ class CNN1DBlock(nn.Module):
         return self.layers(data)
 
 
-class CNN1DNet(nn.Module):
+class CNN1DNet(torch.nn.Module):
     """Class for a 1D CNN network"""
 
     def __init__(
@@ -218,7 +384,7 @@ class CNN1DNet(nn.Module):
         return out[-1]
 
 
-class CNN1DEncoder(nn.Module):
+class CNN1DEncoder(torch.nn.Module):
     """1D CNN Encoder Network"""
 
     def __init__(
@@ -286,7 +452,7 @@ def CNN1DAutoEncoderWrapper(sep="__", **kwargs):
     return CNN1DAutoEncoder(**kwargs)
 
 
-class CNN1DAutoEncoder(nn.Module):
+class CNN1DAutoEncoder(torch.nn.Module):
     """Class for the 1D CNN auto-encoder"""
 
     def __init__(
@@ -482,7 +648,7 @@ class CNN1DAutoEncoder(nn.Module):
         return self.forward(data)
 
 
-class AutoEncoderFC(nn.Module):
+class AutoEncoderFC(torch.nn.Module):
     """Defines an auto-encoder class"""
 
     def __init__(self, layers, mode="auto", **kwargs):
@@ -517,7 +683,7 @@ class AutoEncoderFC(nn.Module):
         return self.forward(X)
 
 
-class MetaNet(nn.Module):
+class MetaNet(torch.nn.Module):
     """Joins multiple networks together"""
 
     def __init__(self, layers, **kwargs):
@@ -600,7 +766,7 @@ class MetaNet(nn.Module):
         return self.forward(*args)
 
 
-class TimeNet(nn.Module):
+class TimeNet(torch.nn.Module):
     """Defines the time series Feedforward neural network class"""
 
     def __init__(self, layers, **kwargs):

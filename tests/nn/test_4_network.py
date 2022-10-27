@@ -16,6 +16,95 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
+def test_gcn():
+
+    # Sets up a graph and data
+    #       __1__
+    # __0__/
+    #      \__2__ __3__ __4__
+    #
+    in_features = 10
+    out_features = 5
+    num_nodes = 5
+
+    adj = torch.rand((num_nodes, num_nodes))
+    feat = torch.rand((num_nodes, in_features))
+    out = torch.rand((num_nodes, out_features))
+    batch = ((feat, adj), out)
+
+    # Sets up data and model
+    model = haffso.nn.network.GCN(in_features, out_features)
+
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters())
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
+def test_vgae():
+
+    ### Tests Variational Graph Auto-Encoder ###
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    index_col = "Vessel"
+    daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
+    weight_col = "Length (cm)"
+    mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    num_features = len(mesh_cols)
+
+    # Data
+    data = haffso.nn.dataset.GraphData(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+    )
+    batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
+
+    # Model
+    model = haffso.nn.network.VGAE(
+        num_features,
+        num_features // 2,
+        num_features,
+        dropout=0,
+        mode="auto",
+    )
+
+    # Optimiser
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        haffso.nn.loss.VGAELoss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=False,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 def test_cnn_block():
 
     ###### TESTS 1D CNN BLOCK #####
@@ -562,6 +651,8 @@ def test_fourier():
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
+    test_gcn()
+    test_vgae()
     test_cnn_block()
     test_cnn_net()
     test_cnn_encoder()

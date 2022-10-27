@@ -88,3 +88,39 @@ class WMSELoss_a0bias(torch.nn.MSELoss):
             self.weights = torch.ones(N) * 0.5 / (N - 1)
             self.weights[0] = 0.5
         return self.mse_loss(inputs * self.weights, targets * self.weights)
+
+
+def VGAELossWrapper():
+    return VGAELoss
+
+
+def VGAELoss(outputs, data):
+    """Implements the variation auto-encoder loss function"""
+
+    # Unpacks data
+    dc_z, mu, logvar, mean, var = outputs
+    feat, adj = data
+
+    # Normalises
+    var_nz = var.clone().detach().requires_grad_(True) + torch.tensor(
+        var == 0, dtype=var.dtype
+    )
+    feat_norm = (feat - mean) / var_nz  # nz = non-zero
+
+    norm = (
+        adj.shape[-2]
+        * adj.shape[-2]
+        / float((adj.shape[-2] * adj.shape[-2] - adj.sum()) * 2)
+    )
+
+    n_nodes = adj.shape[-2]
+
+    cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, adj)
+
+    KLD = (
+        -0.5
+        / n_nodes
+        * torch.mean(torch.sum(1 + 2 * logvar - mu.pow(2) - logvar.exp().pow(2), 1))
+    )
+
+    return cost + KLD
