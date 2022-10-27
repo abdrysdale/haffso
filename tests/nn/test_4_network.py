@@ -63,7 +63,7 @@ def test_vgae():
     index_col = "Vessel"
     daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
     weight_col = "Length (cm)"
-    mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "Z", "R", "C"]
+    mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "R", "C"]
     num_features = len(mesh_cols)
 
     # Data

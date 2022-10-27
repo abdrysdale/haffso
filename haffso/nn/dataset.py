@@ -263,7 +263,7 @@ class GraphData(RawData):
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
-        return self[0][1].shape[1]
+        return self[0][0].shape[1]
 
     def get_norm_input(self, num_patients=None):
         if num_patients is None:

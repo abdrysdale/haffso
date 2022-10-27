@@ -146,7 +146,7 @@ class VGAE(torch.nn.Module):
         if self.mode == "decode":
             return self.dc(self.reparameterize(x, adj))
 
-        x = self.batch_norm(x)
+        x = torch.swapdims(self.batch_norm(torch.swapdims(x, 1, 2)), 1, 2)
         mu, logvar = self.encode(x, adj)
 
         # Encodes
