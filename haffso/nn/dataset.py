@@ -190,7 +190,7 @@ class GraphData(RawData):
         self.daughter_cols = daughter_cols
         self.weight_col = weight_col
 
-        # Stores data in RAM for the Graph outputs
+        # Stores data in RAM for the graph outputs
         self.g_prev_output = []
         self.g_prev_output_idx = set()
         self.g_prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
@@ -208,7 +208,7 @@ class GraphData(RawData):
             )[self.weight_col]
 
             # Adjacency and degree matrix
-            adj = nx.adjacency_matrix(graph)
+            adj = nx.to_scipy_sparse_matrix(graph)
             adj += sp.sparse.eye(adj.shape[0])
             deg = np.array(adj.sum(1))
 
