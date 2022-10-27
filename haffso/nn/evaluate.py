@@ -345,8 +345,10 @@ def test_model_raw(
             else:
                 local_batch = batch.float().to(device)
 
+            # This is really hacky but just extracts the adj matrix from the variational graph
+            # auto-encoder
             if not supervised:
-                local_outputs = local_batch
+                local_outputs = local_batch[1]
 
             # Gets the prediction
             if isinstance(local_batch, (list, tuple)):
@@ -355,11 +357,6 @@ def test_model_raw(
                 outputs = model(local_batch)
 
             loss = criterion(outputs, local_outputs)
-
-            # This is really hacky but just extras the adj matrix from the variational graph
-            # auto-encoder
-            if not supervised:
-                local_outputs = local_outputs[1]
 
             scores[i] = np.abs(loss.item() / local_outputs.mean().cpu())
 
