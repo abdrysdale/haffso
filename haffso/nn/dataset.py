@@ -246,13 +246,6 @@ class GraphData(RawData):
             self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
 
         else:
-            print(
-                "Prev output len (should be 2): "
-                f"{len(self.g_prev_output[self.g_prev_output_idx_map[idx]])}\n"
-                f"idx:\t{idx}\n"
-                f"idx map:\t{self.g_prev_output_idx_map}\n"
-                f"contents:\n{self.g_prev_output[self.g_prev_output_idx_map[idx]]}\n"
-            )
             feat_mat, adj_norm = self.g_prev_output[self.g_prev_output_idx_map[idx]]
 
         return feat_mat, adj_norm
@@ -280,7 +273,8 @@ class GraphData(RawData):
         ignore_keys = {
             "prev_output",
             "prev_output_idx",
-            "prev_output_idx_map" "g_prev_output",
+            "prev_output_idx_map",
+            "g_prev_output",
             "g_prev_output_idx",
             "g_prev_output_idx_map",
         }
@@ -1552,6 +1546,8 @@ def to_hdf5(dset, filename, save_attrs=None):
         elif isinstance(data, type(None)):
             data = False
         elif isinstance(data, torch.Tensor):
+            if data.is_sparse:
+                data = data.dense()
             data = data.numpy()
         elif isinstance(data, list):
             data = [_format(d) for d in data]
