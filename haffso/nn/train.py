@@ -328,6 +328,7 @@ class Trainer:
             tol=self.cfg.train.tolerance,
             optim=self.optim,
             loss_path=self.cfg.file.running_loss_path,
+            supervised=self.cfg.data.get("supervised", True),
         )
         end_time = time.time()
         self.cfg.train.train_time = end_time - start_time + prev_train_time
@@ -608,6 +609,7 @@ def train_model(
     tol = kwargs.get("tol", 1e-4)
     optim = kwargs.get("optim", torch.optim.AdamW)
     loss_path = kwargs.get("loss_path", "loss.csv")
+    supervised = kwargs.get("supervised", True)
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -636,17 +638,23 @@ def train_model(
         position=process_no,
     )
     for epoch in t:
-        for batch, true_outputs in dataloader:
+        for data in dataloader:
+
+            if supervised:
+                batch, true_outputs = data
+
+                if isinstance(true_outputs, list):
+                    local_outputs = [b.float().to(device) for b in true_outputs]
+                else:
+                    local_outputs = true_outputs.float().to(device)
+            else:
+                batch = data
 
             # Transfers to device (hopefully GPU)
             if isinstance(batch, list):
                 local_batch = [b.float().to(device) for b in batch]
             else:
                 local_batch = batch.float().to(device)
-            if isinstance(true_outputs, list):
-                local_outputs = [b.float().to(device) for b in true_outputs]
-            else:
-                local_outputs = true_outputs.float().to(device)
 
             # Model computations
             optimiser.zero_grad()
@@ -654,7 +662,11 @@ def train_model(
                 output = model(*local_batch)
             else:
                 output = model(local_batch)
-            loss = criterion(output, local_outputs)
+
+            if supervised:
+                loss = criterion(output, local_outputs)
+            else:
+                loss = criterion(output, local_batch)
             loss.backward()
             optimiser.step()
 
