@@ -52,6 +52,7 @@ class RawData(torch.utils.data.Dataset):
         soln_fields=["P", "t"],
         flat_params=True,
         patients_in_RAM=None,
+        **kwargs,
     ):
         """Returns the raw data
 
