@@ -656,6 +656,9 @@ def train_model(
             else:
                 local_batch = batch.float().to(device)
 
+            if not supervised:
+                local_outputs = local_batch
+
             # Model computations
             optimiser.zero_grad()
             if isinstance(batch, list):
@@ -663,13 +666,14 @@ def train_model(
             else:
                 output = model(local_batch)
 
-            if supervised:
-                loss = criterion(output, local_outputs)
-            else:
-                loss = criterion(output, local_batch)
+            loss = criterion(output, local_outputs)
             loss.backward()
             optimiser.step()
 
+            # This is really hacky but just extras the adj matrix from the variational graph
+            # auto-encoder
+            if not supervised:
+                local_outputs = local_outputs[1]
             running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
 
         # Displays loss
