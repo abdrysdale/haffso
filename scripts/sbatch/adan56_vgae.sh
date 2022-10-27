@@ -14,7 +14,7 @@
 #SBATCH --cpus-per-task=8
 # Number of GPUs per task
 #SBATCH --gres=gpu:0
-# Account name
+# Account name 
 #SBATCH --account=scw1706
 # Parition
 #SBATCH --partition=s_gpu_eng
@@ -26,16 +26,18 @@
 
 # Loads modules
 module load singularity/3.8.5
+module load CUDA/11.7
 
 srun singularity exec --bind "$(pwd)":/app --bind "$(pwd)/data":/data haffso.sif \
 python3 haffso/nn/train.py -m hydra.verbose=true \
 data=adan56_vgae \
+data.num_patients=1000 \
 model=vgae_mesh \
 train=hpc \
 file.name=adan56_mesh_vgae \
 data.path="/data/VPD_ADAN56" \
-model.layers=3,1 \
-model.dropout=0,0.1 \
+model.layers=[3],[1] \
+model.dropout=0.0,0.1 \
 train.learning_rate=1e-3,1e-6 \
 train.optim_kwargs.weight_decay=1e-2,1e-3 \
 train.epochs=1000
