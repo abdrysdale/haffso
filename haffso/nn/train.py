@@ -363,7 +363,13 @@ class Trainer:
             )
 
             scores.append(
-                float(haffso.nn.evaluate.test_model(model.predict, dataloader_temp))
+                float(
+                    haffso.nn.evaluate.test_model(
+                        model.predict,
+                        dataloader_temp,
+                        supervised=self.cfg.data.get("supervised", True),
+                    )
+                )
             )
 
         # Updates the database with the model scores
@@ -640,6 +646,7 @@ def train_model(
     for epoch in t:
         for data in dataloader:
 
+            # Transfers to device (hopefully GPU)
             if supervised:
                 batch, true_outputs = data
 
@@ -650,7 +657,6 @@ def train_model(
             else:
                 batch = data
 
-            # Transfers to device (hopefully GPU)
             if isinstance(batch, list):
                 local_batch = [b.float().to(device) for b in batch]
             else:

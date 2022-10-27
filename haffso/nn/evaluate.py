@@ -320,30 +320,47 @@ def test_model_raw(
     """
     # Gets the default arguments
     criterion = kwargs.get("criterion", torch.nn.L1Loss())
+    supervised = kwargs.get("supervised", True)
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
     scores = np.zeros(len(dataloader))
     with torch.no_grad():
-        for i, (batch, true_outputs) in enumerate(
-            dataloader
-        ):  # pylint: disable=invalid-name
+        for i, data in enumerate(dataloader):  # plant: disable=invalid-name
 
             # Transfers to device (hopefully GPU)
+            if supervised:
+                batch, true_outputs = data
+
+                if isinstance(true_outputs, list):
+                    local_outputs = [b.float().to(device) for b in true_outputs]
+                else:
+                    local_outputs = true_outputs.float().to(device)
+            else:
+                batch = data
+
             if isinstance(batch, list):
                 local_batch = [b.float().to(device) for b in batch]
-                outputs = model(*local_batch)
             else:
                 local_batch = batch.float().to(device)
+
+            if not supervised:
+                local_outputs = local_batch
+
+            # Gets the prediction
+            if isinstance(local_batch, (list, tuple)):
+                outputs = model(*local_batch)
+            else:
                 outputs = model(local_batch)
 
-            if isinstance(true_outputs, list):
-                local_outputs = [b.float().to(device) for b in true_outputs]
-            else:
-                local_outputs = true_outputs.float().to(device)
-
             loss = criterion(outputs, local_outputs)
+
+            # This is really hacky but just extras the adj matrix from the variational graph
+            # auto-encoder
+            if not supervised:
+                local_outputs = local_outputs[1]
+
             scores[i] = np.abs(loss.item() / local_outputs.mean().cpu())
 
     return scores
