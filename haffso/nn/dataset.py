@@ -190,14 +190,14 @@ class GraphData(RawData):
         self.daughter_cols = daughter_cols
         self.weight_col = weight_col
 
-        # Stores data in RAM
-        self.prev_output = []
-        self.prev_output_idx = set()
-        self.prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
+        # Stores data in RAM for the Graph outputs
+        self.g_prev_output = []
+        self.g_prev_output_idx = set()
+        self.g_prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
 
     def __getitem__(self, idx):
 
-        if idx not in self.prev_output_idx:
+        if idx not in self.g_prev_output_idx:
 
             d = super().__getitem__(idx)
             graph = haffso.graphs.graph_from_df(
@@ -234,19 +234,26 @@ class GraphData(RawData):
                 )
 
             # Checks if too many patients are being stored in RAM
-            if len(self.prev_output) >= self.patients_in_RAM:
-                self.prev_output.pop(0)
-                self.prev_output_idx.discard(idx)
-                self.prev_output_idx_map -= 1
-                self.prev_output_idx_map[self.prev_output_idx_map < 0] = 0
+            if len(self.g_prev_output) >= self.patients_in_RAM:
+                self.g_prev_output.pop(0)
+                self.g_prev_output_idx.discard(idx)
+                self.g_prev_output_idx_map -= 1
+                self.g_prev_output_idx_map[self.g_prev_output_idx_map < 0] = 0
 
             # Adds patient to RAM
-            self.prev_output.append(copy.deepcopy((feat_mat, adj_norm)))
-            self.prev_output_idx.add(idx)
-            self.prev_output_idx_map[idx] = len(self.prev_output) - 1
+            self.g_prev_output.append(copy.deepcopy((feat_mat, adj_norm)))
+            self.g_prev_output_idx.add(idx)
+            self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
 
         else:
-            feat_mat, adj_norm = self.prev_output[self.prev_output_idx_map[idx]]
+            print(
+                "Prev output len (should be 2): "
+                f"{len(self.g_prev_output[self.g_prev_output_idx_map[idx]])}\n"
+                f"idx:\t{idx}\n"
+                f"idx map:\t{self.g_prev_output_idx_map}\n"
+                f"contents:\n{self.g_prev_output[self.g_prev_output_idx_map[idx]]}\n"
+            )
+            feat_mat, adj_norm = self.g_prev_output[self.g_prev_output_idx_map[idx]]
 
         return feat_mat, adj_norm
 
@@ -270,7 +277,13 @@ class GraphData(RawData):
         Returns:
             return value (bool) : True if successful, False otherwise.
         """
-        ignore_keys = {"prev_output", "prev_output_idx", "prev_output_idx_map"}
+        ignore_keys = {
+            "prev_output",
+            "prev_output_idx",
+            "prev_output_idx_map" "g_prev_output",
+            "g_prev_output_idx",
+            "g_prev_output_idx_map",
+        }
         if save_attrs is None:
             save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
         return to_hdf5(self, path, save_attrs=save_attrs)
