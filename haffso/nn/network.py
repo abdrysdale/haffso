@@ -78,8 +78,8 @@ class GCN(torch.nn.Module):
                 with added self connections and D is the degree matrix of A.
         """
         feat = torch.nn.functional.dropout(feat, self.dropout, self.training)
-        support = torch.mm(feat, self.weight)
-        return self.act(torch.spmm(adj, support))
+        support = torch.matmul(feat, self.weight)
+        return self.act(torch.matmul(adj, support))
 
     def __str__(self):
         return f"{self.__class__.__name__} ({self.in_features} -> {self.out_features})"
@@ -178,8 +178,8 @@ class InnerProductDecoder(torch.nn.Module):
 
         Args:
             dropout (float) : Dropout probability between 0 and 1.
-            activation (function, optional) : Activation function. If None, no activation function
-                is used. Defaults to None.
+            activation (function, optional) : Activation function.
+                If None, no activation function is used. Defaults to None.
         """
         super().__init__()
         self.dropout = dropout
@@ -187,7 +187,7 @@ class InnerProductDecoder(torch.nn.Module):
 
     def forward(self, z):
         z = torch.nn.functional.dropout(z, self.dropout, training=self.training)
-        adj = self.act(torch.mm(z, z.t()))
+        adj = self.act(torch.matmul(z, torch.transpose(z, -2, -1)))
         return adj
 
 

@@ -213,9 +213,20 @@ class GraphData(RawData):
             deg = np.array(adj.sum(1))
 
             # Calculating D^(-1/2) A D^(-1/2)
+            # For now, uses dense matrix representation rather than sparse.
+            # Although a sparse representation seems like the clearer choice
+            # torch.sparse is currently in beta and moreover doesn't support torch.as_stridded
+            # which is essential to the torch.matmul method, torch.spmm can be used but this
+            # doesn't support batching.
+            # Moreover the sparse matrix backend (SparseCPU) doesn't support GPU.
+            # The options were as follows:
+            #   1) Use SpraseCPU backend without batched data and GPU.
+            #   2) Use CUDA backend with batched data but with out sparse matrix multiplication
+            # Option 2 seems like the better option for now.
             deg_inv_sqrt = sp.sparse.diags(np.power(deg, -0.5).flatten())
-            adj_norm = sparse_mx_to_torch_sparse_tensor(
-                adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).tocoo()
+            adj_norm = torch.tensor(
+                adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).toarray(),
+                dtype=torch.float,
             )
 
             # Feature matrix

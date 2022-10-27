@@ -98,8 +98,10 @@ def VGAELoss(outputs, data):
     feat, adj = data
 
     # Normalises
-    feat_norm = feat - mean
-    feat_norm[var != 0] /= var[var != 0]
+    var_nz = var.clone().detach().requires_grad_(True) + torch.tensor(
+        var == 0, dtype=var.dtype
+    )
+    feat_norm = (feat - mean) / var_nz  # nz = non-zero
 
     norm = (
         adj.shape[0]

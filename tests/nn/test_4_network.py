@@ -67,13 +67,14 @@ def test_vgae():
     num_features = len(mesh_cols)
 
     # Data
-    batch = haffso.nn.dataset.GraphData(
+    data = haffso.nn.dataset.GraphData(
         patient_dirs,
         index_col=index_col,
         daughter_cols=daughter_cols,
         weight_col=weight_col,
         mesh_cols=mesh_cols,
-    )[0]
+    )
+    batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
 
     # Model
     model = haffso.nn.network.VGAE(
