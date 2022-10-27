@@ -108,14 +108,14 @@ def VGAELoss(outputs, data):
     feat_norm = (feat - mean) / var_nz  # nz = non-zero
 
     norm = (
-        adj.shape[0]
-        * adj.shape[0]
-        / float((adj.shape[0] * adj.shape[0] - adj.sum()) * 2)
+        adj.shape[-2]
+        * adj.shape[-2]
+        / float((adj.shape[-2] * adj.shape[-2] - adj.sum()) * 2)
     )
 
-    n_nodes = adj.shape[0]
+    n_nodes = adj.shape[-2]
 
-    cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, feat_norm)
+    cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, adj)
 
     KLD = (
         -0.5
