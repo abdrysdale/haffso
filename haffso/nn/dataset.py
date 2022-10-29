@@ -253,12 +253,14 @@ class GraphData(RawData):
                 self.g_prev_output_idx_map[self.g_prev_output_idx_map < 0] = 0
 
             # Adds patient to RAM
-            self.g_prev_output.append(copy.deepcopy((feat_mat, adj_norm)))
+            self.g_prev_output.append(copy.deepcopy(((feat_mat, adj_norm), adj)))
             self.g_prev_output_idx.add(idx)
             self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
 
         else:
-            feat_mat, adj_norm = self.g_prev_output[self.g_prev_output_idx_map[idx]]
+            (feat_mat, adj_norm), adj = self.g_prev_output[
+                self.g_prev_output_idx_map[idx]
+            ]
 
         return (feat_mat, adj_norm), adj
 
