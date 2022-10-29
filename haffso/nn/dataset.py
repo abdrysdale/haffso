@@ -229,6 +229,7 @@ class GraphData(RawData):
                 adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).toarray(),
                 dtype=torch.float,
             )
+            adj = torch.tensor(adj.toarray(), dtype=torch.float)
 
             # Feature matrix
             feat_mat = torch.tensor(
