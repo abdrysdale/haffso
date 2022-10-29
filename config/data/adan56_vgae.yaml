@@ -6,7 +6,6 @@ defaults:
 data:
   path: "/data/VPD_ADAN56/"
   class_name: "GraphData"
-  supervised: false
   dset_kwargs:
     index_col: "Vessel"
     daughter_cols:

@@ -95,7 +95,7 @@ def test_vgae():
         optim,
         batch,
         device="cpu",
-        supervised=False,
+        supervised=True,
         seed=42,
     )
     test.test(
