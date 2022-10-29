@@ -146,7 +146,7 @@ class RawData(torch.utils.data.Dataset):
 
 
 class GraphData(RawData):
-    """Returns the feature matrix and adjacency matrix for a vasculature mesh
+    """Returns the feature matrix and normalised adjacency matrix and adjacency matrix for a vasculature mesh
 
     All other arguments are passed to RawData
 
@@ -260,7 +260,7 @@ class GraphData(RawData):
         else:
             feat_mat, adj_norm = self.g_prev_output[self.g_prev_output_idx_map[idx]]
 
-        return feat_mat, adj_norm
+        return (feat_mat, adj_norm), adj
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
