@@ -5,7 +5,10 @@ defaults:
 model:
   class_name: "VGAE"
   layers:
-    - 3
+    channels:
+      - 2
+      - 1
+    input_size: 4
   activation: "ReLU"
   dropout: 0
 
