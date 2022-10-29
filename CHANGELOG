@@ -1,4 +1,136 @@
-1adfc07 (HEAD -> main, origin/main) Updated CHANGELOG
+a25aecc (HEAD -> analysis/#27-vgae-training-results) Updated analysis work book - testing on test database
+1d9de38 (origin/analysis/#27-vgae-training-results) Updated notebook
+06e0cce Fixed image naming error
+531f6d4 Saves the reconstruction image
+7f0cbff Added initial analysis results
+4fc26b9 Added vgae analysis
+279293c Merge branch 'fix/#28-get_norm_inputs' into 'main'
+f859bd7 (origin/fix/#28-get_norm_inputs) Fixes the normalisation of the inputs
+86fe10c Fixed training script
+ced0413 Added vgae training script
+2de4a22 Added training scripts
+e422aac Merge branch 'feat/#25-gcnn' into 'main'
+ca6be28 (origin/feat/#25-gcnn) Allowed for passing of optimiser kwargs
+824b479 Fixed loss function
+649b046 Option to extract hidden state
+fbce009 Testing handles unsupervised learning
+ba65f74 Added a keyword argument sink to raw data
+6bdd05e Hacky handling of unsupervised vgae
+3150e59 Fixed loss function for batch mode
+6a6da1f Correct assignment of loss criterion
+1fd46d0 Fixed network shape and batch norm
+b0ec255 Migrated from adjacency_matrix to to_scipy_sparse_matrix
+41f9287 Added support for supervised and unsupervised learning
+0b30e1e Switched from Sparse to Dense backend to support batching
+e680f25 Implemented flat tuple model output structure
+82a794c Fixed loss function gradient computation
+79eee44 to_hdf5 saves sparse tensors
+6c4412f Fixed parent and daughter classes overwriting the same attribute
+3749fb7 Fixed VGAE wrapper handling of layer dict
+beee108 Fixed input normalisation bug
+4f86344 Fixed config bugs
+7f71838 Added training config
+0460545 Added a predict function
+6f052b3 Handled normalisation in the network
+8d5a08f Implemented VGAE in training script
+3c3d55f Added the variation graph auto-encoder loss function
+910c441 Added the option of specifying normalisation
+b831aa7 Added batch normalisation
+abb1712 Normalises feature matrix not adjacency matrix
+35bf7b2 Corrected dataset tests
+f1c084c Updated GPU tests
+1222a43 VGAE fails on Inf and NAN tests - disabled for now
+a239009 Bumped tinytorchtest to the latest version
+54cab50 Fixed test loss function
+93d659a Bumped torch version to 1.14
+acc08dc Updated tinytorch and froze torch version
+7e32190 Fixed activation bug
+6906fee Pads with inlet features
+d25f5f5 Fixed number of mesh columns
+6e7d56d Drops the un-needed feature columns
+241ae2d Fixed tests
+c7860ea Fixed patient caching
+f3bdfde Removed erroneous patient_dir_list reference
+4463773 Added matrix caching to graph data
+2819c0e Dataset returns the feature and adjacency matrix
+c93e6c8 Fixed typos
+f9e9c95 Added variational graph auto-encoder along with inner product decoder
+24faa24 Added dropout to the GCN
+d7b7598 Updated doc strings
+66b3e71 Updated GCN tests
+2e3f0b4 Corrected GCN typo
+dbdd033 Added GCN tests
+1f33ef4 Added graph convolutional network
+bf2f255 Tidied up imports
+db4dd54 Removed pytorch-geometric network classes
+ba63550 Removed torch-geometry for now
+1bec790 Tried rolling back pyg version - didn't work
+09954aa Added tests for VGAE
+e0519ea Added the variational graph auto-encoder network
+6a4652f Fixed bug
+6e176bc Hardcoded datatypes
+5858fab Fixed get_norm_input
+9176c15 Added to_hdf5 method
+ffbca1f Added a get_norm_input method
+ff7baa3 Fixed edge_matrix dimensions
+ee8d3e6 Changed from adjacency matrix to edge matrix
+5982255 Added basic dataset class
+9a757f9 Added torch-geometry libraries
+7c13978 Merge branch 'feat/#23-distance-matrix-image' into 'main'
+dac3061 (origin/feat/#23-distance-matrix-image) Linked target_mids and target_ranges to get_norm_input()
+bee9cdf Added to_hdf5 method
+59fd029 Fixed missing ()
+2010829 Added get_norm_input function
+950f886 Added getting input size
+ada89f6 Corrected dist_mesh includes an extra inlet node
+37e5016 Fixed graph_to_df function call
+d9c177e Added graphs to import
+97dd48b Fixed handling of RawData outputs
+58f5892 Added tests and fixed super() init
+1c9516f Added distance matrix dataset class
+e379721 Merge branch 'feat/#22-network-as-graph' into 'main'
+cc3403c (origin/feat/#22-network-as-graph) Switched to output as a dictionary of graphs
+26e1a64 Streamlined graph from data frame function
+0a19fd4 Better handling of multiple edge weights
+7a41cd1 Added inlet node
+689c889 Added tests for vessel graphs
+e9d8665 Renamed and added placeholder tests
+fd1c28e Added prototype graph network
+bac6a8c Added networkx
+4d0f6e0 Defined torch as a secondary repository
+15ddcf2 Merge branch 'enhance/gpu-support' into 'main'
+0d4c877 (origin/enhance/gpu-support) Graphed time vs sample size
+19ef55f Updated benchmarking stats
+19e25db Informs the user that this takes a long time
+c987ce8 Increased sample size upper limit
+adcbea4 Added __nvcc_device_query call
+99f5023 Bumped cudatoolkit version
+7e119f1 Updated notebook graphs
+ed588ec Saves the figures
+06efdd2 Added batch size graph
+bc194a0 Renamed to number of samples, more appropriate
+fdf5fc4 Updated batch sizes
+bfea592 Updated naming conventions
+50a2c30 Updated sample batch sizes
+cc4dd2a Updated notebook
+e66bdbb Updated csv write format
+dafeb59 Added a CPU vs GPU notebook
+60c3cb2 Added parameter sweep
+cf7cc5f Increased epochs and prints samples
+1b68c9d Added a sample benchmarking script
+b8734e0 Added CPU and GPU CNN tests
+f62957f Testing defaults to 128 vessel sections
+93e44c8 Added automatic device setting
+588f87f Updated CUDA version in Docker
+ef8aadb Updated deps
+b9785de Pointed ADAN CAE to remesh
+5c789b6 Updated CHANGELOG
+37c4cda Merge branch 'feature/remesh' Added re-meshing functionality
+dd65c84 Updated ADAN56 script to use remesh
+610e5ce Added remesh scripts and fixed bugs
+f5d1a70 Fixed DataFrame copies
+75aeb08 Added remeshing function and tests
+1adfc07 Updated CHANGELOG
 11076ba Merge branch 'analysis/fully_connected_auto_encoder' Merged analysis results
 5f4d9d1 (analysis/fully_connected_auto_encoder) Updated analysis script
 379ce60 Added initial analysis
@@ -416,7 +548,7 @@ f0e5aab Added the visvasc submodule
 4918cd4 Removed compiled documentation
 ab3711a Updated CHANGELOG
 e159fa7 Merge branch 'main' of gitlab.com:abdrysdale/ffr-cfd Merged between HPC and local repo
-ebb2eb7 (origin/enhance/gpu-support) Updated test gpu parameters
+ebb2eb7 Updated test gpu parameters
 959fd38 Added a GPU vs CPU comparison training
 49f7056 Better parallelisation of scripts
 8003a36 Added a help script for run and skips running of default command when option is specified
