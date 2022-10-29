@@ -146,7 +146,7 @@ class RawData(torch.utils.data.Dataset):
 
 
 class GraphData(RawData):
-    """Returns the feature matrix and adjacency matrix for a vasculature mesh
+    """Returns the feature matrix and normalised adjacency matrix and adjacency matrix for a vasculature mesh
 
     All other arguments are passed to RawData
 
@@ -229,6 +229,7 @@ class GraphData(RawData):
                 adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).toarray(),
                 dtype=torch.float,
             )
+            adj = torch.tensor(adj.toarray(), dtype=torch.float)
 
             # Feature matrix
             feat_mat = torch.tensor(
@@ -253,25 +254,29 @@ class GraphData(RawData):
                 self.g_prev_output_idx_map[self.g_prev_output_idx_map < 0] = 0
 
             # Adds patient to RAM
-            self.g_prev_output.append(copy.deepcopy((feat_mat, adj_norm)))
+            self.g_prev_output.append(copy.deepcopy(((feat_mat, adj_norm), adj)))
             self.g_prev_output_idx.add(idx)
             self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
 
         else:
-            feat_mat, adj_norm = self.g_prev_output[self.g_prev_output_idx_map[idx]]
+            (feat_mat, adj_norm), adj = self.g_prev_output[
+                self.g_prev_output_idx_map[idx]
+            ]
 
-        return feat_mat, adj_norm
+        return (feat_mat, adj_norm), adj
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
-        return self[0][0].shape[1]
+        return self[0][0][0].shape[1]
 
     def get_norm_input(self, num_patients=None):
         if num_patients is None:
             num_patients = len(self)
-        inputs = torch.zeros((num_patients, self[0][0].shape[0], self[0][0].shape[1]))
+        inputs = torch.zeros(
+            (num_patients, self[0][0][0].shape[0], self[0][0][0].shape[1])
+        )
         for i, data in enumerate(self):
-            inputs[i, :, :] = data[0]
+            inputs[i, :, :] = data[0][0]
         self.target_mids = torch.mean(inputs, dim=(0, 1))
         self.target_ranges = torch.std(inputs, dim=(0, 1))
         return self.target_mids, self.target_ranges

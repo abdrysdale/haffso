@@ -157,13 +157,7 @@ class VGAE(torch.nn.Module):
             return mu, logvar
 
         z = self.reparameterize(mu, logvar)
-        return (
-            self.dc(z),
-            mu,
-            logvar,
-            self.batch_norm.running_mean,
-            self.batch_norm.running_var,
-        )
+        return (self.dc(z), mu, logvar)
 
     def predict(self, *args):
         self.eval()
