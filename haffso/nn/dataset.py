@@ -264,14 +264,16 @@ class GraphData(RawData):
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
-        return self[0][0].shape[1]
+        return self[0][0][0].shape[1]
 
     def get_norm_input(self, num_patients=None):
         if num_patients is None:
             num_patients = len(self)
-        inputs = torch.zeros((num_patients, self[0][0].shape[0], self[0][0].shape[1]))
+        inputs = torch.zeros(
+            (num_patients, self[0][0][0].shape[0], self[0][0][0].shape[1])
+        )
         for i, data in enumerate(self):
-            inputs[i, :, :] = data[0]
+            inputs[i, :, :] = data[0][0]
         self.target_mids = torch.mean(inputs, dim=(0, 1))
         self.target_ranges = torch.std(inputs, dim=(0, 1))
         return self.target_mids, self.target_ranges
