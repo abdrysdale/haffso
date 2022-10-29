@@ -328,7 +328,6 @@ class Trainer:
             tol=self.cfg.train.tolerance,
             optim=self.optim,
             loss_path=self.cfg.file.running_loss_path,
-            supervised=self.cfg.data.get("supervised", True),
             optim_kwargs=self.cfg.train.get("optim_kwargs", dict()),
         )
         end_time = time.time()
@@ -368,7 +367,6 @@ class Trainer:
                     haffso.nn.evaluate.test_model(
                         model.predict,
                         dataloader_temp,
-                        supervised=self.cfg.data.get("supervised", True),
                     )
                 )
             )
@@ -616,7 +614,6 @@ def train_model(
     tol = kwargs.get("tol", 1e-4)
     optim = kwargs.get("optim", torch.optim.AdamW)
     loss_path = kwargs.get("loss_path", "loss.csv")
-    supervised = kwargs.get("supervised", True)
     optim_kwargs = kwargs.get("optim_kwargs", dict())
 
     # Checks if cuda is available
@@ -648,28 +645,22 @@ def train_model(
     for epoch in t:
         for data in dataloader:
 
-            # Transfers to device (hopefully GPU)
-            if supervised:
-                batch, true_outputs = data
+            batch, true_outputs = data
 
-                if isinstance(true_outputs, list):
-                    local_outputs = [b.float().to(device) for b in true_outputs]
-                else:
-                    local_outputs = true_outputs.float().to(device)
+            # Transfers to GPU
+            if isinstance(true_outputs, (list, tuple)):
+                local_outputs = [b.float().to(device) for b in true_outputs]
             else:
-                batch = data
+                local_outputs = true_outputs.float().to(device)
 
-            if isinstance(batch, list):
+            if isinstance(batch, (tuple, list)):
                 local_batch = [b.float().to(device) for b in batch]
             else:
                 local_batch = batch.float().to(device)
 
-            if not supervised:
-                local_outputs = local_batch
-
             # Model computations
             optimiser.zero_grad()
-            if isinstance(batch, list):
+            if isinstance(batch, (tuple, list)):
                 output = model(*local_batch)
             else:
                 output = model(local_batch)
@@ -678,10 +669,6 @@ def train_model(
             loss.backward()
             optimiser.step()
 
-            # This is really hacky but just extras the adj matrix from the variational graph
-            # auto-encoder
-            if not supervised:
-                local_outputs = local_outputs[1]
             running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
 
         # Displays loss

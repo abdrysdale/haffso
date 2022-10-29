@@ -320,7 +320,6 @@ def test_model_raw(
     """
     # Gets the default arguments
     criterion = kwargs.get("criterion", torch.nn.L1Loss())
-    supervised = kwargs.get("supervised", True)
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -330,25 +329,17 @@ def test_model_raw(
         for i, data in enumerate(dataloader):  # plant: disable=invalid-name
 
             # Transfers to device (hopefully GPU)
-            if supervised:
-                batch, true_outputs = data
+            batch, true_outputs = data
 
-                if isinstance(true_outputs, list):
-                    local_outputs = [b.float().to(device) for b in true_outputs]
-                else:
-                    local_outputs = true_outputs.float().to(device)
+            if isinstance(true_outputs, (tuple, list)):
+                local_outputs = [b.float().to(device) for b in true_outputs]
             else:
-                batch = data
+                local_outputs = true_outputs.float().to(device)
 
-            if isinstance(batch, list):
+            if isinstance(batch, (tuple, list)):
                 local_batch = [b.float().to(device) for b in batch]
             else:
                 local_batch = batch.float().to(device)
-
-            # This is really hacky but just extracts the adj matrix from the variational graph
-            # auto-encoder
-            if not supervised:
-                local_outputs = local_batch[1]
 
             # Gets the prediction
             if isinstance(local_batch, (list, tuple)):

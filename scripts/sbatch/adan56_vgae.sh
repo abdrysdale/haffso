@@ -11,7 +11,7 @@
 # Number of task
 #SBATCH --ntasks=1
 # Number of CPUs per task
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=16
 # Number of GPUs per task
 #SBATCH --gres=gpu:0
 # Account name 
@@ -36,8 +36,9 @@ model=vgae_mesh \
 train=hpc \
 file.name=adan56_mesh_vgae \
 data.path="/data/VPD_ADAN56" \
+data.dloader_kwargs.batch_size=1000 \
 model.layers=[3],[1] \
 model.dropout=0.0,0.1 \
 train.learning_rate=1e-3,1e-6 \
 train.optim_kwargs.weight_decay=1e-2,1e-3 \
-train.epochs=1000
+train.epochs=30000

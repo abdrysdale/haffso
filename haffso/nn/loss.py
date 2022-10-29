@@ -94,18 +94,11 @@ def VGAELossWrapper():
     return VGAELoss
 
 
-def VGAELoss(outputs, data):
+def VGAELoss(outputs, adj):
     """Implements the variation auto-encoder loss function"""
 
     # Unpacks data
-    dc_z, mu, logvar, mean, var = outputs
-    feat, adj = data
-
-    # Normalises
-    var_nz = var.clone().detach().requires_grad_(True) + torch.tensor(
-        var == 0, dtype=var.dtype
-    )
-    feat_norm = (feat - mean) / var_nz  # nz = non-zero
+    dc_z, mu, logvar = outputs
 
     norm = (
         adj.shape[-2]
@@ -115,8 +108,10 @@ def VGAELoss(outputs, data):
 
     n_nodes = adj.shape[-2]
 
+    # Reconstruction loss
     cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, adj)
 
+    # Kulback-Leilber divergence
     KLD = (
         -0.5
         / n_nodes
