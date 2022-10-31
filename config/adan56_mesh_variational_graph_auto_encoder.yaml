@@ -17,7 +17,7 @@ data:
   num_patients: 10
 
 train:
-  criterion: vgae_loss
+  criterion: "vgae_mse_loss"
 
 hydra:
   job:

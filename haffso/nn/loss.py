@@ -119,3 +119,38 @@ def VGAELoss(outputs, adj):
     )
 
     return cost + KLD
+
+
+def VGAEMSELossWrapper():
+    return VGAEMSELoss
+
+
+def VGAEMSELoss(outputs, adj, weight=0.5):
+    """Variational Graph Auto-Encoder Loss with MSE + KL divergence
+
+    Args:
+        ouptuts (list) : A list containing reconstructed adjacency matrix, latent mean and
+            latent variance.
+        adj (tensor) : The original adjacency matrix.
+        weight (float, optional) Whether extra weight to apply to the non-zero elements of adj.
+            The weighting split (1 - weight) : weight to to the non-zero elements.
+    """
+
+    # Unpacks data
+    dc_z, mu, logvar = outputs
+
+    # Reconstruction loss
+    if weight == 0.5:
+        cost = torch.nn.functional.mse_loss(dc_z, adj)
+    else:
+        pos_z = adj == 0
+        pos_nz == adj != 0
+        cost = (1 - weight) * torch.nn.functional.mse_loss(dc_z[pos_z], adj[pos_z])
+        cost = weight * torch.nn.functional.mse_loss(dc_z[pos_nz], adj[pos_nz])
+
+    # Kulback-Leilber divergence
+    KLD = -0.5 * torch.mean(
+        torch.sum(1 + 2 * logvar - mu.pow(2) - logvar.exp().pow(2), 1)
+    )
+
+    return cost + KLD
