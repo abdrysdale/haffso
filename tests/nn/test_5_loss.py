@@ -59,7 +59,19 @@ def test_WMSELoss():
     _check_loss(weights, WMSELoss)
 
 
+def test_vgae_loss():
+
+    size = 100
+    a = torch.ones((size, size))
+    mu = torch.zeros((size, 1))
+    logvar = torch.zeros((size, 1))
+
+    l_fn = loss.VGAEMSELossWrapper()
+    assert torch.all(l_fn((a, mu, logvar), a) == 0)
+
+
 if __name__ == "__main__":
     print("Running loss function tests...")
     test_WMSELoss()
+    test_vgae_loss()
     print("Loss function tests passed!")
