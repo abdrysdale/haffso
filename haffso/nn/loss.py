@@ -119,3 +119,44 @@ def VGAELoss(outputs, adj):
     )
 
     return cost + KLD
+
+
+def NonZeroWeightedVGAELoss(outputs, adj, weight=0.5):
+
+    # Unpacks data
+    dc_z, mu, logvar = outputs
+
+    norm = (
+        adj.shape[-2]
+        * adj.shape[-2]
+        / float((adj.shape[-2] * adj.shape[-2] - adj.sum()) * 2)
+    )
+
+    n_nodes = adj.shape[-2]
+
+    # Reconstruction loss
+    pos_zero = adj == 0
+    pos_nz = adj != 0
+    cost = (
+        norm
+        * (1 - weight)
+        * torch.nn.functional.binary_cross_entropy_with_logits(
+            dc_z[pos_zero], adj[pos_zero]
+        )
+    )
+    cost += (
+        norm
+        * weight
+        * torch.nn.functional.binary_cross_entropy_with_logits(
+            dc_z[pos_nz], adj[pos_nz]
+        )
+    )
+
+    # Kulback-Leilber divergence
+    KLD = (
+        -0.5
+        / n_nodes
+        * torch.mean(torch.sum(1 + 2 * logvar - mu.pow(2) - logvar.exp().pow(2), 1))
+    )
+
+    return KLD + cost
