@@ -125,7 +125,7 @@ def VGAEMSELossWrapper():
     return VGAEMSELoss
 
 
-def VGAEMSELoss(ouptuts, adj, weight=0.5):
+def VGAEMSELoss(outputs, adj, weight=0.5):
     """Variational Graph Auto-Encoder Loss with MSE + KL divergence
 
     Args:
