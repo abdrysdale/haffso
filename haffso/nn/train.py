@@ -88,7 +88,7 @@ class Trainer:
                 "wmse_exp": haffso.nn.loss.WMSELoss_exp,
                 "wmse_a0bias": haffso.nn.loss.WMSELoss_a0bias,
                 "vgae_loss": haffso.nn.loss.VGAELossWrapper,
-                "vgea_mse_loss": haffso.nn.loss.VGAEMSELossWrapper,
+                "vgae_mse_loss": haffso.nn.loss.VGAEMSELossWrapper,
             }
         self.criterion_dict = criterion_dict
         if nn_dict is None:
