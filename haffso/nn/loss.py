@@ -144,7 +144,7 @@ def VGAEMSELoss(outputs, adj, weight=0.5):
         cost = torch.nn.functional.mse_loss(dc_z, adj)
     else:
         pos_z = adj == 0
-        pos_nz == adj != 0
+        pos_nz = adj != 0
         cost = (1 - weight) * torch.nn.functional.mse_loss(dc_z[pos_z], adj[pos_z])
         cost = weight * torch.nn.functional.mse_loss(dc_z[pos_nz], adj[pos_nz])
 
