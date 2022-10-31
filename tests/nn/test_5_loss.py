@@ -68,6 +68,7 @@ def test_vgae_loss():
 
     l_fn = loss.VGAEMSELossWrapper()
     assert torch.all(l_fn((a, mu, logvar), a) == 0)
+    assert torch.all(l_fn((a, mu, logvar), a, weight=0.3) == 0)
 
 
 if __name__ == "__main__":
