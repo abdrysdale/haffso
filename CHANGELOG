@@ -1,5 +1,46 @@
-a25aecc (HEAD -> analysis/#27-vgae-training-results) Updated analysis work book - testing on test database
-1d9de38 (origin/analysis/#27-vgae-training-results) Updated notebook
+60532c4 (HEAD -> feat/#33-toggle-norm-adj-mat) Config defaults to returning normalised adjacency matrix
+efd0847 Added tests for GraphData output normalisation
+2ebddd8 Dataset handles normalised output
+2939bf4 Merge branch 'feat/#32-binary-adj-matrix' into 'main'
+e9556d8 (origin/feat/#32-binary-adj-matrix) Tests adjacency matrix in graph data
+4ee5b08 Proper handling of None weight in GraphData
+9372a0e Updated tests for binary weighted graphs
+f30ad5e Adds option for binary weighted graphs
+1eef0a1 Merge branch 'main' of gitlab.com:abdrysdale/haffso into main
+817540a Merge branch 'fix/#31-vgae-mse-loss-bug' into 'main'
+472563d (origin/fix/#31-vgae-mse-loss-bug) Updated loss function tests
+ef3b568 Fixed loss reference in training script
+a9eadc7 Fixed incorrect variable assignment
+b5499b1 Updated training sbatch script
+84a8b0b Merge branch 'feat/#30-sparse-recon-loss' into 'main'
+a25e79f (origin/feat/#30-sparse-recon-loss) Updated default config
+e577f35 Added tests for VGAE MSE Loss
+2c8c1c0 Implemented into training script
+6ac8cca Fixed implementation
+a54f771 Added a mean squared error loss based VGAE loss
+d888a08 Added a weighted non-zero loss function
+0982c4d Merge branch 'analysis/#27-vgae-training-results' into 'main'
+a3c0332 (origin/analysis/#27-vgae-training-results) Updated analysis script
+6e9ffda Updated analysis script to non-testing results
+4284420 Updated changelog
+2c5af20 Merge branch 'main' into analysis/#27-vgae-training-results Merged in new dataset changes
+a25aecc Updated analysis work book - testing on test database
+4c2a96f Merge branch 'fix/#29-latent-num-channels' into 'main'
+e173335 (origin/fix/#29-latent-num-channels) Updated VGAE wrapper
+a5a4106 Changed config to include channels and input size
+e870044 Merge branch 'main' of gitlab.com:abdrysdale/haffso into main
+d45fcf4 Updated batch size
+ecc6156 Merge branch 'fix/#28-adj-loss' into 'main'
+a1f9b17 (origin/fix/#28-adj-loss) Tests treat vgae as a supervised problem
+cd0bfc1 Adjacency matrix converted to torch tensor
+4f9862a Updated loss function to take adjacency matrix as an output
+43aac23 Removed unsupervised support
+58aa229 Changed to supervised problem
+ff1da8c Changed to supervised problem
+61a9fd5 Un normalised adjacency matrix now stored in RAM
+8cb0c7a Handles new supervised format
+95286ab Graph data return the un-normalised adjacency matrix
+1d9de38 Updated notebook
 06e0cce Fixed image naming error
 531f6d4 Saves the reconstruction image
 7f0cbff Added initial analysis results
