@@ -5,6 +5,36 @@
 import torch
 
 
+class Wrapper:
+    """Wraps around functions to specify default values"""
+
+    def __init__(self, func, call_after=1, **kwargs):
+        """Wraps around functions to specify default values
+
+        Args:
+            func (function) : Function to wrap around.
+            call_after (int, optional) : The number of calls before the result of the function
+                is returned. Prior to this self is returned. Used to mimic object initialisation.
+                Defaults to 1.
+            **kwargs (dict, optional) : Default keyword arguments for the function.
+        """
+        self.func = func
+        self.kwargs = kwargs
+
+        # Number of function calls
+        self.calls = 0
+        self.call_after = call_after
+
+    def __call__(self, *args, **kwargs):
+        self.calls += 1
+        if self.calls > self.call_after:
+            return self.func(*args, **self.kwargs, **kwargs)
+        return self
+
+    def __str__(self):
+        return f"{str(self.func)}(*args, kwargs={self.kwargs})"
+
+
 class WMSELoss(torch.nn.MSELoss):
     """Wraps around torch.nn.MSELoss and applies weighting
 
@@ -90,10 +120,6 @@ class WMSELoss_a0bias(torch.nn.MSELoss):
         return self.mse_loss(inputs * self.weights, targets * self.weights)
 
 
-def VGAELossWrapper():
-    return VGAELoss
-
-
 def VGAELoss(outputs, adj):
     """Implements the variation auto-encoder loss function"""
 
@@ -119,10 +145,6 @@ def VGAELoss(outputs, adj):
     )
 
     return cost + KLD
-
-
-def VGAEMSELossWrapper():
-    return VGAEMSELoss
 
 
 def VGAEMSELoss(outputs, adj, weight=None):
