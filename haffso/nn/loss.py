@@ -125,22 +125,24 @@ def VGAEMSELossWrapper():
     return VGAEMSELoss
 
 
-def VGAEMSELoss(outputs, adj, weight=0.5):
+def VGAEMSELoss(outputs, adj, weight=None):
     """Variational Graph Auto-Encoder Loss with MSE + KL divergence
 
     Args:
         ouptuts (list) : A list containing reconstructed adjacency matrix, latent mean and
             latent variance.
         adj (tensor) : The original adjacency matrix.
-        weight (float, optional) Whether extra weight to apply to the non-zero elements of adj.
-            The weighting split (1 - weight) : weight to to the non-zero elements.
+        weight (float, optional) : Weighting to apply to non-zero elements.
+            For example, weight=0.7 would split the reconstruction loss as:
+                0.7 * non_zero_elements_loss + 0.3 * zero_elements_loss
+            If None, then no such weighting will be applied.
     """
 
     # Unpacks data
     dc_z, mu, logvar = outputs
 
     # Reconstruction loss
-    if weight == 0.5:
+    if weight is None:
         cost = torch.nn.functional.mse_loss(dc_z, adj)
     else:
         pos_z = adj == 0
