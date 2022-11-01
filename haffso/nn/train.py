@@ -356,11 +356,11 @@ class Trainer:
                 self.patient_dir_list[indexes],
                 target_mids=self.cfg.data.output_mids,
                 target_ranges=self.cfg.data.output_ranges,
-                **self.cfg.data.dset_kwargs,
+                **copy.deepcopy(self.cfg.data.dset_kwargs),
             )
             dataloader_temp = torch.utils.data.DataLoader(
                 dset_temp,
-                **self.cfg.data.dloader_kwargs,
+                **copy.deepcopy(self.cfg.data.dloader_kwargs),
             )
 
             scores.append(
