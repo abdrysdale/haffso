@@ -31,6 +31,7 @@ from omegaconf import DictConfig, OmegaConf
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
 import haffso
+from haffso.nn.loss import Wrapper
 
 logger = logging.getLogger(__name__)
 
@@ -87,8 +88,8 @@ class Trainer:
                 "wmse": haffso.nn.loss.WMSELoss,
                 "wmse_exp": haffso.nn.loss.WMSELoss_exp,
                 "wmse_a0bias": haffso.nn.loss.WMSELoss_a0bias,
-                "vgae_loss": haffso.nn.loss.VGAELossWrapper,
-                "vgae_mse_loss": haffso.nn.loss.VGAEMSELossWrapper,
+                "vgae_loss": Wrapper(haffso.nn.loss.VGAELoss),
+                "vgae_mse_loss": Wrapper(haffso.nn.loss.VGAEMSELoss),
             }
         self.criterion_dict = criterion_dict
         if nn_dict is None:
