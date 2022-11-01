@@ -141,6 +141,30 @@ def get_from_db(connection, table, data_dict):
     return results
 
 
+def get_from_db_all(connection, table, col_names):
+    """Gets columns from the database
+
+    Args:
+        connection (database connection) : SQLite database connection.
+        table (str) : Name of the table to be queried.
+        col_names (list) : Column names to get from the database.
+
+    Returns:
+        results (list) : A list of the matches.
+    """
+
+    query = f"Select "
+    for i, col in enumerate(col_names):
+        sep = "," if i + 1 < len(col_names) else ""
+        query = query + col + sep
+    query = query + f" from {table}"
+    cursor = connection.cursor()
+    cursor.execute(query)
+    results = cursor.fetchall()
+
+    return results
+
+
 def add_to_database(
     connection,
     data_dict,
