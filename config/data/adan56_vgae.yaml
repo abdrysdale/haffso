@@ -26,3 +26,4 @@ data:
       - "delay_dur"
       - "pulse_dur"
       - "pulse_coef"
+    norm_output: true

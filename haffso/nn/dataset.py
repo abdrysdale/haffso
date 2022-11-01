@@ -158,6 +158,7 @@ class GraphData(RawData):
         index_col="Vessel",
         daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
         weight_col="Length (cm)",
+        norm_output=False,
         **kwargs,
     ):
         """Feature matrix and distance matrix for a vasculature mesh
@@ -172,6 +173,9 @@ class GraphData(RawData):
             patients_in_RAM (int, optional) : The number of patients to store in RAM.
                 If None, will store all.
                 Defaults to None.
+            norm_output (bool, optional) : If True, will return the normalised adjacency matrix
+                calculated by D^{-1/2} A D^{-1/2}. Else will return the adjacency matrix.
+                Defaults to False.
         """
 
         # Adds required columns
@@ -187,6 +191,9 @@ class GraphData(RawData):
                 if col not in kwargs["mesh_cols"]:
                     kwargs["mesh_cols"].append(col)
                     self.drop_cols.append(col)
+
+        # Gets normalisation flag
+        self.norm_output = norm_output
 
         super().__init__(*args, **kwargs)
 
@@ -265,6 +272,8 @@ class GraphData(RawData):
                 self.g_prev_output_idx_map[idx]
             ]
 
+        if self.norm_output:
+            return (feat_mat, adj_norm), adj_norm
         return (feat_mat, adj_norm), adj
 
     def get_input_size(self):
