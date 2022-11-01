@@ -12,7 +12,7 @@ data:
       - "Daughter 1"
       - "Daughter 2"
       - "Daughter 3"
-    weight_col: "Length (cm)"
+    weight_col: null
     mesh_cols: 
       - "Initial radius (cm)"
       - "Final radius (cm)"
@@ -26,4 +26,4 @@ data:
       - "delay_dur"
       - "pulse_dur"
       - "pulse_coef"
-    norm_output: true
+    norm_output: false

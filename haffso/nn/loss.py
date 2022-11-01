@@ -5,6 +5,36 @@
 import torch
 
 
+class Wrapper:
+    """Wraps around functions to specify default values"""
+
+    def __init__(self, func, call_after=1, **kwargs):
+        """Wraps around functions to specify default values
+
+        Args:
+            func (function) : Function to wrap around.
+            call_after (int, optional) : The number of calls before the result of the function
+                is returned. Prior to this self is returned. Used to mimic object initialisation.
+                Defaults to 1.
+            **kwargs (dict, optional) : Default keyword arguments for the function.
+        """
+        self.func = func
+        self.kwargs = kwargs
+
+        # Number of function calls
+        self.calls = 0
+        self.call_after = call_after
+
+    def __call__(self, *args, **kwargs):
+        self.calls += 1
+        if self.calls > self.call_after:
+            return self.func(*args, **self.kwargs, **kwargs)
+        return self
+
+    def __str__(self):
+        return f"{str(self.func)}(*args, kwargs={self.kwargs})"
+
+
 class WMSELoss(torch.nn.MSELoss):
     """Wraps around torch.nn.MSELoss and applies weighting
 
@@ -90,12 +120,18 @@ class WMSELoss_a0bias(torch.nn.MSELoss):
         return self.mse_loss(inputs * self.weights, targets * self.weights)
 
 
-def VGAELossWrapper():
-    return VGAELoss
+def VGAELoss(outputs, adj, weight=None):
+    """Variational Graph Auto-Encoder Loss with binary cross entropy with logits + KL divergence
 
-
-def VGAELoss(outputs, adj):
-    """Implements the variation auto-encoder loss function"""
+    Args:
+        ouptuts (list) : A list containing reconstructed adjacency matrix, latent mean and
+            latent variance.
+        adj (tensor) : The original adjacency matrix.
+        weight (float, optional) : Weighting to apply to non-zero elements.
+            For example, weight=0.7 would split the reconstruction loss as:
+                0.7 * non_zero_elements_loss + 0.3 * zero_elements_loss
+            If None, then no such weighting will be applied.
+    """
 
     # Unpacks data
     dc_z, mu, logvar = outputs
@@ -109,7 +145,27 @@ def VGAELoss(outputs, adj):
     n_nodes = adj.shape[-2]
 
     # Reconstruction loss
-    cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, adj)
+    if weight is None:
+        cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, adj)
+    else:
+        pos_z = adj == 0
+        pos_nz = adj != 0
+        cost = (
+            (1 - weight)
+            * norm
+            * torch.nn.functional.binary_cross_entropy_with_logits(
+                dc_z[pos_z],
+                adj[pos_z],
+            )
+        )
+        cost = (
+            weight
+            * norm
+            * torch.nn.functional.binary_cross_entropy_with_logits(
+                dc_z[pos_nz],
+                adj[pos_nz],
+            )
+        )
 
     # Kulback-Leilber divergence
     KLD = (
@@ -121,26 +177,24 @@ def VGAELoss(outputs, adj):
     return cost + KLD
 
 
-def VGAEMSELossWrapper():
-    return VGAEMSELoss
-
-
-def VGAEMSELoss(outputs, adj, weight=0.5):
+def VGAEMSELoss(outputs, adj, weight=None):
     """Variational Graph Auto-Encoder Loss with MSE + KL divergence
 
     Args:
         ouptuts (list) : A list containing reconstructed adjacency matrix, latent mean and
             latent variance.
         adj (tensor) : The original adjacency matrix.
-        weight (float, optional) Whether extra weight to apply to the non-zero elements of adj.
-            The weighting split (1 - weight) : weight to to the non-zero elements.
+        weight (float, optional) : Weighting to apply to non-zero elements.
+            For example, weight=0.7 would split the reconstruction loss as:
+                0.7 * non_zero_elements_loss + 0.3 * zero_elements_loss
+            If None, then no such weighting will be applied.
     """
 
     # Unpacks data
     dc_z, mu, logvar = outputs
 
     # Reconstruction loss
-    if weight == 0.5:
+    if weight is None:
         cost = torch.nn.functional.mse_loss(dc_z, adj)
     else:
         pos_z = adj == 0
