@@ -90,6 +90,8 @@ class Trainer:
                 "wmse_a0bias": haffso.nn.loss.WMSELoss_a0bias,
                 "vgae_loss": Wrapper(haffso.nn.loss.VGAELoss),
                 "vgae_mse_loss": Wrapper(haffso.nn.loss.VGAEMSELoss),
+                "vgae_loss_w0.5": Wrapper(haffso.nn.loss.VGAELoss, weight=0.5),
+                "vgae_mse_loss_w0.5": Wrapper(haffso.nn.loss.VGAEMSELoss, weight=0.5),
             }
         self.criterion_dict = criterion_dict
         if nn_dict is None:
