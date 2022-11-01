@@ -58,6 +58,21 @@ def test_graph_from_df():
     assert vg.edges[1, 3]["weight"] == 1.2952439865
     assert vg.edges[2, 4]["weight"] == 0.4895629999999999
 
+    # Check binary graph
+    graph_dict = graphs.graph_from_df(
+        df,
+        index_col="Vessel",
+        daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
+        weight_cols=None,
+    )
+
+    # Checks
+    vg = graph_dict[None]
+    assert vg.edges[0, 1]["weight"] == 1
+    assert vg.edges[1, 2]["weight"] == 1
+    assert vg.edges[1, 3]["weight"] == 1
+    assert vg.edges[2, 4]["weight"] == 1
+
 
 if __name__ == "__main__":
     print(f"Testing {__file__} ...")

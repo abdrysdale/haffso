@@ -175,14 +175,18 @@ class GraphData(RawData):
         """
 
         # Adds required columns
+        self.drop_cols = []
         if "mesh_cols" in list(kwargs.keys()):
-            if weight_col not in kwargs["mesh_cols"]:
+            if weight_col not in kwargs["mesh_cols"] and weight_col is not None:
                 kwargs["mesh_cols"].append(weight_col)
+                self.drop_cols.append(weight_col)
             if index_col not in kwargs["mesh_cols"]:
                 kwargs["mesh_cols"].append(index_col)
+                self.drop_cols.append(index_col)
             for col in daughter_cols:
                 if col not in kwargs["mesh_cols"]:
                     kwargs["mesh_cols"].append(col)
+                    self.drop_cols.append(col)
 
         super().__init__(*args, **kwargs)
 
@@ -233,9 +237,7 @@ class GraphData(RawData):
 
             # Feature matrix
             feat_mat = torch.tensor(
-                d["mesh"]
-                .drop(columns=[self.weight_col, self.index_col, *self.daughter_cols])
-                .to_numpy(),
+                d["mesh"].drop(columns=[*self.drop_cols]).to_numpy(),
                 dtype=torch.float,
             )
 
