@@ -33,10 +33,7 @@ def graph_from_df(
             If None, uses ["Daughter 1", "Daughter 2", "Daughter 3"].
             Defaults to None.
         weight_cols (str or list of lists, optional) : The column values to use as the edge
-            weighting.
-            If None, defaults to
-            ["Length (cm)", "Young's Modulus", "Initial radius", "Delta radius"].
-            Defaults to None.
+            weighting. If None, uses to binary weighting.  Defaults to None.
 
     Returns:
         graph_dict (dict of nx Graph) : Dictionary of nx Graphs.
@@ -46,14 +43,7 @@ def graph_from_df(
     # Sets default values
     if daughter_cols is None:
         daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
-    if weight_cols is None:
-        weight_cols = [
-            "Length (cm)",
-            "Young's Modulus",
-            "Initial radius",
-            "Delta radius",
-        ]
-    elif not isinstance(weight_cols, list or tuple):
+    if not isinstance(weight_cols, (list, tuple)):
         weight_cols = [weight_cols]
 
     # Initialises the graph
@@ -72,19 +62,21 @@ def graph_from_df(
 
             # Assigns daughter weights to edge between parent and daughter
             for col in weight_cols:
+                weight = 1 if col is None else df[col][dau_idx].item()
                 graph_dict[col].add_edge(
                     vessel,
                     df[dcol][par_idx].item(),
-                    weight=df[col][dau_idx].item(),
+                    weight=weight,
                     key=col,
                 )
 
                 # Adds a node for the inlet
                 if i == 0:
+                    weight = 1 if col is None else df[col][par_idx].item()
                     graph_dict[col].add_edge(
                         vessel - 1,
                         vessel,
-                        weight=df[col][par_idx].item(),
+                        weight=weight,
                         key=col,
                     )
 
