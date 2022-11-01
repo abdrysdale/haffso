@@ -70,6 +70,7 @@ def test_rawdata():
 
 def test_graph_data():
 
+    # Weighted edges
     patient_dirs = ["tests/test_data/patient_0001"]
     index_col = "Vessel"
     daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
@@ -84,6 +85,22 @@ def test_graph_data():
         mesh_cols=mesh_cols,
     )
     test_data_properties(dset)
+
+    # Binary edges
+    weight_col = None
+
+    dset = dataset.GraphData(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+    )
+    test_data_properties(dset)
+
+    _, adj = dset[0]
+    assert torch.all(adj[adj > 0.5] == 1)
+    assert torch.all(adj[adj <= 0.5] == 0)
 
 
 def test_distance_matrix_mesh():
