@@ -83,8 +83,25 @@ def test_graph_data():
         daughter_cols=daughter_cols,
         weight_col=weight_col,
         mesh_cols=mesh_cols,
+        norm_output=True,
     )
     test_data_properties(dset)
+
+    # Tests normalised output
+    (_, adj_norm), adj = dset[0]
+    assert torch.all(adj_norm == adj)
+
+    # Tests un-normalised output
+    dset = dataset.GraphData(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+        norm_output=False,
+    )
+    (_, adj_norm), adj = dset[0]
+    assert torch.any(adj_norm != adj)
 
     # Binary edges
     weight_col = None
