@@ -104,6 +104,54 @@ def test_vgae():
         test_inf_vals=True,
     )
 
+    ### Tests Sparse Variational Graph Auto-Encoder ###
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    index_col = "Vessel"
+    daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
+    weight_col = "Length (cm)"
+    mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    num_features = len(mesh_cols)
+
+    # Data
+    data = haffso.nn.dataset.GraphData(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+    )
+    batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
+
+    # Model
+    model = haffso.nn.network.SparseVGAE(
+        num_features,  # Input layer
+        num_features // 2,  # Hidden layer 1
+        num_features // 4,  # Hidden layer 2
+        batch[0][0].shape[-2],  # Number of nodes
+        dropout=0,
+        mode="auto",
+    )
+
+    # Optimiser
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        haffso.nn.loss.VGAELoss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
 
 def test_cnn_block():
 

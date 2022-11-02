@@ -3,12 +3,13 @@ defaults:
   - _self_
 
 model:
-  class_name: "VGAE"
+  class_name: "SparseVGAE"
   layers:
     channels:
       - 2
       - 1
     input_size: 4
+    num_nodes: 78
   activation: "ReLU"
   dropout: 0
 

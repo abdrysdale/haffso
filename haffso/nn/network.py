@@ -12,7 +12,8 @@ from math import ceil
 import numpy as np
 import pandas as pd
 import torch
-import torch.utils.data
+from torch import nn
+from torch.nn import functional as F
 import tqdm
 import h5py
 import toml
@@ -25,7 +26,7 @@ import haffso
 logger = logging.getLogger(__name__)
 
 
-class GCN(torch.nn.Module):
+class GCN(nn.Module):
     """Simple GCN layer based off of https://arxiv.org/abs/1609.02907"""
 
     def __init__(
@@ -51,13 +52,13 @@ class GCN(torch.nn.Module):
         self.out_features = out_features
         self.act = activation if activation is not None else lambda x: x
         self.dropout = dropout
-        self.weight = torch.nn.parameter.Parameter(
+        self.weight = nn.parameter.Parameter(
             torch.FloatTensor(in_features, out_features)
         )
         self.reset_parameters()
 
     def reset_parameters(self):
-        torch.nn.init.xavier_uniform_(self.weight)
+        nn.init.xavier_uniform_(self.weight)
 
     def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
@@ -77,7 +78,7 @@ class GCN(torch.nn.Module):
             adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
                 with added self connections and D is the degree matrix of A.
         """
-        feat = torch.nn.functional.dropout(feat, self.dropout, self.training)
+        feat = F.dropout(feat, self.dropout, self.training)
         support = torch.matmul(feat, self.weight)
         return self.act(torch.matmul(adj, support))
 
@@ -93,7 +94,7 @@ def VGAEWrapper(**layer_dict):
     return VGAE(*layers, **layer_dict)
 
 
-class VGAE(torch.nn.Module):
+class VGAE(nn.Module):
     """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#"""
 
     def __init__(
@@ -117,16 +118,14 @@ class VGAE(torch.nn.Module):
                 decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
         """
         super().__init__()
-        self.gc1 = GCN(
-            input_feat_dim, hidden_dim1, dropout, activation=torch.nn.functional.relu
-        )
+        self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
         self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.dc = InnerProductDecoder(dropout, activation=None)
 
         self.mode = mode
 
-        self.batch_norm = torch.nn.BatchNorm1d(input_feat_dim)
+        self.batch_norm = nn.BatchNorm1d(input_feat_dim)
 
     def encode(self, x, adj):
         hidden1 = self.gc1(x, adj)
@@ -164,7 +163,7 @@ class VGAE(torch.nn.Module):
         return self.forward(*args)[0]
 
 
-class InnerProductDecoder(torch.nn.Module):
+class InnerProductDecoder(nn.Module):
     """Decoder for using inner product for prediction."""
 
     def __init__(self, dropout, activation=None):
@@ -177,16 +176,138 @@ class InnerProductDecoder(torch.nn.Module):
         """
         super().__init__()
         self.dropout = dropout
-        self.act = lambda x: x if activation is None else activation
+        self.act = activation if activation is not None else lambda x: x
 
     def forward(self, z):
-        z = torch.nn.functional.dropout(z, self.dropout, training=self.training)
+        z = F.dropout(z, self.dropout, training=self.training)
         adj = self.act(torch.matmul(z, torch.transpose(z, -2, -1)))
         return adj
 
 
+def SparseVGAEWrapper(**layer_dict):
+    layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
+    num_nodes = layer_dict.pop("layers__num_nodes")
+    return SparseVGAE(*layers, num_nodes, **layer_dict)
+
+
+class SparseVGAE(nn.Module):
+    """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#
+
+    with a decoder from:
+    https://proceedings.neurips.cc/paper/2019/hash/fd4771e85e1f916f239624486bff502d-Abstract.html
+    """
+
+    def __init__(
+        self,
+        input_feat_dim,
+        hidden_dim1,
+        hidden_dim2,
+        input_dim,
+        dropout=0,
+        mode="auto",
+        **kwargs,
+    ):
+        """Variational Graph Auto-Encoder
+
+        Args:
+            input_feat_dim (int) : The number of input features.
+            hidden_dim1 (int) : The size of the first hidden layer.
+            hidden_dim2 (int) : The size of the output hidden layer.
+            input_dim (int) : The input dimension (number of nodes).
+            dropout (float, optional) : The dropout of each layer between 0 and 1.
+                Defaults to 0.
+            mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
+                decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
+        """
+        super().__init__()
+        self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
+        self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
+        self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
+        self.dc = BernoulliPoissonLinkDecoder(
+            input_dim, dropout=dropout, activation=None
+        )
+
+        self.mode = mode
+
+        self.batch_norm = nn.BatchNorm1d(input_feat_dim)
+
+    def encode(self, x, adj):
+        hidden1 = self.gc1(x, adj)
+        return self.gc2(hidden1, adj), self.gc3(hidden1, adj)
+
+    def reparameterize(self, mu, logvar):
+        if self.training:
+            std = torch.exp(logvar)
+            eps = torch.randn_like(std)
+            return eps.mul(std).add_(mu)
+        else:
+            return mu
+
+    def forward(self, x, adj):
+
+        # Decodes
+        if self.mode == "decode":
+            return self.dc(self.reparameterize(x, adj))
+
+        elif self.mode == "hidden":
+            return self.gc1(x, adj)
+
+        x = torch.swapdims(self.batch_norm(torch.swapdims(x, 1, 2)), 1, 2)
+        mu, logvar = self.encode(x, adj)
+
+        # Encodes
+        if self.mode == "encode":
+            return mu, logvar
+
+        z = self.reparameterize(mu, logvar)
+        return (self.dc(z), mu, logvar)
+
+    def predict(self, *args):
+        self.eval()
+        return self.forward(*args)[0]
+
+
+class BernoulliPoissonLinkDecoder(nn.Module):
+    """Bernoulli-Poission Link Decoder as specified in:
+
+    https://proceedings.neurips.cc/paper/2019/hash/fd4771e85e1f916f239624486bff502d-Abstract.html
+    """
+
+    def __init__(self, input_dim, dropout=0, activation=None):
+        """Bernoulli-Poission link Decoder
+
+        Args:
+            input_dim (int) : The dimension of the input.
+            dropout (float, optional) : Dropout probability between 0 and 1.
+                Defaults to 0.
+            activation (function, optional) : Activation function.
+                If None, no activation function is used. Defaults to None.
+
+        """
+        super().__init__()
+
+        self.dropout = dropout
+        self.act = activation if activation is not None else lambda x: x
+
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        self.rk = nn.parameter.Parameter(torch.FloatTensor(input_dim))
+        self.reset_parameters()
+
+    def reset_parameters(self):
+        torch.nn.init.uniform_(self.rk, a=-6, b=0)
+
+    def forward(self, inputs):
+
+        z = F.dropout(inputs, self.dropout, training=self.training)
+        z = torch.matmul(torch.diag(torch.sigmoid(self.rk)), z)
+        z = torch.transpose(z, -2, -1)
+        z = torch.matmul(inputs, z)
+        outputs = self.act(1 - torch.exp(-torch.exp(z)))
+        return outputs
+
+
 ## Defines a deep neural network block
-class DNN(torch.nn.Module):
+class DNN(nn.Module):
     """Basic deep neural network class"""
 
     def __init__(self, layers, **kwargs):
@@ -196,8 +317,8 @@ class DNN(torch.nn.Module):
             layers (list) : A list of the size of each layer.
 
         Kwargs:
-            activation (torch.nn activation function) : Module activation function.
-                Defaults to torch.nn.ReLU
+            activation (nn activation function) : Module activation function.
+                Defaults to nn.ReLU
             device (str) : Device to store tensors. Defaults to "cpu".
             mid (tensor) : Vector of feature mid point values (used for scaling).
                 Defaults to 0.
@@ -207,7 +328,7 @@ class DNN(torch.nn.Module):
         super().__init__()
 
         # Keyword arguments
-        self.activation = kwargs.get("activation", torch.nn.ReLU)
+        self.activation = kwargs.get("activation", nn.ReLU)
         device = kwargs.get("device", "cpu")
         self.mid = kwargs.get("mid", 0)
         self.range = kwargs.get("range", 1)
@@ -218,15 +339,15 @@ class DNN(torch.nn.Module):
         # Set up network layers
         layer_list = []
         for i in range(self.depth - 1):
-            layer_list.append((f"layer_{i}", torch.nn.Linear(layers[i], layers[i + 1])))
+            layer_list.append((f"layer_{i}", nn.Linear(layers[i], layers[i + 1])))
             layer_list.append((f"activation_{i}", self.activation()))
 
         layer_list.append(
-            (f"layer_{self.depth - 1}", torch.nn.Linear(layers[-2], layers[-1]))
+            (f"layer_{self.depth - 1}", nn.Linear(layers[-2], layers[-1]))
         )
         layer_dict = collections.OrderedDict(layer_list)
 
-        self.layers = torch.nn.Sequential(layer_dict)
+        self.layers = nn.Sequential(layer_dict)
 
         # Transfers model to device
         self.to(device)
@@ -254,7 +375,7 @@ class DNN(torch.nn.Module):
         return out
 
 
-class CNN1DBlock(torch.nn.Module):
+class CNN1DBlock(nn.Module):
     def __init__(
         self,
         in_channels,
@@ -268,38 +389,38 @@ class CNN1DBlock(torch.nn.Module):
     ):
         """1D CNN block
 
-        All keyword arguments not listed will be passed to torch.nn.Conv1d
+        All keyword arguments not listed will be passed to nn.Conv1d
 
         Args:
         in_channels (int) : Number of input channels.
         out_channels (int) : Number of output channels.
         kernel_size (int) : Size of convolutional kernel.
         activation (function, optional) : Activation function.
-            If None, will use torch.nn.ReLU. Defaults to None.
+            If None, will use nn.ReLU. Defaults to None.
         pool (function, optional) : Pooling function.
-            If None, will use torch.nn.MaxPool1D. Defaults to None.
+            If None, will use nn.MaxPool1D. Defaults to None.
         pool_kernel_size (int, optional) : Pool kernel size.
             If None, will use the convolutional kernel size.
             Defaults to None.
         conv (function, optional) : Convolutional function.
-            If None, will use torch.nn.Conv1d.
+            If None, will use nn.Conv1d.
             Defaults to None.
         """
         super().__init__()
 
         if activation is None:
-            activation = torch.nn.ReLU()
+            activation = nn.ReLU()
         else:
             activation = activation()
 
         pool_kernel_size = kernel_size if pool_kernel_size is None else pool_kernel_size
         if pool is None:
-            pool = torch.nn.MaxPool1d(pool_kernel_size)
+            pool = nn.MaxPool1d(pool_kernel_size)
         else:
             pool = pool(pool_kernel_size)
 
         if conv is None:
-            conv = torch.nn.Conv1d
+            conv = nn.Conv1d
 
         conv = conv(
             in_channels=in_channels,
@@ -311,14 +432,14 @@ class CNN1DBlock(torch.nn.Module):
         layer = collections.OrderedDict(
             [("conv", conv), ("pool", pool), ("activation", activation)]
         )
-        self.layers = torch.nn.Sequential(layer)
+        self.layers = nn.Sequential(layer)
 
     def forward(self, data):
         """Forward pass of the neural network"""
         return self.layers(data)
 
 
-class CNN1DNet(torch.nn.Module):
+class CNN1DNet(nn.Module):
     """Class for a 1D CNN network"""
 
     def __init__(
@@ -337,14 +458,14 @@ class CNN1DNet(torch.nn.Module):
             channels (list) : List of channel sizes.
             kernel_size (list) : List of 1D CNN kernel sizes.
             activation (function, optional) : Activation function.
-                If None, will use torch.nn.ReLU. Defaults to None.
+                If None, will use nn.ReLU. Defaults to None.
             pool (function, optional) : Pooling function.
-                If None, will use torch.nn.MaxPool1D. Defaults to None.
+                If None, will use nn.MaxPool1D. Defaults to None.
             pool_kernel_size (int, optional) : Pool kernel size.
                 If None, will use the convolutional kernel size.
                 Defaults to None.
             conv (function, optional) : Convolutional function.
-                If None, will use torch.nn.Conv1d.
+                If None, will use nn.Conv1d.
                 Defaults to None.
         """
         super().__init__()
@@ -367,7 +488,7 @@ class CNN1DNet(torch.nn.Module):
                 for i, _ in enumerate(channels[:-1])
             ]
         )
-        self.layers = torch.nn.Sequential(layer_dict)
+        self.layers = nn.Sequential(layer_dict)
 
     def forward(self, data):
         """Forward pass of the 1D CNN Network"""
@@ -378,7 +499,7 @@ class CNN1DNet(torch.nn.Module):
         return out[-1]
 
 
-class CNN1DEncoder(torch.nn.Module):
+class CNN1DEncoder(nn.Module):
     """1D CNN Encoder Network"""
 
     def __init__(
@@ -398,14 +519,14 @@ class CNN1DEncoder(torch.nn.Module):
             channels (list) : List of channel sizes.
             kernel_size (list) : List of 1D CNN kernel sizes.
             activation (function, optional) : Activation function.
-                If None, will use torch.nn.ReLU. Defaults to None.
+                If None, will use nn.ReLU. Defaults to None.
             pool (function, optional) : Pooling function.
-                If None, will use torch.nn.MaxPool1D. Defaults to None.
+                If None, will use nn.MaxPool1D. Defaults to None.
             pool_kernel_size (int, optional) : Pool kernel size.
                 If None, will use the convolutional kernel size.
                 Defaults to None.
             conv (function, optional) : Convolutional function.
-                If None, will use torch.nn.Conv1d.
+                If None, will use nn.Conv1d.
                 Defaults to None.
         """
         super().__init__()
@@ -423,17 +544,17 @@ class CNN1DEncoder(torch.nn.Module):
                     **kwargs,
                 ),
             ),
-            ("flat", torch.nn.Flatten()),
+            ("flat", nn.Flatten()),
         ]
 
-        activation = torch.nn.ReLU() if activation is None else activation()
+        activation = nn.ReLU() if activation is None else activation()
         for i, layer in enumerate(layers[:-1]):
-            layer_list.append((f"linear_{i}", torch.nn.Linear(layer, layers[i + 1])))
+            layer_list.append((f"linear_{i}", nn.Linear(layer, layers[i + 1])))
             if i != len(layers) - 2:
                 layer_list.append((f"activation_{i}", activation))
         layer_dict = collections.OrderedDict(layer_list)
 
-        self.layers = torch.nn.Sequential(layer_dict)
+        self.layers = nn.Sequential(layer_dict)
 
     def forward(self, data):
         """Forward pass of the 1D Convolution Encoder"""
@@ -446,7 +567,7 @@ def CNN1DAutoEncoderWrapper(sep="__", **kwargs):
     return CNN1DAutoEncoder(**kwargs)
 
 
-class CNN1DAutoEncoder(torch.nn.Module):
+class CNN1DAutoEncoder(nn.Module):
     """Class for the 1D CNN auto-encoder"""
 
     def __init__(
@@ -469,7 +590,7 @@ class CNN1DAutoEncoder(torch.nn.Module):
                 If 0 < encoded_size < 1 then will reduce the output dimension by a fraction.
             input_size (int) : The size of the input vector.
             activation (function, optional) : Activation function.
-                If None, will use torch.nn.ReLU. Defaults to None.
+                If None, will use nn.ReLU. Defaults to None.
             pool_kernel_size (int, optional) : Pool kernel size.
                 If None, will use the convolutional kernel size.
                 Defaults to None.
@@ -499,19 +620,19 @@ class CNN1DAutoEncoder(torch.nn.Module):
 
         # Pooling
         pool_kernel_size = kernel_size if pool_kernel_size is None else pool_kernel_size
-        self.pool = torch.nn.MaxPool1d(pool_kernel_size, return_indices=True)
-        self.unpool = torch.nn.MaxUnpool1d(pool_kernel_size)
+        self.pool = nn.MaxPool1d(pool_kernel_size, return_indices=True)
+        self.unpool = nn.MaxUnpool1d(pool_kernel_size)
 
         # Activation
-        self.activation = torch.nn.ReLU() if activation is None else activation()
+        self.activation = nn.ReLU() if activation is None else activation()
 
         # Flat
-        self.flat = torch.nn.Flatten()
+        self.flat = nn.Flatten()
 
         # Convolutional layers
-        self.conv_layers = torch.nn.Sequential(
+        self.conv_layers = nn.Sequential(
             *[
-                torch.nn.Conv1d(
+                nn.Conv1d(
                     in_channels=channels[i],
                     out_channels=channels[i + 1],
                     kernel_size=kernel_size,
@@ -522,9 +643,9 @@ class CNN1DAutoEncoder(torch.nn.Module):
                 for i, _ in enumerate(channels[:-1])
             ]
         )
-        self.deconv_layers = torch.nn.Sequential(
+        self.deconv_layers = nn.Sequential(
             *[
-                torch.nn.ConvTranspose1d(
+                nn.ConvTranspose1d(
                     in_channels=channels[i],
                     out_channels=channels[i - 1],
                     kernel_size=kernel_size,
@@ -552,8 +673,8 @@ class CNN1DAutoEncoder(torch.nn.Module):
         if 0 < encoded_size < 1:
             encoded_size = int(encoded_size * out_features)
 
-        self.fc_encode = torch.nn.Linear(out_features, encoded_size, device=device)
-        self.fc_decode = torch.nn.Linear(encoded_size, out_features, device=device)
+        self.fc_encode = nn.Linear(out_features, encoded_size, device=device)
+        self.fc_decode = nn.Linear(encoded_size, out_features, device=device)
 
     def scale_input(self, x):
         """Scales the input
@@ -642,7 +763,7 @@ class CNN1DAutoEncoder(torch.nn.Module):
         return self.forward(data)
 
 
-class AutoEncoderFC(torch.nn.Module):
+class AutoEncoderFC(nn.Module):
     """Defines an auto-encoder class"""
 
     def __init__(self, layers, mode="auto", **kwargs):
@@ -677,7 +798,7 @@ class AutoEncoderFC(torch.nn.Module):
         return self.forward(X)
 
 
-class MetaNet(torch.nn.Module):
+class MetaNet(nn.Module):
     """Joins multiple networks together"""
 
     def __init__(self, layers, **kwargs):
@@ -760,7 +881,7 @@ class MetaNet(torch.nn.Module):
         return self.forward(*args)
 
 
-class TimeNet(torch.nn.Module):
+class TimeNet(nn.Module):
     """Defines the time series Feedforward neural network class"""
 
     def __init__(self, layers, **kwargs):
@@ -770,8 +891,8 @@ class TimeNet(torch.nn.Module):
             layers (list) : A list of the size of each layer.
 
         Kwargs:
-            activation (torch.nn activation function) : Module activation function.
-                Defaults to torch.nn.ReLU
+            activation (nn activation function) : Module activation function.
+                Defaults to nn.ReLU
             device (str) : Device to store tensors. Defaults to "cpu".
         """
 
@@ -789,7 +910,7 @@ class TimeNet(torch.nn.Module):
 
 
 # Fourier Neural Network class
-class FourierNet(torch.nn.Module):
+class FourierNet(nn.Module):
     """Fourier Neural Network Class"""
 
     def __init__(
@@ -812,8 +933,8 @@ class FourierNet(torch.nn.Module):
                 Default 1.
 
         Kwargs:
-            activation (torch.nn activation function) : Module activation function.
-                Defaults to torch.nn.ReLU
+            activation (nn activation function) : Module activation function.
+                Defaults to nn.ReLU
             device (str) : Device to store tensors. Defaults to "cpu".
             mid (tensor) : Vector of feature mid point values (used for scaling).
                 Defaults to 0.
