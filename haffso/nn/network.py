@@ -306,11 +306,11 @@ class BernoulliPoissonLinkDecoder(nn.Module):
             initial = 6 * (torch.rand(input_dim, device=inputs.device) - 1)
             self.rk = torch.sigmoid(nn.parameter.Parameter(initial))
 
-        inputs = F.dropout(inputs, self.dropout, training=self.training)
-        x = torch.matmul(torch.diag(self.rk), inputs)
-        x = torch.transpose(x, -2, -1)
-        x = torch.matmul(inputs, x)
-        outputs = self.act(1 - torch.exp(-torch.exp(x)))
+        z = F.dropout(inputs, self.dropout, training=self.training)
+        z = torch.matmul(torch.diag(self.rk), z)
+        z = torch.transpose(z, -2, -1)
+        z = torch.matmul(inputs, z)
+        outputs = self.act(1 - torch.exp(-torch.exp(z)))
         return outputs
 
 
