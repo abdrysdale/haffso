@@ -125,12 +125,12 @@ def test_vgae():
 
     # Model
     model = haffso.nn.network.SparseVGAE(
-        num_features,
-        num_features // 2,
-        num_features // 4,
+        num_features,  # Input layer
+        num_features // 2,  # Hidden layer 1
+        num_features // 4,  # Hidden layer 2
+        batch[0][0].shape[-2],  # Number of nodes
         dropout=0,
         mode="auto",
-        input_size=None,
     )
 
     # Optimiser
