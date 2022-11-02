@@ -184,6 +184,11 @@ class InnerProductDecoder(nn.Module):
         return adj
 
 
+def SparseVGAEWrapper(**layer_dict):
+    layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
+    return SparseVGAE(*layers, **layer_dict)
+
+
 class SparseVGAE(nn.Module):
     """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#
 
