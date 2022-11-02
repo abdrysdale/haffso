@@ -283,16 +283,22 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         self.dropout = dropout
         self.act = activation if activation is not None else lambda x: x
 
-        # Uniform distribution in the range of [-6, 0]
-        initial = 6 * (torch.rand(input_dim) - 1)
+        if input_dim is not None:
+            # Uniform distribution in the range of [-6, 0]
+            initial = 6 * (torch.rand(input_dim) - 1)
 
-        self.rk = (
-            None
-            if input_dim is None
-            else torch.sigmoid(nn.parameter.Parameter(initial))
-        )
+            self.rk = torch.sigmoid(nn.parameter.Parameter(initial))
+        else:
+            self.rk = None
 
     def forward(self, inputs):
+
+        # Gets input size from first input
+        if self.rk is None:
+            input_dim = inputs.shape[-2]
+            initial = 6 * (torch.rand(input_dim) - 1)
+            self.rk = torch.sigmoid(nn.parameter.Parameter(initial))
+
         inputs = F.dropout(inputs, self.dropout, training=self.training)
         x = torch.matmul(torch.diag(self.rk), inputs)
         x = torch.transpose(x, -2, -1)
