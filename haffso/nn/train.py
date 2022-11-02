@@ -671,7 +671,7 @@ def train_model(
                 output = model(local_batch)
 
             loss = criterion(output, local_outputs)
-            loss.backward(retain_graph=True)
+            loss.backward()
             optimiser.step()
 
             running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
