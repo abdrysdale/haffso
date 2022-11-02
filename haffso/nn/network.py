@@ -196,7 +196,6 @@ class SparseVGAE(nn.Module):
         input_feat_dim,
         hidden_dim1,
         hidden_dim2,
-        input_size=78,
         dropout=0,
         mode="auto",
         **kwargs,
@@ -216,9 +215,7 @@ class SparseVGAE(nn.Module):
         self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
         self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
-        self.dc = BernoulliPoissonLinkDecoder(
-            input_size, dropout=dropout, activation=None
-        )
+        self.dc = BernoulliPoissonLinkDecoder(dropout=dropout, activation=None)
 
         self.mode = mode
 
