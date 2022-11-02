@@ -102,7 +102,7 @@ class Trainer:
                 "MetaNet": haffso.nn.network.MetaNet,
                 "CNN1DAutoEncoder": haffso.nn.network.CNN1DAutoEncoderWrapper,
                 "VGAE": haffso.nn.network.VGAEWrapper,
-                "SparseVGAE": haffo.nn.network.SparseVGAEWrapper,
+                "SparseVGAE": haffso.nn.network.SparseVGAEWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
