@@ -274,6 +274,9 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         Args:
             input_dim (int, optional) : The dimension of the input.
                 If None, will get the input dimension from the first input.
+                This can also be used to ensure that the self.rk and inputs are on
+                the same device.
+                Defaults to None.
             dropout (float, optional) : Dropout probability between 0 and 1.
                 Defaults to 0.
             activation (function, optional) : Activation function.
@@ -286,8 +289,10 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         self.act = activation if activation is not None else lambda x: x
 
         if input_dim is not None:
+            device = "cuda:0" if torch.cuda.is_available() else "cpu"
+
             # Uniform distribution in the range of [-6, 0]
-            initial = 6 * (torch.rand(input_dim) - 1)
+            initial = 6 * (torch.rand(input_dim, device=device) - 1)
 
             self.rk = torch.sigmoid(nn.parameter.Parameter(initial))
         else:
@@ -298,7 +303,7 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         # Gets input size from first input
         if self.rk is None:
             input_dim = inputs.shape[-2]
-            initial = 6 * (torch.rand(input_dim) - 1)
+            initial = 6 * (torch.rand(input_dim, device=inputs.device) - 1)
             self.rk = torch.sigmoid(nn.parameter.Parameter(initial))
 
         inputs = F.dropout(inputs, self.dropout, training=self.training)
