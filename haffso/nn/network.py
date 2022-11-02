@@ -186,7 +186,8 @@ class InnerProductDecoder(nn.Module):
 
 def SparseVGAEWrapper(**layer_dict):
     layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
-    return SparseVGAE(*layers, **layer_dict)
+    num_nodes = layer_dict.pop("layers__num_nodes")
+    return SparseVGAE(*layers, num_nodes, **layer_dict)
 
 
 class SparseVGAE(nn.Module):
@@ -201,6 +202,7 @@ class SparseVGAE(nn.Module):
         input_feat_dim,
         hidden_dim1,
         hidden_dim2,
+        input_dim,
         dropout=0,
         mode="auto",
         **kwargs,
@@ -211,6 +213,7 @@ class SparseVGAE(nn.Module):
             input_feat_dim (int) : The number of input features.
             hidden_dim1 (int) : The size of the first hidden layer.
             hidden_dim2 (int) : The size of the output hidden layer.
+            input_dim (int) : The input dimension (number of nodes).
             dropout (float, optional) : The dropout of each layer between 0 and 1.
                 Defaults to 0.
             mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
@@ -220,7 +223,9 @@ class SparseVGAE(nn.Module):
         self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
         self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
-        self.dc = BernoulliPoissonLinkDecoder(dropout=dropout, activation=None)
+        self.dc = BernoulliPoissonLinkDecoder(
+            input_dim, dropout=dropout, activation=None
+        )
 
         self.mode = mode
 
@@ -268,15 +273,11 @@ class BernoulliPoissonLinkDecoder(nn.Module):
     https://proceedings.neurips.cc/paper/2019/hash/fd4771e85e1f916f239624486bff502d-Abstract.html
     """
 
-    def __init__(self, input_dim=None, dropout=0, activation=None):
+    def __init__(self, input_dim, dropout=0, activation=None):
         """Bernoulli-Poission link Decoder
 
         Args:
-            input_dim (int, optional) : The dimension of the input.
-                If None, will get the input dimension from the first input.
-                This can also be used to ensure that the self.rk and inputs are on
-                the same device.
-                Defaults to None.
+            input_dim (int) : The dimension of the input.
             dropout (float, optional) : Dropout probability between 0 and 1.
                 Defaults to 0.
             activation (function, optional) : Activation function.
@@ -288,26 +289,17 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         self.dropout = dropout
         self.act = activation if activation is not None else lambda x: x
 
-        if input_dim is not None:
-            device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        self.rk = nn.parameter.Parameter(torch.FloatTensor(input_dim))
+        self.reset_parameters()
 
-            # Uniform distribution in the range of [-6, 0]
-            initial = 6 * (torch.rand(input_dim, device=device) - 1)
-
-            self.rk = torch.sigmoid(nn.parameter.Parameter(initial))
-        else:
-            self.rk = None
+    def reset_parameters(self):
+        torch.nn.init.uniform_(self.rk, a=-6, b=0)
 
     def forward(self, inputs):
 
-        # Gets input size from first input
-        if self.rk is None:
-            input_dim = inputs.shape[-2]
-            initial = 6 * (torch.rand(input_dim, device=inputs.device) - 1)
-            self.rk = torch.sigmoid(nn.parameter.Parameter(initial))
-
         z = F.dropout(inputs, self.dropout, training=self.training)
-        z = torch.matmul(torch.diag(self.rk), z)
+        z = torch.matmul(torch.diag(torch.sigmoid(self.rk)), z)
         z = torch.transpose(z, -2, -1)
         z = torch.matmul(inputs, z)
         outputs = self.act(1 - torch.exp(-torch.exp(z)))

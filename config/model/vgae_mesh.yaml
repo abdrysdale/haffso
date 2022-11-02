@@ -9,6 +9,7 @@ model:
       - 2
       - 1
     input_size: 4
+    num_nodes: 78
   activation: "ReLU"
   dropout: 0
 
