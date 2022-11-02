@@ -266,11 +266,12 @@ class BernoulliPoissonLinkDecoder(nn.Module):
     https://proceedings.neurips.cc/paper/2019/hash/fd4771e85e1f916f239624486bff502d-Abstract.html
     """
 
-    def __init__(self, input_dim, dropout=0, activation=None):
+    def __init__(self, input_dim=None, dropout=0, activation=None):
         """Bernoulli-Poission link Decoder
 
         Args:
-            input_dim (int) : The dimension of the input.
+            input_dim (int, optional) : The dimension of the input.
+                If None, will get the input dimension from the first input.
             dropout (float, optional) : Dropout probability between 0 and 1.
                 Defaults to 0.
             activation (function, optional) : Activation function.
@@ -285,12 +286,16 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         # Uniform distribution in the range of [-6, 0]
         initial = 6 * (torch.rand(input_dim) - 1)
 
-        self.rk = nn.Sigmoid(nn.parameter.Parameter(initial))
+        self.rk = (
+            None
+            if input_dim is None
+            else torch.sigmoid(nn.parameter.Parameter(initial))
+        )
 
-    def __forward__(self, inputs):
+    def forward(self, inputs):
         inputs = F.dropout(inputs, self.dropout, training=self.training)
-        x = torch.transpose(inputs, -2, -1)
-        x = torch.matmul(torch.diag(self.rk), x)
+        x = torch.matmul(torch.diag(self.rk), inputs)
+        x = torch.transpose(x, -2, -1)
         x = torch.matmul(inputs, x)
         outputs = self.act(1 - torch.exp(-torch.exp(x)))
         return outputs
