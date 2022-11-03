@@ -11,7 +11,7 @@
 # Number of task
 #SBATCH --ntasks=1
 # Number of CPUs per task
-#SBATCH --cpus-per-task=24
+#SBATCH --cpus-per-task=16
 # Number of GPUs per task
 #SBATCH --gres=gpu:0
 # Account name 
@@ -34,11 +34,14 @@ data=adan56_vgae \
 data.num_patients=1000 \
 model=vgae_mesh \
 train=hpc \
-file.name=adan56_mesh_vgae \
+file.name="adan56_mesh_vgae_binary_sparse" \
 data.path="/data/VPD_ADAN56" \
+data.dset_kwargs.norm_output=false \
+data.dset_kwargs.weight_col=null \
 data.dloader_kwargs.batch_size=1000 \
 model.layers.channels=[3,1],[2,1] \
-model.dropout=0.0,0.1,0.2 \
+model.dropout=0.0 \
 train.learning_rate=1e-3,1e-6 \
 train.optim_kwargs.weight_decay=1e-2,1e-3 \
+train.criterion="vgae_loss","vgae_loss_w0.5" \
 train.epochs=50000
