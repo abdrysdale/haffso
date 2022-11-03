@@ -91,7 +91,7 @@ def test_vgae():
     # Tiny test
     test = ttt.TinyTorchTest(
         model,
-        haffso.nn.loss.VGAELoss,
+        haffso.nn.loss.vgae_loss,
         optim,
         batch,
         device="cpu",
@@ -139,7 +139,7 @@ def test_vgae():
     # Tiny test
     test = ttt.TinyTorchTest(
         model,
-        haffso.nn.loss.VGAELoss,
+        haffso.nn.loss.vgae_loss,
         optim,
         batch,
         device="cpu",

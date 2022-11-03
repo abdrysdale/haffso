@@ -120,7 +120,54 @@ class WMSELoss_a0bias(torch.nn.MSELoss):
         return self.mse_loss(inputs * self.weights, targets * self.weights)
 
 
-def VGAELoss(outputs, adj, weight=None):
+def gae_loss(adj_recon, adj, weight=None):
+    """Graph Auto-Encoder Loss with binary cross entropy with logits + KL divergence
+
+    Args:
+        adj_recon (tensor) : Reconstructed adjacency matrix.
+        adj (tensor) : The original adjacency matrix.
+        weight (float, optional) : Weighting to apply to non-zero elements.
+            For example, weight=0.7 would split the reconstruction loss as:
+                0.7 * non_zero_elements_loss + 0.3 * zero_elements_loss
+            If None, then no such weighting will be applied.
+    """
+    norm = (
+        adj.shape[-2]
+        * adj.shape[-2]
+        / float((adj.shape[-2] * adj.shape[-2] - adj.sum()) * 2)
+    )
+
+    n_nodes = adj.shape[-2]
+
+    # Reconstruction loss
+    if weight is None:
+        cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(
+            adj_recon, adj
+        )
+    else:
+        pos_z = adj == 0
+        pos_nz = adj != 0
+        cost = (
+            (1 - weight)
+            * norm
+            * torch.nn.functional.binary_cross_entropy_with_logits(
+                adj_recon[pos_z],
+                adj[pos_z],
+            )
+        )
+        cost = (
+            weight
+            * norm
+            * torch.nn.functional.binary_cross_entropy_with_logits(
+                adj_recon[pos_nz],
+                adj[pos_nz],
+            )
+        )
+
+    return cost
+
+
+def vgae_loss(outputs, adj, weight=None):
     """Variational Graph Auto-Encoder Loss with binary cross entropy with logits + KL divergence
 
     Args:
@@ -136,38 +183,10 @@ def VGAELoss(outputs, adj, weight=None):
     # Unpacks data
     dc_z, mu, logvar = outputs
 
-    norm = (
-        adj.shape[-2]
-        * adj.shape[-2]
-        / float((adj.shape[-2] * adj.shape[-2] - adj.sum()) * 2)
-    )
-
-    n_nodes = adj.shape[-2]
-
-    # Reconstruction loss
-    if weight is None:
-        cost = norm * torch.nn.functional.binary_cross_entropy_with_logits(dc_z, adj)
-    else:
-        pos_z = adj == 0
-        pos_nz = adj != 0
-        cost = (
-            (1 - weight)
-            * norm
-            * torch.nn.functional.binary_cross_entropy_with_logits(
-                dc_z[pos_z],
-                adj[pos_z],
-            )
-        )
-        cost = (
-            weight
-            * norm
-            * torch.nn.functional.binary_cross_entropy_with_logits(
-                dc_z[pos_nz],
-                adj[pos_nz],
-            )
-        )
+    cost = gae_loss(dc_z, adj, weight=weight)
 
     # Kulback-Leilber divergence
+    n_nodes = adj.shape[-2]
     KLD = (
         -0.5
         / n_nodes
@@ -177,7 +196,7 @@ def VGAELoss(outputs, adj, weight=None):
     return cost + KLD
 
 
-def VGAEMSELoss(outputs, adj, weight=None):
+def vgae_mse_loss(outputs, adj, weight=None):
     """Variational Graph Auto-Encoder Loss with MSE + KL divergence
 
     Args:
