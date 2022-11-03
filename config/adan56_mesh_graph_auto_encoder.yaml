@@ -17,7 +17,7 @@ data:
   num_patients: 10
 
 train:
-  criterion: "vgae_loss"
+  criterion: "gae_loss"
 
 model:
   class_name: "SparseGAE"
