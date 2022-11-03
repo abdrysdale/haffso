@@ -184,6 +184,79 @@ class InnerProductDecoder(nn.Module):
         return adj
 
 
+def SparseGAEWrapper(**layer_dict):
+    layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
+    num_nodes = layer_dict.pop("layers__num_nodes")
+    return SparseGAE(*layers, num_nodes, **layer_dict)
+
+
+class SparseGAE(nn.Module):
+    """Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#
+
+    with a decoder from:
+    https://proceedings.neurips.cc/paper/2019/hash/fd4771e85e1f916f239624486bff502d-Abstract.html
+    """
+
+    def __init__(
+        self,
+        input_feat_dim,
+        hidden_dim1,
+        hidden_dim2,
+        input_dim,
+        dropout=0,
+        mode="auto",
+        **kwargs,
+    ):
+        """Variational Graph Auto-Encoder
+
+        Args:
+            input_feat_dim (int) : The number of input features.
+            hidden_dim1 (int) : The size of the first hidden layer.
+            hidden_dim2 (int) : The size of the output hidden layer.
+            input_dim (int) : The input dimension (number of nodes).
+            dropout (float, optional) : The dropout of each layer between 0 and 1.
+                Defaults to 0.
+            mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
+                decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
+        """
+        super().__init__()
+        self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
+        self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
+        self.dc = BernoulliPoissonLinkDecoder(
+            input_dim, dropout=dropout, activation=None
+        )
+
+        self.mode = mode
+
+        self.batch_norm = nn.BatchNorm1d(input_feat_dim)
+
+    def encode(self, x, adj):
+        hidden1 = self.gc1(x, adj)
+        return self.gc2(hidden1, adj)
+
+    def forward(self, x, adj):
+
+        # Decodes
+        if self.mode == "decode":
+            return self.dc(self.reparameterize(x, adj))
+
+        elif self.mode == "hidden":
+            return self.gc1(x, adj)
+
+        x = torch.swapdims(self.batch_norm(torch.swapdims(x, 1, 2)), 1, 2)
+        z = self.encode(x, adj)
+
+        # Encodes
+        if self.mode == "encode":
+            return z
+
+        return self.dc(z)
+
+    def predict(self, *args):
+        self.eval()
+        return self.forward(*args)
+
+
 def SparseVGAEWrapper(**layer_dict):
     layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
     num_nodes = layer_dict.pop("layers__num_nodes")
