@@ -66,11 +66,11 @@ def test_vgae_loss():
     mu = torch.zeros((size, 1))
     logvar = torch.zeros((size, 1))
 
-    l_fn = loss.Wrapper(loss.VGAEMSELoss)()
+    l_fn = loss.Wrapper(loss.vgae_mse_loss)()
     assert torch.all(l_fn((a, mu, logvar), a) == 0)
     assert torch.all(l_fn((a, mu, logvar), a, weight=0.3) == 0)
 
-    l_fn = loss.Wrapper(loss.VGAEMSELoss, weight=0.5)()
+    l_fn = loss.Wrapper(loss.vgae_mse_loss, weight=0.5)()
 
     assert l_fn.kwargs["weight"] == 0.5
 
