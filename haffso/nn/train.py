@@ -88,10 +88,11 @@ class Trainer:
                 "wmse": haffso.nn.loss.WMSELoss,
                 "wmse_exp": haffso.nn.loss.WMSELoss_exp,
                 "wmse_a0bias": haffso.nn.loss.WMSELoss_a0bias,
-                "vgae_loss": Wrapper(haffso.nn.loss.VGAELoss),
-                "vgae_mse_loss": Wrapper(haffso.nn.loss.VGAEMSELoss),
-                "vgae_loss_w0.5": Wrapper(haffso.nn.loss.VGAELoss, weight=0.5),
-                "vgae_mse_loss_w0.5": Wrapper(haffso.nn.loss.VGAEMSELoss, weight=0.5),
+                "gae_loss": Wrapper(haffso.nn.loss.gae_loss),
+                "vgae_loss": Wrapper(haffso.nn.loss.vgae_loss),
+                "vgae_mse_loss": Wrapper(haffso.nn.loss.vgae_mse_loss),
+                "vgae_loss_w0.5": Wrapper(haffso.nn.loss.vgae_loss, weight=0.5),
+                "vgae_mse_loss_w0.5": Wrapper(haffso.nn.loss.vgae_mse_loss, weight=0.5),
             }
         self.criterion_dict = criterion_dict
         if nn_dict is None:
@@ -103,6 +104,7 @@ class Trainer:
                 "CNN1DAutoEncoder": haffso.nn.network.CNN1DAutoEncoderWrapper,
                 "VGAE": haffso.nn.network.VGAEWrapper,
                 "SparseVGAE": haffso.nn.network.SparseVGAEWrapper,
+                "SparseGAE": haffso.nn.network.SparseGAEWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
