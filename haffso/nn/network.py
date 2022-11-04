@@ -94,6 +94,11 @@ def VGAEWrapper(**layer_dict):
     return VGAE(*layers, **layer_dict)
 
 
+def VGAEWrapperBinary(**layer_dict):
+    layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
+    return VGAE(*layers, **layer_dict, decoder_act=torch.sigmoid)
+
+
 class VGAE(nn.Module):
     """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#"""
 
@@ -104,6 +109,7 @@ class VGAE(nn.Module):
         hidden_dim2,
         dropout=0,
         mode="auto",
+        decoder_act=None,
         **kwargs,
     ):
         """Variational Graph Auto-Encoder
@@ -116,12 +122,14 @@ class VGAE(nn.Module):
                 Defaults to 0.
             mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
                 decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
+            decoder_act (function, optional) : The activation function for the decoder.
+                Defaults to None.
         """
         super().__init__()
         self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
         self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
-        self.dc = InnerProductDecoder(dropout, activation=None)
+        self.dc = InnerProductDecoder(dropout, activation=decoder_act)
 
         self.mode = mode
 
@@ -190,6 +198,12 @@ def SparseGAEWrapper(**layer_dict):
     return SparseGAE(*layers, num_nodes, **layer_dict)
 
 
+def SparseGAEWrapperBinary(**layer_dict):
+    layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
+    num_nodes = layer_dict.pop("layers__num_nodes")
+    return SparseGAE(*layers, num_nodes, **layer_dict, decoder_act=torch.sigmoid)
+
+
 class SparseGAE(nn.Module):
     """Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#
 
@@ -205,6 +219,7 @@ class SparseGAE(nn.Module):
         input_dim,
         dropout=0,
         mode="auto",
+        decoder_act=None,
         **kwargs,
     ):
         """Variational Graph Auto-Encoder
@@ -218,12 +233,16 @@ class SparseGAE(nn.Module):
                 Defaults to 0.
             mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
                 decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
+            decoder_act (function, optional) : The activation function for the decoder.
+                Defaults to None.
         """
         super().__init__()
         self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
         self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.dc = BernoulliPoissonLinkDecoder(
-            input_dim, dropout=dropout, activation=None
+            input_dim,
+            dropout=dropout,
+            activation=decoder_act,
         )
 
         self.mode = mode
@@ -263,6 +282,12 @@ def SparseVGAEWrapper(**layer_dict):
     return SparseVGAE(*layers, num_nodes, **layer_dict)
 
 
+def SparseVGAEWrapperBinary(**layer_dict):
+    layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
+    num_nodes = layer_dict.pop("layers__num_nodes")
+    return SparseVGAE(*layers, num_nodes, **layer_dict, decoder_act=torch.sigmoid)
+
+
 class SparseVGAE(nn.Module):
     """Variation Graph Auto-Encoder based off: https://arxiv.org/abs/1611.07308#
 
@@ -278,6 +303,7 @@ class SparseVGAE(nn.Module):
         input_dim,
         dropout=0,
         mode="auto",
+        decoder_act=None,
         **kwargs,
     ):
         """Variational Graph Auto-Encoder
@@ -291,13 +317,16 @@ class SparseVGAE(nn.Module):
                 Defaults to 0.
             mode (str, optional) : Whether to act as an auto-encoder ('auto'), encoder ('encode'),
                 decoder ('decode') or return the hidden state ('hidden'). Defaults to 'auto'.
+            decoder_act (function, optional) : The decoder activation function. Defaults to None.
         """
         super().__init__()
         self.gc1 = GCN(input_feat_dim, hidden_dim1, dropout, activation=F.relu)
         self.gc2 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.gc3 = GCN(hidden_dim1, hidden_dim2, dropout, activation=None)
         self.dc = BernoulliPoissonLinkDecoder(
-            input_dim, dropout=dropout, activation=None
+            input_dim,
+            dropout=dropout,
+            activation=decoder_act,
         )
 
         self.mode = mode
