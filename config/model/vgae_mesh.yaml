@@ -3,7 +3,7 @@ defaults:
   - _self_
 
 model:
-  class_name: "SparseVGAE"
+  class_name: "SparseVGAEBinary"
   layers:
     channels:
       - 2
