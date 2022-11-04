@@ -20,7 +20,7 @@ train:
   criterion: "gae_loss"
 
 model:
-  class_name: "SparseGAE"
+  class_name: "SparseGAEBinary"
 
 hydra:
   job:
