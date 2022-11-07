@@ -105,6 +105,9 @@ class Trainer:
                 "VGAE": haffso.nn.network.VGAEWrapper,
                 "SparseVGAE": haffso.nn.network.SparseVGAEWrapper,
                 "SparseGAE": haffso.nn.network.SparseGAEWrapper,
+                "VGAEBinary": haffso.nn.network.VGAEWrapperBinary,
+                "SparseVGAEBinary": haffso.nn.network.SparseVGAEWrapperBinary,
+                "SparseGAEBinary": haffso.nn.network.SparseGAEWrapperBinary,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
