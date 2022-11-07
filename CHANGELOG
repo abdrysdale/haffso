@@ -1,4 +1,50 @@
-60532c4 (HEAD -> feat/#33-toggle-norm-adj-mat) Config defaults to returning normalised adjacency matrix
+9780d68 (HEAD -> analyse/#40-sparse-gae, origin/analyse/#40-sparse-gae) Updated analyse script
+2559804 Added sparse gae analysis script - 10,000 epochs
+e179276 Updated sbatch training script
+0ca0c01 Updated config name
+869197f Merge branch 'feat/#39-sparse-gae' into 'main'
+62d7233 (origin/feat/#39-sparse-gae) Updated loss in network tests
+4d7ee98 Updated loss tests
+d81dca2 Fixed loss to correct form (gae_loss)
+a87b016 Updated default config
+4df60c0 Integrated into training script
+b50a2a6 Updated loss functions
+4cfed9e Added sparse GAE network
+b575bf5 Merge branch 'feat/#36-bernoulli-poisson-link-decoder' into 'main'
+a434c2f (origin/feat/#36-bernoulli-poisson-link-decoder) Updated tests
+87ecbfd Removed retain_graph=True
+236903c BernoulliPoisson decoder needs the number of nodes on initialisation
+1bf7be1 Retains graph in loss.backward() this might just hide the bug
+16d4c17 Minor edits to Bernoulli-Poisson decoder
+07373e9 Updated default loss
+6860b2b Correctly handles encoder device
+5db5cd9 Fixed typo
+2da3e67 Updated default config
+799083d Integrated into training script
+1dc2c7d Added tests
+44e782f No need to call input size for BP decoder in SparseVGAE
+c42eb1f If no input dimension is provided, gets the input dimension from the first input
+c6c59ea Fixed BP decoder bugs
+a94f428 Added a SparseVGAE utilising the Bernoulli-Poisson decoder
+70dfe59 Merge branch 'fix/#37-binary-adj-mat' into 'main'
+5ad417d (origin/fix/#37-binary-adj-mat) Updated analysis script to handle new dataset kwargs
+80555b0 Merge branch 'feat/#30-sparse-recon-loss' into 'main'
+851925b (origin/feat/#30-sparse-recon-loss) Updated loss function tests
+6629eb9 Changed default config values to unweighted edges with 0.5 weighted binary loss
+8736b21 Added default weight to loss function
+e7b5c28 Added loss weighting to binary vgae_loss
+5051767 Updated training script with loss Wrapper
+c22790e Improved loss wrapper handling
+30391d5 Better handling of weighting to VGAEMSELoss
+cffeb2b Merge branch 'fix/#35-prune-mesh-cols-from-db' into 'main'
+8b76014 (origin/fix/#35-prune-mesh-cols-from-db) Added a script to prune the erroneous column entries
+99efbfc Added function to get all values from columns
+b0b7fe3 Updated CHANGELOG
+8185556 Merge branch 'feat/#33-toggle-norm-adj-mat' into 'main'
+7f240a2 (origin/feat/#33-toggle-norm-adj-mat) Merge branch 'main' into feat/#33-toggle-norm-adj-mat Hotfix from evaluate dataset bug (#34)
+ab0513b Merge branch 'fix/#34-fix-dataset-tests' into 'main'
+62ff1f4 (origin/fix/#34-fix-dataset-tests) Evaluation uses a copy of the config dict
+60532c4 Config defaults to returning normalised adjacency matrix
 efd0847 Added tests for GraphData output normalisation
 2ebddd8 Dataset handles normalised output
 2939bf4 Merge branch 'feat/#32-binary-adj-matrix' into 'main'
@@ -13,7 +59,7 @@ ef3b568 Fixed loss reference in training script
 a9eadc7 Fixed incorrect variable assignment
 b5499b1 Updated training sbatch script
 84a8b0b Merge branch 'feat/#30-sparse-recon-loss' into 'main'
-a25e79f (origin/feat/#30-sparse-recon-loss) Updated default config
+a25e79f Updated default config
 e577f35 Added tests for VGAE MSE Loss
 2c8c1c0 Implemented into training script
 6ac8cca Fixed implementation
