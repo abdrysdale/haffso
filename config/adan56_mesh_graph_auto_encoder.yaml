@@ -17,7 +17,7 @@ data:
   num_patients: 10
 
 train:
-  criterion: "gae_loss"
+  criterion: "bce"
 
 model:
   class_name: "SparseGAEBinary"
