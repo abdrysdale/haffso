@@ -16,8 +16,6 @@ data:
     mesh_cols: 
       - "Initial radius (cm)"
       - "Final radius (cm)"
-      - "R"
-      - "C"
     fields: 
       - "youngs_mod"
       - "bpm" 
