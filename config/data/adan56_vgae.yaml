@@ -13,9 +13,7 @@ data:
       - "Daughter 2"
       - "Daughter 3"
     weight_col: null
-    mesh_cols: 
-      - "Initial radius (cm)"
-      - "Final radius (cm)"
+    mesh_cols: null
     fields: 
       - "youngs_mod"
       - "bpm" 
