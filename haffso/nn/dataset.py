@@ -177,6 +177,10 @@ class GraphData(RawData):
                 calculated by D^{-1/2} A D^{-1/2}. Else will return the adjacency matrix.
                 Defaults to False.
         """
+        # If true, will return a feature matrix. Else returns an identity matrix.
+        self.rtn_feat_mat = bool(kwargs["mesh_cols"])
+        if not self.rtn_feat_mat:
+            kwargs["mesh_cols"] = []
 
         # Adds required columns
         self.drop_cols = []
@@ -243,10 +247,13 @@ class GraphData(RawData):
             adj = torch.tensor(adj.toarray(), dtype=torch.float)
 
             # Feature matrix
-            feat_mat = torch.tensor(
-                d["mesh"].drop(columns=[*self.drop_cols]).to_numpy(),
-                dtype=torch.float,
-            )
+            if self.rtn_feat_mat:
+                feat_mat = torch.tensor(
+                    d["mesh"].drop(columns=[*self.drop_cols]).to_numpy(),
+                    dtype=torch.float,
+                )
+            else:
+                feat_mat = torch.diag(torch.diag(torch.ones_like(adj)))
 
             # Pads with inlet feature (if needed)
             if feat_mat.shape[0] == adj_norm.shape[0] - 1:
