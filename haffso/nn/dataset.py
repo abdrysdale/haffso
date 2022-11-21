@@ -260,14 +260,17 @@ class GraphData(RawData):
                 # Augments the feature matrix with static values
                 if self.augmented:
                     static_vals = torch.tensor(
-                        pd.json_normalize(d["mesh"], sep=".").to_dict(
-                            orient="records"
-                        ).unsqueeze(0)
+                        pd.json_normalize(d["mesh"], sep=".")
+                        .to_dict(orient="records")
+                        .unsqueeze(0)
                     )
-                    feat_mat = torch.cat((
-                        feat_mat,
-                        torch.ones((feat_mat.shape[0], static_vals.shape[1])) * static_vals,
-                    ))
+                    feat_mat = torch.cat(
+                        (
+                            feat_mat,
+                            torch.ones((feat_mat.shape[0], static_vals.shape[1]))
+                            * static_vals,
+                        )
+                    )
 
             else:
                 feat_mat = torch.diag(torch.diag(torch.ones_like(adj)))
@@ -384,9 +387,10 @@ class GraphPressureIndex(RawData):
 
         # Gets normalisation flag
         self.norm_output = norm_output
-        if norm_output is False:
+        if norm_output:
             return NotImplementedError("norm_output has not yet been implemented.")
 
+        kwargs["flat_params"] = True
         super().__init__(*args, **kwargs)
 
         # Assigns attributes
@@ -441,15 +445,14 @@ class GraphPressureIndex(RawData):
             )
 
             # Augments the feature matrix with static values
-            static_vals = torch.tensor(
-                pd.json_normalize(d["mesh"], sep=".").to_dict(
-                    orient="records"
-                ).unsqueeze(0)
+            static_vals = torch.tensor([v for v in d["params"].values()]).unsqueeze(0)
+            feat_mat = torch.cat(
+                (
+                    feat_mat,
+                    torch.ones((feat_mat.shape[0], static_vals.shape[1])) * static_vals,
+                ),
+                dim=1,
             )
-            feat_mat = torch.cat((
-                feat_mat,
-                torch.ones((feat_mat.shape[0], static_vals.shape[1])) * static_vals,
-            ))
 
             # Pads with inlet feature (if needed)
             if feat_mat.shape[0] == adj_norm.shape[0] - 1:
@@ -458,10 +461,12 @@ class GraphPressureIndex(RawData):
                     dim=0,
                 )
 
-            # Calculates the pressure index
-            p_mat = d["solns"]["P"]
-            pres_index = (torch.max(p_mat, 1) - torch.min(p_mat 1)) / torch.max(p_mat, 1)
-
+            # Calculates the pressure index (ignores Windkessel pressures)
+            p_mat = d["solns"]["P"][: feat_mat.shape[0], :]
+            pres_index = torch.max(p_mat, 1)[0] - torch.min(p_mat, 1)[0]
+            max_nz = torch.max(p_mat, 1)[0] != 0
+            pres_index[max_nz] /= torch.max(p_mat, 1)[0][max_nz]
+            pres_index = pres_index.unsqueeze(1)
 
             # Checks if too many patients are being stored in RAM
             if len(self.g_prev_output) >= self.patients_in_RAM:
@@ -474,7 +479,6 @@ class GraphPressureIndex(RawData):
             self.g_prev_output.append(copy.deepcopy(((feat_mat, adj_norm), pres_index)))
             self.g_prev_output_idx.add(idx)
             self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
-
 
         else:
             (feat_mat, adj_norm), pres_index = self.g_prev_output[
@@ -516,6 +520,7 @@ class GraphPressureIndex(RawData):
         if save_attrs is None:
             save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
         return to_hdf5(self, path, save_attrs=save_attrs)
+
 
 class DistanceMatrixMesh(RawData):
     """Returns the mesh distance matrix
