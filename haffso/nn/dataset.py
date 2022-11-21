@@ -260,16 +260,15 @@ class GraphData(RawData):
                 # Augments the feature matrix with static values
                 if self.augmented:
                     static_vals = torch.tensor(
-                        pd.json_normalize(d["mesh"], sep=".")
-                        .to_dict(orient="records")
-                        .unsqueeze(0)
-                    )
+                        [v for v in d["params"].values()]
+                    ).unsqueeze(0)
                     feat_mat = torch.cat(
                         (
                             feat_mat,
                             torch.ones((feat_mat.shape[0], static_vals.shape[1]))
                             * static_vals,
-                        )
+                        ),
+                        dim=1,
                     )
 
             else:
