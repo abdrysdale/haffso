@@ -260,17 +260,14 @@ class GraphData(RawData):
                 # Augments the feature matrix with static values
                 if self.augmented:
                     static_vals = torch.tensor(
-                        pd.json_normalize(d["mesh"], sep=".")
-                        .to_dict(orient="records")
-                        .unsqueeze(0)
+                        pd.json_normalize(d["mesh"], sep=".").to_dict(
+                            orient="records"
+                        ).unsqueeze(0)
                     )
-                    feat_mat = torch.cat(
-                        (
-                            feat_mat,
-                            torch.ones((feat_mat.shape[0], static_vals.shape[1]))
-                            * static_vals,
-                        )
-                    )
+                    feat_mat = torch.cat((
+                        feat_mat,
+                        torch.ones((feat_mat.shape[0], static_vals.shape[1])) * static_vals,
+                    ))
 
             else:
                 feat_mat = torch.diag(torch.diag(torch.ones_like(adj)))
@@ -337,6 +334,188 @@ class GraphData(RawData):
             save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
         return to_hdf5(self, path, save_attrs=save_attrs)
 
+
+class GraphPressureIndex(RawData):
+    """Returns the Pressure index for graph networks
+
+    All other arguments are passed to RawData
+
+    """
+
+    def __init__(
+        self,
+        *args,
+        index_col="Vessel",
+        daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
+        weight_col="Length (cm)",
+        norm_output=False,
+        **kwargs,
+    ):
+        """Pressure index for graph networks
+
+        Args:
+            index_col (str, optional) : The index column name.
+                Defaults to "Vessel".
+            daughter_cols (list, optional) : The daughter column names.
+                Defaults to ["Daughter 1", "Daughter 2", "Daughter 3"].
+            weight_col (str, optional) : The weight column name.
+                Defaults to "Length (cm)".
+            patients_in_RAM (int, optional) : The number of patients to store in RAM.
+                If None, will store all.
+                Defaults to None.
+            norm_output (bool, optional) : If True, will return the normalised feature matrix
+                Defaults to False.
+                Currently doesn't do anything and will return an error.
+        """
+
+        # Adds required columns
+        self.drop_cols = []
+        if "mesh_cols" in list(kwargs.keys()):
+            if weight_col not in kwargs["mesh_cols"] and weight_col is not None:
+                kwargs["mesh_cols"].append(weight_col)
+                self.drop_cols.append(weight_col)
+            if index_col not in kwargs["mesh_cols"]:
+                kwargs["mesh_cols"].append(index_col)
+                self.drop_cols.append(index_col)
+            for col in daughter_cols:
+                if col not in kwargs["mesh_cols"]:
+                    kwargs["mesh_cols"].append(col)
+                    self.drop_cols.append(col)
+
+        # Gets normalisation flag
+        self.norm_output = norm_output
+        if norm_output is False:
+            return NotImplementedError("norm_output has not yet been implemented.")
+
+        super().__init__(*args, **kwargs)
+
+        # Assigns attributes
+        self.index_col = index_col
+        self.daughter_cols = daughter_cols
+        self.weight_col = weight_col
+
+        # Stores data in RAM for the graph outputs
+        self.g_prev_output = []
+        self.g_prev_output_idx = set()
+        self.g_prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
+
+    def __getitem__(self, idx):
+
+        if idx not in self.g_prev_output_idx:
+
+            d = super().__getitem__(idx)
+            graph = haffso.graphs.graph_from_df(
+                d["mesh"],
+                index_col=self.index_col,
+                daughter_cols=self.daughter_cols,
+                weight_cols=self.weight_col,
+            )[self.weight_col]
+
+            # Adjacency and degree matrix
+            adj = nx.to_scipy_sparse_matrix(graph)
+            adj += sp.sparse.eye(adj.shape[0])
+            deg = np.array(adj.sum(1))
+
+            # Calculating D^(-1/2) A D^(-1/2)
+            # For now, uses dense matrix representation rather than sparse.
+            # Although a sparse representation seems like the clearer choice
+            # torch.sparse is currently in beta and moreover doesn't support torch.as_stridded
+            # which is essential to the torch.matmul method, torch.spmm can be used but this
+            # doesn't support batching.
+            # Moreover the sparse matrix backend (SparseCPU) doesn't support GPU.
+            # The options were as follows:
+            #   1) Use SpraseCPU backend without batched data and GPU.
+            #   2) Use CUDA backend with batched data but with out sparse matrix multiplication
+            # Option 2 seems like the better option for now.
+            deg_inv_sqrt = sp.sparse.diags(np.power(deg, -0.5).flatten())
+            adj_norm = torch.tensor(
+                adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).toarray(),
+                dtype=torch.float,
+            )
+            adj = torch.tensor(adj.toarray(), dtype=torch.float)
+
+            # Feature matrix
+            feat_mat = torch.tensor(
+                d["mesh"].drop(columns=[*self.drop_cols]).to_numpy(),
+                dtype=torch.float,
+            )
+
+            # Augments the feature matrix with static values
+            static_vals = torch.tensor(
+                pd.json_normalize(d["mesh"], sep=".").to_dict(
+                    orient="records"
+                ).unsqueeze(0)
+            )
+            feat_mat = torch.cat((
+                feat_mat,
+                torch.ones((feat_mat.shape[0], static_vals.shape[1])) * static_vals,
+            ))
+
+            # Pads with inlet feature (if needed)
+            if feat_mat.shape[0] == adj_norm.shape[0] - 1:
+                feat_mat = torch.cat(
+                    (torch.zeros((1, feat_mat.shape[1])), feat_mat),
+                    dim=0,
+                )
+
+            # Calculates the pressure index
+            p_mat = d["solns"]["P"]
+            pres_index = (torch.max(p_mat, 1) - torch.min(p_mat 1)) / torch.max(p_mat, 1)
+
+
+            # Checks if too many patients are being stored in RAM
+            if len(self.g_prev_output) >= self.patients_in_RAM:
+                self.g_prev_output.pop(0)
+                self.g_prev_output_idx.discard(idx)
+                self.g_prev_output_idx_map -= 1
+                self.g_prev_output_idx_map[self.g_prev_output_idx_map < 0] = 0
+
+            # Adds patient to RAM
+            self.g_prev_output.append(copy.deepcopy(((feat_mat, adj_norm), pres_index)))
+            self.g_prev_output_idx.add(idx)
+            self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
+
+
+        else:
+            (feat_mat, adj_norm), pres_index = self.g_prev_output[
+                self.g_prev_output_idx_map[idx]
+            ]
+
+        return (feat_mat, adj_norm), pres_index
+
+    def get_input_size(self):
+        """Returns the number of channels of the feature matrix"""
+        return self[0][0][0].shape[1]
+
+    def get_norm_input(self, num_patients=None):
+        if num_patients is None:
+            num_patients = len(self)
+        inputs = torch.zeros(
+            (num_patients, self[0][0][0].shape[0], self[0][0][0].shape[1])
+        )
+        for i, data in enumerate(self):
+            inputs[i, :, :] = data[0][0]
+        self.target_mids = torch.mean(inputs, dim=(0, 1))
+        self.target_ranges = torch.std(inputs, dim=(0, 1))
+        return self.target_mids, self.target_ranges
+
+    def to_hdf5(self, path, save_attrs=None):
+        """Saves dataset attributes to a hdf5 file
+
+        Returns:
+            return value (bool) : True if successful, False otherwise.
+        """
+        ignore_keys = {
+            "prev_output",
+            "prev_output_idx",
+            "prev_output_idx_map",
+            "g_prev_output",
+            "g_prev_output_idx",
+            "g_prev_output_idx_map",
+        }
+        if save_attrs is None:
+            save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
+        return to_hdf5(self, path, save_attrs=save_attrs)
 
 class DistanceMatrixMesh(RawData):
     """Returns the mesh distance matrix
