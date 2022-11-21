@@ -128,6 +128,7 @@ def test_pointwise_graph_data():
     daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
     weight_col = "Length (cm)"
     mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "Z", "R", "C"]
+    fields = ["youngs_mod", "bpm", "fs_w", "fs_a", "fs_b"]
 
     dset = dataset.GraphPressureIndex(
         patient_dirs,
