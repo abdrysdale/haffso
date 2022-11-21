@@ -159,6 +159,7 @@ class GraphData(RawData):
         daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
         weight_col="Length (cm)",
         norm_output=False,
+        augmented=False,
         **kwargs,
     ):
         """Feature matrix and distance matrix for a vasculature mesh
@@ -176,6 +177,8 @@ class GraphData(RawData):
             norm_output (bool, optional) : If True, will return the normalised adjacency matrix
                 calculated by D^{-1/2} A D^{-1/2}. Else will return the adjacency matrix.
                 Defaults to False.
+            augmented (bool, optional) : If True, will augment the feature matrix with the other parameters.
+                Defaults to True.
         """
         # If true, will return a feature matrix. Else returns an identity matrix.
         self.rtn_feat_mat = bool(kwargs["mesh_cols"])
@@ -198,6 +201,7 @@ class GraphData(RawData):
 
         # Gets normalisation flag
         self.norm_output = norm_output
+        self.augmented = kwargs.pop("augmented", False)
 
         super().__init__(*args, **kwargs)
 
@@ -252,6 +256,22 @@ class GraphData(RawData):
                     d["mesh"].drop(columns=[*self.drop_cols]).to_numpy(),
                     dtype=torch.float,
                 )
+
+                # Augments the feature matrix with static values
+                if self.augmented:
+                    static_vals = torch.tensor(
+                        pd.json_normalize(d["mesh"], sep=".")
+                        .to_dict(orient="records")
+                        .unsqueeze(0)
+                    )
+                    feat_mat = torch.cat(
+                        (
+                            feat_mat,
+                            torch.ones((feat_mat.shape[0], static_vals.shape[1]))
+                            * static_vals,
+                        )
+                    )
+
             else:
                 feat_mat = torch.diag(torch.diag(torch.ones_like(adj)))
 
