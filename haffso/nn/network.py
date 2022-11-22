@@ -412,6 +412,7 @@ class DGCN(nn.Module):
     """Deep Graph Convolutional Network"""
 
     def __init__(self, channels, **kwargs):
+        super().__init__()
 
         # Sets up scaling
         self.mid = kwargs.pop("mid", 0)
@@ -446,11 +447,9 @@ class DGCN(nn.Module):
     def forward(self, feat, adj):
         """Forward pass of the deep graph convolutional network"""
 
-        for i, gcn in enumerate(self.layers):
-            if i == 0:
-                x = gcn(feat, adj)
-            else:
-                x = gcn(x, adj)
+        x = self.scale_input(feat)
+        for gcn in self.layers.values():
+            x = gcn(x, adj)
         return x
 
     def predict(self, *args):
