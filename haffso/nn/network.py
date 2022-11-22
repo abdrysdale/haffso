@@ -501,6 +501,9 @@ class DGCN(nn.Module):
 
 def DGCNWrapper(sep="__", **kwargs):
     kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
+    if kwargs["channels"][0] != kwargs["input_size"]:
+        kwargs["channels"].insert(0, kwargs["input_size"])
+    kwargs.pop("input_size")
     return DGCN(**kwargs)
 
 
