@@ -433,7 +433,7 @@ class DGCN(nn.Module):
         self.layers = nn.ModuleDict(
             {
                 f"l{i}": GCN(channels[i], channels[i + 1], **kwargs)
-                for i in range(self.depth - 1)
+                for i in range(self.depth)
             }
         )
 
