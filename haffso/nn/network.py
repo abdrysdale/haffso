@@ -436,6 +436,15 @@ class DGCN(nn.Module):
                 for i in range(self.depth)
             }
         )
+        # Removes the activation function
+        kwargs["activation"] = None
+        self.layers.update(
+            {
+                f"l{self.depth - 1}": GCN(
+                    channels[self.depth - 1], channels[self.depth], **kwargs
+                )
+            }
+        )
 
     def scale_input(self, x):
         """Scales the input
