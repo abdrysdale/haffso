@@ -26,6 +26,27 @@ import haffso
 logger = logging.getLogger(__name__)
 
 
+def get_act_str(activation):
+    """Returns the activation function string to be passed to calculate gain
+
+    Args:
+        activation (function) : The activation function.
+
+    Returns:
+        return_val (str) : Either "leaky_relu", "relu", "tanh", "selu" or "linear".
+    """
+    act = str(activation).lower()
+    if "leaky" in act:
+        return "leaky_relu"
+    if "relu" in act:
+        return "relu"
+    if "tanh" in act:
+        return "tanh"
+    if "selu" in act:
+        return "selu"
+    return "linear"
+
+
 class GCN(nn.Module):
     """Simple GCN layer based off of https://arxiv.org/abs/1609.02907"""
 
@@ -35,6 +56,7 @@ class GCN(nn.Module):
         out_features,
         dropout=float(0),
         activation=None,
+        nonlinearity=None,
     ):
         """Returns a GCN layer
 
@@ -44,6 +66,12 @@ class GCN(nn.Module):
             dropout (float, optional) : Dropout value between 0 and 1. Defaults to 0.
             activation (function, optional) : Activation function.
                 If None, no activation function is used.
+                Defaults to None.
+            nonlinearity (str, optional) : The nonlinearity of the activation function.
+                For more details see:
+                https://pytorch.org/docs/stable/nn.init.html#torch.nn.init.calculate_gain
+                as the nonlinearity is passed directly to calculate_gain()
+                If None, will determine the activation automatically.
                 Defaults to None.
         """
         super().__init__()
@@ -55,10 +83,10 @@ class GCN(nn.Module):
         self.weight = nn.parameter.Parameter(
             torch.FloatTensor(in_features, out_features)
         )
-        self.reset_parameters()
+        self.reset_parameters(nonlinearity=get_act_str(self.act))
 
-    def reset_parameters(self):
-        nn.init.xavier_uniform_(self.weight)
+    def reset_parameters(self, nonlinearity="linear"):
+        nn.init.xavier_uniform_(self.weight, nn.init.calculate_gain(nonlinearity))
 
     def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
