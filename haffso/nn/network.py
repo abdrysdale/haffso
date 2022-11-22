@@ -497,6 +497,11 @@ class DGCN(nn.Module):
         return self.forward(*args)
 
 
+def DGCNWrapper(sep="__", **kwargs):
+    kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
+    return DGCN(**kwargs)
+
+
 ## Defines a deep neural network block
 class DNN(nn.Module):
     """Basic deep neural network class"""
