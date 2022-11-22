@@ -412,6 +412,7 @@ class GraphPressureIndex(RawData):
                 index_col=self.index_col,
                 daughter_cols=self.daughter_cols,
                 weight_cols=self.weight_col,
+                add_inlet=False,
             )[self.weight_col]
 
             # Adjacency and degree matrix
@@ -452,13 +453,6 @@ class GraphPressureIndex(RawData):
                 ),
                 dim=1,
             )
-
-            # Pads with inlet feature (if needed)
-            if feat_mat.shape[0] == adj_norm.shape[0] - 1:
-                feat_mat = torch.cat(
-                    (torch.zeros((1, feat_mat.shape[1])), feat_mat),
-                    dim=0,
-                )
 
             # Calculates the pressure index (ignores Windkessel pressures)
             p_mat = d["solns"]["P"][: feat_mat.shape[0], :]
