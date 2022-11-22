@@ -74,6 +74,7 @@ class Trainer:
                 "AutoEncoderDataset": haffso.nn.dataset.AutoEncoderDataset,
                 "PointwiseMetaEncoderData": haffso.nn.dataset.PointwiseMetaEncoderData,
                 "GraphData": haffso.nn.dataset.GraphData,
+                "GraphPressureIndex": haffso.nn.dataset.GraphPressureIndex,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
@@ -109,6 +110,7 @@ class Trainer:
                 "VGAEBinary": haffso.nn.network.VGAEWrapperBinary,
                 "SparseVGAEBinary": haffso.nn.network.SparseVGAEWrapperBinary,
                 "SparseGAEBinary": haffso.nn.network.SparseGAEWrapperBinary,
+                "DGCN": haffso.nn.network.DGCNWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
@@ -796,7 +798,7 @@ def get_key(name):
 @hydra.main(
     version_base=None,
     config_path="../../config",
-    config_name="adan56_mesh_graph_auto_encoder",
+    config_name="adan56_mesh_dgcn",
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""

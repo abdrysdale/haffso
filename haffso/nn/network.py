@@ -7,6 +7,7 @@ import sys
 import collections
 import logging
 from math import ceil
+import types
 
 # Module imports
 import numpy as np
@@ -444,6 +445,8 @@ class DGCN(nn.Module):
     def __init__(self, channels, **kwargs):
         super().__init__()
 
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+
         # Sets up scaling
         self.mid = kwargs.pop("mid", 0)
         self.range = kwargs.pop("range", 1)
@@ -495,6 +498,16 @@ class DGCN(nn.Module):
         """Prediction for the network"""
         self.eval()
         return self.forward(*args)
+
+
+def DGCNWrapper(sep="__", **kwargs):
+    kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
+    if kwargs["channels"][0] != kwargs["input_size"]:
+        kwargs["channels"].insert(0, kwargs["input_size"])
+    kwargs.pop("input_size")
+    if not isinstance(kwargs["activation"], types.FunctionType):
+        kwargs["activation"] = kwargs["activation"]()
+    return DGCN(**kwargs)
 
 
 ## Defines a deep neural network block
