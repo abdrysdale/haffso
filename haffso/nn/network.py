@@ -444,6 +444,8 @@ class DGCN(nn.Module):
     def __init__(self, channels, **kwargs):
         super().__init__()
 
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+
         # Sets up scaling
         self.mid = kwargs.pop("mid", 0)
         self.range = kwargs.pop("range", 1)
