@@ -161,7 +161,13 @@ def test_dgcn():
     daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
     weight_col = "Length (cm)"
     mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "R", "C"]
-    channels = [len(mesh_cols), 3, 2, 1]
+    fields = [
+        "youngs_mod",
+        "bpm",
+        "vessel_length_scale",
+        "pres_sys",
+    ]
+    channels = [len(mesh_cols) + len(fields), 3, 2, 1]
 
     # Data
     data = haffso.nn.dataset.GraphPressureIndex(
@@ -170,6 +176,7 @@ def test_dgcn():
         daughter_cols=daughter_cols,
         weight_col=weight_col,
         mesh_cols=mesh_cols,
+        fields=fields,
     )
     batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
 
