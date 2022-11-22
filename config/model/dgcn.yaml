@@ -9,7 +9,6 @@ model:
       - 16
       - 8
       - 1
-    input_size: 4
   activation: "ReLU"
   dropout: 0
 
