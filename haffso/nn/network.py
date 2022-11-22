@@ -391,7 +391,7 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         self.dropout = dropout
         self.act = activation if activation is not None else lambda x: x
 
-        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        device = "cuda:0" if torch.cuda.is_available() else "CPU"
         self.rk = nn.parameter.Parameter(torch.FloatTensor(input_dim))
         self.reset_parameters()
 
@@ -406,6 +406,57 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         z = torch.matmul(inputs, z)
         outputs = self.act(1 - torch.exp(-torch.exp(z)))
         return outputs
+
+
+class DGCN(nn.Module):
+    """Deep Graph Convolutional Network"""
+
+    def __init__(self, channels, **kwargs):
+
+        # Sets up scaling
+        self.mid = kwargs.pop("mid", 0)
+        self.range = kwargs.pop("range", 1)
+
+        # Checks mids and ranges are the correct format
+        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
+            self.mid = torch.tensor(self.mid).float().to(device)
+        if isinstance(self.range, tuple) or isinstance(self.range, list):
+            self.range = torch.tensor(self.range).float().to(device)
+
+        # Checks for dividing by zero errors
+        if not isinstance(self.range, int) and not isinstance(self.range, float):
+            self.range[self.range == 0] = 1
+
+        # Sets up network
+        self.depth = len(channels) - 1
+        self.layers = nn.ModuleDict(
+            {
+                f"l{i}": GCN(channels[i], channels[i + 1], **kwargs)
+                for i in range(self.depth - 1)
+            }
+        )
+
+    def scale_input(self, x):
+        """Scales the input
+
+        x_scaled = (x - mid) / range
+        """
+        return (x - self.mid) / self.range
+
+    def forward(self, feat, adj):
+        """Forward pass of the deep graph convolutional network"""
+
+        for i, gcn in enumerate(self.layers):
+            if i == 0:
+                x = gcn(feat, adj)
+            else:
+                x = gcn(x, adj)
+        return x
+
+    def predict(self, *args):
+        """Prediction for the network"""
+        self.eval()
+        return self.forward(*args)
 
 
 ## Defines a deep neural network block
