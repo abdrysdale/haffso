@@ -26,6 +26,27 @@ import haffso
 logger = logging.getLogger(__name__)
 
 
+def get_act_str(activation):
+    """Returns the activation function string to be passed to calculate gain
+
+    Args:
+        activation (function) : The activation function.
+
+    Returns:
+        return_val (str) : Either "leaky_relu", "relu", "tanh", "selu" or "linear".
+    """
+    act = str(activation).lower()
+    if "leaky" in act:
+        return "leaky_relu"
+    if "relu" in act:
+        return "relu"
+    if "tanh" in act:
+        return "tanh"
+    if "selu" in act:
+        return "selu"
+    return "linear"
+
+
 class GCN(nn.Module):
     """Simple GCN layer based off of https://arxiv.org/abs/1609.02907"""
 
@@ -35,6 +56,7 @@ class GCN(nn.Module):
         out_features,
         dropout=float(0),
         activation=None,
+        nonlinearity=None,
     ):
         """Returns a GCN layer
 
@@ -44,6 +66,12 @@ class GCN(nn.Module):
             dropout (float, optional) : Dropout value between 0 and 1. Defaults to 0.
             activation (function, optional) : Activation function.
                 If None, no activation function is used.
+                Defaults to None.
+            nonlinearity (str, optional) : The nonlinearity of the activation function.
+                For more details see:
+                https://pytorch.org/docs/stable/nn.init.html#torch.nn.init.calculate_gain
+                as the nonlinearity is passed directly to calculate_gain()
+                If None, will determine the activation automatically.
                 Defaults to None.
         """
         super().__init__()
@@ -55,10 +83,12 @@ class GCN(nn.Module):
         self.weight = nn.parameter.Parameter(
             torch.FloatTensor(in_features, out_features)
         )
-        self.reset_parameters()
+        if nonlinearity is None:
+            nonlinearity = get_act_str(self.act)
+        self.reset_parameters(nonlinearity=get_act_str(self.act))
 
-    def reset_parameters(self):
-        nn.init.xavier_uniform_(self.weight)
+    def reset_parameters(self, nonlinearity="linear"):
+        nn.init.xavier_uniform_(self.weight, nn.init.calculate_gain(nonlinearity))
 
     def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
@@ -391,7 +421,7 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         self.dropout = dropout
         self.act = activation if activation is not None else lambda x: x
 
-        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        device = "cuda:0" if torch.cuda.is_available() else "CPU"
         self.rk = nn.parameter.Parameter(torch.FloatTensor(input_dim))
         self.reset_parameters()
 
@@ -406,6 +436,65 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         z = torch.matmul(inputs, z)
         outputs = self.act(1 - torch.exp(-torch.exp(z)))
         return outputs
+
+
+class DGCN(nn.Module):
+    """Deep Graph Convolutional Network"""
+
+    def __init__(self, channels, **kwargs):
+        super().__init__()
+
+        # Sets up scaling
+        self.mid = kwargs.pop("mid", 0)
+        self.range = kwargs.pop("range", 1)
+
+        # Checks mids and ranges are the correct format
+        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
+            self.mid = torch.tensor(self.mid).float().to(device)
+        if isinstance(self.range, tuple) or isinstance(self.range, list):
+            self.range = torch.tensor(self.range).float().to(device)
+
+        # Checks for dividing by zero errors
+        if not isinstance(self.range, int) and not isinstance(self.range, float):
+            self.range[self.range == 0] = 1
+
+        # Sets up network
+        self.depth = len(channels) - 1
+        self.layers = nn.ModuleDict(
+            {
+                f"l{i}": GCN(channels[i], channels[i + 1], **kwargs)
+                for i in range(self.depth)
+            }
+        )
+        # Removes the activation function
+        kwargs["activation"] = None
+        self.layers.update(
+            {
+                f"l{self.depth - 1}": GCN(
+                    channels[self.depth - 1], channels[self.depth], **kwargs
+                )
+            }
+        )
+
+    def scale_input(self, x):
+        """Scales the input
+
+        x_scaled = (x - mid) / range
+        """
+        return (x - self.mid) / self.range
+
+    def forward(self, feat, adj):
+        """Forward pass of the deep graph convolutional network"""
+
+        x = self.scale_input(feat)
+        for gcn in self.layers.values():
+            x = gcn(x, adj)
+        return x
+
+    def predict(self, *args):
+        """Prediction for the network"""
+        self.eval()
+        return self.forward(*args)
 
 
 ## Defines a deep neural network block

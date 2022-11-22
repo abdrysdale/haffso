@@ -22,6 +22,7 @@ def graph_from_df(
     index_col="Vessel",
     daughter_cols=None,
     weight_cols=None,
+    add_inlet=True,
 ):
     """Loads a graph from an input file
 
@@ -34,6 +35,8 @@ def graph_from_df(
             Defaults to None.
         weight_cols (str or list of lists, optional) : The column values to use as the edge
             weighting. If None, uses to binary weighting.  Defaults to None.
+        add_inlet (bool, optional) : If True, adds an extra node to represent the inlet.
+            Defaults to True.
 
     Returns:
         graph_dict (dict of nx Graph) : Dictionary of nx Graphs.
@@ -71,7 +74,7 @@ def graph_from_df(
                 )
 
                 # Adds a node for the inlet
-                if i == 0:
+                if i == 0 and add_inlet:
                     weight = 1 if col is None else df[col][par_idx].item()
                     graph_dict[col].add_edge(
                         vessel - 1,
