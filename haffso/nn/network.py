@@ -83,6 +83,8 @@ class GCN(nn.Module):
         self.weight = nn.parameter.Parameter(
             torch.FloatTensor(in_features, out_features)
         )
+        if nonlinearity is None:
+            nonlinearity = get_act_str(self.act)
         self.reset_parameters(nonlinearity=get_act_str(self.act))
 
     def reset_parameters(self, nonlinearity="linear"):
