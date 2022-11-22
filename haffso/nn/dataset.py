@@ -459,7 +459,7 @@ class GraphPressureIndex(RawData):
             pres_index = torch.max(p_mat, 1)[0] - torch.min(p_mat, 1)[0]
             max_nz = torch.max(p_mat, 1)[0] != 0
             pres_index[max_nz] /= torch.max(p_mat, 1)[0][max_nz]
-            pres_index = pres_index.unsqueeze(1)
+            pres_index = pres_index.unsqueeze(1).float()
 
             # Checks if too many patients are being stored in RAM
             if len(self.g_prev_output) >= self.patients_in_RAM:
