@@ -7,6 +7,7 @@ import sys
 import collections
 import logging
 from math import ceil
+import types
 
 # Module imports
 import numpy as np
@@ -504,6 +505,8 @@ def DGCNWrapper(sep="__", **kwargs):
     if kwargs["channels"][0] != kwargs["input_size"]:
         kwargs["channels"].insert(0, kwargs["input_size"])
     kwargs.pop("input_size")
+    if not isinstance(kwargs["activation"], types.FunctionType):
+        kwargs["activation"] = kwargs["activation"]()
     return DGCN(**kwargs)
 
 
