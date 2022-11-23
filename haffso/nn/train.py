@@ -116,6 +116,7 @@ class Trainer:
         if activation_dict is None:
             activation_dict = {
                 "ReLU": torch.nn.ReLU,
+                "LeakyReLU": torch.nn.LeakyReLU,
             }
         self.activation_dict = activation_dict
 

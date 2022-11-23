@@ -9,7 +9,7 @@ model:
       - 16
       - 8
       - 1
-  activation: "ReLU"
+  activation: "LeakyReLU"
   dropout: 0
 
 file:
