@@ -120,6 +120,40 @@ class GCN(nn.Module):
         return str(self)
 
 
+class GraphConv(nn.Module):
+    def __init__(self, in_features, out_features, nonlinearity=None):
+        """Performs a graph convolution"""
+        super().__init__()
+        self.weight = nn.parameter.Parameter(
+            torch.FloatTensor(in_features, out_features)
+        )
+        self.reset_parameters(nonlinearity=nonlinearity)
+
+    def reset_parameters(self, nonlinearity="linear"):
+        nn.init.xavier_uniform_(self.weight, nn.init.calculate_gain(nonlinearity))
+
+    def forward(self, feat, adj):
+        """Forward pass of the graph convolutional network
+
+        .. math::
+                        H^{l + 1} =
+                                \sigma \big(
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        \tilde{A}
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        H^{(l)}
+                                        W^{(l)}
+                                \big)
+
+        Args:
+            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
+                with added self connections and D is the degree matrix of A.
+        """
+        support = torch.matmul(feat, self.weight)
+        return torch.matmul(adj, support)
+
+
 class GCNBlock(nn.Module):
     """Simple block of GCNs"""
 
@@ -157,36 +191,18 @@ class GCNBlock(nn.Module):
         self.act = activation if activation is not None else lambda x: x
         self.dropout = dropout
 
-        self.weights, self.batch_norms = nn.ModuleList(), nn.ModuleList()
+        nl = get_act_str(self.act)
+        self.gcns, self.batch_norms = nn.ModuleList(), nn.ModuleList()
         for idx, hidden_size in enumerate(hidden_sizes):
             if idx == 0:
-                self.weights.append(
-                    nn.parameter.Parameter(
-                        torch.FloatTensor(in_features, hidden_size),
-                    )
-                )
+                self.gcns.append(GraphConv(in_features, hidden_size, nonlinearity=nl))
             else:
-                self.weights.append(
-                    nn.parameter.Parameter(
-                        torch.FloatTensor(hidden_sizes[idx - 1], hidden_size)
-                    )
+                self.gcns.append(
+                    GraphConv(hidden_sizes[idx - 1], hidden_size, nonlinearity=nl)
                 )
             self.batch_norms.append(nn.BatchNorm1d(hidden_size))
-        self.weights.append(
-            nn.parameter.Parameter(torch.FloatTensor(hidden_sizes[-1], out_features))
-        )
+        self.gcns.append(GraphConv(hidden_sizes[-1], out_features, nonlinearity=nl))
         self.batch_norms.append(nn.BatchNorm1d(out_features))
-
-        if nonlinearity is None:
-            nonlinearity = get_act_str(self.act)
-        self.reset_parameters(nonlinearity=get_act_str(self.act))
-
-    def reset_parameters(self, nonlinearity="linear"):
-        """Initialises the parameter weights"""
-        for idx, weight in enumerate(self.weights):
-            self.weights[idx] = nn.init.xavier_uniform_(
-                weight, nn.init.calculate_gain(nonlinearity)
-            )
 
     def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
@@ -207,14 +223,13 @@ class GCNBlock(nn.Module):
                 with added self connections and D is the degree matrix of A.
         """
         h = feat
-        for weight, batch_norm in zip(self.weights, self.batch_norms):
+        for gcn, batch_norm in zip(self.gcns, self.batch_norms):
 
             # Dropout
             h = F.dropout(h, self.dropout, self.training)
 
             # Graph Convolution
-            h = torch.matmul(h, weight)
-            h = torch.matmul(adj, h)
+            h = gcn(h, adj)
 
             # Batch norm
             if len(h.shape) > 2:
@@ -251,7 +266,9 @@ class StackedGCNBlocks(nn.ModuleList):
             if h.shape != out.shape:
                 scale = h.shape[-1] / out.shape[-1]
                 if scale - int(scale) == 0:  # Checks if scale is an integer
-                    h = h.reshape(*h.shape[:-1], h.shape[-1] // scale, scale)[:, :, 0]
+                    h = h.reshape(*h.shape[:-1], int(h.shape[-1] // scale), int(scale))[
+                        :, :, 0
+                    ]
                 else:
                     ch_list = list(range(0, h.shape[-1], ceil(scale)))
                     offset = 1
@@ -259,7 +276,8 @@ class StackedGCNBlocks(nn.ModuleList):
                         ch_list_offset = list(range(offset, h.shape[-1], ceil(scale)))
                         ch_list += ch_list_offset[: out.shape[-1] - len(ch_list)]
                         offset += 1
-                    ch_list = torch.tesnor(ch_list.sort())
+                    ch_list.sort()
+                    ch_list = torch.tensor(ch_list)
 
                     if len(h.shape) == 2:
                         h = h[:, ch_list]
