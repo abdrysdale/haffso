@@ -257,7 +257,7 @@ class StackedGCNBlocks(nn.ModuleList):
                     offset = 1
                     while len(ch_list) < out.shape[-1]:
                         ch_list_offset = list(range(offset, h.shape[-1], ceil(scale)))
-                        ch_list += ch_list_ofset[: out.shape[-1] - len(ch_list)]
+                        ch_list += ch_list_offset[: out.shape[-1] - len(ch_list)]
                         offset += 1
                     ch_list = torch.tesnor(ch_list.sort())
 
