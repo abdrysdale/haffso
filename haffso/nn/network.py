@@ -173,6 +173,7 @@ class GCNBlock(nn.Module):
         dropout=float(0),
         activation=None,
         nonlinearity=None,
+        conv_only=False,
     ):
         """Returns a GCN Block layer
 
@@ -190,6 +191,8 @@ class GCNBlock(nn.Module):
                 as the nonlinearity is passed directly to calculate_gain()
                 If None, will determine the activation automatically.
                 Defaults to None.
+            conv_only (bool, optional) : If True, will not perform batch normalisation or
+                activation on the last convolutional layer. Defaults to False.
         """
         super().__init__()
 
@@ -198,6 +201,7 @@ class GCNBlock(nn.Module):
         self.out_features = out_features
         self.act = activation if activation is not None else lambda x: x
         self.dropout = dropout
+        self.conv_only = conv_only
 
         nl = get_act_str(self.act)
         self.gcns, self.batch_norms = nn.ModuleList(), nn.ModuleList()
@@ -210,9 +214,10 @@ class GCNBlock(nn.Module):
                 )
             self.batch_norms.append(nn.BatchNorm1d(hidden_size))
         self.gcns.append(GraphConv(hidden_sizes[-1], out_features, nonlinearity=nl))
-        self.batch_norms.append(nn.BatchNorm1d(out_features))
+        if not self.conv_only:
+            self.batch_norms.append(nn.BatchNorm1d(out_features))
 
-    def forward(self, feat, adj, conv_only=False):
+    def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
 
         .. math::
@@ -231,17 +236,13 @@ class GCNBlock(nn.Module):
                 with added self connections and D is the degree matrix of A.
         """
         h = feat
-        for gcn, batch_norm in zip(self.gcns, self.batch_norms):
+        for idx, (gcn, batch_norm) in enumerate(zip(self.gcns, self.batch_norms)):
 
             # Dropout
             h = F.dropout(h, self.dropout, self.training)
 
             # Graph Convolution
             h = gcn(h, adj)
-
-            # Skips batch normalisation and activation (useful for the last layer)
-            if conv_only:
-                return h
 
             # Batch norm
             if len(h.shape) > 2:
@@ -251,6 +252,9 @@ class GCNBlock(nn.Module):
 
             # Activation
             h = self.act(h)
+
+        if len(self.gcns) > len(self.batch_norms):
+            h = self.gcns[-1](h, adj)
 
         return h
 
@@ -297,7 +301,7 @@ class StackedGCNBlocks(nn.ModuleList):
                         h = h[:, :, ch_list]
 
             h += out
-        h = self[-1](h, adj, conv_only=True)
+        h = self[-1](h, adj)
         return h
 
 
@@ -321,7 +325,12 @@ class GRESNet(nn.Module):
         super().__init__()
 
         device = "cuda:0" if torch.cuda.is_available() else "cpu"
-        blocks = [GCNBlock(c[0], c[1:-1], c[-1], **kwargs) for c in channels]
+        blocks = []
+        for idx, c in enumerate(channels):
+            if idx == len(channels) - 1:
+                blocks.append(GCNBlock(c[0], c[1:-1], c[-1], conv_only=True, **kwargs))
+            else:
+                blocks.append(GCNBlock(c[0], c[1:-1], c[-1], **kwargs))
         self.blocks = StackedGCNBlocks(blocks)
 
     def forward(self, feat, adj):
