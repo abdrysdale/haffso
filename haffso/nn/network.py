@@ -86,7 +86,7 @@ class GCN(nn.Module):
         )
         if nonlinearity is None:
             nonlinearity = get_act_str(self.act)
-        self.reset_parameters(nonlinearity=get_act_str(self.act))
+        self.reset_parameters(nonlinearity=nonlinearity)
 
     def reset_parameters(self, nonlinearity="linear"):
         nn.init.xavier_uniform_(self.weight, nn.init.calculate_gain(nonlinearity))
@@ -118,6 +118,230 @@ class GCN(nn.Module):
 
     def __repr__(self):
         return str(self)
+
+
+class GraphConv(nn.Module):
+    """Simple graph convolution module"""
+
+    def __init__(self, in_features, out_features, nonlinearity="linear"):
+        """Performs a graph convolution
+
+        Args:
+            in_features (int) : Number of input features.
+            out_features (int) : Number of output features.
+            nonlinearity (str, optional) : Non-linearity for weight initialisation.
+        """
+        super().__init__()
+        self.weight = nn.parameter.Parameter(
+            torch.FloatTensor(in_features, out_features)
+        )
+        self.reset_parameters(nonlinearity=nonlinearity)
+
+    def reset_parameters(self, nonlinearity="linear"):
+        nn.init.xavier_uniform_(self.weight, nn.init.calculate_gain(nonlinearity))
+
+    def forward(self, feat, adj):
+        """Forward pass of the graph convolutional network
+
+        .. math::
+                        H^{l + 1} =
+                                \sigma \big(
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        \tilde{A}
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        H^{(l)}
+                                        W^{(l)}
+                                \big)
+
+        Args:
+            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
+                with added self connections and D is the degree matrix of A.
+        """
+        support = torch.matmul(feat, self.weight)
+        return torch.matmul(adj, support)
+
+
+class GCNBlock(nn.Module):
+    """Simple block of GCNs"""
+
+    def __init__(
+        self,
+        in_features,
+        hidden_sizes,
+        out_features,
+        dropout=float(0),
+        activation=None,
+        nonlinearity=None,
+        conv_only=False,
+    ):
+        """Returns a GCN Block layer
+
+        Args:
+            in_features (int) : Number of input features.
+            hidden_sizes (list) : List of hidden sizes.
+            out_features (int) : Number of output features.
+            dropout (float, optional) : Dropout value between 0 and 1. Defaults to 0.
+            activation (function, optional) : Activation function.
+                If None, no activation function is used.
+                Defaults to None.
+            nonlinearity (str, optional) : The nonlinearity of the activation function.
+                For more details see:
+                https://pytorch.org/docs/stable/nn.init.html#torch.nn.init.calculate_gain
+                as the nonlinearity is passed directly to calculate_gain()
+                If None, will determine the activation automatically.
+                Defaults to None.
+            conv_only (bool, optional) : If True, will not perform batch normalisation or
+                activation on the last convolutional layer. Defaults to False.
+        """
+        super().__init__()
+
+        self.in_features = in_features
+        self.hidden_sizes = hidden_sizes
+        self.out_features = out_features
+        self.act = activation if activation is not None else lambda x: x
+        self.dropout = dropout
+        self.conv_only = conv_only
+
+        nl = get_act_str(self.act)
+        self.gcns, self.batch_norms = nn.ModuleList(), nn.ModuleList()
+        for idx, hidden_size in enumerate(hidden_sizes):
+            if idx == 0:
+                self.gcns.append(GraphConv(in_features, hidden_size, nonlinearity=nl))
+            else:
+                self.gcns.append(
+                    GraphConv(hidden_sizes[idx - 1], hidden_size, nonlinearity=nl)
+                )
+            self.batch_norms.append(nn.BatchNorm1d(hidden_size))
+        self.gcns.append(GraphConv(hidden_sizes[-1], out_features, nonlinearity=nl))
+        if not self.conv_only:
+            self.batch_norms.append(nn.BatchNorm1d(out_features))
+
+    def forward(self, feat, adj):
+        """Forward pass of the graph convolutional network
+
+        .. math::
+                        H^{l + 1} =
+                                \sigma \big(
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        \tilde{A}
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        H^{(l)}
+                                        W^{(l)}
+                                \big)
+
+        Args:
+            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
+                with added self connections and D is the degree matrix of A.
+        """
+
+        h = [feat]  # Latent space
+        for idx, (gcn, batch_norm) in enumerate(zip(self.gcns, self.batch_norms)):
+
+            # Dropout
+            h.append(F.dropout(h[-1], self.dropout, self.training))
+
+            # Graph Convolution
+            h.append(gcn(h[-1], adj))
+
+            # Batch norm
+            if len(h[-1].shape) > 2:
+                h.append(batch_norm(h[-1].transpose(1, -1)).transpose(1, -1))
+            else:
+                h.append(batch_norm(h[-1]))
+
+            # Activation
+            h.append(self.act(h[-1]))
+
+        if len(self.gcns) > len(self.batch_norms):
+            h.append(self.gcns[-1](h[-1], adj))
+
+        return h[-1]
+
+    def __str__(self):
+        h_str = [f"{hs} ->" for hs in self.hidden_sizes]
+        return f"{self.__class__.__name__} ({self.in_features} -> {h_str} {self.out_features})"
+
+    def __repr__(self):
+        return str(self)
+
+
+class StackedGCNBlocks(nn.ModuleList):
+    """Stacks a block of GCN nets together"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+    def forward(self, feat, adj):
+        """Forward pass through all the modules"""
+        h = [feat]
+        out = []
+        for module in self[:-1]:
+            out.append(module(h[-1], adj))
+
+            # Reduces the size of the (latent space) feature matrix
+            if h[-1].shape != out[-1].shape:
+                scale = h[-1].shape[-1] / out[-1].shape[-1]
+                ch_list = list(range(0, h[-1].shape[-1], ceil(scale)))
+                offset = 1
+                while len(ch_list) < out[-1].shape[-1]:
+                    ch_list_offset = list(range(offset, h[-1].shape[-1], ceil(scale)))
+                    ch_list += ch_list_offset[: out[-1].shape[-1] - len(ch_list)]
+                    offset += 1
+                ch_list.sort()
+                ch_list = torch.tensor(ch_list)
+
+                if len(h[-1].shape) == 2:
+                    h.append(h[-1][:, ch_list])
+                elif len(h[-1].shape) == 3:
+                    h.append(h[-1][:, :, ch_list])
+                else:
+                    h.append(h[-1][:, :, :, ch_list])
+
+            h.append(h[-1] + out[-1])
+        h.append(self[-1](h[-1], adj))
+        return h[-1]
+
+
+def GRESNetWrapper(sep="__", **kwargs):
+    kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
+    kwargs.pop("mid")
+    kwargs.pop("range")
+    channels = kwargs.pop("layers")
+    if not isinstance(kwargs["activation"], types.FunctionType):
+        kwargs["activation"] = kwargs["activation"]()
+    return GRESNet(channels, **kwargs)
+
+
+class GRESNet(nn.Module):
+    """Residual Graph Convolutional Neural Network"""
+
+    def __init__(self, channels, **kwargs):
+        """
+
+        Args:
+            channels (list) : A list of lists for each blocks channel sizes.
+        """
+        super().__init__()
+
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        blocks = []
+        for idx, c in enumerate(channels):
+            if idx == len(channels) - 1:
+                blocks.append(GCNBlock(c[0], c[1:-1], c[-1], conv_only=True, **kwargs))
+            else:
+                blocks.append(GCNBlock(c[0], c[1:-1], c[-1], **kwargs))
+        self.blocks = StackedGCNBlocks(blocks)
+
+    def forward(self, feat, adj):
+        """Forward pass for the Residual Graph Neural Network"""
+        return self.blocks(feat, adj)
+
+    def predict(self, *args):
+        """Runs a forward pass in evaluation mode"""
+        self.eval()
+        return self.forward(*args)
 
 
 def VGAEWrapper(**layer_dict):

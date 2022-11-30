@@ -208,6 +208,66 @@ def test_dgcn():
     )
 
 
+def test_gresnet():
+    """Tests residual graph convolutional neural network"""
+
+    patient_dirs = ["tests/test_data/patient_0001"]
+    index_col = "Vessel"
+    daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
+    weight_col = "Length (cm)"
+    mesh_cols = ["Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    fields = [
+        "youngs_mod",
+        "bpm",
+        "vessel_length_scale",
+        "pres_sys",
+    ]
+    block_size = 3
+    channels = [
+        [*[len(mesh_cols) + len(fields)] * block_size, 3],
+        [*[3] * block_size, 2],
+        [*[2] * block_size, 1],
+    ]
+
+    # Data
+    data = haffso.nn.dataset.GraphPressureIndex(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+        fields=fields,
+    )
+    batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
+
+    # Model
+    model = haffso.nn.network.GRESNet(
+        channels,
+        activation=torch.nn.functional.relu,
+        dropout=0,
+    )
+
+    # Optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+
 def test_cnn_block():
 
     ###### TESTS 1D CNN BLOCK #####
@@ -757,6 +817,7 @@ if __name__ == "__main__":
     test_gcn()
     test_vgae()
     test_dgcn()
+    test_gresnet()
     test_cnn_block()
     test_cnn_net()
     test_cnn_encoder()

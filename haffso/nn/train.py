@@ -111,6 +111,7 @@ class Trainer:
                 "SparseVGAEBinary": haffso.nn.network.SparseVGAEWrapperBinary,
                 "SparseGAEBinary": haffso.nn.network.SparseGAEWrapperBinary,
                 "DGCN": haffso.nn.network.DGCNWrapper,
+                "GRESNet": haffso.nn.network.GRESNetWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
@@ -473,6 +474,8 @@ def _format_layer_dict(layers, in_features, out_features):
         rtn_layers = [metanet_paths]
     # Separate handling for CNN1DAutoEncoder
     elif "channels" in {k.lower() for k in layers.keys()}:
+        if isinstance(layers["channels"][0], list):
+            return layers["channels"]
         layers["input_size"] = in_features
         return layers
     else:
@@ -811,7 +814,7 @@ def get_key(name):
 @hydra.main(
     version_base=None,
     config_path="../../config",
-    config_name="adan56_mesh_dgcn",
+    config_name="adan56_mesh_gresnet",
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
