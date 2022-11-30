@@ -250,6 +250,31 @@ class StackedGCNBlocks(nn.ModuleList):
         return h
 
 
+class GRESNet(nn.Module):
+    """Residual Graph Convolutional Neural Network"""
+
+    def __init__(self, channels, **kwargs):
+        """
+
+        Args:
+            channels (list) : A list of lists for each blocks channel sizes.
+        """
+        super().__init__()
+
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        blocks = [GCNBlock(c[0], c[1:-1], c[-1], **kwargs) for c in channels]
+        self.blocks = StackedGCNBlocks(blocks)
+
+    def forward(self, feat, adj):
+        """Forward pass for the Residual Graph Neural Network"""
+        return self.blocks(feat, adj)
+
+    def predict(self, *args):
+        """Runs a forward pass in evaluation mode"""
+        self.eval()
+        return self.forward(*args)
+
+
 def VGAEWrapper(**layer_dict):
     layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
     return VGAE(*layers, **layer_dict)
