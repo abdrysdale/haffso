@@ -281,24 +281,21 @@ class StackedGCNBlocks(nn.ModuleList):
             # Reduces the size of the (latent space) feature matrix
             if h.shape != out.shape:
                 scale = h.shape[-1] / out.shape[-1]
-                if scale - int(scale) == 0:  # Checks if scale is an integer
-                    h = h.reshape(*h.shape[:-1], int(h.shape[-1] // scale), int(scale))[
-                        :, :, 0
-                    ]
-                else:
-                    ch_list = list(range(0, h.shape[-1], ceil(scale)))
-                    offset = 1
-                    while len(ch_list) < out.shape[-1]:
-                        ch_list_offset = list(range(offset, h.shape[-1], ceil(scale)))
-                        ch_list += ch_list_offset[: out.shape[-1] - len(ch_list)]
-                        offset += 1
-                    ch_list.sort()
-                    ch_list = torch.tensor(ch_list)
+                ch_list = list(range(0, h.shape[-1], ceil(scale)))
+                offset = 1
+                while len(ch_list) < out.shape[-1]:
+                    ch_list_offset = list(range(offset, h.shape[-1], ceil(scale)))
+                    ch_list += ch_list_offset[: out.shape[-1] - len(ch_list)]
+                    offset += 1
+                ch_list.sort()
+                ch_list = torch.tensor(ch_list)
 
-                    if len(h.shape) == 2:
-                        h = h[:, ch_list]
-                    else:
-                        h = h[:, :, ch_list]
+                if len(h.shape) == 2:
+                    h = h[:, ch_list]
+                elif len(h.shape) == 3:
+                    h = h[:, :, ch_list]
+                else:
+                    h = h[:, :, :, ch_list]
 
             h += out
         h = self[-1](h, adj)
@@ -310,6 +307,8 @@ def GRESNetWrapper(sep="__", **kwargs):
     kwargs.pop("mid")
     kwargs.pop("range")
     channels = kwargs.pop("layers")
+    if not isinstance(kwargs["activation"], types.FunctionType):
+        kwargs["activation"] = kwargs["activation"]()
     return GRESNet(channels, **kwargs)
 
 
