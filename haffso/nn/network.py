@@ -121,8 +121,16 @@ class GCN(nn.Module):
 
 
 class GraphConv(nn.Module):
-    def __init__(self, in_features, out_features, nonlinearity=None):
-        """Performs a graph convolution"""
+    """Simple graph convolution module"""
+
+    def __init__(self, in_features, out_features, nonlinearity="linear"):
+        """Performs a graph convolution
+
+        Args:
+            in_features (int) : Number of input features.
+            out_features (int) : Number of output features.
+            nonlinearity (str, optional) : Non-linearity for weight initialisation.
+        """
         super().__init__()
         self.weight = nn.parameter.Parameter(
             torch.FloatTensor(in_features, out_features)
