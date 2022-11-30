@@ -212,7 +212,7 @@ class GCNBlock(nn.Module):
         self.gcns.append(GraphConv(hidden_sizes[-1], out_features, nonlinearity=nl))
         self.batch_norms.append(nn.BatchNorm1d(out_features))
 
-    def forward(self, feat, adj):
+    def forward(self, feat, adj, conv_only=False):
         """Forward pass of the graph convolutional network
 
         .. math::
@@ -238,6 +238,10 @@ class GCNBlock(nn.Module):
 
             # Graph Convolution
             h = gcn(h, adj)
+
+            # Skips batch normalisation and activation (useful for the last layer)
+            if conv_only:
+                return h
 
             # Batch norm
             if len(h.shape) > 2:
@@ -293,7 +297,7 @@ class StackedGCNBlocks(nn.ModuleList):
                         h = h[:, :, ch_list]
 
             h += out
-        h = self[-1](h, adj)
+        h = self[-1](h, adj, conv_only=True)
         return h
 
 
