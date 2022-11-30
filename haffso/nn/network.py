@@ -297,6 +297,12 @@ class StackedGCNBlocks(nn.ModuleList):
         return h
 
 
+def GRESNetWrapper(sep="__", **kwargs):
+    kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
+    channels = kwargs.pop("layers")
+    return GRESNet(channels, **kwargs)
+
+
 class GRESNet(nn.Module):
     """Residual Graph Convolutional Neural Network"""
 

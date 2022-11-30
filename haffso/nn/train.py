@@ -111,7 +111,7 @@ class Trainer:
                 "SparseVGAEBinary": haffso.nn.network.SparseVGAEWrapperBinary,
                 "SparseGAEBinary": haffso.nn.network.SparseGAEWrapperBinary,
                 "DGCN": haffso.nn.network.DGCNWrapper,
-                "GRESNet": haffso.nn.network.GRESNet,
+                "GRESNet": haffso.nn.network.GRESNetWrapper,
             }
         self.nn_dict = nn_dict
         if activation_dict is None:
