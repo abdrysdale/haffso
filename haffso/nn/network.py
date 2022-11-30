@@ -120,6 +120,136 @@ class GCN(nn.Module):
         return str(self)
 
 
+class GCNBlock(nn.Module):
+    """Simple block of GCNs"""
+
+    def __init__(
+        self,
+        in_features,
+        hidden_sizes,
+        out_features,
+        dropout=float(0),
+        activation=None,
+        nonlinearity=None,
+    ):
+        """Returns a GCN Block layer
+
+        Args:
+            in_features (int) : Number of input features.
+            hidden_sizes (list) : List of hidden sizes.
+            out_features (int) : Number of output features.
+            dropout (float, optional) : Dropout value between 0 and 1. Defaults to 0.
+            activation (function, optional) : Activation function.
+                If None, no activation function is used.
+                Defaults to None.
+            nonlinearity (str, optional) : The nonlinearity of the activation function.
+                For more details see:
+                https://pytorch.org/docs/stable/nn.init.html#torch.nn.init.calculate_gain
+                as the nonlinearity is passed directly to calculate_gain()
+                If None, will determine the activation automatically.
+                Defaults to None.
+        """
+        super().__init__()
+
+        self.in_features = in_features
+        self.hidden_sizes = hidden_sizes
+        self.out_features = out_features
+        self.act = activation if activation is not None else lambda x: x
+        self.dropout = dropout
+
+        self.weights, self.batch_norms = nn.ModuleList(), nn.ModuleList()
+        for idx, hidden_size in enumerate(hidden_sizes):
+            if idx == 0:
+                self.weights.append(
+                    nn.parameter.Parameter(
+                        torch.FloatTensor(in_features, hidden_size),
+                    )
+                )
+            else:
+                self.weights.append(
+                    nn.parameter.Parameter(
+                        torch.FloatTensor(hidden_sizes[idx - 1], hidden_size)
+                    )
+                )
+            self.batch_norms.append(nn.BatchNorm1d(hidden_size))
+        self.weights.append(
+            nn.parameter.Parameter(torch.FloatTensor(hidden_sizes[-1], out_features))
+        )
+        self.batch_norms.append(nn.BatchNorm1d(out_features))
+
+        if nonlinearity is None:
+            nonlinearity = get_act_str(self.act)
+        self.reset_parameters(nonlinearity=get_act_str(self.act))
+
+    def reset_parameters(self, nonlinearity="linear"):
+        """Initialises the parameter weights"""
+        for idx, weight in enumerate(self.weights):
+            self.weights[idx] = nn.init.xavier_uniform_(
+                weight, nn.init.calculate_gain(nonlinearity)
+            )
+
+    def forward(self, feat, adj):
+        """Forward pass of the graph convolutional network
+
+        .. math::
+                        H^{l + 1} =
+                                \sigma \big(
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        \tilde{A}
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        H^{(l)}
+                                        W^{(l)}
+                                \big)
+
+        Args:
+            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
+                with added self connections and D is the degree matrix of A.
+        """
+        h = feat
+        for weight, batch_norm in zip(self.weights, self.batch_norms):
+
+            # Dropout
+            h = F.dropout(h, self.dropout, self.training)
+
+            # Graph Convolution
+            h = torch.matmul(h, weight)
+            h = torch.matmul(adj, h)
+
+            # Batch norm
+            if len(h.shape) > 2:
+                h = batch_norm(h.transpose(1, -1)).transpose(1, -1)
+            else:
+                h = batch_norm(h)
+
+            # Activation
+            h = self.act(h)
+
+        return h
+
+    def __str__(self):
+        h_str = [f"{hs} ->" for hs in self.hidden_sizes]
+        return f"{self.__class__.__name__} ({self.in_features} -> {h_str} {self.out_features})"
+
+    def __repr__(self):
+        return str(self)
+
+
+class StackedGCNBlocks(nn.ModuleList):
+    """Stacks a block of GCN nets together"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+    def forward(self, feat, adj):
+        """Forward pass through all the modules"""
+        h = feat
+        for module in self[:-1]:
+            h = h + module(h, adj)
+        h = self[-1](h, adj)
+        return h
+
+
 def VGAEWrapper(**layer_dict):
     layers = [layer_dict.pop("layers__input_size"), *layer_dict.pop("layers__channels")]
     return VGAE(*layers, **layer_dict)
