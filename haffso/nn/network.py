@@ -235,28 +235,35 @@ class GCNBlock(nn.Module):
             adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
                 with added self connections and D is the degree matrix of A.
         """
-        h = feat
+
+        h_ls = [feat]  # Latent space
+        h_do = []  # Dropout
+        h_gcn = []  # Graph Convolutional Network
+        h_bn = []  # Batch Norm
+        h_act = []  # Activation
         for idx, (gcn, batch_norm) in enumerate(zip(self.gcns, self.batch_norms)):
 
             # Dropout
-            h = F.dropout(h, self.dropout, self.training)
+            h_do.append(F.dropout(h_ls[-1], self.dropout, self.training))
 
             # Graph Convolution
-            h = gcn(h, adj)
+            h_gcn.append(gcn(h_do[-1], adj))
 
             # Batch norm
-            if len(h.shape) > 2:
-                h = batch_norm(h.transpose(1, -1)).transpose(1, -1)
+            if len(h_gcn[-1].shape) > 2:
+                h_bn.append(batch_norm(h_gcn[-1].transpose(1, -1)).transpose(1, -1))
             else:
-                h = batch_norm(h)
+                h_bn.append(batch_norm(h_gcn[-1]))
 
             # Activation
-            h = self.act(h)
+            h_act.append(self.act(h_bn[-1]))
 
         if len(self.gcns) > len(self.batch_norms):
-            h = self.gcns[-1](h, adj)
+            out = self.gcns[-1](h_act[-1], adj)
+        else:
+            out = h_act[-1]
 
-        return h
+        return out
 
     def __str__(self):
         h_str = [f"{hs} ->" for hs in self.hidden_sizes]
@@ -274,32 +281,33 @@ class StackedGCNBlocks(nn.ModuleList):
 
     def forward(self, feat, adj):
         """Forward pass through all the modules"""
-        h = feat
+        h = [feat]
+        out = []
         for module in self[:-1]:
-            out = module(h, adj)
+            out.append(module(h[-1], adj))
 
             # Reduces the size of the (latent space) feature matrix
-            if h.shape != out.shape:
-                scale = h.shape[-1] / out.shape[-1]
-                ch_list = list(range(0, h.shape[-1], ceil(scale)))
+            if h[-1].shape != out[-1].shape:
+                scale = h[-1].shape[-1] / out[-1].shape[-1]
+                ch_list = list(range(0, h[-1].shape[-1], ceil(scale)))
                 offset = 1
-                while len(ch_list) < out.shape[-1]:
-                    ch_list_offset = list(range(offset, h.shape[-1], ceil(scale)))
-                    ch_list += ch_list_offset[: out.shape[-1] - len(ch_list)]
+                while len(ch_list) < out[-1].shape[-1]:
+                    ch_list_offset = list(range(offset, h[-1].shape[-1], ceil(scale)))
+                    ch_list += ch_list_offset[: out[-1].shape[-1] - len(ch_list)]
                     offset += 1
                 ch_list.sort()
                 ch_list = torch.tensor(ch_list)
 
-                if len(h.shape) == 2:
-                    h = h[:, ch_list]
-                elif len(h.shape) == 3:
-                    h = h[:, :, ch_list]
+                if len(h[-1].shape) == 2:
+                    h.append(h[-1][:, ch_list])
+                elif len(h[-1].shape) == 3:
+                    h.append(h[-1][:, :, ch_list])
                 else:
-                    h = h[:, :, :, ch_list]
+                    h.append(h[-1][:, :, :, ch_list])
 
-            h += out
-        h = self[-1](h, adj)
-        return h
+            h.append(h[-1] + out[-1])
+        h.append(self[-1](h[-1], adj))
+        return h[-1]
 
 
 def GRESNetWrapper(sep="__", **kwargs):
