@@ -1,4 +1,47 @@
-f4253a2 (HEAD -> main, origin/main) Merge branch 'analyse/#40-sparse-gae' into 'main'
+03dc8b7 (HEAD -> main, origin/main) Merge branch 'analyse/#38-VGAE-with-BP-decoder' into 'main'
+6ea17bb Merge branch 'feat/#51-leaky-relu' into 'main'
+5ffba6b (origin/feat/#51-leaky-relu) Updated default DGCN activation to leaky relu
+5121a34 Added training option for leaky relu
+7739068 Merge branch 'analyse/#50-pressure-index' into 'main'
+9467033 (origin/analyse/#50-pressure-index) Fixed figure naming issue
+028a251 Propagated values through the network
+e309f83 Ran analysis through 30,000 epochs
+d4dcba0 Added analysis script
+59027bc Updated default training scripts
+0097238 Merge branch 'feat/#49-integrate-dgcn-into-training' into 'main'
+5f4c0a5 (origin/feat/#49-integrate-dgcn-into-training) Handles different activation types in wrapper function
+b3220bc Wrapper handles input size
+e601ae2 Specifies device for DGCN
+7731f51 Added config files for DGCN
+d6b04f4 Merge branch 'feat/#48-pres-index-gcn' into 'main'
+505bb7f (origin/feat/#48-pres-index-gcn) Added manual override of non-linearity
+3125d8e Automatically determines activation for weight initialisation
+e7d23fd Explicit casting of pressure index to float
+4a22243 Added activation function handling for last layer
+351815c Fixed network depth calculation
+31f07d6 Removed Fourier Series coefficients for easy input channel size calculation
+795b108 Adding of an inlet node is now optional
+897b89e Updated tests
+f0bd242 Fixed implementation
+22f892e Implemented deep graph convolutional neural network class
+0846494 Merge branch 'visual/#47-pres-index-data-exploration' into 'main'
+5debdd3 (origin/visual/#47-pres-index-data-exploration) Added pressure index data exploration
+ad82d19 Merge branch 'feat/#45-augmented-feat-mat' into 'main'
+78b4b66 (origin/feat/#45-augmented-feat-mat) Fixed augmentation for graph data
+5bf7ae5 Fixed bugs
+45bfb8f Updated dataset pressure index dataset tests
+29b3f48 Added tests for dataset
+45cff6c Added a Pressure index dataset for graph data
+37dd0c7 Option for augmented datasets in graph data
+0049d1d Merge branch 'feat/#44-id-mat-for-feat-mat' into 'main'
+b2b1fa8 (origin/feat/#44-id-mat-for-feat-mat) Updated default config
+cbea767 GraphData can now return an identity matrix for the feature matrix
+06bcb65 Merge branch 'feat/#43-BCE-loss' into 'main'
+9b2588d (origin/feat/#43-BCE-loss) Defaults to BCE loss
+32e4dea Added BCE loss
+7e93337 Merge branch 'analyse/#40-sparse-gae' Saves the decoder weights
+b145eec Saves the decoder weights image
+f4253a2 Merge branch 'analyse/#40-sparse-gae' into 'main'
 509d6f7 (origin/analyse/#40-sparse-gae) Added decoder outputs
 f5d1875 Updated default mesh columns to omit R and C
 35a68dd Followed the inputs through the encoder
@@ -22,6 +65,7 @@ a87b016 Updated default config
 4df60c0 Integrated into training script
 b50a2a6 Updated loss functions
 4cfed9e Added sparse GAE network
+1c697b3 (origin/analyse/#38-VGAE-with-BP-decoder) Added a notebook to analyse the sparse networks
 b575bf5 Merge branch 'feat/#36-bernoulli-poisson-link-decoder' into 'main'
 a434c2f (origin/feat/#36-bernoulli-poisson-link-decoder) Updated tests
 87ecbfd Removed retain_graph=True
