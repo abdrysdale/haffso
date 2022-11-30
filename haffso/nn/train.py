@@ -336,7 +336,7 @@ class Trainer:
         start_time = time.time()
 
         # Trains (with checkpoints)
-        model, return_epochs = train_model(
+        model, return_epochs, self.optim = train_model(
             model,
             self.dataloader,
             criterion=self.criterion,
@@ -626,6 +626,8 @@ def train_model(
 
     Returns:
         model (torch nn model) : the final trained model.
+        epochs (int) : Number of elapsed epochs
+        optimiser (torch.nn.optim) : Pytorch optimiser.
     """
 
     # Sets default kwargs
@@ -706,7 +708,7 @@ def train_model(
     logger.info(f"Finished training with loss: {loss}")
     loss_file.close()
 
-    return model, epoch + 1
+    return model, epoch + 1, optimiser
 
 
 def get_combinations(input_dict):
