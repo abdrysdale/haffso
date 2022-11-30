@@ -299,6 +299,8 @@ class StackedGCNBlocks(nn.ModuleList):
 
 def GRESNetWrapper(sep="__", **kwargs):
     kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
+    kwargs.pop("mid")
+    kwargs.pop("range")
     channels = kwargs.pop("layers")
     return GRESNet(channels, **kwargs)
 
