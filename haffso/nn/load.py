@@ -26,6 +26,7 @@ def model_from_database(
     saved_field="model_saved",
     model_class=haffso.nn.network.DNN,
     load_pickle=False,
+    optim_field=None,
 ):
     """Finds the model from the database
 
@@ -43,12 +44,16 @@ def model_from_database(
             Defaults to "model_saved".
         model_class (neural network class, optional) : The class of the neural network to load.
             Defaults to haffso.nn.network.DNN
+        optim_field (str, optional) : The field of the optimiser state dict path in the database.
+            If None will return None as the state dict.
+            Defaults to None.
 
     Returns:
         model (torch.nn model) : The pytorch neural network model.
     """
 
     model = model_class(**model_dict)
+    optim_state_dict = None
 
     results_dict = stats_db.get(query_dict)
     saved_models = [r for r in results_dict if r[saved_field] == 1]
@@ -61,8 +66,12 @@ def model_from_database(
             model.load_state_dict(torch.load(top_dict[path_field]))
         else:
             model = torch.load(top_dict[path_field])
+
+        if optim_field is not None:
+            optim_state_dict = torch.load(top_dict[optim_field])
+
     else:
         logger.warning("No model found, treating as a new model")
         top_dict = query_dict
 
-    return model, top_dict
+    return model, top_dict, optim_state_dict
