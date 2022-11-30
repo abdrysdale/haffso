@@ -245,7 +245,25 @@ class StackedGCNBlocks(nn.ModuleList):
         """Forward pass through all the modules"""
         h = feat
         for module in self[:-1]:
-            h = h + module(h, adj)
+            out = module(h, adj)
+
+            # Reduces the size of the (latent space) feature matrix
+            if h.shape != out.shape:
+                scale = h.shape[-1] / out.shape[-1]
+                if scale - int(scale) == 0:  # Checks if scale is an integer
+                    h = h.reshape(*h.shape[:-1], h.shape[-1] // scale, scale)[:, :, 0]
+                else:
+                    ch_list = list(range(0, h.shape[-1], ceil(scale)))
+                    ch_list_ofset = list(range(1, h.shape[-1], ceil(scale)))
+                    ch_list += ch_list_ofset[: out.shape[-1] - len(ch_list)]
+                    ch_list = torch.tesnor(ch_list.sort())
+
+                    if len(h.shape) == 2:
+                        h = h[:, ch_list]
+                    else:
+                        h = h[:, :, ch_list]
+
+            h += out
         h = self[-1](h, adj)
         return h
 
