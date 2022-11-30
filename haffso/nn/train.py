@@ -157,6 +157,8 @@ class Trainer:
         file.model_path = os.path.join(file.save_dir, f"{file.save_key}.pth")
         file.model_saved = False
 
+        file.optim_path = os.path.join(file.save_dir, f"{file.save_key}_optim.sd")
+
         # Whether to pickle the model or save as a state dict
         file.pickle_model = file.get("pickle_model", False)
 
@@ -284,7 +286,7 @@ class Trainer:
         model_dict["mid"] = OmegaConf.to_container(self.cfg.data.mid, resolve=True)
         model_dict["range"] = OmegaConf.to_container(self.cfg.data.range, resolve=True)
         model_dict.pop("class_name")
-        model, stats = haffso.nn.load.model_from_database(
+        model, stats, optim_state_dict = haffso.nn.load.model_from_database(
             self.database,
             model_dict,
             query_dict,
@@ -293,6 +295,7 @@ class Trainer:
             saved_field=f"file{self.sep}model_saved",
             model_class=self.model_class,
             load_pickle=self.cfg.file.pickle_model,
+            optim_field=f"file{self.sep}optim_path",
         )
 
         # Restores the removed values
@@ -301,7 +304,7 @@ class Trainer:
                 if field not in list(stats.keys()):
                     stats[field] = restore_removed_dict[field]
 
-        return model, stats
+        return model, stats, optim_state_dict
 
     def run(self):
         logger.debug(
@@ -312,7 +315,7 @@ class Trainer:
         # Gets the model
         query_dict = flat_cfg(self.orig_cfg, sep=self.sep)
         not_query_fields = [f"train{self.sep}epochs", f"train{self.sep}checkpoint"]
-        model, model_dict = self.load_model(
+        model, model_dict, optim_state_dict = self.load_model(
             query_dict, not_query_fields=not_query_fields
         )
 
@@ -333,7 +336,7 @@ class Trainer:
         start_time = time.time()
 
         # Trains (with checkpoints)
-        model, return_epochs = train_model(
+        model, return_epochs, self.optim = train_model(
             model,
             self.dataloader,
             criterion=self.criterion,
@@ -342,7 +345,8 @@ class Trainer:
             tol=self.cfg.train.tolerance,
             optim=self.optim,
             loss_path=self.cfg.file.running_loss_path,
-            optim_kwargs=self.cfg.train.get("optim_kwargs", dict()),
+            optim_kwargs=self.cfg.train.get("optim_kwargs", {}),
+            optim_state_dict=optim_state_dict,
         )
         end_time = time.time()
         self.cfg.train.train_time = end_time - start_time + prev_train_time
@@ -353,6 +357,9 @@ class Trainer:
         else:
             torch.save(model.state_dict(), self.cfg.file.model_path)
         self.cfg.file.model_saved = True
+
+        # Saves the optimiser
+        torch.save(self.optim.state_dict(), self.cfg.file.optim_path)
 
         # Get actual epochs trained for
         if self.cfg.train.epochs > train_epochs:
@@ -619,6 +626,8 @@ def train_model(
 
     Returns:
         model (torch nn model) : the final trained model.
+        epochs (int) : Number of elapsed epochs
+        optimiser (torch.nn.optim) : Pytorch optimiser.
     """
 
     # Sets default kwargs
@@ -628,7 +637,8 @@ def train_model(
     tol = kwargs.get("tol", 1e-4)
     optim = kwargs.get("optim", torch.optim.AdamW)
     loss_path = kwargs.get("loss_path", "loss.csv")
-    optim_kwargs = kwargs.get("optim_kwargs", dict())
+    optim_kwargs = kwargs.get("optim_kwargs", {})
+    optim_state_dict = kwargs.get("optim_state_dict", None)
 
     # Checks if cuda is available
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -639,6 +649,8 @@ def train_model(
 
     # Initialises optimiser
     optimiser = optim(model.parameters(), lr=learning_rate, **optim_kwargs)
+    if optim_state_dict is not None:
+        optimiser.load_state_dict(optim_state_dict)
 
     # Sets up running loss file
     loss_file = open(loss_path, "a", encoding="utf-8")
@@ -696,7 +708,7 @@ def train_model(
     logger.info(f"Finished training with loss: {loss}")
     loss_file.close()
 
-    return model, epoch + 1
+    return model, epoch + 1, optimiser
 
 
 def get_combinations(input_dict):

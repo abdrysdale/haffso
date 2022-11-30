@@ -127,7 +127,7 @@ def test_model_loading():
         "model_saved": True,
     }
 
-    model, stats = haffso.nn.load.model_from_database(
+    model, stats, _ = haffso.nn.load.model_from_database(
         stats_db,
         model_dict,
         query_dict,
@@ -140,7 +140,7 @@ def test_model_loading():
     assert epochs - stats["epochs"] == 0
 
     # Trains and saves the model
-    model, return_epochs = haffso.nn.train.train_model(
+    model, return_epochs, _ = haffso.nn.train.train_model(
         model,
         dataloader,
         criterion=loss(),
@@ -159,7 +159,7 @@ def test_model_loading():
     stats_db = haffso.nn.evaluate.StatsDB(
         db_path, table_name=model_name, table_dict=table_dict
     )
-    model, stats = haffso.nn.load.model_from_database(
+    model, stats, _ = haffso.nn.load.model_from_database(
         stats_db,
         model_dict,
         query_dict,
@@ -169,7 +169,7 @@ def test_model_loading():
     stats["epochs"] = epochs + more_epochs
     stats.pop("rowid", None)
     rowid = stats_db.add(stats)
-    model, return_epochs = haffso.nn.train.train_model(
+    model, return_epochs, _ = haffso.nn.train.train_model(
         model,
         dataloader,
         criterion=loss(),
