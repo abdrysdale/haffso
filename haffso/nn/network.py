@@ -236,34 +236,28 @@ class GCNBlock(nn.Module):
                 with added self connections and D is the degree matrix of A.
         """
 
-        h_ls = [feat]  # Latent space
-        h_do = []  # Dropout
-        h_gcn = []  # Graph Convolutional Network
-        h_bn = []  # Batch Norm
-        h_act = []  # Activation
+        h = [feat]  # Latent space
         for idx, (gcn, batch_norm) in enumerate(zip(self.gcns, self.batch_norms)):
 
             # Dropout
-            h_do.append(F.dropout(h_ls[-1], self.dropout, self.training))
+            h.append(F.dropout(h[-1], self.dropout, self.training))
 
             # Graph Convolution
-            h_gcn.append(gcn(h_do[-1], adj))
+            h.append(gcn(h[-1], adj))
 
             # Batch norm
-            if len(h_gcn[-1].shape) > 2:
-                h_bn.append(batch_norm(h_gcn[-1].transpose(1, -1)).transpose(1, -1))
+            if len(h[-1].shape) > 2:
+                h.append(batch_norm(h[-1].transpose(1, -1)).transpose(1, -1))
             else:
-                h_bn.append(batch_norm(h_gcn[-1]))
+                h.append(batch_norm(h[-1]))
 
             # Activation
-            h_act.append(self.act(h_bn[-1]))
+            h.append(self.act(h[-1]))
 
         if len(self.gcns) > len(self.batch_norms):
-            out = self.gcns[-1](h_act[-1], adj)
-        else:
-            out = h_act[-1]
+            h.append(self.gcns[-1](h[-1], adj))
 
-        return out
+        return h[-1]
 
     def __str__(self):
         h_str = [f"{hs} ->" for hs in self.hidden_sizes]
