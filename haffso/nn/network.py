@@ -254,8 +254,11 @@ class StackedGCNBlocks(nn.ModuleList):
                     h = h.reshape(*h.shape[:-1], h.shape[-1] // scale, scale)[:, :, 0]
                 else:
                     ch_list = list(range(0, h.shape[-1], ceil(scale)))
-                    ch_list_ofset = list(range(1, h.shape[-1], ceil(scale)))
-                    ch_list += ch_list_ofset[: out.shape[-1] - len(ch_list)]
+                    offset = 1
+                    while len(ch_list) < out.shape[-1]:
+                        ch_list_offset = list(range(offset, h.shape[-1], ceil(scale)))
+                        ch_list += ch_list_ofset[: out.shape[-1] - len(ch_list)]
+                        offset += 1
                     ch_list = torch.tesnor(ch_list.sort())
 
                     if len(h.shape) == 2:
