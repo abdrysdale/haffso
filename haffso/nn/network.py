@@ -86,7 +86,7 @@ class GCN(nn.Module):
         )
         if nonlinearity is None:
             nonlinearity = get_act_str(self.act)
-        self.reset_parameters(nonlinearity=get_act_str(self.act))
+        self.reset_parameters(nonlinearity=nonlinearity)
 
     def reset_parameters(self, nonlinearity="linear"):
         nn.init.xavier_uniform_(self.weight, nn.init.calculate_gain(nonlinearity))
