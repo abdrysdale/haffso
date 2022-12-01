@@ -1,4 +1,30 @@
-03dc8b7 (HEAD -> main, origin/main) Merge branch 'analyse/#38-VGAE-with-BP-decoder' into 'main'
+e2c405b (HEAD -> main, origin/main, analysis/#54-gresnet) Merge branch 'feat/#54-res-gcn' into 'main'
+91d8be1 (origin/feat/#54-res-gcn) Fixed variable assignment
+dab3bd3 Removed inplace operations
+97e8cc7 Fixed activation and down sampling
+ebb9b8e Update nonlinearity implementation
+75fdb99 Fixed convolution only implementation
+ba8ead1 Skips last layer's activation and batch normalisation
+de1396b Removes mid and range kwargs
+de10555 Added a wrapper function
+fefb89a Integrated model into training script
+7936b64 Added config for 16 layer and 32 layer gresnet
+a8f070f Updated doc-string for graph convolution
+205c224 Added tests
+0e0c555 Separated out graph convolution from resnet
+7f556dc Fixed variable naming
+c4447ee Made size mapping more robust
+f777061 StackedGCNBlocks can now handle mismatched channel sizes.
+f7c0da2 Added graph residual network template
+c355ab0 Added graph convolutional block and stacked GCN block classes
+6956050 Merge branch 'feat/#53-load-optimisor-state' into 'main'
+f052493 (origin/feat/#53-load-optimisor-state) Updated tests
+46cc488 Fixed bug - optimiser object is saved not class
+7abae7e Training can now load model from a state dict
+424a542 Returns the optimiser's state dict (if the model is saved)
+90a26d7 Updated changelog
+190780b Merge branch 'analyse/#38-VGAE-with-BP-decoder' Merged analysis updates
+03dc8b7 Merge branch 'analyse/#38-VGAE-with-BP-decoder' into 'main'
 6ea17bb Merge branch 'feat/#51-leaky-relu' into 'main'
 5ffba6b (origin/feat/#51-leaky-relu) Updated default DGCN activation to leaky relu
 5121a34 Added training option for leaky relu
@@ -65,6 +91,7 @@ a87b016 Updated default config
 4df60c0 Integrated into training script
 b50a2a6 Updated loss functions
 4cfed9e Added sparse GAE network
+6c4d391 Updated notebook
 1c697b3 (origin/analyse/#38-VGAE-with-BP-decoder) Added a notebook to analyse the sparse networks
 b575bf5 Merge branch 'feat/#36-bernoulli-poisson-link-decoder' into 'main'
 a434c2f (origin/feat/#36-bernoulli-poisson-link-decoder) Updated tests
