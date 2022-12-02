@@ -1,0 +1,26 @@
+defaults:
+  - data: pres_index_graph
+  - model: gresnet16
+  - train: test
+  - launcher: joblib
+  - override hydra/launcher: ${launcher}
+  - override hydra/job_logging: custom
+  - _self_
+
+file:
+  name: "adan56_mesh_gresnet_sv_test"
+  save_dir: "/app/data/models/${file.name}"
+  database: "/app/data/models/${file.name}.sqlite3"
+  pickle_model: ???
+
+data:
+  num_patients: 10
+  dset_kwargs:
+    vessel : 4 # Right Common Carotid
+
+model:
+  vessel: "${data.dset_kwargs.vessel}"
+
+hydra:
+  job:
+    chdir: true

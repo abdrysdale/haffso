@@ -160,6 +160,7 @@ class GraphData(RawData):
         weight_col="Length (cm)",
         norm_output=False,
         augmented=False,
+        vessel=None,
         **kwargs,
     ):
         """Feature matrix and distance matrix for a vasculature mesh
@@ -351,6 +352,7 @@ class GraphPressureIndex(RawData):
         daughter_cols=["Daughter 1", "Daughter 2", "Daughter 3"],
         weight_col="Length (cm)",
         norm_output=False,
+        vessel=None,
         **kwargs,
     ):
         """Pressure index for graph networks
@@ -368,6 +370,8 @@ class GraphPressureIndex(RawData):
             norm_output (bool, optional) : If True, will return the normalised feature matrix
                 Defaults to False.
                 Currently doesn't do anything and will return an error.
+            vessel (int, optional) : The index of the vessel to return.
+                If None, will return all vessels. Defaults to None.
         """
 
         # Adds required columns
@@ -396,6 +400,7 @@ class GraphPressureIndex(RawData):
         self.index_col = index_col
         self.daughter_cols = daughter_cols
         self.weight_col = weight_col
+        self.vessel = vessel
 
         # Stores data in RAM for the graph outputs
         self.g_prev_output = []
@@ -478,6 +483,8 @@ class GraphPressureIndex(RawData):
                 self.g_prev_output_idx_map[idx]
             ]
 
+        if self.vessel is not None:
+            return (feat_mat, adj_norm), pres_index[self.vessel]
         return (feat_mat, adj_norm), pres_index
 
     def get_input_size(self):

@@ -317,11 +317,13 @@ def GRESNetWrapper(sep="__", **kwargs):
 class GRESNet(nn.Module):
     """Residual Graph Convolutional Neural Network"""
 
-    def __init__(self, channels, **kwargs):
+    def __init__(self, channels, vessel=None, **kwargs):
         """
 
         Args:
             channels (list) : A list of lists for each blocks channel sizes.
+            vessel (int, optional) : The index of the vessel.
+                If None, will use all the vessels.
         """
         super().__init__()
 
@@ -334,8 +336,14 @@ class GRESNet(nn.Module):
                 blocks.append(GCNBlock(c[0], c[1:-1], c[-1], **kwargs))
         self.blocks = StackedGCNBlocks(blocks)
 
+        self.vessel = vessel
+
     def forward(self, feat, adj):
         """Forward pass for the Residual Graph Neural Network"""
+        out = self.blocks(feat, adj)
+        if self.vessel is not None:
+            # Selects the vessels from the last dimension
+            return out[(slice(None),) * (len(out.shape) - 2) + (self.vessel, 0)]
         return self.blocks(feat, adj)
 
     def predict(self, *args):

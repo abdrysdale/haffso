@@ -1,4 +1,9 @@
-e2c405b (HEAD -> main, origin/main, analysis/#54-gresnet) Merge branch 'feat/#54-res-gcn' into 'main'
+a2244fb (HEAD -> main, origin/main) Merge branch 'analysis/#54-gresnet' into 'main'
+c1c2398 (origin/analysis/#54-gresnet) Updated analysis with partial 30,000 epoch training
+45f570c Added GResNet analysis
+19e2efa Updated changelog
+b3e4aec Merge branch 'analysis/dgcn' Recovered analysis notesbooks
+e2c405b Merge branch 'feat/#54-res-gcn' into 'main'
 91d8be1 (origin/feat/#54-res-gcn) Fixed variable assignment
 dab3bd3 Removed inplace operations
 97e8cc7 Fixed activation and down sampling
@@ -25,6 +30,12 @@ f052493 (origin/feat/#53-load-optimisor-state) Updated tests
 90a26d7 Updated changelog
 190780b Merge branch 'analyse/#38-VGAE-with-BP-decoder' Merged analysis updates
 03dc8b7 Merge branch 'analyse/#38-VGAE-with-BP-decoder' into 'main'
+af7e0cd (origin/analyse/#52-shallow-dgcn-pres-index) Updated notebooks with new analysis scripts
+c787579 Added bifurcation analysis
+5ace3fb Updated analysis for ADAN notebook
+bd057d5 Updated hyperparameter plot
+02c84e8 Added analysis of the 4 vessel bifurcation pressure index problem
+3d2881b Fixed model loading bug and defaulted to viewing the training set
 6ea17bb Merge branch 'feat/#51-leaky-relu' into 'main'
 5ffba6b (origin/feat/#51-leaky-relu) Updated default DGCN activation to leaky relu
 5121a34 Added training option for leaky relu
