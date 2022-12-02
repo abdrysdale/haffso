@@ -483,7 +483,9 @@ class GraphPressureIndex(RawData):
                 self.g_prev_output_idx_map[idx]
             ]
 
-        return (feat_mat, adj_norm), pres_index[self.vessel]
+        if self.vessel is not None:
+            return (feat_mat, adj_norm), pres_index[self.vessel]
+        return (feat_mat, adj_norm), pres_index
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
