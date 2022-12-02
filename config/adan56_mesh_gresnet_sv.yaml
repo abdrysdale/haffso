@@ -19,7 +19,7 @@ data:
     vessel : 4 # Right Common Carotid
 
 model:
-  vessel: "{data.dset_kwargs.vessel}"
+  vessel: "${data.dset_kwargs.vessel}"
 
 hydra:
   job:
