@@ -340,8 +340,10 @@ class GRESNet(nn.Module):
 
     def forward(self, feat, adj):
         """Forward pass for the Residual Graph Neural Network"""
+        out = self.blocks(feat, adj)
         if self.vessel is not None:
-            return self.blocks(feat, adj)[self.vessel]
+            # Selects the vessels from the last dimension
+            return out[(slice(None),) * (len(out.shape) - 2) + (self.vessel, 0)]
         return self.blocks(feat, adj)
 
     def predict(self, *args):
