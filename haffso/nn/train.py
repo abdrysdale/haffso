@@ -814,7 +814,7 @@ def get_key(name):
 @hydra.main(
     version_base=None,
     config_path="../../config",
-    config_name="adan56_mesh_gresnet_sv",
+    config_name="adan56_mesh_gresnet",
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
