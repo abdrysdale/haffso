@@ -1,0 +1,48 @@
+#!/bin/bash --login
+
+# Job name
+#SBATCH --job-name=GRES_ADAN56_v4
+# Job stdout file
+#SBATCH --output=adan56_gres_v4.out.%J
+# Job stderr file
+#SBATCH --error=adan56_gres_v4.err.%J
+# Number of nodes
+#SBATCH --nodes=1
+# Number of task
+#SBATCH --ntasks=1
+# Number of CPUs per task
+#SBATCH --cpus-per-task=16
+# Number of GPUs per task
+#SBATCH --gres=gpu:0
+# Account name 
+#SBATCH --account=scw1901
+# Parition
+#SBATCH --partition=accel_ai
+# Time Limit (1440 = 24hrs)
+#SBATCH --time=2880
+# Email alerts
+#SBATCH --mail-user=2026353@swansea.ac.uk
+#SBATCH --mail-type=ALL
+
+# Loads modules
+module load singularity/3.8.5
+module load CUDA/11.7
+
+srun singularity exec --bind "$(pwd)":/app --bind "$(pwd)/data":/data haffso.sif \
+python3 haffso/nn/train.py -m hydra.verbose=true \
+data=pres_index_graph \
+data.num_patients=1000 \
+model=gresnet16 \
+train=hpc \
+file.name="adan56_mesh_gresnet_v4" \
+data.path="/data/VPD_ADAN56" \
+data.dloader_kwargs.batch_size=1000 \
++data.dset_kwargs.vessel=4 \
++model.vessel=4 \
+model.dropout=0.0,0.1 \
+model.activation="LeakyReLU" \
+train.learning_rate=1e-3,1e-6 \
+train.optim="adamW" \
+train.optim_kwargs.weight_decay=1e-1,1e-2,1e-3,1e-4 \
+train.criterion="mse" \
+train.epochs=20000
