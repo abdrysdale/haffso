@@ -267,6 +267,43 @@ def test_gresnet():
         test_inf_vals=True,
     )
 
+    # Tests linear starting network
+
+    # Updates channels
+    channels = [
+        [*[4] * block_size, 3],
+        [*[3] * block_size, 2],
+        [*[2] * block_size, 1],
+    ]
+
+    # Models
+    print(mesh_cols, fields)
+    model = haffso.nn.network.GRESNet(
+        channels,
+        lin_init=int(len(mesh_cols) + len(fields) - 5),
+        activation=torch.nn.functional.relu,
+        dropout=0,
+    )
+
+    # Optimiser
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
 
 def test_cnn_block():
 
