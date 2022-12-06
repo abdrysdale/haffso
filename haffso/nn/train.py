@@ -474,8 +474,6 @@ def _format_layer_dict(layers, in_features, out_features):
         rtn_layers = [metanet_paths]
     # Separate handling for CNN1DAutoEncoder
     elif "channels" in {k.lower() for k in layers.keys()}:
-        if isinstance(layers["channels"][0], list):
-            return layers["channels"]
         layers["input_size"] = in_features
         return layers
     else:

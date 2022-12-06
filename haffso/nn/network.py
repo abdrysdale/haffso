@@ -308,7 +308,8 @@ def GRESNetWrapper(sep="__", **kwargs):
     kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
     kwargs.pop("mid")
     kwargs.pop("range")
-    channels = kwargs.pop("layers")
+    kwargs.pop("input_size")
+    channels = kwargs.pop("channels")
     if not isinstance(kwargs["activation"], types.FunctionType):
         kwargs["activation"] = kwargs["activation"]()
     return GRESNet(channels, **kwargs)
