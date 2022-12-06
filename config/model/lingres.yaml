@@ -25,8 +25,8 @@ model:
         - 12
         - 11
         - 10
-      lin_init: 30
-      lin_fin: 1
+    lin_init: 30
+    lin_fin: 1
   activation: "LeakyReLU"
   dropout: 0
 
