@@ -351,7 +351,7 @@ class GRESNet(nn.Module):
                 layers = [nn.Linear(lin[i], lin[i + 1]) for i in range(len(lin) - 1)]
                 self.layers.append(nn.Sequential(layers))
             elif lin is None:
-                self.layers.append(lambda x: x)
+                self.layers.append(nn.Identity())
             else:
                 logger.critical(
                     f"Unrecognised layer argument type: {lin} (type = {type(lin)})"
