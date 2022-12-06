@@ -317,17 +317,50 @@ def GRESNetWrapper(sep="__", **kwargs):
 class GRESNet(nn.Module):
     """Residual Graph Convolutional Neural Network"""
 
-    def __init__(self, channels, vessel=None, **kwargs):
+    def __init__(self, channels, lin_init=None, lin_fin=None, vessel=None, **kwargs):
         """
 
         Args:
             channels (list) : A list of lists for each blocks channel sizes.
             vessel (int, optional) : The index of the vessel.
                 If None, will use all the vessels.
+            lin_init (int, optional) : Size of initial linear layer. If None, will not have a
+                linear layer before the convolutional network.
+                If lin_init is a list, will create a linear network before the
+                convolutional network. Defaults to None.
+            lin_fin (int, optional) : Size of final linear layer. If None, will not have a
+                linear layer after the convolutional network.
+                If lin_fin is a list, will create a linear network after the convolutional
+                network. Defaults to None.
         """
         super().__init__()
 
         device = "cuda:0" if torch.cuda.is_available() else "cpu"
+
+        # Linear layers
+        self.lin_init = lin_init
+        self.lin_fin = lin_fin
+        self.layers = nn.ModuleList()
+        for l, lin in enumerate([lin_init, lin_fin]):
+            if isinstance(lin, int):
+                if l == 0:
+                    self.layers.append(nn.Linear(lin, channels[0][0]))
+                else:
+                    self.layers.append(nn.Linear(channels[-1][-1], lin))
+            elif isinstance(lin, list):
+                layers = [nn.Linear(lin[i], lin[i + 1]) for i in range(len(lin) - 1)]
+                self.layers.append(nn.Sequential(layers))
+            elif lin is None:
+                self.layers.append(lambda x: x)
+            else:
+                logger.critical(
+                    f"Unrecognised layer argument type: {lin} (type = {type(lin)})"
+                )
+                raise TypeError(
+                    f"Expected layer size type to be int, list or None type but got {type(lin)}"
+                )
+
+        # Convolutional blocks
         blocks = []
         for idx, c in enumerate(channels):
             if idx == len(channels) - 1:
@@ -340,11 +373,20 @@ class GRESNet(nn.Module):
 
     def forward(self, feat, adj):
         """Forward pass for the Residual Graph Neural Network"""
-        out = self.blocks(feat, adj)
+
+        # Initial linear layer
+        feat_reduced = self.layers[0](feat)
+
+        # Convolutional blocks
+        conv_out = self.blocks(feat_reduced, adj)
+
+        # Final linear layer
+        out = self.layers[1](conv_out)
+
         if self.vessel is not None:
             # Selects the vessels from the last dimension
             return out[(slice(None),) * (len(out.shape) - 2) + (self.vessel, 0)]
-        return self.blocks(feat, adj)
+        return out
 
     def predict(self, *args):
         """Runs a forward pass in evaluation mode"""
