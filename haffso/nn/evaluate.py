@@ -125,7 +125,7 @@ class StatsDB:
         # Checks if the data_dict keys are in the database
         for key in keys:
             if key not in list(self.table_dict.keys()):
-                logger.error(f"Key {key} not in database.")
+                logger.critical(f"Key {key} not in database.")
                 raise ValueError("Key not in database")
 
         return True
