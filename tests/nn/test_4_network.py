@@ -4,6 +4,7 @@
 # Python Imports
 import os
 import sys
+import copy
 
 # Module imports
 import torch
@@ -211,6 +212,8 @@ def test_dgcn():
 def test_gresnet():
     """Tests residual graph convolutional neural network"""
 
+    # Standard network
+
     patient_dirs = ["tests/test_data/patient_0001"]
     index_col = "Vessel"
     daughter_cols = ["Daughter 1", "Daughter 2", "Daughter 3"]
@@ -235,7 +238,7 @@ def test_gresnet():
         index_col=index_col,
         daughter_cols=daughter_cols,
         weight_col=weight_col,
-        mesh_cols=mesh_cols,
+        mesh_cols=copy.deepcopy(mesh_cols),
         fields=fields,
     )
     batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
@@ -279,7 +282,7 @@ def test_gresnet():
     # Models
     model = haffso.nn.network.GRESNet(
         channels,
-        lin_init=int(len(mesh_cols) + len(fields) - 5),
+        lin_init=int(len(mesh_cols) + len(fields)),
         activation=torch.nn.functional.relu,
         dropout=0,
     )
@@ -315,13 +318,61 @@ def test_gresnet():
     # Models
     model = haffso.nn.network.GRESNet(
         channels,
-        lin_init=int(len(mesh_cols) + len(fields) - 5),
+        lin_init=int(len(mesh_cols) + len(fields)),
         lin_fin=1,
         activation=torch.nn.functional.relu,
         dropout=0,
     )
 
     # Optimiser
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+
+    # Single vessel
+    vessel = 2
+    channels = [
+        [*[len(mesh_cols) + len(fields)] * block_size, 3],
+        [*[3] * block_size, 2],
+        [*[2] * block_size, 1],
+    ]
+
+    # Data
+    data = haffso.nn.dataset.GraphPressureIndex(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+        fields=fields,
+        vessel=vessel,
+    )
+    batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
+
+    # Model
+    model = haffso.nn.network.GRESNet(
+        channels,
+        activation=torch.nn.functional.relu,
+        dropout=0,
+        vessel=vessel,
+    )
+
+    # Optimiser
+    loss = torch.nn.MSELoss()
     optim = torch.optim.Adam(model.parameters(), lr=0.01)
 
     # Tiny test

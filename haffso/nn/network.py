@@ -386,7 +386,7 @@ class GRESNet(nn.Module):
 
         if self.vessel is not None:
             # Selects the vessels from the last dimension
-            return out[(slice(None),) * (len(out.shape) - 2) + (self.vessel, 0)]
+            return out[(slice(None),) * (len(out.shape) - 2) + (self.vessel, [0])]
         return out
 
     def predict(self, *args):
