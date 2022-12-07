@@ -387,7 +387,10 @@ class GRESNet(nn.Module):
         self.vessel = vessel
         if vessel_lin is not None and vessel is not None:
             num_fin_vessels = 1 if not isinstance(vessel, list) else len(vessel)
-            self.vessel_reduction_layer = nn.Linear(vessel_lin, num_fin_vessels)
+            self.vessel_reduction_layer = nn.Sequential(
+                nn.Flatten(),
+                nn.Linear(vessel_lin, num_fin_vessels),
+            )
         else:
             self.vessel_reduction_layer = lambda x: x[
                 (slice(None),) * (len(x.shape) - 2) + (self.vessel, [0])
@@ -405,8 +408,8 @@ class GRESNet(nn.Module):
         # Final linear layer
         out = self.layers[1](conv_out)
 
+        # Applies vessel reduction scheme (if necessary)
         if self.vessel is not None:
-            # Selects the vessels from the last dimension
             return self.vessel_reduction_layer(out)
         return out
 
