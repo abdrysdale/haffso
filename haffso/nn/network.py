@@ -318,13 +318,19 @@ def GRESNetWrapper(sep="__", **kwargs):
 class GRESNet(nn.Module):
     """Residual Graph Convolutional Neural Network"""
 
-    def __init__(self, channels, lin_init=None, lin_fin=None, vessel=None, **kwargs):
+    def __init__(
+        self,
+        channels,
+        lin_init=None,
+        lin_fin=None,
+        vessel=None,
+        vessel_lin=None,
+        **kwargs,
+    ):
         """
 
         Args:
             channels (list) : A list of lists for each blocks channel sizes.
-            vessel (int, optional) : The index of the vessel.
-                If None, will use all the vessels.
             lin_init (int, optional) : Size of initial linear layer. If None, will not have a
                 linear layer before the convolutional network.
                 If lin_init is a list, will create a linear network before the
@@ -333,6 +339,13 @@ class GRESNet(nn.Module):
                 linear layer after the convolutional network.
                 If lin_fin is a list, will create a linear network after the convolutional
                 network. Defaults to None.
+            vessel (int, optional) : The index of the vessel.
+                If None, will use all the vessels.
+            vessel_lin (int, optional) : Whether to reduce the number of vessels to the
+                number of target vessels with a linear layer. If None, or if vessel is None
+                then no linear layer will be added. Else, vessel_lin must be the initial
+                number of vessels.
+                Defaults to None.
         """
         super().__init__()
 
@@ -370,7 +383,18 @@ class GRESNet(nn.Module):
                 blocks.append(GCNBlock(c[0], c[1:-1], c[-1], **kwargs))
         self.blocks = StackedGCNBlocks(blocks)
 
+        # Target vessel reduction
         self.vessel = vessel
+        if vessel_lin is not None and vessel is not None:
+            num_fin_vessels = 1 if not isinstance(vessel, list) else len(vessel)
+            self.vessel_reduction_layer = nn.Sequential(
+                nn.Flatten(),
+                nn.Linear(vessel_lin, num_fin_vessels),
+            )
+        else:
+            self.vessel_reduction_layer = lambda x: x[
+                (slice(None),) * (len(x.shape) - 2) + (self.vessel, [0])
+            ]
 
     def forward(self, feat, adj):
         """Forward pass for the Residual Graph Neural Network"""
@@ -384,9 +408,9 @@ class GRESNet(nn.Module):
         # Final linear layer
         out = self.layers[1](conv_out)
 
+        # Applies vessel reduction scheme (if necessary)
         if self.vessel is not None:
-            # Selects the vessels from the last dimension
-            return out[(slice(None),) * (len(out.shape) - 2) + (self.vessel, [0])]
+            return self.vessel_reduction_layer(out)
         return out
 
     def predict(self, *args):
