@@ -389,6 +389,37 @@ def test_gresnet():
         test_nan_vals=True,
         test_inf_vals=True,
     )
+    assert model(*batch[0]).shape == batch[1].shape
+
+    # Model
+    model = haffso.nn.network.GRESNet(
+        channels,
+        activation=torch.nn.functional.relu,
+        dropout=0,
+        vessel=vessel,
+        vessel_lin=4,
+    )
+
+    # Optimiser
+    loss = torch.nn.MSELoss()
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device="cpu",
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+    )
+    assert model(*batch[0]).shape == batch[1].shape
 
 
 def test_cnn_block():
