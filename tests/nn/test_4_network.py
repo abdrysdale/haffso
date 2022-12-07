@@ -4,7 +4,6 @@
 # Python Imports
 import os
 import sys
-import copy
 
 # Module imports
 import torch
@@ -238,7 +237,7 @@ def test_gresnet():
         index_col=index_col,
         daughter_cols=daughter_cols,
         weight_col=weight_col,
-        mesh_cols=copy.deepcopy(mesh_cols),
+        mesh_cols=mesh_cols,
         fields=fields,
     )
     batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
