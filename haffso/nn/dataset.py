@@ -189,16 +189,18 @@ class GraphData(RawData):
         # Adds required columns
         self.drop_cols = []
         if "mesh_cols" in list(kwargs.keys()):
-            if weight_col not in kwargs["mesh_cols"] and weight_col is not None:
-                kwargs["mesh_cols"].append(weight_col)
+            mesh_cols = copy.deepcopy(kwargs["mesh_cols"])
+            if weight_col not in mesh_cols and weight_col is not None:
+                mesh_cols.append(weight_col)
                 self.drop_cols.append(weight_col)
-            if index_col not in kwargs["mesh_cols"]:
-                kwargs["mesh_cols"].append(index_col)
+            if index_col not in mesh_cols:
+                mesh_cols.append(index_col)
                 self.drop_cols.append(index_col)
             for col in daughter_cols:
-                if col not in kwargs["mesh_cols"]:
-                    kwargs["mesh_cols"].append(col)
+                if col not in mesh_cols:
+                    mesh_cols.append(col)
                     self.drop_cols.append(col)
+            kwargs["mesh_cols"] = mesh_cols
 
         # Gets normalisation flag
         self.norm_output = norm_output
@@ -377,16 +379,18 @@ class GraphPressureIndex(RawData):
         # Adds required columns
         self.drop_cols = []
         if "mesh_cols" in list(kwargs.keys()):
-            if weight_col not in kwargs["mesh_cols"] and weight_col is not None:
-                kwargs["mesh_cols"].append(weight_col)
+            mesh_cols = copy.deepcopy(kwargs["mesh_cols"])
+            if weight_col not in mesh_cols and weight_col is not None:
+                mesh_cols.append(weight_col)
                 self.drop_cols.append(weight_col)
-            if index_col not in kwargs["mesh_cols"]:
-                kwargs["mesh_cols"].append(index_col)
+            if index_col not in mesh_cols:
+                mesh_cols.append(index_col)
                 self.drop_cols.append(index_col)
             for col in daughter_cols:
-                if col not in kwargs["mesh_cols"]:
-                    kwargs["mesh_cols"].append(col)
+                if col not in mesh_cols:
+                    mesh_cols.append(col)
                     self.drop_cols.append(col)
+            kwargs["mesh_cols"] = mesh_cols
 
         # Gets normalisation flag
         self.norm_output = norm_output
