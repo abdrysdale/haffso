@@ -1,4 +1,47 @@
-a2244fb (HEAD -> main, origin/main) Merge branch 'analysis/#54-gresnet' into 'main'
+2c68e7f (HEAD -> main, origin/main) Merge branch 'analysis/#68-vessel-net-reduction-via-lin-net' into 'main'
+7fc9c61 (origin/analysis/#68-vessel-net-reduction-via-lin-net) Updated analysis with distributed predictions
+900d80e Added a distributed prediction function for graph networks
+31daf45 Added analysis script for linear gresnet
+a8dd197 Merge branch 'feat/#63-linear-vessel-reduction' into 'main'
+e6f3e6b (origin/feat/#63-linear-vessel-reduction) Added tests
+817f452 Added vessel flattening before final linear reduction layer
+15df6e3 Added linear network for target vessel reduction
+2245545 Updated training scripts
+119d9d0 Merge branch 'fix/#65-more-info-key-not-in-db' into 'main'
+80cf33b (origin/fix/#65-more-info-key-not-in-db) Changed key not in database to a critical error
+89c7cd9 Merge branch 'fix/#66-inplace-mesh_cols-editing' into 'main'
+5bf763b (origin/fix/#66-inplace-mesh_cols-editing) Updated tests
+2ae36c1 Fixed inplace editing of mesh_cols
+fd09688 Merge branch 'fix/#64-single-vessel-dimension' into 'main'
+32d8f7a (origin/fix/#64-single-vessel-dimension) Updated tests
+15fa8c6 Fixed single vessel output dimension bug
+d774248 Merge branch 'enhance/constant-channel-size' into 'main'
+b7bea31 (origin/enhance/constant-channel-size) Updated config
+955c42a Added handling of linear network arguments
+5952031 Added a default config for the linear graph residual convolution network
+c3f3183 Merge branch 'feat/#61-linear-gcn-net' into 'main'
+f200879 (origin/feat/#61-linear-gcn-net) Added tests for final linear network
+c430af8 Added tests for initial linear network
+01f6517 Fixed linear implementation
+04a1e16 Added option for linear initial and final network
+8d88179 Updated analysis scripts
+6e526e8 Merge branch 'analysis/#58-single-vessel-prediction' into 'main'
+932d35a (origin/analysis/#58-single-vessel-prediction) Added analysis notebook for carotid artery pressure index prediction
+efc1964 Reverted back to whole network config as default
+aec6b75 More verbose joblib launcher
+b58298a Updated scripts
+91a48e5 Merge branch 'feat/#56-single-vessel-graphdata' into 'main'
+db0e36b (origin/feat/#56-single-vessel-graphdata) Fixed slicing implementation
+45b0d03 Fixed vessel index config bug
+7e6084f Fixed config implementation
+c7ab4c8 Updated default config
+aaf5416 Added config for single vessel pressure index prediction
+dbbc830 Fixed dataset implementation
+a5b4f8c Added vessel indexing to GRESNet
+7530760 Added option to select specific vessels
+3b7869b Merge branch 'analysis/#54-gresnet' Updated analysis
+a2244fb Merge branch 'analysis/#54-gresnet' into 'main'
+bacc3e1 Updated analysis
 c1c2398 (origin/analysis/#54-gresnet) Updated analysis with partial 30,000 epoch training
 45f570c Added GResNet analysis
 19e2efa Updated changelog
