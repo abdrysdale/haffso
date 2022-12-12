@@ -351,6 +351,10 @@ class GRESNet(nn.Module):
 
         device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
+        # Dropout
+        self.dropout = kwargs.get("dropout", float(0))
+        self.use_dropout = False
+
         # Linear layers
         self.lin_init = lin_init
         self.lin_fin = lin_fin
@@ -400,18 +404,30 @@ class GRESNet(nn.Module):
         """Forward pass for the Residual Graph Neural Network"""
 
         # Initial linear layer
+        use_dropout = self.training or self.use_dropout
         feat_reduced = self.layers[0](feat)
 
         # Convolutional blocks
         conv_out = self.blocks(feat_reduced, adj)
 
         # Final linear layer
-        out = self.layers[1](conv_out)
+        out = self.layers[1](F.dropout(conv_out, self.dropout, use_dropout))
 
         # Applies vessel reduction scheme (if necessary)
         if self.vessel is not None:
             return self.vessel_reduction_layer(out)
         return out
+
+    def set_dropout(self, val=None):
+        """Enables/disables the use of dropout"""
+        if val == 0:
+            self.use_dropout = False
+        elif val is not None:
+            self.dropout = val
+            self.use_dropout = True
+        else:
+            self.use_dropout = True
+        return self.use_dropout
 
     def predict(self, *args):
         """Runs a forward pass in evaluation mode"""
