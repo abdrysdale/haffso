@@ -351,7 +351,7 @@ def pres_index(d, feat_mat):
 
 
 def GraphPressureIndex(*args, **kwargs):
-
+    kwargs["soln_fields"] = ["P", "t"]
     return GraphMetricIndex(*args, metric=pres_index, **kwargs)
 
 
@@ -367,6 +367,7 @@ def res_index(d, feat_mat):
 
 
 def GraphResistivityIndex(*args, **kwargs):
+    kwargs["soln_fields"] = ["Q", "t"]
     return GraphMetricIndex(*args, metric=res_index, **kwargs)
 
 
