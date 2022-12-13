@@ -340,7 +340,22 @@ class GraphData(RawData):
         return to_hdf5(self, path, save_attrs=save_attrs)
 
 
-class GraphPressureIndex(RawData):
+def pres_index(d, feat_mat):
+    # Calculates the pressure index (ignores Windkessel pressures)
+    p_mat = d["solns"]["P"][: feat_mat.shape[0], :]
+    index = torch.max(p_mat, 1)[0] - torch.min(p_mat, 1)[0]
+    max_nz = torch.max(p_mat, 1)[0] != 0
+    index[max_nz] /= torch.max(p_mat, 1)[0][max_nz]
+    index = index.unsqueeze(1).float()
+    return index
+
+
+def GraphPressureIndex(*args, **kwargs):
+
+    return GraphMetricIndex(*args, metric=pres_index, **kwargs)
+
+
+class GraphMetricIndex(RawData):
     """Returns the Pressure index for graph networks
 
     All other arguments are passed to RawData
@@ -355,9 +370,10 @@ class GraphPressureIndex(RawData):
         weight_col="Length (cm)",
         norm_output=False,
         vessel=None,
+        metric=pres_index,
         **kwargs,
     ):
-        """Pressure index for graph networks
+        """Metric index for graph networks
 
         Args:
             index_col (str, optional) : The index column name.
@@ -374,6 +390,9 @@ class GraphPressureIndex(RawData):
                 Currently doesn't do anything and will return an error.
             vessel (int, optional) : The index of the vessel to return.
                 If None, will return all vessels. Defaults to None.
+            metric (function, optional) : The metric to return. Defaults to pres_index.
+                The metric function must take the return dictionary and the feature matrix as
+                an input and return an output.
         """
 
         # Adds required columns
@@ -395,7 +414,7 @@ class GraphPressureIndex(RawData):
         # Gets normalisation flag
         self.norm_output = norm_output
         if norm_output:
-            return NotImplementedError("norm_output has not yet been implemented.")
+            raise NotImplementedError("norm_output has not yet been implemented.")
 
         kwargs["flat_params"] = True
         super().__init__(*args, **kwargs)
@@ -405,6 +424,7 @@ class GraphPressureIndex(RawData):
         self.daughter_cols = daughter_cols
         self.weight_col = weight_col
         self.vessel = vessel
+        self.metric = metric
 
         # Stores data in RAM for the graph outputs
         self.g_prev_output = []
@@ -463,12 +483,7 @@ class GraphPressureIndex(RawData):
                 dim=1,
             )
 
-            # Calculates the pressure index (ignores Windkessel pressures)
-            p_mat = d["solns"]["P"][: feat_mat.shape[0], :]
-            pres_index = torch.max(p_mat, 1)[0] - torch.min(p_mat, 1)[0]
-            max_nz = torch.max(p_mat, 1)[0] != 0
-            pres_index[max_nz] /= torch.max(p_mat, 1)[0][max_nz]
-            pres_index = pres_index.unsqueeze(1).float()
+            metric = self.metric(d, feat_mat)
 
             # Checks if too many patients are being stored in RAM
             if len(self.g_prev_output) >= self.patients_in_RAM:
@@ -478,18 +493,18 @@ class GraphPressureIndex(RawData):
                 self.g_prev_output_idx_map[self.g_prev_output_idx_map < 0] = 0
 
             # Adds patient to RAM
-            self.g_prev_output.append(copy.deepcopy(((feat_mat, adj_norm), pres_index)))
+            self.g_prev_output.append(copy.deepcopy(((feat_mat, adj_norm), metric)))
             self.g_prev_output_idx.add(idx)
             self.g_prev_output_idx_map[idx] = len(self.prev_output) - 1
 
         else:
-            (feat_mat, adj_norm), pres_index = self.g_prev_output[
+            (feat_mat, adj_norm), metric = self.g_prev_output[
                 self.g_prev_output_idx_map[idx]
             ]
 
         if self.vessel is not None:
-            return (feat_mat, adj_norm), pres_index[self.vessel]
-        return (feat_mat, adj_norm), pres_index
+            return (feat_mat, adj_norm), metric[self.vessel]
+        return (feat_mat, adj_norm), metric
 
     def get_input_size(self):
         """Returns the number of channels of the feature matrix"""
@@ -520,6 +535,7 @@ class GraphPressureIndex(RawData):
             "g_prev_output",
             "g_prev_output_idx",
             "g_prev_output_idx_map",
+            "metric",
         }
         if save_attrs is None:
             save_attrs = [k for k in vars(self).keys() if k not in ignore_keys]
