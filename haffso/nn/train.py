@@ -75,6 +75,7 @@ class Trainer:
                 "PointwiseMetaEncoderData": haffso.nn.dataset.PointwiseMetaEncoderData,
                 "GraphData": haffso.nn.dataset.GraphData,
                 "GraphPressureIndex": haffso.nn.dataset.GraphPressureIndex,
+                "GraphResistivityIndex": haffso.nn.dataset.GraphResistivityIndex,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:

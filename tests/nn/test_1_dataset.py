@@ -144,6 +144,20 @@ def test_pointwise_graph_data():
     assert pres.shape[0] == feat.shape[0]
     assert pres.shape[1] == 1
 
+    dset = dataset.GraphResistivityIndex(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+        norm_output=False,
+    )
+    test_data_properties(dset)
+
+    (feat, adj), res = dset[0]
+    assert res.shape[0] == feat.shape[0]
+    assert res.shape[1] == 1
+
 
 def test_distance_matrix_mesh():
 
