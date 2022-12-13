@@ -355,6 +355,21 @@ def GraphPressureIndex(*args, **kwargs):
     return GraphMetricIndex(*args, metric=pres_index, **kwargs)
 
 
+def res_index(d, feat_mat):
+
+    # Calculates the resistivity index
+    r_mat = d["solns"]["Q"][: feat_mat.shape[0], :]
+    index = torch.max(r_mat, 1)[0] - torch.min(r_mat, 1)[0]
+    max_nz = torch.max(r_mat, 1)[0] != 0
+    index[max_nz] /= torch.max(r_mat, 1)[0][max_nz]
+    index = index.unsqueeze(1).float()
+    return index
+
+
+def GraphResistivityIndex(*args, **kwargs):
+    return GraphMetricIndex(*args, metric=res_index, **kwargs)
+
+
 class GraphMetricIndex(RawData):
     """Returns the Pressure index for graph networks
 
