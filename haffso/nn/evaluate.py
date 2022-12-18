@@ -544,7 +544,7 @@ def dist_predict(inputs, model, fix_loc=None, scale_fn=None, no_ittrs=1000, stde
     return get_prediction(dist_inputs, model, scale_fn=scale_fn)
 
 
-def dist_pred_graph(feat, adj, model, mean=None, num_iter=1000, stdev=0.1):
+def dist_pred_graph(feat, adj, model, num_iter=1000, stdev=0.1):
     """Gets a distribution of inputs from a normal distribution for a graph neural network
 
     Args:
