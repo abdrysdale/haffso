@@ -551,9 +551,6 @@ def dist_pred_graph(feat, adj, model, mean=None, num_iter=1000, stdev=0.1):
         feat (torch tensor) : A torch tensor of the feature matrix.
         adj (torch tensor) : A torch tensor of the adjacency matrix.
         model (torch.nn) : A trained torch neural network.
-        mean (torch tensor, optional) : Means to use for the normal distribution.
-            If None, will use the feature matrix values as the mean.
-            Defaults to None.
         num_iter (int, optional) : Number of samples from distribution.
             Defaults to 1000.
         stdev (float, optional) :  The standard deviation of each of the means.
@@ -564,6 +561,14 @@ def dist_pred_graph(feat, adj, model, mean=None, num_iter=1000, stdev=0.1):
 
     # Perturbs the feature matrix
     perturbation = torch.normal(0, stdev, (num_iter, *feat.shape)) * feat
+
+    # Fixes the global features to be constant per predictions (as they would be)
+    global_feat_pos = torch.max(feat, axis=0)[0] - torch.min(feat, axis=0)[0] == 0
+    perturbation[:, :, global_feat_pos] = perturbation[:, 0, global_feat_pos].unsqueeze(
+        1
+    )
+
+    # Constructs the distributed feature and adjacency matrix
     feat_dist = feat + perturbation
     adj = torch.zeros((num_iter, *adj.shape)) + adj
 
