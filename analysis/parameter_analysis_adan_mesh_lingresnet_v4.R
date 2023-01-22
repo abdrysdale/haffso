@@ -5,6 +5,7 @@
 # Imports libraries
 library(fitdistrplus)
 library(ggplot2)
+library(glue)
 
 # Clears environment variables
 rm(list=ls())
@@ -197,7 +198,7 @@ summary(m)
 # The model does have non-normal residuals on the tails but the Q-Q plot looks fine.
 
 ### Visualisation ###
-epochs.max <- 50000
+epochs.max <- 70000
 ### Dropout and num.channels
 
 # Getting model predictions
@@ -212,13 +213,13 @@ d.pred$log.score <- predict(m, d.pred)
 d.pred$cv.score <- exp(d.pred$log.score)
 
 # Plots results
-ggplot(data=subset(d, epochs == epochs.max), aes(x=num.channels, y=cv.score, col=factor(dropout)))+
+ggplot(data=subset(d, epochs == epochs.max & cv.score < 1), aes(x=num.channels, y=cv.score, col=factor(dropout)))+
   geom_point(aes(group=dropout))+
   geom_line(data=d.pred, aes(x=num.channels, y=cv.score, col=factor(dropout), group=dropout), linetype='dotdash')+
   labs(
     x = 'Total number of channels',
     y = 'CV Score',
-    title = 'Model performance at 50,000 epochs with lr = 1e-6 and lin.fin = 1',
+    title = glue('Model performance at {epochs.max} epochs with lr = 1e-6 and lin.fin = 1'),
     col = 'Dropout'
   )
 
@@ -234,13 +235,13 @@ d.pred$log.score <- predict(m, d.pred)
 d.pred$cv.score <- exp(d.pred$log.score)
 
 # Plots results
-ggplot(data=subset(d, epochs == epochs.max), aes(x=num.channels, y=cv.score, col=factor(lr)))+
+ggplot(data=subset(d, epochs == epochs.max & cv.score < 1), aes(x=num.channels, y=cv.score, col=factor(lr)))+
   geom_point(aes(group=dropout))+
   geom_line(data=d.pred, aes(x=num.channels, y=cv.score, col=factor(lr), group=lr), linetype='dotdash')+
   labs(
     x = 'Total number of channels',
     y = 'CV Score',
-    title = 'Model performance at 50,000 epochs with dropout = 0 and lin.fin = 1',
+    title = glue('Model performance at {epochs.max} epochs with dropout = 0 and lin.fin = 1'),
     col = 'Learning Rate'
   )
 
@@ -256,13 +257,13 @@ d.pred$log.score <- predict(m, d.pred)
 d.pred$cv.score <- exp(d.pred$log.score)
 
 # Plots results
-ggplot(data=subset(d, epochs == epochs.max), aes(x=num.channels, y=cv.score, col=factor(lin.fin)))+
+ggplot(data=subset(d, epochs == epochs.max & cv.score < 1), aes(x=num.channels, y=cv.score, col=factor(lin.fin)))+
   geom_point(aes(group=dropout))+
   geom_line(data=d.pred, aes(x=num.channels, y=cv.score, col=factor(lin.fin), group=lin.fin), linetype='dotdash')+
   labs(
     x = 'Total number of channels',
     y = 'CV Score',
-    title = 'Model performance at 50,000 epochs with dropout = 0 and lr = 1e-6',
+    title = glue('Model performance at {epochs.max} epochs with dropout = 0 and lr = 1e-6'),
     col = 'Final linear layer size'
   )
 
