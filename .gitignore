@@ -20,4 +20,7 @@ figures/
 *tests/test_data/model_loading/*
 outputs/*
 multirun/*
-.Rproj.user
+*.Rproj.user
+*.Rproj
+*.RData
+*.Rhistory
