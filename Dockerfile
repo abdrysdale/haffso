@@ -15,7 +15,8 @@ RUN apt update && apt install -y \
 	pip \
 	liblapack-dev \
 	libblas-dev \
-	gfortran
+	gfortran \
+	r-base
 
 # Sets up the /app/ directory with the correct scripts
 RUN mkdir -p /app
