@@ -25,3 +25,4 @@ multirun/*
 *.RData
 *.Rhistory
 .Rproj.user
+.direnv/*
