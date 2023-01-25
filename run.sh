@@ -3,9 +3,10 @@
 container_name="haffso"
 container_tag="latest"
 data_dir="/data"
-port="8888:8888"
+port="0.0.0.0"
+export SINGULARITY_TMPDIR="$PWD/singularity_tmpdir"
 
-root_cmd="doas"
+root_cmd="sudo -E"
 
 args="${@}"
 run=0
@@ -15,14 +16,16 @@ do
 case "${1}" in
 -b | --build) 
 	run=1
+	mkdir ${SINGULARITY_TMPDIR};
 	docker build -t ${container_name}:${container_tag} . &&\
 	${root_cmd} singularity build ${container_name}.sif \
-	docker-daemon://${container_name}:${container_tag}
+	docker-daemon://${container_name}:${container_tag} &&\
+	rm -rf ${SINGULARITY_TMPDIR}
 	exit;;
 -l | --lab)
 	run=1
-    docker run -it -v "$(pwd)":/app -v ${data_dir}:/data -p ${port} ${container_name} \
-		jupyter lab --ip 0.0.0.0 --no-browser --allow-root
+    singularity exec --bind "$(pwd)":/app --bind ${data_dir}:/data --nv ${container_name}.sif \
+		jupyter lab --ip ${port} --no-browser --allow-root
 	exit;;
 -s | --shell)
 	run=1
@@ -50,7 +53,7 @@ case "${1}" in
 	echo ""
 	echo "Options:"
 	echo "-b, --build   Builds a docker container and a singularity image from the Dockerfile."
-	echo "-l, --lab     Launches a jupyter lab instance using docker on port ${port}."
+	echo "-l, --lab     Launches a jupyter lab instance using singularity on port ${port}."
 	echo "-s, --shell   Launches a singularity container binding the current and data directory".
 	echo "-e, --exec    Passes ARGS directory to the singularity container."
 	echo "-d, --debug   Passes python3 -m pdb ARGS to the singularity container."
