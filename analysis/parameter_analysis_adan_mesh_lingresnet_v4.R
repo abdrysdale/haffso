@@ -198,7 +198,7 @@ summary(m)
 # The model does have non-normal residuals on the tails but the Q-Q plot looks fine.
 
 ### Visualisation ###
-epochs.max <- 70000
+epochs.max <- 90000
 ### Dropout and num.channels
 
 # Getting model predictions
