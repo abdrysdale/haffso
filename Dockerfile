@@ -33,6 +33,7 @@ RUN export PIP_DEFAULT_TIMEOUT=300
 # Installs the packages
 RUN pip install poetry
 RUN poetry config virtualenvs.create false
+RUN poetry lock --no-update
 RUN poetry install --no-interaction
 
 # Runs the a script in poetry
