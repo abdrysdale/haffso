@@ -8,9 +8,8 @@ pkgs.mkShell {
   NIX_SHELL_PRESERVE_PROMPT=1;
   buildInputs = [
     pkgs.nbstripout
-    pkgs.cudaPackages.cudatoolkit_11_6
     pkgs.python310Packages.black
-    pkgs.python310Packages.poetry
+    pkgs.poetry
   ];
   shellHook = ''
 	export __NV_PRIME_RENDER_OFFLOAD=1
