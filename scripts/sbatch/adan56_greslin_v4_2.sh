@@ -42,6 +42,7 @@ data.dloader_kwargs.batch_size=1000 \
 model.layers.channels=[[15,15,15,15,15],[15,15,15,15,15],[15,15,15,15,15,15]] \
 model.dropout=0.0,0.1,0.2,0.3 \
 model.activation="LeakyReLU" \
++model.layers.vessel_lin=null \
 train.learning_rate=1e-3,1e-6 \
 train.optim="adamW" \
 train.optim_kwargs.weight_decay=1e-2,1e-3 \

@@ -43,4 +43,4 @@ train.learning_rate=1e-3,1e-6 \
 train.optim="adamW" \
 train.optim_kwargs.weight_decay=1e-1,1e-2,1e-3,1e-4 \
 train.criterion="mse" \
-train.epochs=160000
+train.epochs=170000

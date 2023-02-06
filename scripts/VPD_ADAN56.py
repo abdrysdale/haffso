@@ -32,12 +32,15 @@ def main(ntask, max_task):
 
 
     # Generates VPD
+    vpd_dir = "/data/VPD_ADAN56_large/"
+    model_params_file = os.path.join(vpd_dir, "global_model_params.toml")
+    mesh_file = os.path.join(vpd_dir, "global_mesh.xls")
     haffso.VPD.generate_vpd(
-            no_patients=1000,
-            VPD_dir="/data/VPD_ADAN56_remesh_base_2/",
+            no_patients=100000,
+            VPD_dir=vpd_dir,
             patient_dirs=False,
-            global_model_params_file="/data/VPD_ADAN56_remesh_base_2/global_model_params.toml",
-            global_mesh_file="/data/VPD_ADAN56_remesh_base_2/global_mesh.xls",
+            global_model_params_file=model_params_file,
+            global_mesh_file=mesh_file,
             inflow_filename=None,
             ntask=ntask,
             max_task=max_task,
