@@ -802,8 +802,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         for i in range(0, no_ttl_elem):
             Le[0, 0, i] = L[i]
             inode1[0, 0, i] = inode[i] - 1
-            upwind[0, :, i] = [upw[inode[i]] - 1, upw[inode[i]]]
-            downwind[0, :, i] = [dnw[inode[i]] - 1, dnw[inode[i]]]
+            upwind[0, :, i] = [upw[inode[i, 0], 0] - 1, upw[inode[i, 0], 0]]
+            downwind[0, :, i] = [dnw[inode[i, 0], 0] - 1, dnw[inode[i, 0], 0]]
             Qvec1[0, :, i] = k
             k += 2
 
