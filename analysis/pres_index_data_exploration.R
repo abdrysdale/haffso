@@ -128,28 +128,28 @@ dev.off()
 # Summary
 # PI
 legend.col <- c('2' = 'Carotid', '3' = 'Femoral')
-plot.mean <- ggplot(v.dat, aes(x=mean)) + geom_histogram(aes(y=..density..), col='white') + 
+plot.mean <- ggplot(v.dat, aes(x=mean)) + geom_histogram(aes(y=after_stat(density)), col='white') + 
   geom_density(lty=1, linewidth=2, color=3) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = mean[5], color='Carotid')) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = mean[60], color='Femoral')) +
   guides(color='none') + 
   labs(x='Vessel Pressure Index Means', y='Density')
 
-plot.sd <- ggplot(v.dat, aes(x=sd)) + geom_histogram(aes(y=..density..), col='white') + 
+plot.sd <- ggplot(v.dat, aes(x=sd)) + geom_histogram(aes(y=after_stat(density)), col='white') + 
   geom_density(lty=1, linewidth=2, color=3) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = sd[5], color='Carotid')) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = sd[60], color='Femoral')) +
   labs(x='Vessel Pressure Index Standard Deviations', y='Density')
 
 # Log PI
-plot.log.mean <- ggplot(v.dat, aes(x=log.mean)) + geom_histogram(aes(y=..density..), col='white') + 
+plot.log.mean <- ggplot(v.dat, aes(x=log.mean)) + geom_histogram(aes(y=after_stat(density)), col='white') + 
   geom_density(lty=1, linewidth=2, color=3) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = log.mean[5], color='Carotid')) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = log.mean[60], color='Femoral')) +
   guides(color='none') + 
   labs(x='Vessel log(Pressure Index) Means', y='Density')
 
-plot.log.sd <- ggplot(v.dat, aes(x=log.sd)) + geom_histogram(aes(y=..density..), col='white') + 
+plot.log.sd <- ggplot(v.dat, aes(x=log.sd)) + geom_histogram(aes(y=after_stat(density)), col='white') + 
   geom_density(lty=1, linewidth=2, color=3) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = log.sd[5], color='Carotid')) +
   geom_vline(lty=2, linewidth=1.2, aes(xintercept = log.sd[60], color='Femoral')) +
