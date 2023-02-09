@@ -254,8 +254,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         logger.debug(
             "spatial_mesh() finished, returning arguments:\n"
             f"x_uniform \t({type(x_uniform)}), \tsize: {np.shape(x_uniform)}\n"
-            f"position \t({type(position)}), \t\tsize: {np.shape(position)}\n"
-            f"area \t\t({type(area)}), \t\tsize: {np.shape(area)}\n"
+            f"position \t({type(position)}), \t\tsize: {[np.shape(p) for p in position]}\n"
+            f"area \t\t({type(area)}), \t\tsize: {[np.shape(a) for a in area]}\n"
             f"area_all \t({type(area_all)}), \t\tsize: {np.shape(area_all)}\n"
             f"v \t\t({type(v)}), \tsize: {np.shape(v)}\n"
         )
@@ -802,8 +802,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         for i in range(0, no_ttl_elem):
             Le[0, 0, i] = L[i]
             inode1[0, 0, i] = inode[i] - 1
-            upwind[0, :, i] = [upw[inode[i]] - 1, upw[inode[i]]]
-            downwind[0, :, i] = [dnw[inode[i]] - 1, dnw[inode[i]]]
+            upwind[0, :, i] = [upw[inode[i, 0], 0] - 1, upw[inode[i, 0], 0]]
+            downwind[0, :, i] = [dnw[inode[i, 0], 0] - 1, dnw[inode[i, 0], 0]]
             Qvec1[0, :, i] = k
             k += 2
 

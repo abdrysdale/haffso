@@ -6,11 +6,14 @@
 library(fitdistrplus)
 library(ggplot2)
 library(glue)
+library(DBI)
 
 # Clears environment variables
 rm(list=ls())
 
-d0 <- read.csv('../data/models/adan56_mesh_lingresnet_v4.csv')
+table='adan56_mesh_lingresnet_v4'
+con <- dbConnect(RSQLite::SQLite(),dbname=glue('../data/models/', table, '.sqlite3'))
+d0 <- dbReadTable(con, table)
 d0 <- d0[d0$file__model_saved == 1,] # Only saved models
 
 # Converts channels to model mean number channels
@@ -297,3 +300,5 @@ ggplot(data=subset(d, cv.score < 1), aes(x=epochs, y=cv.score, col=factor(num.ch
 #             similar neural networks)
 #   - TODO: Try training networks with more blocks.
 #   - TODO: Try training networks with more channels.
+
+dbDisconnect(con)
