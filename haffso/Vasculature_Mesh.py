@@ -254,8 +254,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         logger.debug(
             "spatial_mesh() finished, returning arguments:\n"
             f"x_uniform \t({type(x_uniform)}), \tsize: {np.shape(x_uniform)}\n"
-            f"position \t({type(position)}), \t\tsize: {np.shape(position)}\n"
-            f"area \t\t({type(area)}), \t\tsize: {np.shape(area)}\n"
+            f"position \t({type(position)}), \t\tsize: {[np.shape(p) for p in position]}\n"
+            f"area \t\t({type(area)}), \t\tsize: {[np.shape(a) for a in area]}\n"
             f"area_all \t({type(area_all)}), \t\tsize: {np.shape(area_all)}\n"
             f"v \t\t({type(v)}), \tsize: {np.shape(v)}\n"
         )
