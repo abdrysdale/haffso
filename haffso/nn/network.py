@@ -312,10 +312,11 @@ def GRESNetWrapper(sep="__", **kwargs):
     channels = kwargs.pop("channels")
     if not isinstance(kwargs["activation"], types.FunctionType):
         kwargs["activation"] = kwargs["activation"]()
-    if kwargs["lin_fin"] * 77 != kwargs["vessel_lin"]:
+    if kwargs["vessel_lin"] % kwargs["lin_fin"] != 0:
         logger.warning(
-            "vessel_lin / 77 should equal lin_fin but got {vessel_lin} / 77 = {lin_fin}\n"
-            "Changing vessel_lin to be {lin_fin * 77}."
+            "vessel_lin % lin_fin should equal 0 but got "
+            f"{kwargs['vessel_lin']} % {kwargs['lin_fin']} = {kwargs['vessel_lin'] % kwargs['lin_fin']}"
+            f"Changing vessel_lin to be {kwargs['lin_fin'] * 77}."
         )
         kwargs["vessel_lin"] = 77 * kwargs["lin_fin"]
 
