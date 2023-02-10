@@ -1,4 +1,4 @@
-path = "/data/VPD_bifurcation_periodic_pruned"
+path = "/data/VPD_ADAN56_pruned"
 fields = ["P"]
 [periodic_kwargs]
 	tol = 0.1

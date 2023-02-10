@@ -1,4 +1,47 @@
-2c68e7f (HEAD -> main, origin/main) Merge branch 'analysis/#68-vessel-net-reduction-via-lin-net' into 'main'
+556a8aa (HEAD -> fix/#85-node-reduction-layer-fix) Added a check in the wrapper (assumes constant vessel size)
+c20ead6 Pruned the ADAN56 dataset
+d25fc78 Updated analysis scripts
+7c7a664 (origin/main) Changed y-axis label in RI analysis notebook
+c444b15 Minor updates to PI R analysis script
+47fcb22 Migrated to latest poetry version - no longer use cuda tools in nix
+b55b0a6 Lab launches in singularity and build process updated
+20cdcb6 Added .envrc to use nix
+c708606 Updated packages (CUDA 11.7 now stable)
+78cb3f4 Enforces poetry lock file updating on docker image build
+f383302 Merge branch 'analysis/#79-effects-of-parameters-on-performance' into 'main'
+af283d8 (origin/analysis/#79-effects-of-parameters-on-performance) .direnv added to gitignore
+835fc3c Updated gitignore
+abf3f29 Updated parameter analysis with training @ 80,000 epochs
+b966e81 Updated .gitignore to ignore more R files
+ed35df7 Added parameter analysis for the carotid artery PI network
+bee27b7 Included R in the Dockerfile for anlaysis
+7258d0a Updated gitignore to not track Rproj files
+9d09388 Updated notebooks
+bfd9a02 Merge branch 'fix/#76-dist-predict' into 'main'
+a0b9c7a (origin/fix/#76-dist-predict) Removed mean kwarg call
+cdf883b Removed legacy mean kwarg
+4d8de83 Fixed global features in distributed prediction
+1dd8ebf Removed single patient graph predictions
+27659d9 Merge branch 'analysis/#75-resistivity-results' into 'main'
+ef14b99 (origin/analysis/#75-resistivity-results) Added analysis script
+b6a12ef Merge branch 'analysis/#74-ri-data-exploration' into 'main'
+c960c7d (origin/analysis/#74-ri-data-exploration) Added resistivity index data exploration notebook
+16e5722 Merge branch 'feat/#73-resitivity-index-dataset' into 'main'
+ec22a1b (origin/feat/#73-resitivity-index-dataset) Integrated resistivity index dataset into training script
+3dfd250 Added tests
+2b1155d Proper handling of solution fields in metric dataset
+c9deddc Added a dataset for resistivity index
+21f83a5 Pressure index replaced with a generalised metric prediction
+79409b0 Merge branch 'feat/#69-lingresnet-mc-dropout' into 'main'
+294ad65 (origin/feat/#69-lingresnet-mc-dropout) Updated analysis script to new database structure
+a28d6cd Updated analysis script
+7cf57db Updated analysis script
+85aac5c Updated analysis to include dropout UQ
+ea643be Added dropout after the final conv layer
+13851ff Updated CHANGELOG
+305d0e7 Merge branch 'analysis/#68-vessel-net-reduction-via-lin-net' Saves the pressure index prediction figure
+785062d Saved the pressure index figure
+2c68e7f Merge branch 'analysis/#68-vessel-net-reduction-via-lin-net' into 'main'
 7fc9c61 (origin/analysis/#68-vessel-net-reduction-via-lin-net) Updated analysis with distributed predictions
 900d80e Added a distributed prediction function for graph networks
 31daf45 Added analysis script for linear gresnet

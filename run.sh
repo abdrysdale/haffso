@@ -4,7 +4,7 @@ container_name="haffso"
 container_tag="latest"
 data_dir="/data"
 port="0.0.0.0"
-export SINGULARITY_TMPDIR="$PWD/singularity_tmpdir"
+export APPTAINER_TMPDIR="$PWD/singularity_tmpdir"
 
 root_cmd="sudo -E"
 
@@ -16,11 +16,11 @@ do
 case "${1}" in
 -b | --build) 
 	run=1
-	mkdir ${SINGULARITY_TMPDIR};
+	mkdir ${APPTAINER_TMPDIR};
 	docker build -t ${container_name}:${container_tag} . &&\
 	${root_cmd} singularity build ${container_name}.sif \
 	docker-daemon://${container_name}:${container_tag} &&\
-	rm -rf ${SINGULARITY_TMPDIR}
+	rm -rf ${APPTAINER_TMPDIR}
 	exit;;
 -l | --lab)
 	run=1
