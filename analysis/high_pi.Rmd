@@ -39,7 +39,15 @@ patient.data <- read.csv('../data/adan56_patient_data.csv')
 
 carotid.idx <- 4
 femoral.idx <- 72
-
+```
+Let's also replace the vessel names (such as "v1") with more meaning full names like "aortic_arch_I".
+```{r}
+vessel.names <- gsub(" ", "", read.csv('../data/ADAN56/mesh.csv')$vessel.name)
+tmp.names <- names(patient.data)
+for (i in 77:1) {
+  tmp.names <- gsub(glue("v", i), vessel.names[i], tmp.names) 
+}
+names(patient.data) <- tmp.names
 ```
 Lets investigate the first question by considering the following null hypothesis
 
@@ -430,8 +438,8 @@ predict.regsubsets <- function(object, newdata, id, ...) {
  mat[, xvars] %*% coefi
 }
 ```
-Now the k-fold cross validation with k = 10.
-```{r}
+Now the k-fold cross validation.
+```{r, warning=FALSE, message=FALSE}
 # k-fold cross validation
 k <- 3
 set.seed(15022023)
@@ -457,9 +465,8 @@ ggplot(data=cv.df, aes(x=num.predictors, y=cv.error)) + geom_point()
 ### Visualising the most important predictors
 
 Now we fit on the full training data.
-Models are searched for using each method (exhaustive, forward and backward).
-```{r}
-best.subset <- regsubsets(carotid.PI ~ ., data=train, nvmax=best.num.coef, really.big = T)
+Models are searched for using each method (forward and backward).
+```{r, warning=FALSE, message=FALSE}
 forward.subset <- regsubsets(carotid.PI ~ ., data=train, nvmax=best.num.coef, method = "forward")
 backward.subset <- regsubsets(carotid.PI ~ ., data=train, nvmax=best.num.coef, method = "backward")
 ```
@@ -467,24 +474,21 @@ backward.subset <- regsubsets(carotid.PI ~ ., data=train, nvmax=best.num.coef, m
 From this, we can find which coefficients are common among all search methods.
 
 ```{r}
-best.names <- names(coef(best.subset, best.num.coef))
 forward.names <- names(coef(forward.subset, best.num.coef))
 backward.names <- names(coef(backward.subset, best.num.coef))
-(common.names <- intersect(intersect(best.names, forward.names), backward.names))
+(common.names <- intersect(backward.names, forward.names))
 ``` 
 
 Let's visualise the rank of each coefficient for each respective search method.
-```{r, echo=FALSE}
-names.sort.idx <- sort(which(common.names %in% best.names), index.return = T)$ix
+```{r, echo=FALSE, fig.height=15, fig.width=10}
+names.sort.idx <- sort(which(common.names %in% forward.names), index.return = T)$ix
 common.names.df <- data.frame(names = common.names,
-                              best.idx = which(common.names %in% best.names),
                               forward.idx = which(common.names %in% forward.names),
                               backward.idx = which(common.names %in% backward.names))
 
-ggplot(data=common.names.df, aes(x=names, y=best.idx)) +
-  geom_point(aes(col="Exhaustive"), size = 3) +
-  geom_point(aes(y=forward.idx, col="Forward"), size = 2) +
-  geom_point(aes(y=backward.idx, col="Backward"), size = 1) +
+ggplot(data=common.names.df, aes(x=names, y=forward.idx)) +
+  geom_point(aes(col="Forward"), size = 3) +
+  geom_point(aes(y=backward.idx, col="Backward"), size = 2) +
   labs(x = "Coefficient", y = "Rank of importance", col = "Search Method") +
   coord_flip()
 ```
@@ -515,7 +519,7 @@ init.rad.cols <- colnames(d)[grepl("Initial.radius", colnames(d))]
 fin.rad.cols <- colnames(d)[grepl("Final.radius", colnames(d))]
 length.cols <- colnames(d)[grepl("Length", colnames(d))]
 vessel.vol <- abs(d[, fin.rad.cols]^2 * pi - d[, init.rad.cols]^2 * pi) * d[, length.cols] * d[, "vessel_length_scale"]
-colnames(vessel.vol) <- paste("Vessel Vol v", 1:dim(vessel.vol)[2], sep="")
+colnames(vessel.vol) <- paste(vessel.names, "Vol", sep="")
 
 # Forming the new dataframe with vessel volume
 other.cols <- setdiff(colnames(d), c(init.rad.cols, fin.rad.cols, length.cols, "carotid.PI.abnormal", "vessel_length_scale"))
@@ -523,7 +527,7 @@ df <- data.frame(vessel.vol, d[, other.cols])
 ```
 
 #### k-fold cross validation
-```{r}
+```{r, warning=FALSE, message=FALSE}
 k <- 3
 num.predictors <- 150
 set.seed(15022023)
@@ -551,9 +555,7 @@ coef(final.best, best.num.coef)
 #### Selecting the best coefficients
 
 Lets get the best models for each search method.
-```{r}
-#best.subset <- regsubsets(carotid.PI ~ ., data=df, nvmax=best.num.coef, really.big = T)
-best.subset <- regsubsets(carotid.PI ~ ., data=df, nvmax=best.num.coef, method = "forward")
+```{r, warning=FALSE, message=FALSE}
 forward.subset <- regsubsets(carotid.PI ~ ., data=df, nvmax=best.num.coef, method = "forward")
 backward.subset <- regsubsets(carotid.PI ~ ., data=df, nvmax=best.num.coef, method = "backward")
 ```
@@ -561,22 +563,19 @@ backward.subset <- regsubsets(carotid.PI ~ ., data=df, nvmax=best.num.coef, meth
 From this, we can find which coefficients are common among all search methods.
 
 ```{r}
-best.names <- names(coef(best.subset, best.num.coef))
 forward.names <- names(coef(forward.subset, best.num.coef))
 backward.names <- names(coef(backward.subset, best.num.coef))
-(common.names <- intersect(intersect(best.names, forward.names), backward.names))
+(common.names <- intersect(forward.names, backward.names))
 ``` 
 
 Let's visualise the rank of each coefficient for each respective search method.
-```{r, echo=FALSE}
-names.sort.idx <- sort(which(common.names %in% best.names), index.return = T)$ix
+```{r, echo=FALSE, fig.height=15, fig.width=10}
+names.sort.idx <- sort(which(common.names %in% forward.names), index.return = T)$ix
 common.names.df <- data.frame(names = common.names,
-                              best.idx = which(common.names %in% best.names),
                               forward.idx = which(common.names %in% forward.names),
                               backward.idx = which(common.names %in% backward.names))
 
-ggplot(data=common.names.df, aes(x=names, y=best.idx)) +
-  geom_point(aes(col="Exhaustive"), size = 3) +
+ggplot(data=common.names.df, aes(x=names, y=forward.idx)) +
   geom_point(aes(y=forward.idx, col="Forward"), size = 2) +
   geom_point(aes(y=backward.idx, col="Backward"), size = 1) +
   labs(x = "Coefficient", y = "Rank of importance", col = "Search Method") +
@@ -669,7 +668,7 @@ test$pred.carotid.PI.abnormal <- ifelse(pred.prob > .5, 1, 0)
 
 Visualising the coefficients that, when removed from the glm, reduce the R-squared value the most.
 
-```{r}
+```{r, message=FALSE, warning=FALSE, results='hide'}
 rsq.scores <- numeric(length(best.coef.names))
 for (i in 1:length(rsq.scores)) {
   str.tmp <- paste(" + ", setdiff(best.coef.names, best.coef.names[i]), sep="", collapse="")
@@ -686,7 +685,7 @@ ggplot(data=best.coefs, aes(x=names, y=rsq)) +
 
 #### Find the least number of coefficients whilst still being 1sd away from lambda.min
 
-```{r}
+```{r, message=FALSE, warning=FALSE, results='hide'}
 best.coef.names <- coefs.df$names[coefs.idx[1:m.cvfit$index[2]]]
 
 rsq.scores <- numeric(length(best.coef.names))
@@ -711,8 +710,11 @@ It seems like the pulse_coef_1 is the most influential factor
 ```{r}
 df$carotid.PI <- d$carotid.PI
 df$carotid.PI.abnormal <- factor(d$carotid.PI.abnormal)
-ggplot(data=df, aes(x=pulse_coef_1, y=carotid.PI, col=carotid.PI.abnormal)) +
-  geom_point() +
-  geom_hline(lty=2, aes(yintercept=carotid$PI.up.95, col="Abnormal PI\nThreshold")) + 
-  labs(x="Aortic Inflow Pulse Coefficient 1", y="Carotid Pressure Index", col="Abnormal PI") 
+small.names <- best.coef.names[1:10]
+for (i in small.names) {
+ plot <- ggplot(data=df, aes(x=get(i), y=carotid.PI, col=factor(carotid.PI.abnormal))) +
+    geom_point() +
+   labs(x=i, y="Carotid Pressure Index", col="Abnormal PI")
+ print(plot)
+}
 ```
