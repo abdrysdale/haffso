@@ -340,12 +340,27 @@ class GraphData(RawData):
         return to_hdf5(self, path, save_attrs=save_attrs)
 
 
-def pres_index(d, feat_mat):
-    # Calculates the pressure index (ignores Windkessel pressures)
+def pres_index(d, feat_mat, method="max"):
+    """Calculates the pressure index (ignores Windkessel pressures)
+
+    Args:
+        d (dict) : A dictionary containing the model solutions ("solns") which in turn contains the pressure
+            values ("P"). This is the dictionary returned by the RawData class.
+        feat_mat (torch tensor) : The feature matrix for the patient.
+        method (str, optional) : If "mean", calculates the pressure index by dividing the pressure range by
+            the mean pressure. If "max", divides the pressure range by the maximum pressure.
+    """
     p_mat = d["solns"]["P"][: feat_mat.shape[0], :]
     index = torch.max(p_mat, 1)[0] - torch.min(p_mat, 1)[0]
-    max_nz = torch.max(p_mat, 1)[0] != 0
-    index[max_nz] /= torch.max(p_mat, 1)[0][max_nz]
+    if method == "max":
+        div = torch.max
+    elif method == "mean":
+        div = torch.mean
+    else:
+        logger.error(f"Unrecognised method: {method}.")
+        raise ValueError("Unrecognised method")
+    div_nz = torch.div(p_mat, 1)[0] != 0
+    index[div_nz] /= torch.div(p_mat, 1)[0][div_nz]
     index = index.unsqueeze(1).float()
     return index
 
@@ -353,6 +368,15 @@ def pres_index(d, feat_mat):
 def GraphPressureIndex(*args, **kwargs):
     kwargs["soln_fields"] = ["P", "t"]
     return GraphMetricIndex(*args, metric=pres_index, **kwargs)
+
+
+def GraphPressureIndexMean(*args, **kwargs):
+    kwargs["soln_fields"] = ["P", "t"]
+
+    def metric(*margs):
+        return pres_index(*margs, method="mean")
+
+    return GraphMetricIndex(*args, metric=metric, **kwargs)
 
 
 def res_index(d, feat_mat):
