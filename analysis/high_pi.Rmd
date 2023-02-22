@@ -42,16 +42,16 @@ femoral.idx <- 72
 ```
 Let's also replace the vessel names (such as "v1") with more meaning full names like "aortic_arch_I".
 ```{r}
-vessel.names <- gsub(" ", "", read.csv('../data/ADAN56/mesh.csv')$vessel.name)
+vessel.names <- read.csv('../data/ADAN56/mesh.csv')$vessel.name
 tmp.names <- names(patient.data)
 for (i in 77:1) {
-  tmp.names <- gsub(glue("v", i), vessel.names[i], tmp.names) 
+  tmp.names <- gsub(glue(" v", i), vessel.names[i], tmp.names) 
 }
 names(patient.data) <- tmp.names
 ```
 Lets investigate the first question by considering the following null hypothesis
 
-## The PI in one vessel the  artery does not correlate to the global average (over all vessels) PI.
+## Does the PI in one vessel the  artery correlate to the global average (over all vessels) PI?
 
 First we extract the PIs for the carotid and femoral arteries along with the global average.
 
@@ -103,7 +103,7 @@ Hence we can reject the null hypothesis that a specific vessel's PI is not relat
 
 Momentarily exploring this further, let's consider whether the carotid artery PI is a good predictor for the femoral artery PI.
 
-### Carotid artery PI does not correlate to a femoral PI.
+### Does the carotid artery PI correlate to a femoral PI?
 
 ```{r}
 m <- lm(femoral ~ carotid, data=PI)
@@ -152,7 +152,30 @@ Hence, we can reject the null hypothesis that the carotid artery PI does not cor
 
 Let's now consider the relationship between PI and RI.
 
-## PI in the carotid artery does not correlate to a carotid RI.
+## Visualising carotid PI with Systolic Blood Pressure.
+
+```{r}
+df <- data.frame(PI = PI$carotid, avg = PI$average, sys = patient.data$pres_sys)
+Ba2mmHg <- 1 / 1333.223684
+df$sys <- df$sys * Ba2mmHg
+
+ggplot(data=df, aes(x=PI, y=sys, col=avg)) +
+  geom_point() +
+  labs(x="Carotid PI", y="Systolic Blood Pressure (mmHg)", col="Average PI")
+```
+
+The systolic blood pressures seem very low, it might be worth regenerating the data set and having a look at that...
+Nonetheless, let's look at if systolic blood pressure is a good predictor for carotid PI.
+
+```{r}
+m0 <- lm(PI ~ 1, data=df)
+m <- lm(PI ~ sys, data=df)
+summary(m)
+print(anova(m0, m))
+print(AIC(m0, m))
+```
+
+## Does the PI in the carotid artery correlate to a carotid RI?
 
 Let's create a data frame with the carotid artery PIs and RIs and some models.
 
@@ -214,7 +237,7 @@ Thus we can reject the null hypothesis.
 
 Let's consider if carotid RI is a good predictor for global average RI.
 
-## Vessel RI does not correlate to global average RI
+## Does the vessel RI correlate to global average RI?
 
 Again, let's look at the femoral and carotid arteries.
 ```{r}
@@ -264,7 +287,7 @@ Hence the null hypothesis is rejected.
 
 Let's consider if an abnormal PI correlates to an abnormal RI in the carotid artery.
 
-## An abnormal carotid PI does not correlate to an abnormal carotid RI
+## Does an abnormal carotid PI correlate to an abnormal carotid RI?
 
 ### Visually comparing carotid PI and RI
 
@@ -406,7 +429,7 @@ stats$fn = sum(carotid$ri.abnormal == 0) - stats$tn
 ```
 
 
-## No single input parameter significantly correlates to carotid PI
+## Do any input parameters significantly correlate to carotid PI?
 
 Getting data
 ```{r}
@@ -438,8 +461,8 @@ predict.regsubsets <- function(object, newdata, id, ...) {
  mat[, xvars] %*% coefi
 }
 ```
-Now the k-fold cross validation.
-```{r, warning=FALSE, message=FALSE}
+Now the k-fold cross validation with k = 10.
+```{r}
 # k-fold cross validation
 k <- 3
 set.seed(15022023)
@@ -466,7 +489,7 @@ ggplot(data=cv.df, aes(x=num.predictors, y=cv.error)) + geom_point()
 
 Now we fit on the full training data.
 Models are searched for using each method (forward and backward).
-```{r, warning=FALSE, message=FALSE}
+```{r}
 forward.subset <- regsubsets(carotid.PI ~ ., data=train, nvmax=best.num.coef, method = "forward")
 backward.subset <- regsubsets(carotid.PI ~ ., data=train, nvmax=best.num.coef, method = "backward")
 ```
@@ -480,7 +503,7 @@ backward.names <- names(coef(backward.subset, best.num.coef))
 ``` 
 
 Let's visualise the rank of each coefficient for each respective search method.
-```{r, echo=FALSE, fig.height=15, fig.width=10}
+```{r, echo=FALSE}
 names.sort.idx <- sort(which(common.names %in% forward.names), index.return = T)$ix
 common.names.df <- data.frame(names = common.names,
                               forward.idx = which(common.names %in% forward.names),
@@ -527,7 +550,7 @@ df <- data.frame(vessel.vol, d[, other.cols])
 ```
 
 #### k-fold cross validation
-```{r, warning=FALSE, message=FALSE}
+```{r}
 k <- 3
 num.predictors <- 150
 set.seed(15022023)
@@ -555,7 +578,7 @@ coef(final.best, best.num.coef)
 #### Selecting the best coefficients
 
 Lets get the best models for each search method.
-```{r, warning=FALSE, message=FALSE}
+```{r}
 forward.subset <- regsubsets(carotid.PI ~ ., data=df, nvmax=best.num.coef, method = "forward")
 backward.subset <- regsubsets(carotid.PI ~ ., data=df, nvmax=best.num.coef, method = "backward")
 ```
@@ -569,7 +592,7 @@ backward.names <- names(coef(backward.subset, best.num.coef))
 ``` 
 
 Let's visualise the rank of each coefficient for each respective search method.
-```{r, echo=FALSE, fig.height=15, fig.width=10}
+```{r, echo=FALSE}
 names.sort.idx <- sort(which(common.names %in% forward.names), index.return = T)$ix
 common.names.df <- data.frame(names = common.names,
                               forward.idx = which(common.names %in% forward.names),
@@ -668,7 +691,7 @@ test$pred.carotid.PI.abnormal <- ifelse(pred.prob > .5, 1, 0)
 
 Visualising the coefficients that, when removed from the glm, reduce the R-squared value the most.
 
-```{r, message=FALSE, warning=FALSE, results='hide'}
+```{r}
 rsq.scores <- numeric(length(best.coef.names))
 for (i in 1:length(rsq.scores)) {
   str.tmp <- paste(" + ", setdiff(best.coef.names, best.coef.names[i]), sep="", collapse="")
@@ -685,7 +708,7 @@ ggplot(data=best.coefs, aes(x=names, y=rsq)) +
 
 #### Find the least number of coefficients whilst still being 1sd away from lambda.min
 
-```{r, message=FALSE, warning=FALSE, results='hide'}
+```{r}
 best.coef.names <- coefs.df$names[coefs.idx[1:m.cvfit$index[2]]]
 
 rsq.scores <- numeric(length(best.coef.names))
@@ -710,11 +733,8 @@ It seems like the pulse_coef_1 is the most influential factor
 ```{r}
 df$carotid.PI <- d$carotid.PI
 df$carotid.PI.abnormal <- factor(d$carotid.PI.abnormal)
-small.names <- best.coef.names[1:10]
-for (i in small.names) {
- plot <- ggplot(data=df, aes(x=get(i), y=carotid.PI, col=factor(carotid.PI.abnormal))) +
-    geom_point() +
-   labs(x=i, y="Carotid Pressure Index", col="Abnormal PI")
- print(plot)
-}
+ggplot(data=df, aes(x=pulse_coef_1, y=carotid.PI, col=carotid.PI.abnormal)) +
+  geom_point() +
+  geom_hline(lty=2, aes(yintercept=carotid$PI.up.95, col="Abnormal PI\nThreshold")) + 
+  labs(x="Aortic Inflow Pulse Coefficient 1", y="Carotid Pressure Index", col="Abnormal PI") 
 ```
