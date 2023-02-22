@@ -26,3 +26,4 @@ multirun/*
 *.Rhistory
 .Rproj.user
 .direnv/*
+*.html
