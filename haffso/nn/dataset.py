@@ -359,8 +359,8 @@ def pres_index(d, feat_mat, method="max"):
     else:
         logger.error(f"Unrecognised method: {method}.")
         raise ValueError("Unrecognised method")
-    div_nz = torch.div(p_mat, 1)[0] != 0
-    index[div_nz] /= torch.div(p_mat, 1)[0][div_nz]
+    div_nz = div(p_mat, 1)[0] != 0
+    index[div_nz] /= div(p_mat, 1)[0][div_nz]
     index = index.unsqueeze(1).float()
     return index
 
