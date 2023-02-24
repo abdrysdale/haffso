@@ -16,6 +16,8 @@ figures/
 *.npy
 *data/models/*
 *data/VPD*
+!data/VPD_ADAN56
+!data/VPD_ADAN56/global*
 *docs/build/
 *tests/test_data/model_loading/*
 outputs/*
