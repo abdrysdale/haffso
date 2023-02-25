@@ -21,10 +21,19 @@ xi = 22
 eta = 22
 
 # Young's modulus (Ba)
-youngs_mod = [200e4, 30e4]
+# Could use the relationship: E = E_0 exp( - a_e z)
+# Where E_0 is the proximal Young's modulus
+# -a_e is the stiffening factor
+# z is the distance from the peripheries
+# https://doi.org/10.1016/j.medengphy.2010.06.010
+# -a_e is typically .9%
+# Biomechanics: circulation, F. Yung, 2013
+# Having said all that, it's easier to estimate Young's modulus from
+# wall thickness as below:
+youngs_mod = [225e4, 60e4]
 
 # Wall thickness parameters:
-# h(x) = R0 * (a * exp(b * x) + c * exp(d * x))
+# h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
 # where h(x) is the wall thickness and R0 is the vessel radius
 a = 0.2802
 b = -5.053
@@ -32,13 +41,16 @@ c = 0.1324
 d = -0.1114
 
 # Heart rate (BPM)
-bpm = [95, 15]
+# https://doi.org/10.1038/s41746-019-0134-9
+bpm = [79.1, 14.5]
 
 # Scales the vessel lengths
-vessel_length_scale = [1.0, 0.2]
+# https://doi.org/10.1371/journal.pone.0018962
+vessel_length_scale = [1.0, 0.05]
 
 # Systolic blood pressure (Ba)
-pres_sys = [10e4, 1e4]
+# https://doi.org/10.1038/jhh.2013.85
+pres_sys = [17.818e4, 2.424e4] # [134mmHg, 18mmHg]
 
 # External pressure (Ba)
 pres_ext = 0
