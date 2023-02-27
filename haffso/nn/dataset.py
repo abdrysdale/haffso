@@ -2115,4 +2115,4 @@ def get_vessel_midpoints(indexes, offset=-1):
         mp (numpy array) : The midpoint index for each vessel.
     """
     idx_adj = indexes + offset
-    return (idx_adj[:, 0] / 2 + idx_adj[:, 1] / 2).astype(np.intc)
+    return (idx_adj[:, 0] / 2 + idx_adj[:, 1] / 2).long()
