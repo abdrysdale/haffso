@@ -350,7 +350,8 @@ def pres_index(d, feat_mat, method="max"):
         method (str, optional) : If "mean", calculates the pressure index by dividing the pressure range by
             the mean pressure. If "max", divides the pressure range by the maximum pressure.
     """
-    p_mat = d["solns"]["P"][: feat_mat.shape[0], :]
+    mp_idx = get_vessel_midpoints(d["solns"]["global_elems"], offset=-1)
+    p_mat = d["solns"]["P"][mp_idx, :]
     index = torch.max(p_mat, 1)[0] - torch.min(p_mat, 1)[0]
     if method == "max":
         div = torch.max
@@ -366,12 +367,12 @@ def pres_index(d, feat_mat, method="max"):
 
 
 def GraphPressureIndex(*args, **kwargs):
-    kwargs["soln_fields"] = ["P", "t"]
+    kwargs["soln_fields"] = ["P", "t", "global_elems"]
     return GraphMetricIndex(*args, metric=pres_index, **kwargs)
 
 
 def GraphPressureIndexMean(*args, **kwargs):
-    kwargs["soln_fields"] = ["P", "t"]
+    kwargs["soln_fields"] = ["P", "t", "global_elems"]
 
     def metric(*margs):
         return pres_index(*margs, method="mean")
@@ -382,7 +383,8 @@ def GraphPressureIndexMean(*args, **kwargs):
 def res_index(d, feat_mat):
 
     # Calculates the resistivity index
-    r_mat = d["solns"]["Q"][: feat_mat.shape[0], :]
+    mp_idx = get_vessel_midpoints(d["solns"]["global_nodes"], offset=0)
+    r_mat = d["solns"]["Q"][mp_idx, :]
     index = torch.max(r_mat, 1)[0] - torch.min(r_mat, 1)[0]
     max_nz = torch.max(r_mat, 1)[0] != 0
     index[max_nz] /= torch.max(r_mat, 1)[0][max_nz]
@@ -391,7 +393,7 @@ def res_index(d, feat_mat):
 
 
 def GraphResistivityIndex(*args, **kwargs):
-    kwargs["soln_fields"] = ["Q", "t"]
+    kwargs["soln_fields"] = ["Q", "t", "global_nodes"]
     return GraphMetricIndex(*args, metric=res_index, **kwargs)
 
 
@@ -2100,3 +2102,17 @@ def sparse_mx_to_torch_sparse_tensor(sparse_mx):
     values = torch.from_numpy(sparse_mx.data)
     shape = torch.Size(sparse_mx.shape)
     return torch.sparse.FloatTensor(indices, values, shape)
+
+
+def get_vessel_midpoints(indexes, offset=-1):
+    """Gets the midpoint positions of each vessel
+
+    Args:
+        indexes (numpy array) : The global vessel element or node positions.
+        offset (int, optional) : The offset used for matlab backwards compatibility.
+            Defaults to -1.
+    Returns:
+        mp (numpy array) : The midpoint index for each vessel.
+    """
+    idx_adj = indexes + offset
+    return (idx_adj[:, 0] / 2 + idx_adj[:, 1] / 2).long()
