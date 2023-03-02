@@ -106,9 +106,9 @@ plot1 <- ggplot(data=subset(d, epochs==10000 & lin.fin==1), aes(x=mean.channels,
   geom_hline(yintercept=min.log.cv, lty=2, col='red') +
   theme(legend.position = 'none') +
   xlim(0, 100) + 
-  ylim(-2.5, 0) + 
+  ylim(-2.3, -1) + 
   labs(
-    x="Mean Channel Size",
+    x="Channels Per Convolution",
     y="log(cross validation error)",
   )
 plot2 <- ggplot(data=subset(d, epochs==10000 & lin.fin==2), aes(x=mean.channels, y=log.score, col=chn.per.block,  size=blocks)) + 
@@ -116,9 +116,9 @@ plot2 <- ggplot(data=subset(d, epochs==10000 & lin.fin==2), aes(x=mean.channels,
   geom_hline(yintercept=min.log.cv, lty=2, col='red') +
   theme(legend.position = 'none') +
   xlim(0, 100) + 
-  ylim(-2.5, 0) + 
+  ylim(-2.3, -1) + 
   labs(
-    x="Mean Channel Size",
+    x="Channels Per Convolution",
     y="log(cross validation error)",
   )
 plot3 <- ggplot(data=subset(d, epochs==10000 & lin.fin==3), aes(x=mean.channels, y=log.score, col=chn.per.block,  size=blocks)) + 
@@ -126,14 +126,28 @@ plot3 <- ggplot(data=subset(d, epochs==10000 & lin.fin==3), aes(x=mean.channels,
   geom_hline(yintercept=min.log.cv, lty=2, col='red') +
   theme(legend.position = 'right') +
   xlim(0, 100) + 
-  ylim(-2.5, 0) + 
+  ylim(-2.3, -1) + 
   labs(
-    x="Mean Channel Size",
+    x="Channels Per Convolution",
     y="log(cross validation error)",
     col='Convolutional layers per block',
     size='Blocks',
   )
 
 plot_grid(plot1, plot2, plot3, nrow=1, labels=c('LROS = 1', 'LROS = 2', 'LROS = 3'))
+
+# Judging from this graph it seems like 60 channels per convolution seems the most optimum.
+# Although, 90 channels per convolutional has the best result the general trend seems to be to peak at 60.
+# It seems that a linear reduction output sie (LROS) of 3 seems the best performing.
+# It's hard to tell if the number of blocks has any effect so we'll try 3, 6 and 9.
+# Similarly with convolutional layers per block so we'll try 3 and 9.
+# Thus the final network architecture will look like:
+#   Channels per convolution:   60
+#   Convolutional blocks:       [3, 6, 9]
+#   Conv. layers per block:     [3, 9]
+#   Dropout:                    0
+#   LROS:                       3
+#   Weight decay:               0.01
+#   Learning rate:              0.001
 
 dbDisconnect(con)
