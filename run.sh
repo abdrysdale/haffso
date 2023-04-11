@@ -2,7 +2,7 @@
 
 container_name="haffso"
 container_tag="latest"
-data_dir="/data"
+data_dir="${HOME}/data"
 port="0.0.0.0"
 export APPTAINER_TMPDIR="$PWD/singularity_tmpdir"
 

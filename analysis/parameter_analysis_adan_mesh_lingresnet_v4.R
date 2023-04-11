@@ -139,14 +139,14 @@ plot_grid(plot1, plot2, plot3, nrow=1, labels=c('LROS = 1', 'LROS = 2', 'LROS = 
 # Judging from this graph it seems like 60 channels per convolution seems the most optimum.
 # Although, 90 channels per convolutional has the best result the general trend seems to be to peak at 60.
 # It seems that a linear reduction output sie (LROS) of 3 seems the best performing.
-# It's hard to tell if the number of blocks has any effect so we'll try 3, 6 and 9.
+# It's hard to tell if the number of blocks has any effect so we'll try 3 as this is the cheapest by far.
 # Similarly with convolutional layers per block so we'll try 3 and 9.
 # Thus the final network architecture will look like:
-#   Channels per convolution:   60
-#   Convolutional blocks:       [3, 6, 9]
-#   Conv. layers per block:     [3, 9]
+#   Channels per convolution:   [60, 120]
+#   Convolutional blocks:       3
+#   Conv. layers per block:     [5, 9]
 #   Dropout:                    0
-#   LROS:                       3
+#   LROS:                       [3, 4]
 #   Weight decay:               0.01
 #   Learning rate:              0.001
 
