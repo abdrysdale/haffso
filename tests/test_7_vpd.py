@@ -17,7 +17,6 @@ from haffso import VPD
 
 
 def test_get_sample_from_distribution_array():
-
     rows = 10
     rng = np.random.default_rng(seed=42)
     distribution_array = rng.random((rows, 2))
@@ -48,7 +47,6 @@ def test_get_sample_from_distribution_array():
 
 
 def test_get_sample_from_distribution_dict():
-
     # Sets up distribution dictionary.
     # Single values represent constant.
     # Two values represent mean and standard deviation respectively.
@@ -95,7 +93,6 @@ def test_get_sample_from_distribution_dict():
 
 
 def test_generate_virtual_patient():
-
     # Sets up the dictionary
     distribution_dict = {
         "const_1": 0,
@@ -145,14 +142,12 @@ def test_generate_virtual_patient():
 
 
 def test_generate_vpd_input_files():
-
     # Tests files can be generated
     return_value = VPD.generate_vpd_input_files()
     assert isinstance(return_value, list)
 
 
 def test_generate_vpd():
-
     return_value = VPD.generate_vpd(
         no_patients=2,
         VPD_dir="tests/VPD_test/",
@@ -163,7 +158,6 @@ def test_generate_vpd():
 
 
 if __name__ == "__main__":
-
     logger.debug("Testing VPD...")
     test_get_sample_from_distribution_dict()
     test_get_sample_from_distribution_array()

@@ -26,7 +26,6 @@ def nottest(obj):
 
 @nottest
 def test_data_properties(dset):
-
     # Tests if methods exist in the dataset
     assert dset[0] is not None
     assert len(dset) is not None
@@ -40,7 +39,6 @@ def test_data_properties(dset):
 
 
 def test_multiarg_collate():
-
     inputs = (torch.rand(4), torch.rand(1), torch.rand(1))
     outputs = torch.rand(1)
     sample = (inputs, outputs)
@@ -54,7 +52,6 @@ def test_multiarg_collate():
 
 
 def test_rawdata():
-
     patient_dirs = ["tests/test_data/patient_0001"]
     dset = dataset.RawData(patient_dirs)
 
@@ -69,7 +66,6 @@ def test_rawdata():
 
 
 def test_graph_data():
-
     # Weighted edges
     patient_dirs = ["tests/test_data/patient_0001"]
     index_col = "Vessel"
@@ -121,7 +117,6 @@ def test_graph_data():
 
 
 def test_pointwise_graph_data():
-
     # Weighted edges
     patient_dirs = ["tests/test_data/patient_0001"]
     index_col = "Vessel"
@@ -160,7 +155,6 @@ def test_pointwise_graph_data():
 
 
 def test_distance_matrix_mesh():
-
     patient_dirs = ["tests/test_data/patient_0001"]
     channels = "Length (cm)"
     dset = dataset.DistanceMatrixMesh(channels, patient_dirs)
@@ -168,7 +162,6 @@ def test_distance_matrix_mesh():
 
 
 def test_pointwise_metaencoder_data():
-
     patient_dirs = ["tests/test_data/patient_0001"]
     mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
     inflow_fields = ["fs_a", "fs_b", "fs_w"]
@@ -195,7 +188,6 @@ def test_pointwise_metaencoder_data():
 
 
 def test_autoencoder_data():
-
     # Loads a test patient
     patient_dirs = ["tests/test_data/patient_0001"]
     mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
@@ -233,7 +225,6 @@ def test_autoencoder_data():
 
 
 def test_dataset():
-
     patient_dirs = ["data/VPD_ADAN56/patient_08", "data/VPD_ADAN56/patient_09"]
     mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
 
@@ -274,7 +265,6 @@ def test_dataset():
 
 
 def test_interpolate_image():
-
     tol = 1e-12
 
     x = np.arange(2, 11, 2)
@@ -296,7 +286,6 @@ def test_interpolate_image():
 
 
 if __name__ == "__main__":
-
     logger.debug("Testing haffso.nn.dataset module...")
     test_rawdata()
     test_distance_matrix_mesh()

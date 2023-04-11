@@ -98,7 +98,6 @@ def rm_fields(dir_list, toml_dict, csv_dict):
     """
 
     for directory in tqdm(dir_list):
-
         if not isinstance(toml_dict, type(None)):
             toml_path = os.path.join(directory, toml_dict["file"])
             if not isinstance(toml_dict["save_loc"], type(None)):

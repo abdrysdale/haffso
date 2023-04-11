@@ -8,7 +8,6 @@ import numpy as np
 
 
 def test_function(a, b):
-
     c = a + b
     c = a * 7
     c = b / 3
@@ -18,7 +17,6 @@ def test_function(a, b):
 
 
 def main():
-
     dim = 1000
     iterations = int(1e3)
     a_2d = np.random.rand(dim, dim)

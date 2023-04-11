@@ -45,7 +45,6 @@ class network_variables:
     """
 
     def __init__(self, Q, P, t, x, global_nodes, vessel_names):
-
         # Assigns the variables to internal properties
         self.Q = Q
         self.P = P
@@ -570,7 +569,6 @@ def main():
     # TODO: Handle assigning None type in a more elagent way.
     # TODO: Check bounds for t_pos, x_pos and vessel_index.
     while True:
-
         logger.info(f"v={vessel_index}, t={t_pos}, x={x_pos}, mode={mode}")
         query = input("Enter your query: ")
 
@@ -634,5 +632,4 @@ def main():
 
 
 if __name__ == "__main__":
-
     main()

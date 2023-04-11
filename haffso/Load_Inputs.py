@@ -17,6 +17,7 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from haffso import heart
 
+
 # Class for model
 class Load_Inputs:
     """Model parameters
@@ -276,7 +277,6 @@ class Load_Inputs:
                     Daughter3[i] = vessel_str2int_dict[index]
 
         else:
-
             Vessel_Indexes = Vessel_Indexes_str.astype(np.int_)
             Daughter1 = Daughter1_str.astype(np.int_)
             Daughter2 = Daughter2_str.astype(np.int_)

@@ -15,7 +15,6 @@ from haffso import remesh
 
 
 def test_get_target_size():
-
     num_vessels = 77
     assert remesh.get_target_size(num_vessels, base=2, rounding="nearest") == 64
     assert remesh.get_target_size(num_vessels, base=2, rounding="floor") == 64
@@ -28,7 +27,6 @@ def test_get_target_size():
 
 
 def test_split_vessels():
-
     # Two vessel mesh
     mesh = pd.DataFrame(
         {
@@ -77,7 +75,6 @@ def test_split_vessels():
 
 
 if __name__ == "__main__":
-
     print(f"Testing {__file__}...")
     test_get_target_size()
     test_split_vessels()

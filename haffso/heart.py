@@ -41,7 +41,6 @@ class AortaInflow:
         # Reads in Aorta Inflow values
         self.flow_data = []
         with h5py.File(inflow_file, "r") as file:
-
             # Flow
             inflow_headers = [h[0] for h in file.get(group).items()]
             for header in inflow_headers:
@@ -57,7 +56,6 @@ class AortaInflow:
         self._get_fit_dist(num_coefs=num_coefs)
 
     def _get_fit_dist(self, num_coefs=20):
-
         # Defines the arrays
         delay_dur_ary = np.zeros((1, len(self.flow_data)))
         pulse_dur_ary = np.zeros((1, len(self.flow_data)))

@@ -219,9 +219,7 @@ class GraphData(RawData):
         self.g_prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
 
     def __getitem__(self, idx):
-
         if idx not in self.g_prev_output_idx:
-
             d = super().__getitem__(idx)
             graph = haffso.graphs.graph_from_df(
                 d["mesh"],
@@ -381,7 +379,6 @@ def GraphPressureIndexMean(*args, **kwargs):
 
 
 def res_index(d, feat_mat):
-
     # Calculates the resistivity index
     mp_idx = get_vessel_midpoints(d["solns"]["global_nodes"], offset=0)
     r_mat = d["solns"]["Q"][mp_idx, :]
@@ -474,9 +471,7 @@ class GraphMetricIndex(RawData):
         self.g_prev_output_idx_map = np.zeros(len(self.patient_dir_list), dtype=int)
 
     def __getitem__(self, idx):
-
         if idx not in self.g_prev_output_idx:
-
             d = super().__getitem__(idx)
             graph = haffso.graphs.graph_from_df(
                 d["mesh"],
@@ -749,7 +744,6 @@ class AutoEncoderDataset(RawData):
         return torch.tensor(param)
 
     def __getitem__(self, *args):
-
         # Gets Raw output and splits into "params", "mesh" and "inflow"
         d = super().__getitem__(*args)
         d["inflow"] = _get_model_params(
@@ -868,7 +862,6 @@ class PointwiseMetaEncoderData(RawData):
         self.num_elems_per_patient = torch.zeros(super().__len__(), dtype=torch.long)
         self.vessel_boundaries, offset = [], -1
         for i in range(super().__len__()):
-
             # Number of elements
             vessel_boundaries = super().__getitem__(i)["solns"]["global_elems"] + offset
             soln = super().__getitem__(i)["solns"]["P"][: vessel_boundaries[-1, -1], :]
@@ -915,7 +908,6 @@ class PointwiseMetaEncoderData(RawData):
         return torch.sum(self.num_elems_per_patient)
 
     def __getitem__(self, idx):
-
         if idx < 0:
             idx += len(self)
 
@@ -941,13 +933,11 @@ class PointwiseMetaEncoderData(RawData):
         )
 
         if patient_idx in self.prev_p_idx:
-
             # Loads the inputs and outputs
             list_idx = self.prev_p_idx_mapping[patient_idx]
             raw_dict = self.prev_rawdict[list_idx]
 
         else:
-
             # Gets the inputs and outputs
             raw_dict = super().__getitem__(patient_idx)
             raw_dict["inflow"] = _get_model_params(
@@ -1135,7 +1125,6 @@ class Full_Field_Dataset(torch.utils.data.Dataset):
         return self.no_patients
 
     def __getitem__(self, idx):
-
         # Loads patient parameters from file
         soln_file = os.path.join(self.patient_dir_list[idx], self.soln_file)
 
@@ -1403,16 +1392,13 @@ class FourierPressureData(torch.utils.data.Dataset):
         return sum(self.num_elems_per_patient)
 
     def get_x_index(self, patient_idx, x_pos):
-
         vb = self.vessel_boundaries[patient_idx]
         indexes = list((x_pos * (vb[:, 1] - vb[:, 0]) + vb[:, 0]).int().detach().cpu())
         return indexes
 
     def get_data(self, patient_idx, x_idx):
-
         # Uses previous patient if possible
         if patient_idx in self.prev_p_idx:
-
             # Gets patient inputs
             list_idx = self.prev_p_idx_mapping[patient_idx]
             inputs = torch.clone(self.prev_inputs[list_idx])
@@ -1603,7 +1589,6 @@ class PointwisePresData(FourierPressureData):
         return sum(self.num_ttl_per_patient)
 
     def __getitem__(self, idx):
-
         # Re-indexes for negative indexes
         if idx < 0:
             idx = len(self) + idx

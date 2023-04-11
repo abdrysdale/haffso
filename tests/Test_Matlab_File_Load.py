@@ -1,6 +1,5 @@
 # test loading matlab files
 def load_mat_input():
-
     import scipy.io
     import numpy as np
 

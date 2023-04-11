@@ -15,7 +15,6 @@ from haffso.nn import loss
 
 
 def test_WMSELoss():
-
     tol = 1e-6
 
     size = 10
@@ -23,7 +22,6 @@ def test_WMSELoss():
     targets = torch.rand(size)
 
     def _check_loss(weights, WMSELoss):
-
         assert torch.abs(torch.sum(weights) - 1) < tol
 
         weighted_loss = WMSELoss(inputs, targets)
@@ -60,7 +58,6 @@ def test_WMSELoss():
 
 
 def test_vgae_loss():
-
     size = 100
     a = torch.ones((size, size))
     mu = torch.zeros((size, 1))

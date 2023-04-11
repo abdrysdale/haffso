@@ -40,7 +40,6 @@ class TestDataset(torch.utils.data.Dataset):
 
 
 def test_combinations():
-
     # Gets the combinations
     params = {"a": [[0, 1], [2, 3]], "b": ["foo", "bar"]}
     combinations = haffso.nn.train.get_combinations(params)
@@ -188,7 +187,6 @@ def test_model_loading():
 
 
 if __name__ == "__main__":
-
     logger.debug("Testing neural network training...")
     test_combinations()
     test_model_loading()

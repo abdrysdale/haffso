@@ -17,7 +17,6 @@ import haffso
 
 
 def test_gcn():
-
     # Sets up a graph and data
     #       __1__
     # __0__/
@@ -56,7 +55,6 @@ def test_gcn():
 
 
 def test_vgae():
-
     ### Tests Variational Graph Auto-Encoder ###
 
     patient_dirs = ["tests/test_data/patient_0001"]
@@ -423,7 +421,6 @@ def test_gresnet():
 
 
 def test_cnn_block():
-
     ###### TESTS 1D CNN BLOCK #####
 
     num_samples = 10
@@ -553,7 +550,6 @@ def test_cnn_block():
 
 
 def test_cnn_net():
-
     # Data
     num_samples = 10
     num_features = 64
@@ -598,7 +594,6 @@ def test_cnn_net():
 
 
 def test_cnn_encoder():
-
     # Data
     num_samples = 10
     num_features = 64
@@ -647,7 +642,6 @@ def test_cnn_encoder():
 
 
 def test_cnn_autoencoder():
-
     # Data
     num_samples = 10
     num_features = 64
@@ -772,7 +766,6 @@ def test_cnn_autoencoder():
 
 
 def test_metanet():
-
     # Gets some "encoder" paths
     num_encoders = 5
     encoder_layers = [10, 5, 2]
@@ -818,7 +811,6 @@ def test_metanet():
 
 
 def test_autoencoder_fc():
-
     # Parameters
     input_size = 10
     encode_size = 5
@@ -854,7 +846,6 @@ def test_autoencoder_fc():
 
 
 def test_fourier():
-
     ### No basis in training ###
     # Gets the dataset
     num_coefs = 4

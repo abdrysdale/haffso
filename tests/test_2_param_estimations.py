@@ -15,7 +15,6 @@ from haffso import Parameter_Estimations as pe
 
 
 def test_flow_distribution():
-
     """Sets up vessels in the following structure:
             ___2___
     ___1___/       \___4___
@@ -45,7 +44,16 @@ def test_flow_distribution():
     rho = 10
 
     # Gets the values from the flow_distribution function
-    (ratio, terminal, VB, R1, R2, R3, C1, C2,) = pe.flow_distribution(
+    (
+        ratio,
+        terminal,
+        VB,
+        R1,
+        R2,
+        R3,
+        C1,
+        C2,
+    ) = pe.flow_distribution(
         parent_vessel_indexes,
         daughter_vessel_indexes,
         global_nodes,
@@ -80,7 +88,6 @@ def test_flow_distribution():
 
 
 if __name__ == "__main__":
-
     logger.info("Testing Parameter_Estimations.py ...")
     test_flow_distribution()
     logger.info("Parameter_Estimations.py passed! Phew.")

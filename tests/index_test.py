@@ -18,7 +18,6 @@ def manual_index(sample_list, sample_indexes, num_iter=1):
 
 
 def timer(size=1e3, num_iter=1000):
-
     size = int(size)
     num_iter = int(num_iter)
     sample_list = list(range(size))

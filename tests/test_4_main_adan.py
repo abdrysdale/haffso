@@ -17,7 +17,6 @@ from scripts import ADAN56
 
 
 def test_main():
-
     # Percentage tolerance
     tol = 7e-2
 
@@ -73,7 +72,6 @@ def test_main():
 
 
 if __name__ == "__main__":
-
     logger.debug("Testing main ADAN56 code...")
     test_main()
     logger.info("Main ADAN56 code passed.")

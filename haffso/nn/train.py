@@ -130,7 +130,6 @@ class Trainer:
         self._init_database()
 
     def _init_file(self):
-
         file = self.cfg.file
 
         # Makes the model_save_dir if needed
@@ -215,7 +214,6 @@ class Trainer:
         dset.to_hdf5(self.cfg.file.data_path)
 
     def _init_model(self):
-
         model = self.cfg.model
         data = self.cfg.data
 
@@ -240,7 +238,6 @@ class Trainer:
         self.activation = get_from_name(model.activation, self.activation_dict)
 
     def _init_train(self):
-
         train = self.cfg.train
 
         # Gets the optimiser
@@ -256,7 +253,6 @@ class Trainer:
         train.train_time = 1e9
 
     def _init_database(self):
-
         file = self.cfg.file
 
         # Creates the database
@@ -271,7 +267,6 @@ class Trainer:
         self.rowid = self.database.add(flat_cfg(self.cfg, sep=self.sep))
 
     def load_model(self, query_dict, not_query_fields=None, sort_by=None):
-
         # Gets the sort criteria
         if sort_by is None:
             sort_by = f"train{self.sep}epochs"
@@ -371,7 +366,6 @@ class Trainer:
         # Evaluate the model
         scores = []
         for indexes in self.split_indexes:
-
             # Gets the dataset
             Dataset = get_from_name(self.cfg.data.class_name, self.dset_dict)
             dset_temp = Dataset(
@@ -524,7 +518,6 @@ def _format_meta_layers(
     path_field="file__model_path",
     saved_field="file__model_saved",
 ):
-
     # Extracts variables from layers dict
     db_path = layers[meta_key]["db_path"]
     db_table = layers[meta_key]["table"]
@@ -672,7 +665,6 @@ def train_model(
     )
     for epoch in t:
         for data in dataloader:
-
             batch, true_outputs = data
 
             # Transfers to GPU

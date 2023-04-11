@@ -327,7 +327,6 @@ def test_model_raw(
     scores = np.zeros(len(dataloader))
     with torch.no_grad():
         for i, data in enumerate(dataloader):  # plant: disable=invalid-name
-
             # Transfers to device (hopefully GPU)
             batch, true_outputs = data
 
@@ -455,7 +454,6 @@ def explain_model(model, X):
 
 
 def plot_total_attributions(attributions, headers):
-
     x = np.arange(attributions.size)
     plt.scatter(x, attributions)
     plt.xticks(x, headers, rotation=90)
@@ -729,7 +727,6 @@ def get_perturbation(
     prev_sign_positive = True
 
     while True:
-
         random_indexes = np.random.choice(
             np.arange(len(dset)), size=no_samples, replace=False
         )

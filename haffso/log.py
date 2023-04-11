@@ -9,6 +9,7 @@ from loguru import logger
 import numpy as np
 import matplotlib.pyplot as plt
 
+
 # A simple debugging decorator
 # Code snippet taken from:
 # https://realpython.com/inner-functions-what-are-they-good-for/
@@ -22,7 +23,6 @@ def debug(func, time_it=False):
     """
 
     def _debug(*args, **kwargs):
-
         # Times the function
         if time_it:
             start = time.time()

@@ -16,9 +16,9 @@ sys.path.append(BASE_PATH)
 
 from haffso import Solver
 
+
 # Tests stiffness matrix
 def test_Stiffnex_Matrix():
-
     # Tolerance
     tol = 1e-12
 
@@ -46,7 +46,6 @@ def test_Stiffnex_Matrix():
     k = [1, 1, 1]
 
     for count in [0, 4]:
-
         # Gets values from Stiffness_Matrix function
         Keb, feb, Ke, fe = Solver.Stiffness_Matrix(
             lengths,
@@ -139,7 +138,6 @@ def test_Stiffnex_Matrix():
 
 
 def test_Windkessel_Model():
-
     # Tests 3 element
     C1 = np.array([3.1287e-6])
     C2 = np.array([0])
@@ -193,7 +191,6 @@ def test_Windkessel_Model():
 
 
 if __name__ == "__main__":
-
     print("Testing Solver_Files.py ...")
     test_Stiffnex_Matrix()
     test_Windkessel_Model()

@@ -16,7 +16,6 @@ from scripts import ADAN56
 
 
 def test_get_true_network_values():
-
     # Specifies the filenames for the true vales
     filename_mat = "tests/benchmarking/ADAN56_dx=25mm_dt=5ms.mat"
     pres_var_name = "sol_outputp"
@@ -28,7 +27,6 @@ def test_get_true_network_values():
 
 
 def test_repeat_periodic_axis():
-
     # Test variables
     periods = 10
     axis_length = 15
@@ -54,7 +52,6 @@ def test_repeat_periodic_axis():
 
 # Tests the initialisation stage
 def test_init_variables():
-
     # Sets up the main function
     main_function = ADAN56.main
 
@@ -82,7 +79,6 @@ def test_init_variables():
 
 # Tests the comparison plot
 def test_comparison_plot():
-
     # Sets up initial variables
     x = np.arange(0, 2 * np.pi, 1e-3)
     y1_true = np.sin(x)
@@ -106,7 +102,6 @@ def test_comparison_plot():
 
 # Tests for metrics
 def test_metrics():
-
     # Gets the metrics
     x = np.zeros(100)
     metrics_output = cli_debugger.metrics(x)
@@ -122,7 +117,6 @@ def test_metrics():
 
 # Tests the comparison plot
 def test_comparison_metrics():
-
     # Sets up initial variables
     x = np.arange(0, 2 * np.pi, 1e-3)
     y1_true = np.sin(x)
@@ -141,7 +135,6 @@ def test_comparison_metrics():
 
 
 def test_get_array_from_query():
-
     # Sets up initial variables
     x = np.arange(0, 2 * np.pi, 1e-3)
     x = x.reshape(x.size, 1)
@@ -226,7 +219,6 @@ def test_list_vessel_names():
 
 
 if __name__ == "__main__":
-
     logger.debug("Testing cli_debugger.py ...")
     test_get_true_network_values()
     test_repeat_periodic_axis()

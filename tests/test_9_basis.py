@@ -17,7 +17,6 @@ from haffso import basis
 
 
 def test_get_fourier_fit():
-
     # Tests on a pressure wave
     soln_file = "tests/test_data/patient_0001/solution.hdf5"
     with h5py.File(soln_file, "r") as file:
@@ -26,7 +25,7 @@ def test_get_fourier_fit():
         final_vessel_pos = file["global_elems"][:][-1, -1]
 
     tol_and_num_coef = ((1e-2, 100), (5e-2, 30))
-    for (tol, num_coefs) in tol_and_num_coef:
+    for tol, num_coefs in tol_and_num_coef:
         for i in range(final_vessel_pos):
             wave = pres_wave[i, :]
             fit_params = basis.get_fourier_fit(wave, max_coefs=num_coefs)

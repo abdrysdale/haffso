@@ -15,7 +15,6 @@ from haffso import Vasculature_Mesh
 
 
 def test_spatial_mesh():
-
     # Creates a linearly increasing radius and element length.
     no_elements = 10
     element_area = np.arange(0, no_elements + 1, 1)
@@ -64,7 +63,6 @@ def test_spatial_mesh():
 
 
 def test_temporal_mesh():
-
     dt = 0.5
     steps = 100
     t = np.cumsum(np.random.rand(steps))
@@ -188,7 +186,6 @@ def test_nodal_mesh():
 
 
 def test_N_Lagrange():
-
     """Sets up vessels in the following structure:
             ___3___
     ___1___/        ___4___
@@ -235,7 +232,6 @@ def test_N_Lagrange():
 
 
 def test_Init_Wavespeed():
-
     # Tests with simplified values
     elem_area = np.random.rand(10)
     rho = 2 / 3
@@ -255,7 +251,6 @@ def test_Init_Wavespeed():
 
 
 def test_Windkessel_Position():
-
     """Sets up vessels in the following structure:
             ___3___
     ___1___/        ___4___
@@ -367,7 +362,6 @@ def test_Windkessel_Position():
 
 
 def test_allelem():
-
     """Sets up vessels in the following structure:
             ___2___
     ___1___/        ___4___
@@ -452,7 +446,6 @@ def test_allelem():
 
 
 def test_lagrange_multipliers():
-
     """Sets up vessels in the following structure:
             ___2___
     ___1___/        ___4___
@@ -562,7 +555,6 @@ def test_lagrange_multipliers():
 
 
 if __name__ == "__main__":
-
     print("Testing Mesh Creation Functions...")
     test_spatial_mesh()
     test_temporal_mesh()

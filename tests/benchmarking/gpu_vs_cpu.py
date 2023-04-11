@@ -32,7 +32,6 @@ def benchmark_cnn_autoencoder(epochs=1000, num_samples=1000):
     encoded_size = 0.99
 
     for device in devices:
-
         data = torch.rand((num_samples, channels[0] * num_features), device=device)
 
         model = haffso.nn.network.CNN1DAutoEncoder(
@@ -49,7 +48,6 @@ def benchmark_cnn_autoencoder(epochs=1000, num_samples=1000):
         time_dict[device] = time.time()
 
         for _ in tqdm.trange(epochs):
-
             # Sample training run
             optim.zero_grad()
             output = model(data)

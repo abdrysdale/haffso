@@ -16,7 +16,6 @@ from haffso import heart
 
 
 def test_fourier_series():
-
     # Defines parameters
     num = 200
     num_coefs = 40
@@ -50,7 +49,6 @@ def test_fourier_series():
 
 
 if __name__ == "__main__":
-
     logger.debug("Testing heart model...")
     test_fourier_series()
     logger.info("Heart models all passed!")

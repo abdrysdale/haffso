@@ -26,6 +26,7 @@ sys.path.append(BASE_PATH)
 from haffso import Load_Inputs
 from haffso import Parameter_Estimations
 
+
 # Stiffness Matrix
 def Stiffness_Matrix(
     L, Qm1, Qm2, Pm1, Pm2, A, Ca, nvec, dqndx, cnt, rho, mu, k, tau_const=-8, log=False
@@ -212,7 +213,6 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
 
     # Case for the 3 element model
     elif element == 3:
-
         # Calculates the f vector for the Windkessel elements
         fet = np.zeros((1, 2, P1.shape[2]))
         fet[0, 0, ile] = C1[ilg] * (
@@ -231,7 +231,6 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
 
 # Main solver function
 def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None):
-
     # Loads in input parameters from Vascular_Mesh object.
     inlet_pres = vasc_mesh.inlet_pres
     mu = vasc_mesh.mu
@@ -332,13 +331,11 @@ def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None)
     start = time.time()
     # Will break from the main loop if the solution has converged
     for cnt in range(max_cycle):
-
         # Allows overwriting of initial cycles after the solver is stable.
         pnt = cnt % ncycle
 
         # Iterates over each time step calculating the pressures.
         for j in range(0, t.size):
-
             # Updates the progress bar
             if progress_bar:
                 pbar.update(1)
@@ -479,7 +476,6 @@ def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None)
 
             # Checks for convergence
             if convergence < tol:
-
                 # Updates progress bar and breaks
                 if progress_bar:
                     pbar.n = pbar.total

@@ -15,7 +15,6 @@ from haffso import graphs
 
 
 def test_graph_from_df():
-
     # Loads a sample mesh file
     df = pd.read_csv("/app/tests/test_data/patient_0001/mesh.csv")
 

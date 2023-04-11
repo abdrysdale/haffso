@@ -73,7 +73,6 @@ def test_create_database():
 
 
 if __name__ == "__main__":
-
     logger.debug("Testing the sql module...")
     test_create_database()
     logger.info("sql module passed all testing!")

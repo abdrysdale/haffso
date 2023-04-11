@@ -238,7 +238,6 @@ class GCNBlock(nn.Module):
 
         h = [feat]  # Latent space
         for idx, (gcn, batch_norm) in enumerate(zip(self.gcns, self.batch_norms)):
-
             # Dropout
             h.append(F.dropout(h[-1], self.dropout, self.training))
 
@@ -502,7 +501,6 @@ class VGAE(nn.Module):
             return mu
 
     def forward(self, x, adj):
-
         # Decodes
         if self.mode == "decode":
             return self.dc(self.reparameterize(x, adj))
@@ -608,7 +606,6 @@ class SparseGAE(nn.Module):
         return self.gc2(hidden1, adj)
 
     def forward(self, x, adj):
-
         # Decodes
         if self.mode == "decode":
             return self.dc(self.reparameterize(x, adj))
@@ -700,7 +697,6 @@ class SparseVGAE(nn.Module):
             return mu
 
     def forward(self, x, adj):
-
         # Decodes
         if self.mode == "decode":
             return self.dc(self.reparameterize(x, adj))
@@ -753,7 +749,6 @@ class BernoulliPoissonLinkDecoder(nn.Module):
         torch.nn.init.uniform_(self.rk, a=-6, b=0)
 
     def forward(self, inputs):
-
         z = F.dropout(inputs, self.dropout, training=self.training)
         z = torch.matmul(torch.diag(torch.sigmoid(self.rk)), z)
         z = torch.transpose(z, -2, -1)

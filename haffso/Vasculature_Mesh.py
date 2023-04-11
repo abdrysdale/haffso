@@ -16,6 +16,7 @@ sys.path.append(BASE_PATH)
 from haffso import Load_Inputs
 from haffso import Parameter_Estimations
 
+
 # Class for vasculature mesh
 class Vasculature_Mesh(Load_Inputs.Load_Inputs):
     """Vasculature Mesh class
@@ -100,7 +101,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         load_wk_values=False,
         load_params=True,
     ):
-
         if load_params:
             super().__init__(
                 model_param_filename=model_param_filename,
@@ -215,7 +215,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Makes node spacing equidistant
         for t, i in enumerate(L):
-
             # Converts element wise distance into cumulative distance
             xold = L[i]
             x = np.zeros((np.size(xold, axis=0) + 1))
@@ -334,7 +333,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Creates the upw and dnw arrays @todo implement this in a more numpy/python way.
         for V in range(1, no_vessels + 1):
-
             # Find the parents to the current vessel
             a = Daughter1 == V
             b = Daughter2 == V
@@ -1018,16 +1016,13 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         FLMvecp = []
 
         for i in range(0, nojunct):
-
             no_c = np.size([n for n, val in enumerate(Dau[i, :]) if val])
             no_p = np.size([m for m, val in enumerate(Par[i, :]) if val])
 
             # For 1 Daughter
             if no_c == 1:
-
                 # For 1 Parent
                 if no_p == 1:
-
                     d = global_elems[Dau[i, 0] - 1, 0]
                     par = global_elems[Par[i, 0] - 1, 1]
                     idx = [
@@ -1056,10 +1051,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
             # For 2 Daughters
             elif no_c == 2:
-
                 # For 1 parent
                 if no_p == 1:
-
                     d = global_elems[Dau[i, :2] - 1, 0]
                     par = global_elems[Par[i, 0] - 1, 1]
                     idx = [

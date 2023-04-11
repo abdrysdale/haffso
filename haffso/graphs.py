@@ -58,7 +58,6 @@ def graph_from_df(
     # Adds the weight column information
     for dcol in daughter_cols:
         for i, vessel in enumerate(df[index_col][df[dcol] != 0]):
-
             # Gets the row position of the parent and daughter vessels
             par_idx = df[index_col] == vessel
             dau_idx = df[index_col] == df[dcol][par_idx].item()

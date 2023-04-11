@@ -26,6 +26,7 @@ from haffso import Vasculature_Mesh
 from haffso import Solver
 from haffso import heart
 
+
 # Generates model parameter files from main toml file.
 def get_sample_from_distribution_dict(
     distrubition_dict, rng=np.random.default_rng().normal, **kwargs
@@ -62,7 +63,6 @@ def get_sample_from_distribution_dict(
                 logger.warning(f"Trying {key} as a list of lists...")
                 value_list = []
                 for l in value:
-
                     if isinstance(l, list):
                         if len(l) == 2:
                             value_list.append(rng(*l, **kwargs))
@@ -232,7 +232,6 @@ def generate_virtual_patient(
     # Gets a sample of the mesh
     patient_mesh = global_mesh.copy()
     for i in range(len(variable_cols)):
-
         # Gets a sample from the relevant columns
         mean_stdev_cols = global_mesh[variable_cols[i, :]].to_numpy()
         col_sample = get_sample_from_distribution_array(mean_stdev_cols, **kwargs)
@@ -490,7 +489,6 @@ def solve_patient(
     # Saves the result
     output_path = os.path.join(patient_dir, output_file)
     with h5py.File(output_path, "w") as f:
-
         f.create_dataset("Q", data=Q)
         f.create_dataset("P", data=P)
         f.create_dataset("t", data=t)
