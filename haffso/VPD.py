@@ -445,7 +445,7 @@ def solve_patient(
     mesh_file="mesh.csv",
     model_params_file="model_params.toml",
     output_file="solution.hdf5",
-    opt_max=10,
+    opt_max=20,
     opt_tol=1e-2,
 ):
     """Solves for the flows and pressures of a single patient
@@ -510,6 +510,13 @@ def solve_patient(
 
         if count == opt_max - 1:
             logger.info("Didn't converge after {} iterations.", opt_max)
+    print("---")
+    print("dia: ", tuner.pres_dia, tuner.pres_min_list)
+    print("sys: ", tuner.pres_sys, tuner.pres_max_list)
+    print("pulse: ", tuner.pres_pulse, tuner.pres_pulse_list)
+    print("R: ", tuner.scale_R_list)
+    print("C: ", tuner.scale_C_list)
+    print("---")
 
     # Saves the result
     output_path = os.path.join(patient_dir, output_file)

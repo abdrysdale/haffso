@@ -10,6 +10,25 @@ def _mape(x1, x2):
     return np.mean(np.abs(x1 - x2) / x2)
 
 
+def secant(target, val_list, variable_list, pos=True):
+    """Uses secant method for convergence
+
+    Args:
+        target (float) : Target value.
+        val_list (list) : Previous values.
+        variable_list (list) : Previous variables.
+        pos (bool, optional) : Whether a positive relationship is expected.
+            Defaults to True.
+
+    Returns:
+        next_variable (float) : Next variable to try.
+    """
+    return (
+        variable_list[-2] * (val_list[-1] - target)
+        - variable_list[-1] * (val_list[-2] - target)
+    ) / (val_list[-1] - val_list[-2])
+
+
 class TunerRCWK3:
     def __init__(self, pres_sys, pres_dia, wk_R, wk_C, max_iter=10, tol=1e-2):
         """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
@@ -30,6 +49,7 @@ class TunerRCWK3:
 
         self.pres_sys = pres_sys
         self.pres_dia = pres_dia
+        self.pres_pulse = pres_sys - pres_dia
         self.tol = tol
         self.max_iter = max_iter
         self.iter = 0
@@ -66,28 +86,22 @@ class TunerRCWK3:
         # Unless pressures are within tolerance, ignores first run to gather data
         if self.iter <= 1:
             # Initial estimate for R and C scales
-            scale_C = pres_pulse / (self.pres_sys - self.pres_dia)
+            scale_C = 1
             scale_R = 1 + (self.pres_sys / pres_max - 1)
 
         elif self.iter < self.max_iter - 1:
-            # Uses a quasi-Netwon's method for convergence
-            # Two equations are considered:
-            # 1) f_max(R_scale, C_scale) - P_sys = 0
-            # 2) f_pulse(R_scale, C_scale) - P_pulse = 0
-            # whereby f_max is the maximum pressure and is increased with increasing R_scale
-            # and f_pulse is the pulse pressure and is increased by decreasing C_scale
-            df_dr = np.diff(self.pres_max_list)[-1] / np.diff(self.scale_R_list)[-1]
-            df2_dr2 = np.diff(np.diff(self.pres_max_list) / np.diff(self.scale_R_list))[
-                -1
-            ]
-            scale_R = self.scale_R_list[-1] - df_dr / df2_dr2
-
-            df_dc = np.diff(self.pres_pulse_list)[-1] / np.diff(self.scale_C_list)[-1]
-            df2_dc2 = np.diff(
-                np.diff(self.pres_pulse_list) / np.diff(self.scale_C_list)
-            )[-1]
-            scale_C = self.scale_C_list[-1] - df_dc / df2_dc2
-
+            # Uses secant method for convergence
+            if _mape(pres_max, self.pres_sys) > self.tol:
+                scale_R = secant(self.pres_sys, self.pres_max_list, self.scale_R_list)
+                scale_C = self.scale_C_list[-1]
+            else:
+                scale_R = self.scale_R_list[-1]
+                if self.scale_C_list[-1] == self.scale_C_list[-2]:
+                    scale_C = 1 + (pres_pulse / self.pres_pulse - 1) / 10
+                else:
+                    scale_C = secant(
+                        self.pres_pulse, self.pres_pulse_list, self.scale_C_list
+                    )
         else:
             self.iter = self.max_iter
             return self.eval()
