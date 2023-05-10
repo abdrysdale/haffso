@@ -25,6 +25,7 @@ sys.path.append(BASE_PATH)
 from haffso import Vasculature_Mesh
 from haffso import Solver
 from haffso import heart
+from haffso import optimiser
 
 
 # Generates model parameter files from main toml file.
@@ -444,6 +445,8 @@ def solve_patient(
     mesh_file="mesh.csv",
     model_params_file="model_params.toml",
     output_file="solution.hdf5",
+    opt_max=10,
+    opt_tol=1e-2,
 ):
     """Solves for the flows and pressures of a single patient
 
@@ -458,33 +461,55 @@ def solve_patient(
             Defaults to "model_params.toml".
         output_file (string, optional) : The name of the output file to save the calculated pressures, flows, etc.
             Defaults to "solution.hdf5".
+        opt_max (int) : Maximum number of optimisation runs.
+            Defaults to 10.
+        opt_tol (float) : Percentage tolerance of the optimiser.
+            Defaults to 1e-2.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
 
-    # Initialises the vascular mesh object
+
     mesh_path = os.path.join(patient_dir, mesh_file)
     model_params_path = os.path.join(patient_dir, model_params_file)
-    vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
-        model_param_filename=model_params_path,
-        mesh_filename=mesh_path,
-        inflow_filename=inflow_filename,
-        load_names=True,
-        scenario="ADAN56",
-        wk_model=3,
-        load_wk_values=True,
-        load_params=True,
-    )
-    vessel_names = vasc_mesh.vessel_names
+    for count in range(opt_max):
 
-    # Sets up the vascular mesh
-    vasc_mesh.setup()
+        # Tunes R and C values to get prescribed pressure
+        if count > 1:
+            wk_R, wk_C = optimiser.tune_RC_wk3(
+                P[22,:], 
+                vasc_mesh.pres_sys, 
+                vasc_mesh.pres_dia,
+                vasc_mesh.R2,
+                vasc_mesh.C1
+                decay=0,
+            )
+            optimiser.update_RC_mesh_file(mesh_path, {"R" : "R", "C" : "C"}, wk_R, wk_C)
 
-    # Solves the system
-    Q, P, FFR, t, global_nodes, global_elems = Solver.solver(
-        vasc_mesh, progress_bar=False
-    )
+        # Initialises the vascular mesh object
+        vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
+            model_param_filename=model_params_path,
+            mesh_filename=mesh_path,
+            inflow_filename=inflow_filename,
+            load_names=True,
+            scenario="ADAN56",
+            wk_model=3,
+            load_wk_values=True,
+            load_params=True,
+        )
+        vessel_names = vasc_mesh.vessel_names
+
+        # Sets up the vascular mesh
+        vasc_mesh.setup()
+
+        # Solves the system
+        Q, P, FFR, t, global_nodes, global_elems = Solver.solver(
+            vasc_mesh, progress_bar=False
+        )
+
+        if count == opt_max - 1:
+            logger.debug("Didn't converge after {} iterations.", opt_max)
 
     # Saves the result
     output_path = os.path.join(patient_dir, output_file)

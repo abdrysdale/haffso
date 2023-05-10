@@ -495,9 +495,6 @@ def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None)
     if progress_bar:
         pbar.close()
 
-    # Converts from Ba to kPa
-    sol_P = sol_P / 1e4
-
     # Flattens all time axis into one axis.
     all_Q = sol_Q.reshape(sol_Q.shape[0], sol_Q.shape[1] * ncycle, order="F")
     all_P = sol_P.reshape(sol_P.shape[0], sol_P.shape[1] * ncycle, order="F")
