@@ -11,10 +11,13 @@ dia.sd <- c(10.0, 9.8, 10.7, 10.2, 10.2, 10.6, 10.7)
 num.sim <- 1000
 global.sys <- matrix(nrow=num.sim, ncol=sum(n))
 global.dia <- matrix(nrow=num.sim, ncol=sum(n))
+global.pulse_pres <- matrix(nrow=num.sim, ncol=sum(n))
 for (j in 1:num.sim) {
 	for (i in 1:length(n)) {
-		global.sys[j, (sum(n[1:i]) - n[i] + 1):sum(n[1:i])] <- rnorm(n[i], mean = sys.mean[i], sd = sys.sd[i])
-		global.dia[j, (sum(n[1:i]) - n[i] + 1):sum(n[1:i])] <- rnorm(n[i], mean = dia.mean[i], sd = dia.sd[i])
+	  indexes <- (sum(n[1:i]) - n[i] + 1):sum(n[1:i])
+		global.sys[j, indexes] <- rnorm(n[i], mean = sys.mean[i], sd = sys.sd[i])
+		global.dia[j, indexes] <- rnorm(n[i], mean = dia.mean[i], sd = dia.sd[i])
+		global.pulse_pres[j, indexes] <- global.sys[j, indexes] - global.dia[j, indexes]
 	}
 }
 mmHg2Pa <- 133.32237
@@ -23,6 +26,8 @@ dist <- data.frame(sys.mean = mean(global.sys))
 dist$sys.sd <- sd(global.sys)
 dist$dia.mean <- mean(global.dia)
 dist$dia.sd <- sd(global.dia)
+dist$pulse.mean <- mean(global.pulse_pres)
+dist$pulse.sd <- sd(global.pulse_pres)
 
 print("mmHg:")
 print(dist)
