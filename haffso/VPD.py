@@ -474,15 +474,17 @@ def solve_patient(
     model_params_path = os.path.join(patient_dir, model_params_file)
     for count in range(opt_max):
         # Tunes R and C values to get prescribed pressure
-        if count > 1:
-            wk_R, wk_C = optimiser.tune_RC_wk3(
-                P[22, :],
+        if count == 1:
+            tuner = optimiser.TunerRCWK3(
                 vasc_mesh.pres_sys,
                 vasc_mesh.pres_dia,
                 vasc_mesh.R2,
                 vasc_mesh.C1,
-                decay=0,
+                max_iter=opt_max,
+                tol=1e-2,
             )
+        elif count > 1:
+            wk_R, wk_C = tuner.tune(P[22, :])
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
 
         # Initialises the vascular mesh object
@@ -507,7 +509,7 @@ def solve_patient(
         )
 
         if count == opt_max - 1:
-            logger.debug("Didn't converge after {} iterations.", opt_max)
+            logger.info("Didn't converge after {} iterations.", opt_max)
 
     # Saves the result
     output_path = os.path.join(patient_dir, output_file)
