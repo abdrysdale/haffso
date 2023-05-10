@@ -4,8 +4,10 @@
 from loguru import logger
 import pandas as pd
 
+
 def _mape(x1, x2):
-    return np.mean(np.abs(x1 - x2)/x2)
+    return np.mean(np.abs(x1 - x2) / x2)
+
 
 def tune_RC_wk3(pres_brach, pres_sys, pres_dia, wk_R, wk_C, decay=0, tol=1e-2):
     """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
@@ -41,28 +43,32 @@ def tune_RC_wk3(pres_brach, pres_sys, pres_dia, wk_R, wk_C, decay=0, tol=1e-2):
         "Max Pressure: {} (target: {})\n"
         "R Scale: {}\n"
         "C Scale: {}",
-        pres_min, pres_dia, pres_max, pres_sys, scale_R, scale_C,
+        pres_min,
+        pres_dia,
+        pres_max,
+        pres_sys,
+        scale_R,
+        scale_C,
     )
-        
+
     return (new_wk_R, new_wk_C)
-    
+
 
 def update_RC_mesh_file(file, headers, wk_R, wk_C):
-   """Updates the mesh file with new R and C values
+    """Updates the mesh file with new R and C values
 
     Args:
-        file (str) : The path to the mesh file.
-        headers (dict) : A diction for the Windkessel R and C values.
-            Expects the format {"R" : "Resistance header", "C" : "Compliance header"}.
-        wk_R (numpy array) : The Windkessel resistances for each terminal vessel.
-        wk_C (numpy array) : The Windkessel compliances for each terminal vessel.
+    file (str) : The path to the mesh file.
+    headers (dict) : A diction for the Windkessel R and C values.
+    Expects the format {"R" : "Resistance header", "C" : "Compliance header"}.
+    wk_R (numpy array) : The Windkessel resistances for each terminal vessel.
+    wk_C (numpy array) : The Windkessel compliances for each terminal vessel.
 
     Returns:
-        return value (bool) : True if successful, False otherwise.
-   """ 
+    return value (bool) : True if successful, False otherwise.
+    """
     df = pd.read_csv(file)
     df[headers["R"]] = wk_R
     df[headers["C"]] = wk_C
     df.to_csv(file)
     return True
-

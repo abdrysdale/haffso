@@ -470,22 +470,20 @@ def solve_patient(
         return value (bool) : True if successful, False otherwise.
     """
 
-
     mesh_path = os.path.join(patient_dir, mesh_file)
     model_params_path = os.path.join(patient_dir, model_params_file)
     for count in range(opt_max):
-
         # Tunes R and C values to get prescribed pressure
         if count > 1:
             wk_R, wk_C = optimiser.tune_RC_wk3(
-                P[22,:], 
-                vasc_mesh.pres_sys, 
+                P[22, :],
+                vasc_mesh.pres_sys,
                 vasc_mesh.pres_dia,
                 vasc_mesh.R2,
-                vasc_mesh.C1
+                vasc_mesh.C1,
                 decay=0,
             )
-            optimiser.update_RC_mesh_file(mesh_path, {"R" : "R", "C" : "C"}, wk_R, wk_C)
+            optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
 
         # Initialises the vascular mesh object
         vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
