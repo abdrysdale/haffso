@@ -53,6 +53,7 @@ class TunerRCWK3:
         self.tol = tol
         self.max_iter = max_iter
         self.iter = 0
+        self.mode = 0
 
     def tune(self, pres_brach):
         """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
@@ -91,8 +92,18 @@ class TunerRCWK3:
 
         elif self.iter < self.max_iter - 1:
             # Uses secant method for convergence
-            if _mape(pres_max, self.pres_sys) > self.tol:
-                scale_R = secant(self.pres_sys, self.pres_max_list, self.scale_R_list)
+            if _mape(pres_max, self.pres_sys) <= self.tol and self.mode == 0:
+                self.mode = 1
+            elif _mape(pres_pulse, self.pres_pulse) <= self.tol and self.mode == 1:
+                self.mode = 0
+
+            if self.mode == 0:
+                if self.scale_R_list[-1] == self.scale_R_list[-2]:
+                    scale_R = 1 + (self.pres_sys / pres_max - 1) / 10
+                else:
+                    scale_R = secant(
+                        self.pres_sys, self.pres_max_list, self.scale_R_list
+                    )
                 scale_C = self.scale_C_list[-1]
             else:
                 scale_R = self.scale_R_list[-1]
