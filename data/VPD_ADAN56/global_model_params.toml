@@ -29,8 +29,11 @@ eta = 22
 # -a_e is typically .9%
 # Biomechanics: circulation, F. Yung, 2013
 # Having said all that, it's easier to estimate Young's modulus from
-# wall thickness as below:
-youngs_mod = [225e4, 60e4]
+# wall thickness as below.
+# Hypertensive values taken from: https://doi.org/10.1093/ajh/hpab028 (~.57 MPa)
+# Normal values taken from: https://doi.org/10.1109/TUFFC.2005.1428047 (~ .3 MPa)
+# Study on biological soft tissues: https://doi.org/10.1089/ten.teb.2010.0520 (~ .125 or 2 MPa - depending on measurement method)
+youngs_mod = [450e4, 70e4]
 
 # Wall thickness parameters:
 # h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
