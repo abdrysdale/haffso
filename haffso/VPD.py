@@ -29,9 +29,7 @@ from haffso import optimiser
 
 
 # Generates model parameter files from main toml file.
-def get_sample_from_distribution_dict(
-    distrubition_dict, rng=np.random.default_rng().normal, **kwargs
-):
+def get_sample_from_distribution_dict(distrubition_dict, rng=None, seed=42, **kwargs):
     """Gets a sample from a distribution.
 
     Defaults to a normal distribution but any can be passed. The values from the distribution dict are passed
@@ -41,7 +39,7 @@ def get_sample_from_distribution_dict(
         distrubition_dict (dict) : A dictionary to represent the distribution.
             Single valued variables are taken as constants.
             Two valued list variables are taken as mean and standard deviation respectively.
-        rng (function) : Random number generator. Defaults to numpy.random.default_rng().norml.
+        rng (function) : Random number generator. Defaults to numpy.random.default_rng().normal.
 
     Returns:
         sample_dict (dict) : A dictionary as a sample from the distribution.
@@ -50,6 +48,9 @@ def get_sample_from_distribution_dict(
     # Iterates over the dictionary checking if the keys are constants or variables
     # For variables, fills the sample dictionary with a sample from the distribution.
     # For constants, fills the sample dictionary with the constant value.
+    if rng is None:
+        rng = np.random.default_rng(seed + os.getpid()).normal
+        logger.info("Generating patients with random seed {}", seed + os.getpid())
     sample_dict = dict(distrubition_dict)
     for key in distrubition_dict:
         value = distrubition_dict[key]

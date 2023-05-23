@@ -54,6 +54,7 @@ vessel_length_scale = [1.0, 0.05]
 # Systolic blood pressure (Ba)
 # https://doi.org/10.1038/jhh.2013.85
 pres_sys = [17.818e4, 2.424e4] # [134mmHg, 18mmHg]
+pres_pulse = [6.968e4, 1.770e4] #[52mmHg, 11mmHg]
 
 # External pressure (Ba)
 pres_ext = 0

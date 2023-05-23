@@ -229,7 +229,7 @@ class PresTunerWK3:
             )
             scale_R = self.scale_R_list[-1]
             self.youngs_mod_list.append(
-                self.youngs_mod_list[-1] * (1 + (self.pres_dia / pres_min) / 2)
+                self.youngs_mod_list[-1] * (1 + (self.pres_dia / pres_min) / 10)
             )
             logger.debug(
                 "E: {} -> {}", self.youngs_mod_list[-2], self.youngs_mod_list[-1]
@@ -241,7 +241,7 @@ class PresTunerWK3:
             )
             scale_R = self.scale_R_list[-1]
             self.youngs_mod_list.append(
-                self.youngs_mod_list[-1] * (1 - (self.pres_dia / pres_min) / 2)
+                self.youngs_mod_list[-1] * (1 - (self.pres_dia / pres_min) / 10)
             )
             logger.debug(
                 "E: {} -> {}", self.youngs_mod_list[-2], self.youngs_mod_list[-1]
@@ -252,7 +252,7 @@ class PresTunerWK3:
         if scale_C > self.max_scale:
             logger.debug("scale_C too high ({})! Decreasing aortic inflow.", scale_C)
             self.inflow_a0_list.append(
-                self.inflow_a0_list[-1] * (1 - (self.pres_sys / pres_max) / 2)
+                self.inflow_a0_list[-1] * (1 - (self.pres_sys / pres_max) / 20)
             )
             scale_C = self.scale_C_list[-1]
             logger.debug(
@@ -262,7 +262,7 @@ class PresTunerWK3:
         elif scale_C < self.min_scale:
             logger.debug("scale_C too low ({})! Increasing aortic inflow.", scale_C)
             self.inflow_a0_list.append(
-                self.inflow_a0_list[-1] * (1 + (self.pres_sys / pres_max) / 2)
+                self.inflow_a0_list[-1] * (1 + (self.pres_sys / pres_max) / 20)
             )
             scale_C = self.scale_C_list[-1]
             logger.debug(
@@ -282,6 +282,7 @@ class PresTunerWK3:
             "R Scale: {}\n"
             "C Scale: {}\n"
             "E: {}\n"
+            "A0: {}\n"
             "Mode: {}",
             pres_min,
             self.pres_dia,
@@ -290,6 +291,7 @@ class PresTunerWK3:
             scale_R,
             scale_C,
             self.youngs_mod_list[-1],
+            self.inflow_a0_list[-1],
             self.mode,
         )
 
