@@ -475,17 +475,23 @@ def solve_patient(
     for count in range(opt_max):
         # Tunes R and C values to get prescribed pressure
         if count == 1:
-            tuner = optimiser.TunerRCWK3(
+            tuner = optimiser.PresTunerWK3(
                 vasc_mesh.pres_sys,
                 vasc_mesh.pres_dia,
                 vasc_mesh.R2,
                 vasc_mesh.C1,
+                vasc_mesh.youngs_mod,
                 max_iter=opt_max,
                 tol=1e-2,
+                min_scale=0.01,
+                max_scale=30,
             )
         elif count > 1:
-            wk_R, wk_C = tuner.tune(P[22, :])
+            wk_R, wk_C, youngs_mod = tuner.tune(P[22, :])
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
+            optimiser.update_toml_file(
+                model_params_path, youngs_mod, header="youngs_mod"
+            )
 
         # Initialises the vascular mesh object
         vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
@@ -510,12 +516,13 @@ def solve_patient(
 
         if count == opt_max - 1:
             logger.info("Didn't converge after {} iterations.", opt_max)
+    b2m = 0.000750062
     print("---")
-    print("dia: ", tuner.pres_dia, tuner.pres_min_list)
-    print("sys: ", tuner.pres_sys, tuner.pres_max_list)
-    print("pulse: ", tuner.pres_pulse, tuner.pres_pulse_list)
-    print("R: ", tuner.scale_R_list)
-    print("C: ", tuner.scale_C_list)
+    print("dia: ", tuner.pres_dia * b2m, tuner.pres_min_list[-1] * b2m)
+    print("sys: ", tuner.pres_sys * b2m, tuner.pres_max_list[-1] * b2m)
+    print("R: ", tuner.scale_R_list[-1])
+    print("C: ", tuner.scale_C_list[-1])
+    print("E: ", tuner.youngs_mod_list[-1])
     print("---")
 
     # Saves the result
