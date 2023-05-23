@@ -224,30 +224,50 @@ class PresTunerWK3:
 
         # Adjusts young's modulus if resistance is getting too high/low.
         if scale_R > self.max_scale:
+            logger.debug(
+                "scale_R too high ({})! Increasing arterial Young's modulus.", scale_R
+            )
             scale_R = self.scale_R_list[-1]
             self.youngs_mod_list.append(
-                self.youngs_mod_list[-1] * (1 + (self.pres_dia / pres_min) / 10)
+                self.youngs_mod_list[-1] * (1 + (self.pres_dia / pres_min) / 2)
             )
-            self.mode = 0
+            logger.debug(
+                "E: {} -> {}", self.youngs_mod_list[-2], self.youngs_mod_list[-1]
+            )
+            self.mode = 1
         elif scale_R < self.min_scale:
+            logger.debug(
+                "scale_R too low ({})! Decreasing arterial Young's modulus.", scale_R
+            )
             scale_R = self.scale_R_list[-1]
             self.youngs_mod_list.append(
-                self.youngs_mod_list[-1] * (1 - (self.pres_dia / pres_min) / 10)
+                self.youngs_mod_list[-1] * (1 - (self.pres_dia / pres_min) / 2)
             )
-            self.mode = 0
+            logger.debug(
+                "E: {} -> {}", self.youngs_mod_list[-2], self.youngs_mod_list[-1]
+            )
+            self.mode = 1
 
         # Adjusts inflow A0 fourier coefficient if compliance is getting too high/low.
         if scale_C > self.max_scale:
+            logger.debug("scale_C too high ({})! Decreasing aortic inflow.", scale_C)
             self.inflow_a0_list.append(
-                self.inflow_a0_list[-1] * (1 - (self.pres_sys / pres_max) / 10)
+                self.inflow_a0_list[-1] * (1 - (self.pres_sys / pres_max) / 2)
             )
             scale_C = self.scale_C_list[-1]
+            logger.debug(
+                "A0: {} -> {}", self.inflow_a0_list[-2], self.inflow_a0_list[-1]
+            )
             self.mode = 0
         elif scale_C < self.min_scale:
+            logger.debug("scale_C too low ({})! Increasing aortic inflow.", scale_C)
             self.inflow_a0_list.append(
-                self.inflow_a0_list[-1] * (1 + (self.pres_sys / pres_max) / 10)
+                self.inflow_a0_list[-1] * (1 + (self.pres_sys / pres_max) / 2)
             )
             scale_C = self.scale_C_list[-1]
+            logger.debug(
+                "A0: {} -> {}", self.inflow_a0_list[-2], self.inflow_a0_list[-1]
+            )
             self.mode = 0
 
         # Scales Young's modulus if systolic pressure isn't getting high enough

@@ -24,7 +24,7 @@ def main(ntask, max_task):
     logger.remove()
     logger.add(
         sys.stderr,
-        level="INFO",
+        level="DEBUG",
         colorize=True,
         backtrace=True,
         diagnose=True,
