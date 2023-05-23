@@ -122,6 +122,7 @@ class PresTunerWK3:
         wk_R,
         wk_C,
         E,
+        a0,
         max_iter=10,
         tol=1e-2,
         min_scale=0.01,
@@ -135,6 +136,7 @@ class PresTunerWK3:
             wk_R (numpy array) : Windkessel resistance values.
             wk_C (numpy array) : Windkessel compliance values.
             E (float) : Vessel Young's modulus.
+            a0 (float) : Aortic inflow A0 coefficient.
             max_iter (int, optional) : Maximum number of iterations. Defaults to 10.
             tol (float, optional) : Percentage tolerance for early stopping. Defaults to 1e-2.
             min_scale (float, optional) : Minimum scaling value for the Windkessel elements. Defaults to 1e-2.
@@ -149,6 +151,7 @@ class PresTunerWK3:
         self.scale_R_list = [1]  # Initial scales of 1
         self.scale_C_list = [1]
         self.youngs_mod_list = [E]
+        self.inflow_a0_list = [a0]
 
         self.pres_max_list = []
         self.pres_min_list = []
@@ -215,26 +218,39 @@ class PresTunerWK3:
                     scale_C = secant(
                         self.pres_sys, self.pres_max_list, self.scale_C_list
                     )
-            elif self.mode == 3:
-                self.youngs_mod_list.append(
-                    secant(self.pres_sys, self.pres_max_list, self.youngs_mod_list)
-                )
-                scale_R = self.scale_R_list[-1]
-                scale_C = self.scale_C_list[-1]
         else:
             self.iter = self.max_iter
             return self.eval()
 
-        # Adds scales to instance
-        if scale_R < self.min_scale or scale_C > self.max_scale:
-            self.youngs_mod_list.append(self.youngs_mod_list[-1] * 1.1)
+        # Adjusts young's modulus if resistance is getting too high/low.
+        if scale_R > self.max_scale:
             scale_R = self.scale_R_list[-1]
-            scale_C = self.scale_C_list[-1]
-        if scale_R > self.max_scale or scale_C < self.min_scale:
-            self.youngs_mod_list.append(self.youngs_mod_list[-1] * 0.9)
+            self.youngs_mod_list.append(
+                self.youngs_mod_list[-1] * (1 + (self.pres_dia / pres_min) / 10)
+            )
+            self.mode = 0
+        elif scale_R < self.min_scale:
             scale_R = self.scale_R_list[-1]
-            scale_C = self.scale_C_list[-1]
+            self.youngs_mod_list.append(
+                self.youngs_mod_list[-1] * (1 - (self.pres_dia / pres_min) / 10)
+            )
+            self.mode = 0
 
+        # Adjusts inflow A0 fourier coefficient if compliance is getting too high/low.
+        if scale_C > self.max_scale:
+            self.inflow_a0_list.append(
+                self.inflow_a0_list[-1] * (1 - (self.pres_sys / pres_max) / 10)
+            )
+            scale_C = self.scale_C_list[-1]
+            self.mode = 0
+        elif scale_C < self.min_scale:
+            self.inflow_a0_list.append(
+                self.inflow_a0_list[-1] * (1 + (self.pres_sys / pres_max) / 10)
+            )
+            scale_C = self.scale_C_list[-1]
+            self.mode = 0
+
+        # Scales Young's modulus if systolic pressure isn't getting high enough
         self.scale_R_list.append(scale_R)
         self.scale_C_list.append(scale_C)
 
@@ -264,7 +280,7 @@ class PresTunerWK3:
         new_wk_C = np.copy(self.wk_C)
         new_wk_R[self.wk_R > 0] = self.scale_R_list[-1] * self.wk_R[self.wk_R > 0]
         new_wk_C[self.wk_C > 0] = self.scale_C_list[-1] * self.wk_C[self.wk_C > 0]
-        return (new_wk_R, new_wk_C, self.youngs_mod_list[-1])
+        return (new_wk_R, new_wk_C, self.youngs_mod_list[-1], self.inflow_a0_list[-1])
 
 
 def update_RC_mesh_file(file, headers, wk_R, wk_C):
@@ -287,19 +303,25 @@ def update_RC_mesh_file(file, headers, wk_R, wk_C):
     return True
 
 
-def update_toml_file(file, val, header="youngs_mod"):
+def update_toml_file(file, val, header="youngs_mod", index=None):
     """Updates the toml file with new values
 
     Args:
         file (str) : The path to the toml file.
         val (float) : New value to be updated.
-        header (str, optional) : Header for the value to be updated. Defaults to 'bpm'.
+        header (str, optional) : Header for the value to be updated. Defaults to 'youngs_mod'.
+        index (int, optional) : If the dictionary value is a list, only updates the index of that list.
+            If None, assumes dictionary value is a float.
+            Defaults to float.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
     d = toml.load(file)
-    d[header] = float(val)
+    if index is None:
+        d[header] = float(val)
+    else:
+        d[header][index] = float(val)
     with open(file, "w") as f:
         toml.dump(d, f)
     return True

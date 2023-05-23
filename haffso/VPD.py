@@ -481,16 +481,23 @@ def solve_patient(
                 vasc_mesh.R2,
                 vasc_mesh.C1,
                 vasc_mesh.youngs_mod,
+                vasc_mesh.pulse_coef[0],
                 max_iter=opt_max,
                 tol=1e-2,
                 min_scale=0.01,
                 max_scale=30,
             )
         elif count > 1:
-            wk_R, wk_C, youngs_mod = tuner.tune(P[22, :])
+            wk_R, wk_C, youngs_mod, a0 = tuner.tune(P[22, :])
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
             optimiser.update_toml_file(
                 model_params_path, youngs_mod, header="youngs_mod"
+            )
+            optimiser.update_toml_file(
+                model_params_path,
+                a0,
+                header="pulse_coef",
+                index=0,
             )
 
         # Initialises the vascular mesh object
@@ -518,11 +525,14 @@ def solve_patient(
             logger.info("Didn't converge after {} iterations.", opt_max)
     b2m = 0.000750062
     print("---")
-    print("dia: ", tuner.pres_dia * b2m, tuner.pres_min_list[-1] * b2m)
-    print("sys: ", tuner.pres_sys * b2m, tuner.pres_max_list[-1] * b2m)
-    print("R: ", tuner.scale_R_list[-1])
-    print("C: ", tuner.scale_C_list[-1])
-    print("E: ", tuner.youngs_mod_list[-1])
+    print("dia: ", tuner.pres_dia * b2m)
+    print("sys: ", tuner.pres_sys * b2m)
+    print("min:", [t * b2m for t in tuner.pres_min_list])
+    print("max:", [t * b2m for t in tuner.pres_max_list])
+    print("R: ", tuner.scale_R_list)
+    print("C: ", tuner.scale_C_list)
+    print("E: ", tuner.youngs_mod_list)
+    print("A0: ", tuner.inflow_a0_list)
     print("---")
 
     # Saves the result
