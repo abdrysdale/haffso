@@ -192,32 +192,74 @@ class PresTunerWK3:
 
         # Unless pressures are within tolerance, ignores first run to gather data
         if self.iter <= 1:
-            # Initial estimate for R and C scales
-            scale_R, scale_C = rc_from_pulse_and_sys(self.pres_dia, self.pres_sys)
+            # First scales the inflow before scaling R and C
+            if pres_max * 1.1 < self.pres_sys:
+                self.inflow_a0_list.append(
+                    self.inflow_a0_list[-1] * self.pres_sys / pres_max
+                )
+                self.max_iter -= 1
+                self.iter = 0
+                logger.debug(
+                    "Systolic pressure is {} of target pressure.\n Increasing inflow A0 coefficient: {} -> {}",
+                    pres_max / self.pres_sys,
+                    self.inflow_a0_list[-2],
+                    self.inflow_a0_list[-1],
+                )
+                return self.eval()
+            elif pres_max > self.pres_sys * 1.1:
+                self.inflow_a0_list.append(
+                    self.inflow_a0_list[-1] * pres_max / self.pres_sys
+                )
+                self.max_iter -= 1
+                self.iter = 0
+                logger.debug(
+                    "Systolic pressure is {} of target pressure.\n Decreasing inflow A0 coefficient: {} -> {}",
+                    pres_max / self.pres_sys,
+                    self.inflow_a0_list[-2],
+                    self.inflow_a0_list[-1],
+                )
+                return self.eval()
+
+            else:
+                # Initial estimate for R and C scales
+                scale_R, scale_C = (self.scale_R_list[-1], self.scale_C_list[-1])
 
         elif self.iter < self.max_iter - 1:
-            # Uses secant method for convergence
+            # Sets mode to adjust either R or C
             if _mape(pres_min, self.pres_dia) <= self.tol and self.mode == 0:
                 self.mode = 1
             elif _mape(pres_max, self.pres_sys) <= self.tol and self.mode % 2 == 1:
                 self.mode = 0
 
+            # Adjusts R
             if self.mode == 0:
                 if self.scale_R_list[-1] == self.scale_R_list[-2]:
-                    scale_R = 1 + (self.pres_dia / pres_min - 1) / 10
+                    # Set an initial guess for resistance if C has previously been scaled.
+                    # If min pressure is too low -> increase resistance
+                    # Else decrease resistance
+                    if pres_min < self.pres_dia:
+                        scale_R = self.scale_R_list[-1] * 1.1
+                    else:
+                        scale_R = self.scale_R_list[-1] * 0.9
                 else:
                     scale_R = secant(
                         self.pres_dia, self.pres_min_list, self.scale_R_list
                     )
                 scale_C = self.scale_C_list[-1]
             elif self.mode == 1:
-                scale_R = self.scale_R_list[-1]
                 if self.scale_C_list[-1] == self.scale_C_list[-2]:
-                    scale_C = 1 + (pres_max / self.pres_sys - 1) / 10
+                    # Set an initial guess for compliance if R has previously been scaled.
+                    # If max pressure is too low -> decrease compliance resistance
+                    # Else increase compliance
+                    if pres_max < self.pres_sys:
+                        scale_C = self.scale_C_list[-1] * 0.9
+                    else:
+                        scale_C = self.scale_C_list[-1] * 1.1
                 else:
                     scale_C = secant(
                         self.pres_sys, self.pres_max_list, self.scale_C_list
                     )
+                scale_R = self.scale_R_list[-1]
         else:
             self.iter = self.max_iter
             return self.eval()
@@ -248,27 +290,11 @@ class PresTunerWK3:
             )
             self.mode = 1
 
-        # Adjusts inflow A0 fourier coefficient if compliance is getting too high/low.
-        if scale_C > self.max_scale:
-            logger.debug("scale_C too high ({})! Decreasing aortic inflow.", scale_C)
-            self.inflow_a0_list.append(
-                self.inflow_a0_list[-1] * (1 - (self.pres_sys / pres_max) / 20)
-            )
-            scale_C = self.scale_C_list[-1]
-            logger.debug(
-                "A0: {} -> {}", self.inflow_a0_list[-2], self.inflow_a0_list[-1]
-            )
-            self.mode = 0
-        elif scale_C < self.min_scale:
-            logger.debug("scale_C too low ({})! Increasing aortic inflow.", scale_C)
-            self.inflow_a0_list.append(
-                self.inflow_a0_list[-1] * (1 + (self.pres_sys / pres_max) / 20)
-            )
-            scale_C = self.scale_C_list[-1]
-            logger.debug(
-                "A0: {} -> {}", self.inflow_a0_list[-2], self.inflow_a0_list[-1]
-            )
-            self.mode = 0
+        if scale_C > self.max_scale or scale_C < self.min_scale:
+            logger.debug("scale_C ({}) requires inflow adjustment.", scale_C)
+            self.max_iter -= self.iter
+            self.iter = 0
+            return self.eval()
 
         # Scales Young's modulus if systolic pressure isn't getting high enough
         self.scale_R_list.append(scale_R)

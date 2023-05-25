@@ -525,16 +525,22 @@ def solve_patient(
         if count == opt_max - 1:
             logger.info("Didn't converge after {} iterations.", opt_max)
     b2m = 0.000750062
-    print("---")
-    print("dia: ", tuner.pres_dia * b2m)
-    print("sys: ", tuner.pres_sys * b2m)
-    print("min:", [t * b2m for t in tuner.pres_min_list])
-    print("max:", [t * b2m for t in tuner.pres_max_list])
-    print("R: ", tuner.scale_R_list)
-    print("C: ", tuner.scale_C_list)
-    print("E: ", tuner.youngs_mod_list)
-    print("A0: ", tuner.inflow_a0_list)
-    print("---")
+    logger.info(
+        "sys / dia (target): {} / {}\n"
+        "sys / dia (actual): {} / {}\n"
+        "R scale: {}\n"
+        "C scale: {}\n"
+        "Young's Modulus: {}\n"
+        "Aortic inflow A0 Fourier Coefficient: {}\n",
+        tuner.pres_sys * b2m,
+        tuner.pres_dia * b2m,
+        tuner.pres_max_list[-1] * b2m,
+        tuner.pres_min_list[-1] * b2m,
+        tuner.scale_R_list[-1],
+        tuner.scale_C_list[-1],
+        tuner.youngs_mod_list[-1],
+        tuner.inflow_a0_list[-1],
+    )
 
     # Saves the result
     output_path = os.path.join(patient_dir, output_file)
