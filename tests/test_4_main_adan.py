@@ -51,7 +51,7 @@ def test_main():
     Q, P, FFR, t, global_nodes, global_elems, vessel_names = ADAN56.main()
 
     # Only looks at whole network not Windkessels
-    mat_pres = mat_pres[: global_nodes[-1, -1], :]
+    mat_pres = mat_pres[: global_nodes[-1, -1], :] * 1e4
     mat_flow = mat_flow[: global_elems[-1, -1], :]
     P = P[: global_nodes[-1, -1], :]
     Q = Q[: global_elems[-1, -1], :]

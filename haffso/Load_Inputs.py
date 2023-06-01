@@ -161,7 +161,12 @@ class Load_Inputs:
         self.bpm = data["bpm"]
 
         self.pres_sys = data["pres_sys"]
-        self.pres_dia = data["pres_sys"] - data["pres_pulse"]
+        self.pres_dia = data["pres_sys"] - data.get("pres_pulse", data["pres_sys"] / 3)
+        if "pres_pulse" not in list(data.keys()):
+            logger.warning(
+                "pulse pressure was not specified so has been set to %s",
+                self.pres_sys - self.pres_dia,
+            )
         self.pres_ext = data["pres_ext"]
         self.pres_out = data["pres_out"]
         self.p0_arterys = data["p0_arterys"]
