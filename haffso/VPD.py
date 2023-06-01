@@ -447,7 +447,7 @@ def solve_patient(
     model_params_file="model_params.toml",
     output_file="solution.hdf5",
     opt_max=20,
-    opt_tol=1e-2,
+    opt_tol=3e-2,
 ):
     """Solves for the flows and pressures of a single patient
 
@@ -484,9 +484,9 @@ def solve_patient(
                 vasc_mesh.youngs_mod,
                 vasc_mesh.pulse_coef[0],
                 max_iter=opt_max,
-                tol=1e-2,
-                min_scale=0.01,
-                max_scale=30,
+                tol=opt_tol,
+                min_scale=0.1,
+                max_scale=10,
             )
         elif count > 1:
             wk_R, wk_C, youngs_mod, a0 = tuner.tune(P[22, :])

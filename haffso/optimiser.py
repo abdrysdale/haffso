@@ -197,8 +197,6 @@ class PresTunerWK3:
                 self.inflow_a0_list.append(
                     self.inflow_a0_list[-1] * self.pres_sys / pres_max
                 )
-                self.max_iter -= 1
-                self.iter = 0
                 logger.debug(
                     "Systolic pressure is {} of target pressure.\n Increasing inflow A0 coefficient: {} -> {}",
                     pres_max / self.pres_sys,
@@ -210,8 +208,6 @@ class PresTunerWK3:
                 self.inflow_a0_list.append(
                     self.inflow_a0_list[-1] * pres_max / self.pres_sys
                 )
-                self.max_iter -= 1
-                self.iter = 0
                 logger.debug(
                     "Systolic pressure is {} of target pressure.\n Decreasing inflow A0 coefficient: {} -> {}",
                     pres_max / self.pres_sys,
