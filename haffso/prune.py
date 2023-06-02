@@ -156,6 +156,7 @@ def remove_unrealistic(path, fields=("P", "Q"), **kwargs):
                     break
         except FileNotFoundError as error:
             logger.warning(error)
+            shutil.rmtree(_dir)
             logger.warning("%s has been removed", _dir)
             dirs_removed += 1
 
