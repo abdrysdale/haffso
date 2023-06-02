@@ -19,7 +19,7 @@ import haffso
 def main():
     """Main function to get convert from nested directory to sqlite"""
 
-    nested_dir_path = "/data/VPD_ADAN56_physiological"
+    nested_dir_path = "/data/VPD_ADAN56_physiological_pruned"
     tables = {
         "global" : "global_features",
         "pulse" : "pulse_coefficients",
@@ -44,7 +44,7 @@ def main():
         "Daughter 3",
     ]
 
-    con = sqlite3.connect("/data/adan56_spd.sqlite3")
+    con = sqlite3.connect("/data/adan56_spd_physiological.sqlite3")
     cur = con.cursor()
 
     for i, _dir in enumerate(tqdm(haffso.VPD._get_dir_list(nested_dir_path))):
