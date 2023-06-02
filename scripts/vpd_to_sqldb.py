@@ -81,7 +81,7 @@ def main():
         # Vessel info
         if i == 0:
             for j in range(mesh.shape[0]):
-                info_list = list(mesh.iloc[i][info_cols])
+                info_list = list(mesh.iloc[j][info_cols])
                 try:
                     cur.execute(f"INSERT INTO {tables['vinfo']} VALUES {tuple(info_list)}")
                 except sqlite3.IntegrityError:
