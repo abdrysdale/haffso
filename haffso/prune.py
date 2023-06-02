@@ -4,6 +4,7 @@
 import os
 import sys
 import shutil
+import logging
 
 # Module imports
 import numpy as np
@@ -16,12 +17,16 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from haffso import VPD
 
+logger = logging.getLogger(__name__)
 
-def check_periodic(signal, tol=0.1, axis=0):
+
+def check_periodic(signal, max_idx=None, tol=0.1, axis=0):
     """Checks if a signal is periodic
 
     Args:
         signal (ndarray) : A 1D signal or a matrix of 1D signals.
+        max_idx (int, optional) : Only checks the first elements of the array up to max_idx.
+            Defaults to None.
         tol (float, optional) : Absolute tolerance between the first and last values.
             Defaults to 0.1
         axis (int, optional) : If 0, takes each row of the 2D array to be a signal.
@@ -32,23 +37,37 @@ def check_periodic(signal, tol=0.1, axis=0):
         return_val (bool) : True if the signal is periodic, False otherwise.
     """
     if len(signal.shape) == 1:
-        return np.abs(signal[0] - signal[-1]) < tol
+        return np.abs(signal[0] - signal[-1]) / signal[0] < tol
     elif len(signal.shape) == 2:
         if axis == 0:
-            return np.all(np.abs(signal[:, 0] - signal[:, -1]) < tol)
+            if max_idx is None:
+                return np.all(np.abs(signal[:, 0] - signal[:, -1]) / signal[:, 0] < tol)
+            return np.all(
+                np.abs(signal[:max_idx, 0] - signal[:max_idx, -1]) / signal[:max_idx, 0]
+                < tol
+            )
         elif axis == 1:
-            return np.all(np.abs(signal[0, :] - signal[-1, :]) < tol)
+            if max_idx is None:
+                return np.all(np.abs(signal[0, :] - signal[-1, :]) / signal[0, :] < tol)
+            return np.all(
+                np.abs(signal[0, :max_idx] - signal[-1, :max_idx]) / signal[0, :max_idx]
+                < tol
+            )
         else:
             raise NotImplementedError(f"Axis {axis} is not supported")
     else:
         raise NotImplementedError(f"{len(signal.shape)}D arrays are not supported")
 
 
-def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5, axis=0):
+def check_turning_points(
+    signal, max_idx=None, tol=1e-3, sigma=2, max_turning_points=5, axis=0
+):
     """Checks if a signal doesn't have too many turning points
 
     Args:
         signal (ndarray) : A 1D signal or a matrix of 1D signals.
+        max_idx (int, optional) : Only checks the first elements of the array up to max_idx.
+            Defaults to None.
         tol (float, optional) : Relative tolerance of each turning point.
             Defaults to 1e-3.
         sigma (float, optional) : Gaussian smoothing kernel size for the smoothing
@@ -79,17 +98,27 @@ def check_turning_points(signal, tol=1e-3, sigma=2, max_turning_points=5, axis=0
         return np.sum(tp[1:] > tp[:-1]) < max_turning_points
     elif len(signal.shape) == 2:
         if axis == 0:
-            return np.all(np.sum(tp[:, 1:] > tp[:, :-1]) < max_turning_points)
+            if max_idx is None:
+                return np.all(np.sum(tp[:, 1:] > tp[:, :-1]) < max_turning_points)
+            return np.all(
+                np.sum(tp[:max_idx, 1:] > tp[:max_idx, :-1]) < max_turning_points
+            )
         else:
-            return np.all(np.sum(tp[1:, :] > tp[:-1, :]) < max_turning_points)
+            if max_idx is None:
+                return np.all(np.sum(tp[1:, :] > tp[:-1, :]) < max_turning_points)
+            return np.all(
+                np.sum(tp[1:, :max_idx] > tp[:-1, :max_idx]) < max_turning_points
+            )
     raise ValueError("Signal is empty")
 
 
-def check_realistic(signal, periodic_kwargs=None, tp_kwargs=None):
+def check_realistic(signal, max_idx=None, periodic_kwargs=None, tp_kwargs=None):
     """Checks if a signal is physiologically realistic
 
     Args:
         signal (ndarray) : 1D signal or 2D array of signals.
+        max_idx (int, optional) : Only checks the first elements of the array up to max_idx.
+            Defaults to None.
         periodic_kwargs (dict, optional) : Keyword arguments for the check_periodic function.
             Defaults to None.
         tp_kwargs (dict, optional) : Keyword arguments for the check_turning_points function.
@@ -103,8 +132,8 @@ def check_realistic(signal, periodic_kwargs=None, tp_kwargs=None):
     if tp_kwargs is None:
         tp_kwargs = {}
 
-    periodic = check_periodic(signal, **periodic_kwargs)
-    turning_points = check_turning_points(signal, **tp_kwargs)
+    periodic = check_periodic(signal, max_idx=max_idx, **periodic_kwargs)
+    turning_points = check_turning_points(signal, max_idx=max_idx, **tp_kwargs)
     return periodic and turning_points
 
 
@@ -113,12 +142,22 @@ def remove_unrealistic(path, fields=("P", "Q"), **kwargs):
 
     dirs_removed = 0
     for _dir in tqdm(VPD._get_dir_list(path)):
-        _, _, solns = VPD.get_patient_data(_dir)
-        for f in fields:
-            if not check_realistic(solns[f], **kwargs):
-                shutil.rmtree(_dir)
-                dirs_removed += 1
-                break
+        try:
+            _, _, solns = VPD.get_patient_data(_dir)
+            for f in fields:
+                if f == "P":
+                    max_idx = np.max(solns["global_elems"])
+                elif f == "Q":
+                    max_idx = np.max(solns["global_nodes"])
+
+                if not check_realistic(solns[f], max_idx=max_idx, **kwargs):
+                    shutil.rmtree(_dir)
+                    dirs_removed += 1
+                    break
+        except FileNotFoundError as error:
+            logger.warning(error)
+            logger.warning("%s has been removed", _dir)
+            dirs_removed += 1
 
     print(f"{dirs_removed} directories removed.")
     return dirs_removed

@@ -1,4 +1,4 @@
-path = "/data/VPD_ADAN56_pruned"
+path = "/data/VPD_ADAN56_physiological_pruned"
 fields = ["P"]
 [periodic_kwargs]
 	tol = 0.1
@@ -6,6 +6,6 @@ fields = ["P"]
 [tp_kwargs]
 	tol = 1e-3
 	sigma = 2
-	max_turning_points = 1e9
+	max_turning_points = 100
 	axis = 0
 
