@@ -164,6 +164,70 @@ def remove_unrealistic(path, fields=("P", "Q"), **kwargs):
     return dirs_removed
 
 
+def check_based_on_population(
+    soln, boundaries, vidx, mean, sd, metric="min", seed=None, axis=0
+):
+    """Checks the solution is likely to be within the population
+
+    A random number is generated from a normal distribution with the prescribed mean and standard deviation.
+    If the absolute diffence between the mean and the random is greater than or equal to the
+    absolute difference between the solution metric and the mean then True is returned. Else false.
+
+    In essence, generates a random number from the distribution and then determines is the random number
+    more less likely to appear from the distribution than the solution metric. If so, returns True and
+    otherwise returns False.
+
+
+    Args:
+        soln (ndarray) : The array to check.
+        boundaries (ndarray) : The start end locations of each vessel in an N by 2 ndarray.
+        vidx (ndarray) : The vessel index to check.
+        mean (float) : The population mean.
+        sd (float) : The population standard deviation.
+        metric (str, optional) : Whether to compare the minimum ("min") or maximum ("max") value of soln to the
+            population values. Defaults to "min".
+        seed (int, optional) : The random seed for the random number generator. If None, no seed is used.
+            Defaults to None.
+        axis (int, optional) : If 0, takes each row of the 2D array to be a signal.
+            Else, takes each column of the 2D array to be a signal.
+            Defaults to 0.
+
+    Returns:
+        return value (bool) : True if the patient is likely to be within the population, false otherwise.
+    """
+    # Gets the metric
+    if metric == "min":
+        _metric = np.min
+    elif metric == "max":
+        _metric = np.max
+    else:
+        logger.critical("Unrecognised metric %s", metric)
+        raise NotImplementedError
+
+    # Gets the x indexes for the vessel position
+    indexes = np.arange(boundaries[vidx, 0], boundaries[vidx, 1])
+
+    if len(soln.shape) == 1:
+        val = _metric(soln[indexes])
+    elif len(soln.shape) == 2:
+        if axis == 0:
+            val = _metric(soln[indexes, :])
+        elif axis == 1:
+            val = _metric(soln[:, indexes])
+        else:
+            logger.critical("Axis %s is not currently supported", axis)
+            raise NotImplementedError
+    else:
+        logger.critical(
+            "%s dimensional arrays are not currently supported", length(soln.shape)
+        )
+        raise NotImplementedError
+
+    rand_num = np.random.default_rng(seed=seed).normal()
+
+    return np.abs(val - mean) <= np.abs(rand_num - mean)
+
+
 def remove_unrealistic_from_toml(file="data/prune.toml"):
     """Removes unphysiological patients from config file"""
     _dict = toml.load(file)
