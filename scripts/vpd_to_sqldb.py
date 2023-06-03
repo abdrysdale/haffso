@@ -102,11 +102,12 @@ def main():
                 pass
 
         # Solution (Continuous Pressure)
-        vid = 1
-        for j,_ in enumerate(mp_idx):
-            if j >= soln["global_elems"][vid, 0]:
-                vid += 1
-            x_val = (j - soln["global_elems"][vid-1,0] + 1) / soln["global_elems"][vid-1,1]
+        vidx = 0 # vessel index
+        vb = soln["global_elems"] - 1 # vessel boundaries
+        for j in range(vb[-1, 1]+1):
+            if j > vb[vidx, 1]:
+                vidx += 1
+            x_val = (j - vb[vidx,0]) / vb[vidx,1]
             for k in range(soln["P"].shape[1]):
                 t_val = soln["t"][k]
                 if np.isnan(soln['P'][j, k]):
@@ -116,7 +117,7 @@ def main():
                 try:
                     cur.execute(
                         f"INSERT INTO {tables['soln']} VALUES "
-                        f"({pid}, {vid}, {j}, {k}, {x_val}, {t_val}, {p_val})"
+                        f"({pid}, {vidx + 1}, {j}, {k}, {x_val}, {t_val}, {p_val})"
                     )
                 except sqlite3.IntegrityError:
                     pass
