@@ -32,5 +32,8 @@ dist$pulse.sd <- sd(global.pulse_pres)
 print("mmHg:")
 print(dist)
 
+# Mean pulse pressure corroborates well with: https://doi.org/10.1161/01.STR.30.3.550 (52.7±13.4)
+# however, sd seems to high as diastolic and systolic were assumed independent.
+
 print("Pa:")
 print(dist * mmHg2Pa)
