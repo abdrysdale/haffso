@@ -326,6 +326,30 @@ class PresTunerWK3:
         new_wk_C[self.wk_C > 0] = self.scale_C_list[-1] * self.wk_C[self.wk_C > 0]
         return (new_wk_R, new_wk_C, self.youngs_mod_list[-1], self.inflow_a0_list[-1])
 
+    def reset(self, mean=1, sd=0.05, seed=None):
+        """Resets the optimisation to a random state near the initial state
+
+        Args:
+            mean (float, optional) : Mean value relative to the initial state.
+                1 is the same as the initial state. Defaults to 1.
+            sd (float, optional) : Standard deviation. Setting this to 0 and mean
+                to 1 will reset to the initial state.
+                Defaults to 0.05.
+            seed (int, optional) : Seed for the random number generator.
+                Defaults to None.
+
+        """
+        rng = np.random.default_rng(seed)
+        self.scale_R_list[-1] = rng.normal(loc=mean, scale=sd)
+        self.scale_C_list[-1] = rng.normal(loc=mean, scale=sd)
+        self.youngs_mod_list[-1] = self.youngs_mod_list[0] * rng.normal(
+            loc=mean, scale=sd
+        )
+        self.inflow_a0_list[-1] = self.inflow_a0_list[0] * rng.normal(
+            loc=mean, scale=sd
+        )
+        return self.eval()
+
 
 def update_RC_mesh_file(file, headers, wk_R, wk_C):
     """Updates the mesh file with new R and C values

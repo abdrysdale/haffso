@@ -521,26 +521,41 @@ def solve_patient(
                 index=0,
             )
 
-        # Initialises the vascular mesh object
-        vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
-            model_param_filename=model_params_path,
-            mesh_filename=mesh_path,
-            inflow_filename=inflow_filename,
-            load_names=True,
-            scenario="ADAN56",
-            wk_model=3,
-            load_wk_values=True,
-            load_params=True,
-        )
-        vessel_names = vasc_mesh.vessel_names
+        # Tries to solve
+        try:
+            # Initialises the vascular mesh object
+            vasc_mesh = Vasculature_Mesh.Vasculature_Mesh(
+                model_param_filename=model_params_path,
+                mesh_filename=mesh_path,
+                inflow_filename=inflow_filename,
+                load_names=True,
+                scenario="ADAN56",
+                wk_model=3,
+                load_wk_values=True,
+                load_params=True,
+            )
+            vessel_names = vasc_mesh.vessel_names
 
-        # Sets up the vascular mesh
-        vasc_mesh.setup()
+            # Sets up the vascular mesh
+            vasc_mesh.setup()
 
-        # Solves the system
-        Q, P, FFR, t, global_nodes, global_elems = Solver.solver(
-            vasc_mesh, progress_bar=False
-        )
+            # Solves the system
+            Q, P, FFR, t, global_nodes, global_elems = Solver.solver(
+                vasc_mesh, progress_bar=False
+            )
+        # Resets solver if error occures
+        except IndexError as error:
+            logger.error(error)
+            optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
+            optimiser.update_toml_file(
+                model_params_path, youngs_mod, header="youngs_mod"
+            )
+            optimiser.update_toml_file(
+                model_params_path,
+                a0,
+                header="pulse_coef",
+                index=0,
+            )
 
         if count == opt_max - 1:
             logger.info("Didn't converge after {} iterations.", opt_max)
