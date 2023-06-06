@@ -226,6 +226,12 @@ def generate_virtual_patient(
         g_model_params,
         **kwargs,
     )
+    # Handles dependency of systolic and pulse pressure
+    patient_model_params["pres_pulse"] = np.random.default_rng().normal(
+        loc=patient_model_params["pres_sys"] * g_model_params["pres_sysdia_rel"][0],
+        scale=g_model_params["pres_sys"][1] * g_model_params["pres_sysdia_rel"][1],
+    )
+    patient_model_params.pop("pres_sysdia_rel")
 
     # Adds heart fit into the main model parameters dictionary
     for key in list(h_fit_dict.keys()):
