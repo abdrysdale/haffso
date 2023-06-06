@@ -37,20 +37,48 @@ def check_periodic(signal, max_idx=None, tol=0.1, axis=0):
         return_val (bool) : True if the signal is periodic, False otherwise.
     """
     if len(signal.shape) == 1:
-        return np.abs(signal[0] - signal[-1]) / signal[0] < tol
+        if signal[0] != 0:
+            return np.abs(signal[0] - signal[-1]) / signal[0] < tol
+        return np.abs(signal[0] - signal[-1]) / np.max(signal) < tol
     elif len(signal.shape) == 2:
         if axis == 0:
             if max_idx is None:
-                return np.all(np.abs(signal[:, 0] - signal[:, -1]) / signal[:, 0] < tol)
+                if np.all(signal[:, 0] != 0):
+                    return np.all(
+                        np.abs(signal[:, 0] - signal[:, -1]) / signal[:, 0] < tol
+                    )
+                return np.all(
+                    np.abs(signal[:, 0] - signal[:, -1]) / np.max(signal, axis=1) < tol
+                )
+            if np.all(signal[:, 0] != 0):
+                return np.all(
+                    np.abs(signal[:max_idx, 0] - signal[:max_idx, -1])
+                    / signal[:max_idx, 0]
+                    < tol
+                )
             return np.all(
-                np.abs(signal[:max_idx, 0] - signal[:max_idx, -1]) / signal[:max_idx, 0]
+                np.abs(signal[:max_idx, 0] - signal[:max_idx, -1])
+                / np.max(signal[:max_idx, :], axis=1)
                 < tol
             )
         elif axis == 1:
             if max_idx is None:
-                return np.all(np.abs(signal[0, :] - signal[-1, :]) / signal[0, :] < tol)
+                if np.all(signal[0, :] != 0):
+                    return np.all(
+                        np.abs(signal[0, :] - signal[-1, :]) / signal[0, :] < tol
+                    )
+                return np.all(
+                    np.abs(signal[0, :] - signal[-1, :]) / np.max(signal, axis=0) < tol
+                )
+            if np.all(signal != 0):
+                return np.all(
+                    np.abs(signal[0, :max_idx] - signal[-1, :max_idx])
+                    / signal[0, :max_idx]
+                    < tol
+                )
             return np.all(
-                np.abs(signal[0, :max_idx] - signal[-1, :max_idx]) / signal[0, :max_idx]
+                np.abs(signal[0, :max_idx] - signal[-1, :max_idx])
+                / np.max(signal[:, :max_idx], axis=0)
                 < tol
             )
         else:
@@ -145,7 +173,14 @@ def check_realistic(
             signal, vboundaries, **pop_kwargs
         )
     else:
+        logger.debug("Periodic: %s\nTunring Points: %s", periodic, turning_points)
         return periodic and turning_points
+    logger.debug(
+        "Periodic: %s\nTunring Points: %s\nPopulation: %s",
+        periodic,
+        turning_points,
+        likely_in_population,
+    )
     return periodic and turning_points and likely_in_population
 
 

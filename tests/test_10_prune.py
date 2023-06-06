@@ -3,6 +3,7 @@
 # Local imports
 import os
 import sys
+import logging
 
 # Module imports
 import numpy as np
@@ -11,8 +12,9 @@ import pytest
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
-
 from haffso import prune
+
+logging.basicConfig(level=logging.DEBUG)
 
 
 def test_check_realistic():
