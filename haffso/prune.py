@@ -113,13 +113,14 @@ def check_turning_points(
 
 
 def check_realistic(
-    signal, vboundaries, periodic_kwargs=None, tp_kwargs=None, pop_kwargs=None
+    signal, vboundaries=None, periodic_kwargs=None, tp_kwargs=None, pop_kwargs=None
 ):
     """Checks if a signal is physiologically realistic
 
     Args:
         signal (ndarray) : 1D signal or 2D array of signals.
         vboundaries (ndarray, optional) : The start and end point of each vessel as an Nx2 array.
+            If None, will not perform population checks.
         periodic_kwargs (dict, optional) : Keyword arguments for the check_periodic function.
             Defaults to None.
         tp_kwargs (dict, optional) : Keyword arguments for the check_turning_points function.
@@ -139,7 +140,12 @@ def check_realistic(
 
     periodic = check_periodic(signal, max_idx=max_idx, **periodic_kwargs)
     turning_points = check_turning_points(signal, max_idx=max_idx, **tp_kwargs)
-    likely_in_population = check_based_on_population(signal, vboundaries, **pop_kwargs)
+    if vboundaries is not None:
+        likely_in_population = check_based_on_population(
+            signal, vboundaries, **pop_kwargs
+        )
+    else:
+        return periodic and turning_points
     return periodic and turning_points and likely_in_population
 
 
