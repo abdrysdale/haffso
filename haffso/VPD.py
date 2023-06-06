@@ -51,8 +51,12 @@ def get_sample_from_distribution_dict(distrubition_dict, rng=None, seed=42, **kw
     if rng is None:
         rng = np.random.default_rng(seed + os.getpid()).normal
         logger.info("Generating patients with random seed {}", seed + os.getpid())
-    sample_dict = dict(distrubition_dict)
-    for key in distrubition_dict:
+    sample_dict = dict(copy.deepcopy(distrubition_dict))
+    sample_dict.pop(
+        "pres_sysdia_rel", None
+    )  # Hard coded I know! But diastolic is related to systolic so
+    # this is handled else where and this key is removed to keep flexibility to input distributions.
+    for key in sample_dict:
         value = distrubition_dict[key]
 
         # Checks if the value is a variable
@@ -231,7 +235,7 @@ def generate_virtual_patient(
         loc=patient_model_params["pres_sys"] * g_model_params["pres_sysdia_rel"][0],
         scale=g_model_params["pres_sys"][1] * g_model_params["pres_sysdia_rel"][1],
     )
-    patient_model_params.pop("pres_sysdia_rel")
+    patient_model_params.pop("pres_sysdia_rel", None)
 
     # Adds heart fit into the main model parameters dictionary
     for key in list(h_fit_dict.keys()):
@@ -446,6 +450,16 @@ def generate_vpd_input_files(
     return patient_dir_list
 
 
+def solve_patient_wrapper(args):
+    """Wraps around solve_patient to unpack arguments
+
+    Args:
+        args (tuple or list) : args[0] is the patient dir and args[1]
+            is all other keyword arguments.
+    """
+    return solve_patient(args[0], **args[1])
+
+
 def solve_patient(
     patient_dir,
     inflow_filename=None,
@@ -471,7 +485,7 @@ def solve_patient(
         opt_max (int) : Maximum number of optimisation runs.
             Defaults to 10.
         opt_tol (float) : Percentage tolerance of the optimiser.
-            Defaults to 1e-2.
+            Defaults to 3e-2.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -575,6 +589,8 @@ def generate_vpd(
     ],
     rng_params=None,
     heart_dict=None,
+    opt_max=20,
+    opt_tol=3e-2,
 ):
     """Generates a virtual patient database
 
@@ -619,6 +635,10 @@ def generate_vpd(
                     Defaults to "notch_sharp".
             }
             If None, populates with default values. Defaults to None.
+        opt_max (int, optional) : Maximum Number of optimisation iterations.
+            Defaults to 20.
+        opt_tol (float, optional) : Optimisation early stopping tolerance.
+            Defaults to 3e-2.
 
     Returns:
         return value (bool) : True if successful, False otherwise.
@@ -653,10 +673,16 @@ def generate_vpd(
     logger.info(f"Beginning creation of VPD with {no_workers} workers.")
 
     # Iterates over each patient calculating their flows and pressures
+    args = list(
+        zip(
+            patient_dir_list,
+            itertools.repeat({"opt_max": opt_max, "opt_tol": opt_tol}),
+        )
+    )
     time_start = time.time()
     process_map(
-        solve_patient,
-        patient_dir_list,
+        solve_patient_wrapper,
+        args,
         max_workers=no_workers,
         desc=f"Building VPD ({no_workers} workers)",
         chunksize=1,

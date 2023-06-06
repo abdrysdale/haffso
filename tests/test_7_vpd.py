@@ -104,6 +104,8 @@ def test_generate_virtual_patient():
             "num_coefs": 20,
             "scale": 10,
         },
+        "pres_sys": [80, 120],
+        "pres_sysdia_rel": [0.25, 0.15],
     }
 
     # Sets up dataframe
@@ -152,6 +154,8 @@ def test_generate_vpd():
         no_patients=2,
         VPD_dir="tests/VPD_test/",
         patient_dirs=False,
+        opt_max=3,
+        opt_tol=1e6,
     )
 
     assert return_value == True
