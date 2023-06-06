@@ -158,7 +158,7 @@ for (i in 1:num.vb){
 ggplot(data=df.cor, aes(x=vb, y=sys)) +
   geom_point(aes(col="Systolic")) +
   geom_point(aes(y=dia, col="Diastolic")) +
-  labs(x="Vascular Bed Index", y="Correlation to ascending aorta pressure", col="")
+  labs(x="Vascular Bed Index", y="Correlation to ascending aorta pressure", col="", title="Resistance")
 
 names <- dbGetQuery(con, "SELECT id, name FROM vessel_info")
 df.cor$names <- subset(names, id %in% df.cor$vb)$name
@@ -184,7 +184,7 @@ for (i in 1:num.vb){
 ggplot(data=df.cor, aes(x=vb, y=sys)) +
   geom_point(aes(col="Systolic")) +
   geom_point(aes(y=dia, col="Diastolic")) +
-  labs(x="Vascular Bed Index", y="Correlation to ascending aorta pressure", col="")
+  labs(x="Vascular Bed Index", y="Correlation to ascending aorta pressure", col="", title="Compliance")
 
 names <- dbGetQuery(con, "SELECT id, name FROM vessel_info")
 df.cor$names <- subset(names, id %in% df.cor$vb)$name
