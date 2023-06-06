@@ -292,7 +292,16 @@ class PresTunerWK3:
             self.iter = 0
             return self.eval()
 
-        # Scales Young's modulus if systolic pressure isn't getting high enough
+        # Checks all values are positive and handles if not
+        if scale_R < 0:
+            scale_R = np.exp(scale_R)
+        if scale_C < 0:
+            scale_C = np.exp(scale_C)
+        if self.youngs_mod_list[-1] < 0:
+            self.youngs_mod_list[-1] = np.abs(self.youngs_mod_list[-2]) * 0.9
+        if self.inflow_a0_list[-1] < 0:
+            self.inflow_a0_list[-1] = np.abs(self.inflow_a0_list[-2]) * 0.9
+
         self.scale_R_list.append(scale_R)
         self.scale_C_list.append(scale_C)
 
