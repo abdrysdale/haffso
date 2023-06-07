@@ -17,4 +17,7 @@
 
 no=({1..25})
 
+module load singularity/3.8.5
+module load CUDA/11.7
+
 srun singularity run --bind "$(pwd)":/app --bind "$(pwd)"/data:/data haffso.sif python scripts/VPD_ADAN56.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
