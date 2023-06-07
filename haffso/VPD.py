@@ -545,6 +545,9 @@ def solve_patient(
             )
         # Resets solver if error occures
         except (ValueError, IndexError) as error:
+            # This mainly occures when the compliance is set to below 0 (I don't know how)
+            # which results in a 1 element windkessel model which is not supported.
+            # Hence, I just catch the errors and reset the optimisation.
             logger.error(error)
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
             optimiser.update_toml_file(
