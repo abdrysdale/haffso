@@ -195,7 +195,6 @@ class PresTunerWK3:
             # First scales the inflow before scaling R and C
             scale = self.pres_sys / pres_max
             if pres_max * 1.1 < self.pres_sys:
-                scale = 1 + 0.7 * (scale - 1) if scale > 0.1 and scale < 10 else 1.5
                 self.inflow_a0_list.append(self.inflow_a0_list[-1] * scale)
                 logger.debug(
                     "Systolic pressure is {} of target pressure.\n Increasing inflow A0 coefficient: {} -> {}",
@@ -205,7 +204,6 @@ class PresTunerWK3:
                 )
                 return self.eval()
             elif pres_max > self.pres_sys * 1.1:
-                scale = 1 + 0.7 * (scale - 1) if scale > 0.1 and scale < 10 else 0.5
                 self.inflow_a0_list.append(self.inflow_a0_list[-1] * scale)
                 logger.debug(
                     "Systolic pressure is {} of target pressure.\n Decreasing inflow A0 coefficient: {} -> {}",

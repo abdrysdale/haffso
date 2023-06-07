@@ -1,4 +1,4 @@
-path = "/data/VPD_ADAN56_physiological_pruned_mildly_hypertensive"
+path = "/data/VPD_ADAN56_physiological_pruned"
 fields = ["P"]
 [periodic_kwargs]
 	tol = 0.1
@@ -13,5 +13,5 @@ fields = ["P"]
 	vidx = 9 # Brachial artery
 	mean = 108498.5 # (81.38057 mmHg) Mean diastolic pressure
 	sd = 13932.19 	# (10.45 mmHg) Diastolic pressure standard deviation
-	metric = "min"
+	metric = "none" # Disables pruning
 	axis = 0

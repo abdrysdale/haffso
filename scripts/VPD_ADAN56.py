@@ -50,6 +50,7 @@ def main(ntask, max_task):
                 ["R", "R STDEV"],
                 ["C", "C STDEV"],
             ],
+            opt_max=10,
     )
 
 if __name__ == "__main__":
