@@ -544,7 +544,7 @@ def solve_patient(
                 vasc_mesh, progress_bar=False
             )
         # Resets solver if error occures
-        except IndexError as error:
+        except (ValueError, IndexError) as error:
             logger.error(error)
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
             optimiser.update_toml_file(
