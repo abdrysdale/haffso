@@ -379,11 +379,15 @@ class PresTunerWK3:
             "scale_C: {} -> {}\n"
             "youngs_mod: {} -> {}\n"
             "inflow_a0: {} -> {}",
-            self.scale_R_list[-2], self.scale_R_list[-1],
-            self.scale_C_list[-2], self.scale_C_list[-1],
-            self.youngs_mod_list[-2], self.youngs_mod_list[-1],
-            self.inflow_a0_list[-2], self.inflow_a0_list[-1]
-	)
+            self.scale_R_list[-2],
+            self.scale_R_list[-1],
+            self.scale_C_list[-2],
+            self.scale_C_list[-1],
+            self.youngs_mod_list[-2],
+            self.youngs_mod_list[-1],
+            self.inflow_a0_list[-2],
+            self.inflow_a0_list[-1],
+        )
         return self.eval()
 
 
