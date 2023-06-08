@@ -183,7 +183,9 @@ class PresTunerWK3:
             self.youngs_mod_list[-1] = youngs_mod
         if self.inflow_a0_list[-1] <= 0:
             inflow_a0 = np.abs(self.inflow_a0_list[-2]) * 0.9
-            logger.debug("Changing inflow_a0 {} -> {}", self.inflow_a0_list[-1], inflow_a0)
+            logger.debug(
+                "Changing inflow_a0 {} -> {}", self.inflow_a0_list[-1], inflow_a0
+            )
             self.inflow_a0_list[-1] = inflow_a0
 
     def tune(self, pres_brach):
