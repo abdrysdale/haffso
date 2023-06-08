@@ -186,6 +186,7 @@ class Load_Inputs:
             f"eta:\t\t{self.eta}\n"
             f"youngs_mod:\t{self.youngs_mod}\n"
             f"pres_sys:\t{self.pres_sys}\n"
+            f"pres_dia:\t{self.pres_dia}\n"
             f"pres_ext:\t{self.pres_ext}\n"
             f"pres_out:\t{self.pres_out}\n"
             f"max_cycle:\t{self.max_cycle}\n"
@@ -230,8 +231,6 @@ class Load_Inputs:
         Returns:
             bool : True if successful. False otherwise.
         """
-
-        logger.debug(f"Reading mesh from {filename}.\n")
 
         # Gets the vessel connection structure
         if filename.split(".")[-1] == "csv":
@@ -288,8 +287,6 @@ class Load_Inputs:
             Daughter2 = Daughter2_str.astype(np.int_)
             Daughter3 = Daughter3_str.astype(np.int_)
 
-        logger.info("Vessel indexes successfully loaded.\n")
-
         # Calculates the element lengths and area
         no_vessel_elems = np.ceil(Length / dx).astype(int)
         vessel_dx = Length / no_vessel_elems
@@ -337,16 +334,7 @@ class Load_Inputs:
         self.elem_area_dict = elem_area_dict
         self.vessel_names = vessel_names
 
-        logger.debug(
-            f"{filename} loaded with the following parameters:\n"
-            f"Daughter1 shape:\n{Daughter1.shape}\n"
-            f"Daughter2 shape:\n{Daughter2.shape}\n"
-            f"Daughter3 shape:\n{Daughter3.shape}\n"
-            f"Length shape:\n{Length.shape}\n"
-            f"Vessel_Indexes shape:\n{Vessel_Indexes.shape}\n"
-            f"elem_lengths_dict shape:\t{len(elem_lengths_dict)}\n"
-            f"elem_area_dict shape:\t{len(elem_area_dict)}\n"
-        )
+        logger.debug(f"{filename} loaded parameters")
 
         return True
 
@@ -366,14 +354,22 @@ class Load_Inputs:
             bool
         """
 
-        logger.debug(f"Reading in inflow parameters from {filename}.\n")
-
         # Reads in inflow data from excel sheet
         if filename:
+            logger.debug(f"Reading in inflow parameters from {filename}.\n")
             data = pd.read_excel(filename, sheet_name=2)
             t = data["Time (s)"].to_numpy()
             inflow = data["Flow rate (ml/s)"].to_numpy()
         else:  # If no filename is provided, loads in a Fourier series inflow from heart model
+            logger.debug(
+                "Generating inflow with the following parameters:\n"
+                f"Delay duration:\t{self.delay_dur}\n"
+                f"Pulse duration:\t{self.pulse_dur}\n"
+                f"Period:\t{period}\n"
+                f"Pulse Fourier coefficients:\t{self.pulse_coef}\n"
+                f"Pulse decline smoothing sigma:\t{self.sigma}\n"
+                f"Notch sharpening:\t{self.notch_sharp}"
+            )
             period = 60 / self.bpm
             num_steps = int(period / self.dt)
             inflow, t = heart.gen_inflow(
@@ -450,12 +446,6 @@ class Load_Inputs:
 
         logger.debug(
             f"Loading a {no_elemements} Windkessel model from {filename} (sheet {sheet})\n"
-            "Headers are:\n"
-            f"R1_header:\t{R1_header}\n"
-            f"R2_header:\t{R2_header}\n"
-            f"R3_header:\t{R3_header}\n"
-            f"C1_header:\t{C1_header}\n"
-            f"C2_header:\t{C2_header}\n"
         )
 
         # Checks the model type
