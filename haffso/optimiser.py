@@ -169,21 +169,21 @@ class PresTunerWK3:
         # Checks all values are positive and handles if not
         if self.scale_R_list[-1] <= 0:
             scale_R = np.exp(scale_R)
-            logger.debug("Changing scale_R {} -> {}", scale_R_list[-1], scale_R)
+            logger.debug("Changing scale_R {} -> {}", self.scale_R_list[-1], scale_R)
             self.scale_R_list[-1] = scale_R
         if self.scale_C_list[-1] <= 0:
             scale_C = np.exp(scale_C)
-            logger.debug("Changing scale_C {} -> {}", scale_C_list[-1], scale_C)
+            logger.debug("Changing scale_C {} -> {}", self.scale_C_list[-1], scale_C)
             self.scale_C_list[-1] = scale_C
         if self.youngs_mod_list[-1] <= 0:
             youngs_mod = np.abs(self.youngs_mod_list[-2]) * 0.9
             logger.debug(
-                "Changing youngs_mod {} -> {}", youngs_mod_list[-1], youngs_mod
+                "Changing youngs_mod {} -> {}", self.youngs_mod_list[-1], youngs_mod
             )
             self.youngs_mod_list[-1] = youngs_mod
         if self.inflow_a0_list[-1] <= 0:
             inflow_a0 = np.abs(self.inflow_a0_list[-2]) * 0.9
-            logger.debug("Changing inflow_a0 {} -> {}", inflow_a0_list[-1], inflow_a0)
+            logger.debug("Changing inflow_a0 {} -> {}", self.inflow_a0_list[-1], inflow_a0)
             self.inflow_a0_list[-1] = inflow_a0
 
     def tune(self, pres_brach):
