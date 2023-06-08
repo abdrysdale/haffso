@@ -1,7 +1,80 @@
-556a8aa (HEAD -> fix/#85-node-reduction-layer-fix) Added a check in the wrapper (assumes constant vessel size)
+b101d83 (HEAD -> main) Stricker output checking
+1113f1b Removed inflow scaling
+2ab4303 Added comments
+2d87af9 Catches Value and Index errors
+b5babcc Fixed scaling bug
+918de14 Added checks to see if values are all positive
+bcfb504 Added a reset option to handle vpd failures
+9325b9c Better handling of VPD generation
+26ae3c0 Robusting pruning of zero vals
+9bf97e0 Improved tests for pruning
+50a5fd8 Updated Young's modulus results
+77c83b0 Added title for analysis
+95795c6 Reduced inflow scaling by half
+0b4e899 Added relationship for systolic and diastolic pres
+be97838 Added option to prune based on population value
+fe52de3 Calc scaling relationship for sys to dia pres
+bc09e61 Added predictors for high bp
+1c97516 Added a fn to check if val is from a population
+279455f Fixed vpd2sql generation
+d4ee97a Added notes on pulse pressure
+fcd52b9 Fixed vessel info table error
+f3d7a99 Changed default parameters
+51b74f6 Actually removed the failed directory
+b54f57f Ignores windkessel models for checking
+b0aa9c4 Minor linting
+9eae2cd Tests ignore GPU for now
+c0e37d9 Adjusted tests for optimiser
+bc870b2 Updated default optimiser tolerance
+c577fc3 Optimises A0 coefficient first before R and C
+f0f164e Seeded virtual patient database creation
+eaa5e86 Added debug info and adjusted default inflow scale
+86d0810 Scales based on young's modulus and inflow pulse
+62a4573 Changed the default young's modulus
+0a648b8 Tuner includes young's modulus
+e42bc5e Improved optimiser
+8b04e7b Add pulse pressure analysis
+6eb697c Switched to secant optimisation
+cc681a4 Added quasi-network method
+6f623ab Formatted optimiser
+005ffbe Added optimiser functions into VPD
+6a99061 Linting
+4e1e7c0 Added default parameters
+2e08c80 Updated training scripts
+18d1e41 Added next steps training plan
+a776a45 Updated analysis scripts
+7c72267 Rebuilt ADAN56 VPD with more physiologically realistic results
+0ca6920 Merge branch 'fix/#90-metric-prediction' into 'main'
+667bd3f (origin/fix/#90-metric-prediction) Correctly formats indexes to long format
+933e71a Fixed graph metric prediction
+08ef823 Merge branch 'enhance/#89-adan56-vpd-realistic' into 'main'
+61d987b (origin/enhance/#89-adan56-vpd-realistic) Added more realistic ADAN56 VPD global distribution files
+28580d8 Added script to calculate global average blood pressures
+902352f Merge branch 'analysis/#88-pres-mean-index' into 'main'
+4db85d7 (origin/analysis/#88-pres-mean-index) Updated analysis
+5136320 Merge branch 'main' of gitlab.com:abdrysdale/haffso into main
+6211869 Updated training scripts and tests
+b48e809 Added analysis for pressure mean index
+ac1b32e Fixed bug
+e526480 Added a mean pressure index dataset and function
+9761b36 Merge branch 'analysis/#87-high-RIandPresI' into 'main'
+3b94442 (origin/analysis/#87-high-RIandPresI) Switched search method to just forward and backward
+51ca711 Updated notebooks
+464dec1 Added some analysis on high PI prediction
+41e306f Updated analysis scripts
+948849c Merge branch 'main' of gitlab.com:abdrysdale/haffso into main
+0b58f5f Updated RUN script to new apptainer variables
+58b55f8 Merge branch 'fix/#85-node-reduction-layer-fix' into 'main'
+530c390 (origin/fix/#85-node-reduction-layer-fix) Updated Wrapper handling
+1dc55c4 Merge branch 'hotfix/#86-ragged-arrays' into fix/#85-node-reduction-layer-fix Added hotfix for ragged-array depreciation
+0e2ab28 (origin/hotfix/#86-ragged-arrays) Fixed ragged-array assignment in upwind and downwind calculation
+8aa0229 Fixed ragged array assignment in logger message
+7637582 Updated analysis scripts
+556a8aa Added a check in the wrapper (assumes constant vessel size)
+4d03494 Added sbatch scripts
 c20ead6 Pruned the ADAN56 dataset
 d25fc78 Updated analysis scripts
-7c7a664 (origin/main) Changed y-axis label in RI analysis notebook
+7c7a664 Changed y-axis label in RI analysis notebook
 c444b15 Minor updates to PI R analysis script
 47fcb22 Migrated to latest poetry version - no longer use cuda tools in nix
 b55b0a6 Lab launches in singularity and build process updated
