@@ -365,7 +365,7 @@ class Load_Inputs:
                 "Generating inflow with the following parameters:\n"
                 f"Delay duration:\t{self.delay_dur}\n"
                 f"Pulse duration:\t{self.pulse_dur}\n"
-                f"Period:\t{period}\n"
+                f"BPM:\t{self.bpm}\n"
                 f"Pulse Fourier coefficients:\t{self.pulse_coef}\n"
                 f"Pulse decline smoothing sigma:\t{self.sigma}\n"
                 f"Notch sharpening:\t{self.notch_sharp}"

@@ -335,12 +335,12 @@ class PresTunerWK3:
             "E: {}\n"
             "A0: {}\n"
             "Mode: {}",
-            pres_min,
+            self.pres_min_list[-1],
             self.pres_dia,
-            pres_max,
+            self.pres_max_list[-1],
             self.pres_sys,
-            scale_R,
-            scale_C,
+            self.scale_R_list[-1],
+            self.scale_C_list[-1],
             self.youngs_mod_list[-1],
             self.inflow_a0_list[-1],
             self.mode,
