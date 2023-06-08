@@ -163,6 +163,29 @@ class PresTunerWK3:
         self.iter = 0
         self.mode = 0
 
+    def _check_output(self):
+        """Alters the values to ensure all are above 0"""
+
+        # Checks all values are positive and handles if not
+        if self.scale_R_list[-1] <= 0:
+            scale_R = np.exp(scale_R)
+            logger.debug("Changing scale_R {} -> {}", scale_R_list[-1], scale_R)
+            self.scale_R_list[-1] = scale_R
+        if self.scale_C_list[-1] <= 0:
+            scale_C = np.exp(scale_C)
+            logger.debug("Changing scale_C {} -> {}", scale_C_list[-1], scale_C)
+            self.scale_C_list[-1] = scale_C
+        if self.youngs_mod_list[-1] <= 0:
+            youngs_mod = np.abs(self.youngs_mod_list[-2]) * 0.9
+            logger.debug(
+                "Changing youngs_mod {} -> {}", youngs_mod_list[-1], youngs_mod
+            )
+            self.youngs_mod_list[-1] = youngs_mod
+        if self.inflow_a0_list[-1] <= 0:
+            inflow_a0 = np.abs(self.inflow_a0_list[-2]) * 0.9
+            logger.debug("Changing inflow_a0 {} -> {}", inflow_a0_list[-1], inflow_a0)
+            self.inflow_a0_list[-1] = inflow_a0
+
     def tune(self, pres_brach):
         """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
 
@@ -289,18 +312,11 @@ class PresTunerWK3:
             self.iter = 0
             return self.eval()
 
-        # Checks all values are positive and handles if not
-        if scale_R < 0:
-            scale_R = np.exp(scale_R)
-        if scale_C < 0:
-            scale_C = np.exp(scale_C)
-        if self.youngs_mod_list[-1] < 0:
-            self.youngs_mod_list[-1] = np.abs(self.youngs_mod_list[-2]) * 0.9
-        if self.inflow_a0_list[-1] < 0:
-            self.inflow_a0_list[-1] = np.abs(self.inflow_a0_list[-2]) * 0.9
-
         self.scale_R_list.append(scale_R)
         self.scale_C_list.append(scale_C)
+
+        # Checks and corrects all outputs to be above zero
+        self._check_output()
 
         self.iter += 1
 
@@ -326,6 +342,7 @@ class PresTunerWK3:
         return self.eval()
 
     def eval(self):
+        self._check_output()
         new_wk_R = np.copy(self.wk_R)
         new_wk_C = np.copy(self.wk_C)
         new_wk_R[self.wk_R > 0] = self.scale_R_list[-1] * self.wk_R[self.wk_R > 0]
