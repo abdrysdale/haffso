@@ -509,7 +509,8 @@ def solve_patient(
                 max_scale=10,
             )
         elif count > 1:
-            wk_R, wk_C, youngs_mod, a0 = tuner.tune(P[22, :])
+            brachial_idx = int(global_elems[9, 0] / 2 + global_elems[9, 1])
+            wk_R, wk_C, youngs_mod, a0 = tuner.tune(P[brachial_idx, :])
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
             optimiser.update_toml_file(
                 model_params_path, youngs_mod, header="youngs_mod"
