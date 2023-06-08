@@ -13,7 +13,6 @@ import scipy.ndimage
 import matplotlib
 import matplotlib.pyplot as plt
 import skimage.filters
-from loguru import logger
 import h5py
 
 # Local imports
