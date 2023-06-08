@@ -1,4 +1,15 @@
-b101d83 (HEAD -> main) Stricker output checking
+3a8bddd (HEAD -> main) Fixed logs
+928a396 Removed unnessary import
+627ab13 Previously was not using brachial index
+a4cd09a Ensures current state is always logged
+d41187f Streamlined Vascular_Mesh logs
+48eeda7 More informative logs (less hosepipe)
+74038fd Lint
+1acb2c7 Updated changelog
+bfd4cf1 Merge branch 'main' of gitlab.com:abdrysdale/haffso Merged from HPC
+b101d83 Stricker output checking
+1768676 Added logger to reset function
+a92c89c Fixed scale handling
 1113f1b Removed inflow scaling
 2ab4303 Added comments
 2d87af9 Catches Value and Index errors
