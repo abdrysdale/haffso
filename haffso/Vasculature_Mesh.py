@@ -127,15 +127,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         inlet_pres = self.inlet_pres
         outlet_pres = self.outlet_pres
 
-        logger.debug(
-            "temporal_mesh() called with arguments:\n"
-            f"dt:\t\t({type(dt)})\t{dt}\n"
-            f"t:\t\t({type(t)})\tshape: {np.shape(t)}\n"
-            f"inflow:\t({type(inflow)})\tshape: {np.shape(inflow)}\n"
-            f"inlet_pres:\t({type(inlet_pres)})\tshape: {np.shape(inlet_pres)}\n"
-            f"outlet_pres:\t({type(outlet_pres)})\tshape: {np.shape(outlet_pres)}\n"
-        )
-
         f_inflow = interpolate.PchipInterpolator(t, inflow)
         f_inlet_pres = interpolate.PchipInterpolator(t, inlet_pres)
         f_lv_press = interpolate.PchipInterpolator(t, outlet_pres)
@@ -154,15 +145,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.inlet_pres = inlet_pres_interpolated
         self.outlet_pres = outlet_pres_interpolated
 
-        logger.debug(
-            "temporal_mesh() finished, returning:\n"
-            f"dt:\t\t\t({type(dt)})\t\t{dt}\n"
-            f"t:\t\t\t({type(t_new)})\tshape: {np.shape(t_new)}\n"
-            f"k:\t\t\t({type(k)})\t\tshape: {np.shape(k)}\n"
-            f"inflow:\t({type(inflow_interpolated)})\tshape: {np.shape(inflow_interpolated)}\n"
-            f"inlet_pres:\t({type(inlet_pres_interpolated)})\tshape: {np.shape(inlet_pres_interpolated)}\n"
-            f"outlet_pres:\t({type(outlet_pres_interpolated)})\tshape: {np.shape(outlet_pres_interpolated)}\n"
-        )
+        logger.info("Got temporal mesh!")
 
         return True
 
@@ -198,14 +181,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         L = self.elem_lengths_dict
         dx = self.dx
         vessel_ttl_length = self.Length
-
-        logger.debug(
-            "spatial_mesh called with arguments:\n"
-            f"a ({type(a)}), size:\t {len(a)}\n"
-            f"L ({type(L)}), size:\t {len(L)}\n"
-            f"dx:\t {dx}\n"
-            f"vessel_ttl_length:\t {vessel_ttl_length}\n"
-        )
 
         # Gets the total number of elements in each vessel
         # If the number of elements is odd, add 1 to make even
@@ -250,14 +225,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.A0 = area_all
         self.no_v_elem = v
 
-        logger.debug(
-            "spatial_mesh() finished, returning arguments:\n"
-            f"x_uniform \t({type(x_uniform)}), \tsize: {np.shape(x_uniform)}\n"
-            f"position \t({type(position)}), \t\tsize: {[np.shape(p) for p in position]}\n"
-            f"area \t\t({type(area)}), \t\tsize: {[np.shape(a) for a in area]}\n"
-            f"area_all \t({type(area_all)}), \t\tsize: {np.shape(area_all)}\n"
-            f"v \t\t({type(v)}), \tsize: {np.shape(v)}\n"
-        )
+        logger.info("Got spacial mesh!")
         return True
 
     # Creates a nodal mesh
@@ -280,15 +248,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Daughter2 = self.Daughter2
         Daughter3 = self.Daughter3
 
-        logger.debug(
-            "nodal_mesh() called with arguments:\n"
-            f"Vessel\t({type(Vessel)})\t{Vessel}\n"
-            f"no_v_elem\t({type(no_v_elem)})\t{no_v_elem}\n"
-            f"L\t({type(L)})\t{L}\n"
-            f"Daughter1\t({type(Daughter1)})\t{Daughter1}\n"
-            f"Daughter2\t({type(Daughter2)})\t{Daughter2}\n"
-            f"Daughter3\t({type(Daughter3)})\t{Daughter3}\n"
-        )
         no_vessels = np.size(Vessel)
         no_ttl_elem = int(np.sum(no_v_elem))
         no_pres_node = int(no_ttl_elem + no_vessels)
@@ -402,20 +361,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.inode = inode
         self.Qvec = Qvec
 
-        logger.debug(
-            "nodal_mesh() finished, returning:\n"
-            f"no_pres_node:\t({type(no_pres_node)})\t\tvalue {no_pres_node}\n"
-            f"no_flow_node:\t({type(no_flow_node)})\t\tvalue {no_flow_node}\n"
-            f"no_ttl_elem:\t({type(no_ttl_elem)})\tvalue {no_ttl_elem}\n"
-            f"La:\t({type(La)})\tshape {np.shape(La)}\n"
-            f"global_nodes:\t({type(global_nodes)})\tshape {np.shape(global_nodes)}\n"
-            f"global_elems:\t({type(global_elems)})\tshape {np.shape(global_elems)}\n"
-            f"Pvec:\t({type(Pvec)})\tshape {np.shape(Pvec)}\n"
-            f"upw:\t({type(upw)})\tshape {np.shape(upw)}\n"
-            f"dnw:\t({type(dnw)})\tshape {np.shape(dnw)}\n"
-            f"inode:\t({type(inode)})\tshape {np.shape(inode)}\n"
-            f"Qvec:\t({type(Qvec)})\tshape {np.shape(Qvec)}\n"
-        )
+        logger.info("Got nodal mesh!")
 
         return True
 
@@ -431,14 +377,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Daughter2 = self.Daughter2
         Daughter3 = self.Daughter3
         vessel_indexes = self.Vessel_Indexes
-
-        logger.debug(
-            "N_Lagrange called with arguments:\n"
-            f"Daughter1:\t\t{Daughter1}\n"
-            f"Daughter2:\t\t{Daughter2}\n"
-            f"Daughter3:\t\t{Daughter3}\n"
-            f"vessel_indexes:\t\t{vessel_indexes}\n"
-        )
 
         # Gets an array containing only the parent vessels
         d = np.array([Daughter1.squeeze(), Daughter2.squeeze(), Daughter3.squeeze()]).T
@@ -468,13 +406,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.no_junct = no_junct
 
         # Logs
-        logger.debug(
-            "N_Lagrange finished, updating variables:\n"
-            f"Parents:\t{Par}\n"
-            f"Daughters:\t{Dau}\n"
-            f"no_lagrange_mult:\t{no_lagrange_mult}\n"
-            f"no_junct:\t{no_junct}\n"
-        )
+        logger.info("Got number of lagrange multipliers!")
 
         return True
 
@@ -497,15 +429,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         A0 = self.A0
         rho = self.rho
 
-        logger.debug(
-            "Init_Wavespeed called with arguments:\n"
-            f"A0:\t{A0}\n"
-            f"rho:\t{rho}\n"
-            f"k1:\t{k1}\n"
-            f"k2:\t{k2}\n"
-            f"k3:\t{k3}\n"
-        )
-
         r0 = np.sqrt(np.divide(A0, np.pi))
         # c0sq = 2/(3*rho) * (k1 * exp(k2*r0) * 1e6 + k3 * 1e4)
         c0sq = np.multiply(
@@ -522,11 +445,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.c0sq = c0sq
         self.Z0 = Z0
 
-        logger.info(
-            "Init_wavespeed successful. Updated parameters:\n"
-            f"c0sq:\t {c0sq.shape}\n"
-            f"Z0:\t {Z0.shape}\n"
-        )
+        logger.info("Got initial wavespeed!")
 
         return True
 
@@ -618,16 +537,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Pvec = self.Pvec
         Terminal = self.Terminal
         wk_elem = self.wk_model
-
-        logger.debug(
-            "Windkessel_Position called with arguments:\n"
-            f"Vessel:\t{Vessel}\n"
-            f"global_nodes:\t{global_nodes}\n"
-            f"global_elems:\t{global_elems}\n"
-            f"VB:\t{VB}\n"
-            f"Pvec:\t{type(Pvec), Pvec.shape}\n"
-            f"Terminal:\t{Terminal}\n"
-        )
 
         # Gets the indexes of the vessels that are attached and not attached to a Windkessel model
         VB_attached = Terminal == 1
@@ -730,24 +639,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.ilg = ilg
         self.IP = IP
 
-        logger.info(
-            "Windkessel Position successfully called. Returning...\n"
-            f"WKvec:\t{WKvec.shape}\n"
-            f"boundary_condition_cor1:\t{boundary_condition_cor1.shape}\n"
-            f"boundary_condition_cor2:\t{boundary_condition_cor2.shape}\n"
-            f"boundary_condition_cor3:\t{boundary_condition_cor3.shape}\n"
-            f"Iwk:\t{len(Iwk)}\n"
-            f"Jwk:\t{len(Jwk)}\n"
-            f"Hwk:\t{len(Hwk)}\n"
-            f"ila:\t{len(ila)}\n"
-            f"ilb:\t{len(ilb)}\n"
-            f"ilc:\t{len(ilc)}\n"
-            f"ild:\t{len(ild)}\n"
-            f"ile:\t{len(ile)}\n"
-            f"ilf:\t{len(ilf)}\n"
-            f"ilg:\t{len(ilg)}\n"
-            f"IP:\t{IP.shape}\n"
-        )
+        logger.info("Got Windkessel model positions!")
         return True
 
     def allelem(self):
@@ -773,18 +665,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Pvec = self.Pvec
         upw = self.upw
         dnw = self.dnw
-
-        logger.debug(
-            "allelem called with variable values (shapes) :\n"
-            f"A0:\t\t{A0.shape}\n"
-            f"no_ttl_elem:\t{no_ttl_elem}\n"
-            f"L:\t\t{L.shape}\n"
-            f"inode:\t\t{inode.shape}\n"
-            f"Qvec:\t\t{Qvec.shape}\n"
-            f"Pvec:\t\t{Pvec.shape}\n"
-            f"upw:\t\t{upw.shape}\n"
-            f"dnw:\t\t{dnw.shape}\n"
-        )
 
         no_ttl_elem = int(no_ttl_elem)
 
@@ -852,26 +732,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         ile = self.ile
         ilf = self.ilf
         ilg = self.ilg
-
-        logger.debug(
-            "Function vectorise_wk called with arguments:\n"
-            f"A0:\t{A0.shape}\n"
-            f"no_ttl_elem:\t{no_ttl_elem}\n"
-            f"nvec:\t{nvec.shape}\n"
-            f"k:\t{k}\n"
-            f"R1:\t{R1.shape}\n"
-            f"R2:\t{R2.shape}\n"
-            f"R3:\t{R3.shape}\n"
-            f"C1:\t{C1.shape}\n"
-            f"C2:\t{C2.shape}\n"
-            f"ila:\t{len(ila)}\n"
-            f"ilb:\t{len(ilb)}\n"
-            f"ilc:\t{len(ilc)}\n"
-            f"ild:\t{len(ild)}\n"
-            f"ile:\t{len(ile)}\n"
-            f"ilf:\t{len(ilf)}\n"
-            f"ilg:\t{len(ilg)}\n"
-        )
 
         # Calculates beta and R0
         R0 = np.sqrt(A0 / np.pi)
@@ -954,13 +814,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.H = H
         self.Kwk = Kwk
 
-        logger.info(
-            "Function vectorise_wk successfully run, updating:\n"
-            f"I:\t{I.shape}\n"
-            f"J:\t{J.shape}\n"
-            f"H:\t{H.shape}\n"
-            f"Kwk:\t{Kwk.shape}\n"
-        )
+        logger.info("Vectorised Windkessels!")
 
         return True
 
@@ -984,18 +838,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         global_elems = self.global_elems
         nojunct = self.no_junct
         nolag = self.no_lagrange_mult
-
-        logger.debug(
-            "Lagrange multipliers called with arguments:\n"
-            f"Pvec:\t{Pvec.shape}\n"
-            f"Dau:\t{Dau.shape}\n"
-            f"Par:\t{Par.shape}\n"
-            f"maxPvec:\t{maxPvec}\n"
-            f"global_nodes:\t{global_nodes.shape}\n"
-            f"global_elems:\t{global_elems.shape}\n"
-            f"nojunct:\t{nojunct}\n"
-            f"nolag:\t{nolag}\n"
-        )
 
         # Ensures that the daughter and parent areas don't contain empty entries.
         d = Dau[:, 0] > 0
@@ -1108,15 +950,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.fLMvecq = FLMvecq
         self.fLMvecp = FLMvecp
 
-        logger.info(
-            "Lagrange multipliers finished, returning:\n"
-            f"KLM:\t{KLM.shape}\n"
-            f"ILM:\t{ILM.shape}\n"
-            f"JLM:\t{JLM.shape}\n"
-            f"HLM:\t{HLM.shape}\n"
-            f"FLMvecq:\t{FLMvecq.shape}\n"
-            f"FLMvecp:\t{FLMvecp.shape}\n"
-        )
+        logger.info("Calculated Lagrange multiplier values!")
         return True
 
     # Sets up the boundary conditions
@@ -1148,21 +982,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         wk_elem = self.wk_model
         no_lagrange_mult = self.no_lagrange_mult
         IP = self.IP
-
-        logger.debug(
-            "Setting up boundary conditions:\n"
-            f"bc_cor1:\t{bc_cor1.shape}\n"
-            f"bc_cor2:\t{bc_cor2.shape}\n"
-            f"bc_cor3:\t{bc_cor3.shape}\n"
-            f"R1:\t{R1.shape}\n"
-            f"R2:\t{R2.shape}\n"
-            f"R3:\t{R3.shape}\n"
-            f"C1:\t{C1.shape}\n"
-            f"C2:\t{C2.shape}\n"
-            f"WKvec:\t{WKvec.shape}\n"
-            f"no_lagrange_mult:\t{no_lagrange_mult.shape}\n"
-            f"IP:\t{IP.shape}\n"
-        )
 
         if wk_elem == 5:
             bcw = np.sort(
@@ -1209,14 +1028,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.f = f
         self.K = K
 
-        logger.info(
-            "boundary_conditions finished, updating...:\n"
-            f"bcw:\t{bcw.shape}\n"
-            f"pn:\t{pn.shape}\n"
-            f"pp:\t{pp.shape}\n"
-            f"f:\t{f.shape}\n"
-            f"K:\t{K.shape}\n"
-        )
+        logger.info("Set up boundary conditions!")
         return True
 
     # Initialises the system
@@ -1255,34 +1067,6 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         Hwk = self.Hwk
         Kwk = self.Kwk
         global_nodes = self.global_nodes
-
-        logger.debug(
-            "Initialising with arguments:\n"
-            f"ILM:\t{ILM.shape}\n"
-            f"JLM:\t{JLM.shape}\n"
-            f"KLM:\t{KLM.shape}\n"
-            f"HLM:\t{HLM.shape}\n"
-            f"IP:\t{IP.shape}\n"
-            f"p0arterys:\t{p0arterys}\n"
-            f"p0veins:\t{p0veins}\n"
-            f"bc_cor1:\t{bc_cor1.shape}\n"
-            f"bc_cor2:\t{bc_cor2.shape}\n"
-            f"bc_cor3:\t{bc_cor3.shape}\n"
-            f"pp:\t{pp.shape}\n"
-            f"Qvec:\t{Qvec.shape}\n"
-            f"WKvec:\t{WKvec.shape}\n"
-            f"A0:\t{A0.shape}\n"
-            f"beta:\t{beta.shape}\n"
-            f"nvec:\t{nvec.shape}\n"
-            f"I:\t{I.shape}\n"
-            f"J:\t{J.shape}\n"
-            f"H:\t{H.shape}\n"
-            f"Iwk:\t{Iwk.shape}\n"
-            f"Jwk:\t{Jwk.shape}\n"
-            f"Hwk:\t{Hwk.shape}\n"
-            f"Kwk:\t{Kwk.shape}\n"
-            f"global_nodes:\t{global_nodes.shape}\n"
-        )
 
         # Assigns pressure boundary conditions
         artc = np.arange(int(global_nodes[0, 0] - 1), int(global_nodes[-1, -1]))
@@ -1364,6 +1148,8 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
         self.all_H = all_H
         self.global_nodes = global_nodes
 
+        logger.info("Initialised initial state!")
+
     # Sets up the mesh
     def setup(self):
         """Sets up the network for the solver
@@ -1407,5 +1193,7 @@ class Vasculature_Mesh(Load_Inputs.Load_Inputs):
 
         # Initialisation
         self.initialise()
+
+        logger.info("Vascular mesh all set up. Stay on target!")
 
         return True
