@@ -322,6 +322,11 @@ class PresTunerWK3:
 
         self.iter += 1
 
+        return self.eval()
+
+    def eval(self):
+        self._check_output()
+
         logger.info(
             "Min Pressure: {} (target: {})\n"
             "Max Pressure: {} (target: {})\n"
@@ -341,10 +346,6 @@ class PresTunerWK3:
             self.mode,
         )
 
-        return self.eval()
-
-    def eval(self):
-        self._check_output()
         new_wk_R = np.copy(self.wk_R)
         new_wk_C = np.copy(self.wk_C)
         new_wk_R[self.wk_R > 0] = self.scale_R_list[-1] * self.wk_R[self.wk_R > 0]
