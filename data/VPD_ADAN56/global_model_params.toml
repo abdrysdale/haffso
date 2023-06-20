@@ -46,7 +46,10 @@ d = -0.1114
 
 # Heart rate (BPM)
 # https://doi.org/10.1038/s41746-019-0134-9
-bpm = [79.1, 14.5]
+# Night time value taken (75.8 ± 22.4)
+# As night time HR is a better predictor of resting heart rate
+# According to: https://doi.org/10.1503/cmaj.150535
+bpm = [75.8, 22.4]
 
 # Scales the vessel lengths
 # https://doi.org/10.1371/journal.pone.0018962
