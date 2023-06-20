@@ -132,7 +132,7 @@ class AortaInflow:
         fit = {
             "delay": delay_dur,
             "pulse": [pulse_dur, pulse_coef],
-            "length": self.fit_dist["length"][0, pulse_coef_idx],
+            "length": int(self.fit_dist["length"][0, pulse_coef_idx]),
         }
 
         return fit
@@ -326,7 +326,7 @@ def heart_signal_from_fit(fit_dict, t, sigma=0, notch_sharp=None, tol=1e-2):
     return signal
 
 
-def gen_inflow(delay_dur, pulse_dur, pulse_coefs, period=1, num=100, **kwargs):
+def gen_inflow(delay_dur, pulse_dur, pulse_coefs, length, period=1, num=100, **kwargs):
     """One shot function to generate heart inflow from fit coefficients
 
     For heavy use, it is recommend to create an AortaInflow object and
@@ -337,6 +337,7 @@ def gen_inflow(delay_dur, pulse_dur, pulse_coefs, period=1, num=100, **kwargs):
         delay dur (float) : Delay before start of pulse.
         pulse_dur (float) : Duration of pulse.
         pulse_coefs (ndarray) : Values for fitted pulse Fourier coefficients.
+        length (int) : Length of Fourier Series vector.
         period (float, optional) : Duration of the period (s). Defaults to 1.
         num (int, optional) : Number of time steps. Defaults to 100.
         **sigma (float, optional) : Standard deviation for Gaussian kernel applied to pulse
@@ -356,6 +357,7 @@ def gen_inflow(delay_dur, pulse_dur, pulse_coefs, period=1, num=100, **kwargs):
     fit = {
         "delay": delay_dur,
         "pulse": [pulse_dur, pulse_coefs],
+        "length": length,
     }
     (
         inflow,

@@ -126,6 +126,8 @@ def generate_heart_fit(heart_fit, **kwargs):
             Defaults to "pulse_dur".
         **coef_field (str, optional) : Name of output pulse coefficient field.
             Defaults to "pulse_coef".
+        **length_field (str, optional) : Name of output fourier vector length field.
+            Defaults to "length".
         **sigma_field (str, optional) : Name of output sigma field.
             Defaults to "sigma".
         **notch_sharp_field (str, optional) : Name of output notch sharpening field.
@@ -140,6 +142,7 @@ def generate_heart_fit(heart_fit, **kwargs):
     delay_field = kwargs.get("delay_field", "delay_dur")
     pulse_field = kwargs.get("pulse_field", "pulse_dur")
     coef_field = kwargs.get("coef_field", "pulse_coef")
+    length_field = kwargs.get("length_field", "length")
     sigma_field = kwargs.get("sigma_field", "sigma")
     notch_sharp_field = kwargs.get("notch_sharp_field", "notch_sharp")
 
@@ -151,6 +154,7 @@ def generate_heart_fit(heart_fit, **kwargs):
         delay_field: fit["delay"],
         pulse_field: fit["pulse"][0],
         coef_field: [float(c) for c in fit["pulse"][1]],
+        length_field: fit["length"],
         sigma_field: float(aorta_inflow.sigma.item()),
         notch_sharp_field: float(aorta_inflow.notch_sharp.item()),
     }
@@ -502,7 +506,6 @@ def solve_patient(
                 vasc_mesh.R2,
                 vasc_mesh.C1,
                 vasc_mesh.youngs_mod,
-                vasc_mesh.pulse_coef[0],
                 max_iter=opt_max,
                 tol=opt_tol,
                 min_scale=0.1,
@@ -557,7 +560,7 @@ def solve_patient(
         "sys / dia (actual): {} / {}\n"
         "R scale: {}\n"
         "C scale: {}\n"
-        "Young's Modulus: {}\n"
+        "Young's Modulus: {}\n",
         tuner.pres_sys * b2m,
         tuner.pres_dia * b2m,
         tuner.pres_max_list[-1] * b2m,

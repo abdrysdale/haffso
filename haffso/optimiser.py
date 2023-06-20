@@ -336,7 +336,7 @@ class PresTunerWK3:
             "Error occured, optimiser is being reset\n"
             "scale_R: {} -> {}\n"
             "scale_C: {} -> {}\n"
-            "youngs_mod: {} -> {}\n"
+            "youngs_mod: {} -> {}\n",
             self.scale_R_list[-2],
             self.scale_R_list[-1],
             self.scale_C_list[-2],

@@ -156,6 +156,7 @@ class Load_Inputs:
         self.delay_dur = data["delay_dur"]
         self.pulse_dur = data["pulse_dur"]
         self.pulse_coef = data["pulse_coef"]
+        self.fourier_length = data["length"]
         self.sigma = data["sigma"]
         self.notch_sharp = data["notch_sharp"]
         self.bpm = data["bpm"]
@@ -365,6 +366,7 @@ class Load_Inputs:
                 "Generating inflow with the following parameters:\n"
                 f"Delay duration:\t{self.delay_dur}\n"
                 f"Pulse duration:\t{self.pulse_dur}\n"
+                f"Fourier Series Length:\t{self.fourier_length}\n"
                 f"BPM:\t{self.bpm}\n"
                 f"Pulse Fourier coefficients:\t{self.pulse_coef}\n"
                 f"Pulse decline smoothing sigma:\t{self.sigma}\n"
@@ -376,6 +378,7 @@ class Load_Inputs:
                 self.delay_dur,
                 self.pulse_dur,
                 self.pulse_coef,
+                self.fourier_length,
                 period=period,
                 num=1000,
                 sigma=self.sigma,
