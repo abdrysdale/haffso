@@ -154,7 +154,7 @@ def test_generate_vpd():
         no_patients=2,
         VPD_dir="tests/VPD_test/",
         patient_dirs=False,
-        opt_max=3,
+        opt_max=5,
         opt_tol=1e6,
     )
 

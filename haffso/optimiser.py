@@ -209,7 +209,10 @@ class PresTunerWK3:
         # Unless pressures are within tolerance, ignores first run to gather data
         if self.iter <= 1:
             # Initial estimate for R and C scales
-            scale_R, scale_C = (self.scale_R_list[-1], self.scale_C_list[-1])
+            if pres_min < self.pres_dia:
+                scale_R, scale_C = (1.1 * self.scale_R_list[-1], self.scale_C_list[-1])
+            else:
+                scale_R, scale_C = (0.9 * self.scale_R_list[-1], self.scale_C_list[-1])
 
         elif self.iter < self.max_iter - 1:
             # Sets mode to adjust either R or C
@@ -233,6 +236,7 @@ class PresTunerWK3:
                         self.pres_dia, self.pres_min_list, self.scale_R_list
                     )
                 scale_C = self.scale_C_list[-1]
+            # Adjusts C
             elif self.mode == 1:
                 if self.scale_C_list[-1] == self.scale_C_list[-2]:
                     # Set an initial guess for compliance if R has previously been scaled.
