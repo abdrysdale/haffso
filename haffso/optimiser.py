@@ -122,7 +122,6 @@ class PresTunerWK3:
         wk_R,
         wk_C,
         E,
-        a0,
         max_iter=10,
         tol=1e-2,
         min_scale=0.01,
@@ -136,7 +135,6 @@ class PresTunerWK3:
             wk_R (numpy array) : Windkessel resistance values.
             wk_C (numpy array) : Windkessel compliance values.
             E (float) : Vessel Young's modulus.
-            a0 (float) : Aortic inflow A0 coefficient.
             max_iter (int, optional) : Maximum number of iterations. Defaults to 10.
             tol (float, optional) : Percentage tolerance for early stopping. Defaults to 1e-2.
             min_scale (float, optional) : Minimum scaling value for the Windkessel elements. Defaults to 1e-2.
@@ -151,7 +149,6 @@ class PresTunerWK3:
         self.scale_R_list = [1]  # Initial scales of 1
         self.scale_C_list = [1]
         self.youngs_mod_list = [E]
-        self.inflow_a0_list = [a0]
 
         self.pres_max_list = []
         self.pres_min_list = []
@@ -181,12 +178,6 @@ class PresTunerWK3:
                 "Changing youngs_mod {} -> {}", self.youngs_mod_list[-1], youngs_mod
             )
             self.youngs_mod_list[-1] = youngs_mod
-        if self.inflow_a0_list[-1] <= 0:
-            inflow_a0 = np.abs(self.inflow_a0_list[-2]) * 0.9
-            logger.debug(
-                "Changing inflow_a0 {} -> {}", self.inflow_a0_list[-1], inflow_a0
-            )
-            self.inflow_a0_list[-1] = inflow_a0
 
     def tune(self, pres_brach):
         """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
@@ -217,32 +208,8 @@ class PresTunerWK3:
 
         # Unless pressures are within tolerance, ignores first run to gather data
         if self.iter <= 1:
-            # First scales the inflow before scaling R and C
-            scale = self.pres_sys / pres_max
-            if pres_max * 1.1 < self.pres_sys:
-                scale = 3 if scale > 3 else scale
-                self.inflow_a0_list.append(self.inflow_a0_list[-1] * scale)
-                logger.debug(
-                    "Systolic pressure is {} of target pressure.\n Increasing inflow A0 coefficient: {} -> {}",
-                    pres_max / self.pres_sys,
-                    self.inflow_a0_list[-2],
-                    self.inflow_a0_list[-1],
-                )
-                return self.eval()
-            elif pres_max > self.pres_sys * 1.1:
-                scale = 0.3 if scale < 0.3 else scale
-                self.inflow_a0_list.append(self.inflow_a0_list[-1] * scale)
-                logger.debug(
-                    "Systolic pressure is {} of target pressure.\n Decreasing inflow A0 coefficient: {} -> {}",
-                    pres_max / self.pres_sys,
-                    self.inflow_a0_list[-2],
-                    self.inflow_a0_list[-1],
-                )
-                return self.eval()
-
-            else:
-                # Initial estimate for R and C scales
-                scale_R, scale_C = (self.scale_R_list[-1], self.scale_C_list[-1])
+            # Initial estimate for R and C scales
+            scale_R, scale_C = (self.scale_R_list[-1], self.scale_C_list[-1])
 
         elif self.iter < self.max_iter - 1:
             # Sets mode to adjust either R or C
@@ -310,12 +277,6 @@ class PresTunerWK3:
             )
             self.mode = 1
 
-        if scale_C > self.max_scale or scale_C < self.min_scale:
-            logger.debug("scale_C ({}) requires inflow adjustment.", scale_C)
-            self.max_iter -= self.iter
-            self.iter = 0
-            return self.eval()
-
         self.scale_R_list.append(scale_R)
         self.scale_C_list.append(scale_C)
 
@@ -335,7 +296,6 @@ class PresTunerWK3:
             "R Scale: {}\n"
             "C Scale: {}\n"
             "E: {}\n"
-            "A0: {}\n"
             "Mode: {}",
             self.pres_min_list[-1],
             self.pres_dia,
@@ -344,7 +304,6 @@ class PresTunerWK3:
             self.scale_R_list[-1],
             self.scale_C_list[-1],
             self.youngs_mod_list[-1],
-            self.inflow_a0_list[-1],
             self.mode,
         )
 
@@ -352,7 +311,7 @@ class PresTunerWK3:
         new_wk_C = np.copy(self.wk_C)
         new_wk_R[self.wk_R > 0] = self.scale_R_list[-1] * self.wk_R[self.wk_R > 0]
         new_wk_C[self.wk_C > 0] = self.scale_C_list[-1] * self.wk_C[self.wk_C > 0]
-        return (new_wk_R, new_wk_C, self.youngs_mod_list[-1], self.inflow_a0_list[-1])
+        return (new_wk_R, new_wk_C, self.youngs_mod_list[-1])
 
     def reset(self, mean=1, sd=0.05, seed=None):
         """Resets the optimisation to a random state near the initial state
@@ -373,23 +332,17 @@ class PresTunerWK3:
         self.youngs_mod_list[-1] = self.youngs_mod_list[0] * rng.normal(
             loc=mean, scale=sd
         )
-        self.inflow_a0_list[-1] = self.inflow_a0_list[0] * rng.normal(
-            loc=mean, scale=sd
-        )
         logger.warning(
             "Error occured, optimiser is being reset\n"
             "scale_R: {} -> {}\n"
             "scale_C: {} -> {}\n"
             "youngs_mod: {} -> {}\n"
-            "inflow_a0: {} -> {}",
             self.scale_R_list[-2],
             self.scale_R_list[-1],
             self.scale_C_list[-2],
             self.scale_C_list[-1],
             self.youngs_mod_list[-2],
             self.youngs_mod_list[-1],
-            self.inflow_a0_list[-2],
-            self.inflow_a0_list[-1],
         )
         return self.eval()
 

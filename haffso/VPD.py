@@ -510,16 +510,10 @@ def solve_patient(
             )
         elif count > 1:
             brachial_idx = int(global_elems[9, 0] / 2 + global_elems[9, 1])
-            wk_R, wk_C, youngs_mod, a0 = tuner.tune(P[brachial_idx, :])
+            wk_R, wk_C, youngs_mod = tuner.tune(P[brachial_idx, :])
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
             optimiser.update_toml_file(
                 model_params_path, youngs_mod, header="youngs_mod"
-            )
-            optimiser.update_toml_file(
-                model_params_path,
-                a0,
-                header="pulse_coef",
-                index=0,
             )
 
         # Tries to solve
@@ -554,12 +548,6 @@ def solve_patient(
             optimiser.update_toml_file(
                 model_params_path, youngs_mod, header="youngs_mod"
             )
-            optimiser.update_toml_file(
-                model_params_path,
-                a0,
-                header="pulse_coef",
-                index=0,
-            )
 
         if count == opt_max - 1:
             logger.info("Didn't converge after {} iterations.", opt_max)
@@ -570,7 +558,6 @@ def solve_patient(
         "R scale: {}\n"
         "C scale: {}\n"
         "Young's Modulus: {}\n"
-        "Aortic inflow A0 Fourier Coefficient: {}\n",
         tuner.pres_sys * b2m,
         tuner.pres_dia * b2m,
         tuner.pres_max_list[-1] * b2m,
@@ -578,7 +565,6 @@ def solve_patient(
         tuner.scale_R_list[-1],
         tuner.scale_C_list[-1],
         tuner.youngs_mod_list[-1],
-        tuner.inflow_a0_list[-1],
     )
 
     # Saves the result
