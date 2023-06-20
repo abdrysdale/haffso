@@ -10,6 +10,7 @@ import sys
 import numpy as np
 import pandas as pd
 import scipy.ndimage
+from scipy.interpolate import PchipInterpolator
 import matplotlib
 import matplotlib.pyplot as plt
 import skimage.filters
@@ -59,6 +60,7 @@ class AortaInflow:
         delay_dur_ary = np.zeros((1, len(self.flow_data)))
         pulse_dur_ary = np.zeros((1, len(self.flow_data)))
         pulse_coef_ary = np.zeros((num_coefs, len(self.flow_data)))
+        length_ary = np.zeros((1, len(self.flow_data)))
 
         # Gets the fits
         for i, data in enumerate(self.flow_data):
@@ -68,10 +70,12 @@ class AortaInflow:
             delay_dur_ary[0, i] = fit["delay"]
             pulse_dur_ary[0, i] = fit["pulse"][0]
             pulse_coef_ary[:, i] = fit["pulse"][1]
+            length_ary[0, i] = len(data)
 
         self.fit_dist = {
             "delay": delay_dur_ary,
             "pulse": [pulse_dur_ary, pulse_coef_ary],
+            "length": length_ary,
         }
 
         return self.fit_dist
@@ -128,6 +132,7 @@ class AortaInflow:
         fit = {
             "delay": delay_dur,
             "pulse": [pulse_dur, pulse_coef],
+            "length": self.fit_dist["length"][0, pulse_coef_idx],
         }
 
         return fit
@@ -142,6 +147,7 @@ class AortaInflow:
                 {
                     "delay" : delay_before_start_of_pulse,
                     "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
+                    "length" : length_of_fourier_fit,
                 }
             period (float, optional) : Duration of the period (s). Defaults to 1.
             num (int, optional) : Number of time steps.
@@ -161,10 +167,17 @@ class AortaInflow:
         if notch_sharp is None:
             notch_sharp = self.notch_sharp
 
-        t = np.linspace(0, 1, num=num)  # Duration coefficients defined as a percentage
+        t = np.linspace(
+            0, 1, num=int(fit["length"])
+        )  # Duration coefficients defined as a percentage
         signal = heart_signal_from_fit(fit, t, sigma=sigma, notch_sharp=notch_sharp)
 
-        return signal, t * period  # Returns the signal and the time axis
+        # Rescales to desired length
+        f = PchipInterpolator(t, signal, extrapolate=True)
+        t_output = np.linspace(0, 1, num=num)
+        signal_output = f(t_output)
+
+        return signal_output, t_output * period  # Returns the signal and the time axis
 
     def gen_synthetic_signal(
         self,
@@ -173,6 +186,7 @@ class AortaInflow:
         sigma=None,
         notch_sharp=None,
         return_time=False,
+        inflow_scale=0.9,
         **kwargs,
     ):
         """Generates a synthetic aorta inflow signal
@@ -187,6 +201,9 @@ class AortaInflow:
                 If None, will use the attribute self.notch_sharp.
                 Defaults to None.
             return_time (bool, optional) : If True, returns the time axis. Defaults to False
+            inflow_scale (float, optional) : Scales the inflow by a value.
+                Defaults to 0.9 to account for non-pregnant individuals. For pregnant individuals,
+                set to 1.
             **kwargs passed to self.gen_synthetic_fit()
 
         Returns:
@@ -197,8 +214,11 @@ class AortaInflow:
         fit = self.gen_synthetic_fit(**kwargs)
 
         # Gets a signal from a fit
-        signal, t = self.get_synthetic_signal(
-            fit, period=period, num=num, sigma=sigma, notch_sharp=notch_sharp
+        signal, t = (
+            self.get_synthetic_signal(
+                fit, period=period, num=num, sigma=sigma, notch_sharp=notch_sharp
+            )
+            * inflow_scale
         )
         if return_time:
             return signal, t
@@ -229,7 +249,7 @@ def heart_fit(data, t, num_pulse_coefs=20, tol=1e-2):
     delay_dur = t[delay_end]
 
     # Pulse
-    pulse_end = data.size - np.argmax(np.flip(data) <= -tol)
+    pulse_end = data.size - np.argmax(np.flip(np.abs(data)) >= tol)
     pulse_dur = t[pulse_end] - t[delay_end]
     pulse_coefs = haffso.basis.get_fourier_fit(
         data[delay_end:pulse_end], max_coefs=num_pulse_coefs
@@ -361,6 +381,6 @@ def calc_cardiac_output(inflow, t, hr):
     dt[:-1] = np.diff(t)
     dt[-1] = dt[0]
 
-    flow_per_cycle = (dt * inflow) / 1000  # in L
+    flow_per_cycle = np.sum(dt * inflow) / 1000  # in L
     cardiac_output = flow_per_cycle * hr
     return cardiac_output
