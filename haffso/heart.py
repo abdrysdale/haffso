@@ -342,3 +342,25 @@ def gen_inflow(delay_dur, pulse_dur, pulse_coefs, period=1, num=100, **kwargs):
         t,
     ) = aorta_inflow.get_synthetic_signal(fit, period=period, num=num, **kwargs)
     return (inflow, t)
+
+
+def calc_cardiac_output(inflow, t, hr):
+    """Calculates the cardiac output
+
+    Args:
+        inflow (ndarray) : Inflow in mL/s.
+        t (ndarray) : Cumulative time in seconds.
+        hr (float) : Heart rate in beats per minute.
+
+    Returns:
+        cardiac_ouptut (float) : Cardiac Output in L/min.
+    """
+
+    # Sets up the delta time axis
+    dt = np.zeros(t.shape)
+    dt[:-1] = np.diff(t)
+    dt[-1] = dt[0]
+
+    flow_per_cycle = (dt * inflow) / 1000  # in L
+    cardiac_output = flow_per_cycle * hr
+    return cardiac_output
