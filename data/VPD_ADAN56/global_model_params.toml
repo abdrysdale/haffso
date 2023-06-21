@@ -34,7 +34,7 @@ eta = 22
 # Normal values taken from: https://doi.org/10.1109/TUFFC.2005.1428047 (~ .3 MPa)
 # Study on biological soft tissues: https://doi.org/10.1089/ten.teb.2010.0520 (~ .125 or 2 MPa - depending on measurement method)
 # Study on arterial Young's modulus: https://doi.org/10.1007/s10047-008-0440-5 (50.8 ± 13.8 kPa)
-youngs_mod = [50.8e4, 13.8e4]
+youngs_mod = [125e4, 33.9e4]
 
 # Wall thickness parameters:
 # h(x) = R0 * (a * exp(b * R0) + c * exp(d * R0))
