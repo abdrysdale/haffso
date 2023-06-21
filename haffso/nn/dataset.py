@@ -6,6 +6,7 @@ import os
 import sys
 import logging
 import copy
+import sqlite3
 
 # Module imports
 import numpy as np
@@ -36,6 +37,35 @@ class TensorList(list):
 
     def tolist(self):
         return [tensor.tolist() for tensor in self.tensor_list]
+
+
+class RawDataSQL(torch.utils.data.Dataset):
+    """Class for raw data with an SQLite3 backend"""
+
+    def __init__(self, db_path, tables=None):
+        """Initialises raw dataset with an SQL backend
+
+        Args:
+            db_path (str) : Path to the database file.
+            tables (dict, optional) : Names of the tables.
+                Expects a dictionary with keys: "continuous_solution", "vessel_features", "global_features",
+                "vessel_info" and "pulse_coefficients".
+                If None, then values will have the same name as the above keys.
+                Defaults to None.
+        """
+        if tables is None:
+            tables = dict()
+        tables["continuous_solution"] = tables.get(
+            "continuous_solution", "continuous_solution"
+        )
+        tables["vessel_info"] = tables.get("vessel_info", "vessel_info")
+        tables["vessel_features"] = tables.get("vessel_features", "vessel_features")
+        tables["global_features"] = tables.get("global_features", "global_features")
+        tables["pulse_coefficients"] = tables.get(
+            "pulse_coefficients", "pulse_coefficients"
+        )
+
+        self.con = haffso.sql.connect_to_database(db_file)
 
 
 class RawData(torch.utils.data.Dataset):
