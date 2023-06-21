@@ -138,12 +138,26 @@ def test_generate_virtual_patient():
 
     # Sets up dataframe
     rows = 10
-    cols = 6
-    col_labels = ["c1", "v1_min", "v1_max", "l", "v2_min", "v2_max"]
+    col_labels = [
+        "c1",
+        "Initial radius (cm)",
+        "Initial radius (cm) MAX",
+        "l",
+        "Final radius (cm)",
+        "Final radius (cm) MAX",
+        "Daughter 1",
+        "Daughter 2",
+        "Daughter 3",
+    ]
+    cols = len(col_labels)
     rng = np.random.default_rng(seed=42)
     data = rng.random((rows, cols))
     data[:, 2] = data[:, 1] + 1
     data[:, 5] = data[:, 4] + 2
+
+    # Sets connectivity to null.(as tested elsewhere)
+    data[:, 6:] = 0
+
     distribution_dataframe = pd.DataFrame(
         data=data,
         index=None,
@@ -154,8 +168,8 @@ def test_generate_virtual_patient():
         distribution_dict,
         distribution_dataframe,
         variable_cols=[
-            ["v1_min", "v1_max"],
-            ["v2_min", "v2_max"],
+            ["Initial radius (cm)", "Initial radius (cm) MAX"],
+            ["Final radius (cm)", "Final radius (cm) MAX"],
         ],
         length_col="l",
         rng=np.random.default_rng().uniform,
@@ -163,7 +177,16 @@ def test_generate_virtual_patient():
 
     # Checks some features of the dataframe
     assert sample_df.size == rows * (cols - 2)
-    assert np.all(sample_df.columns == ["c1", "v1_min", "l", "v2_min"])
+    out_col_labels = [
+        "c1",
+        "Initial radius (cm)",
+        "l",
+        "Final radius (cm)",
+        "Daughter 1",
+        "Daughter 2",
+        "Daughter 3",
+    ]
+    assert np.all(sample_df.columns == out_col_labels)
 
     # Checks are quite simplistic.
     # I'm assuming that the other functions are working okay and this

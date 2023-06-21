@@ -1059,7 +1059,6 @@ def match_areas(patient_mesh, cols=None):
     if cols is None:
         cols = dict()
 
-    vessel = cols.get("vessel", "Vessel")
     rad_init = cols.get("rad_init", "Initial radius (cm)")
     rad_fin = cols.get("rad_fin", "Final radius (cm)")
     d1 = cols.get("d1", "Daughter 1")
@@ -1069,7 +1068,7 @@ def match_areas(patient_mesh, cols=None):
     mesh = patient_mesh.copy()
 
     # Scales the areas such that the area of the parents matches the total area of the daughters.
-    for p_idx, v in enumerate(mesh[vessel]):
+    for p_idx in range(len(mesh)):
         # Assumes d1, d2, d3 are always filled out in order.`
         d_idxs = [
             mesh[d].iloc[p_idx] - 1 for d in [d1, d2, d3] if mesh[d].iloc[p_idx] != 0
