@@ -247,7 +247,9 @@ class Load_Inputs:
         Length = data["Length (cm)"].to_numpy() * self.scale
         Vessel_Indexes_str = data["Vessel"].to_numpy()
         rads_init = data["Initial radius (cm)"].to_numpy()
+        self.rads_init = rads_init
         rads_fin = data["Final radius (cm)"].to_numpy()
+        self.rads_fin = rads_fin
 
         # Converts the vessel indexes into  integers.
         if Vessel_Indexes_str.dtype.type is np.string_:

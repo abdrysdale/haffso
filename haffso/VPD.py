@@ -508,6 +508,8 @@ def solve_patient(
                 vasc_mesh.pres_dia,
                 vasc_mesh.R2,
                 vasc_mesh.C1,
+                vasc_mesh.rads_init,
+                vasc_mesh.rads_fin,
                 vasc_mesh.youngs_mod,
                 max_iter=opt_max,
                 tol=opt_tol,
@@ -516,8 +518,14 @@ def solve_patient(
             )
         elif count > 1:
             brachial_idx = int(global_elems[9, 0] / 2 + global_elems[9, 1])
-            wk_R, wk_C, youngs_mod = tuner.tune(P[brachial_idx, :])
+            wk_R, wk_C, rads_init, rads_fin, youngs_mod = tuner.tune(P[brachial_idx, :])
             optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
+            optimiser.update_RC_mesh_file(
+                mesh_path,
+                {"R": "Initial radius (cm)", "C": "Final radius (cm)"},
+                rads_init,
+                rads_fin,
+            )
             optimiser.update_toml_file(
                 model_params_path, youngs_mod, header="youngs_mod"
             )
@@ -563,6 +571,7 @@ def solve_patient(
         "sys / dia (actual): {} / {}\n"
         "R scale: {}\n"
         "C scale: {}\n"
+        "Rad scale: {}\n"
         "Young's Modulus: {}\n",
         tuner.pres_sys * b2m,
         tuner.pres_dia * b2m,
@@ -570,6 +579,7 @@ def solve_patient(
         tuner.pres_min_list[-1] * b2m,
         tuner.scale_R_list[-1],
         tuner.scale_C_list[-1],
+        tuner.scale_rad_list[-1],
         tuner.youngs_mod_list[-1],
     )
 

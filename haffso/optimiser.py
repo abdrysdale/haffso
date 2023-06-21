@@ -121,6 +121,8 @@ class PresTunerWK3:
         pres_dia,
         wk_R,
         wk_C,
+        rad_init,
+        rad_fin,
         E,
         max_iter=10,
         tol=1e-2,
@@ -134,6 +136,8 @@ class PresTunerWK3:
             pres_dia (float) : Prescribed Brachial diastolic pressure.
             wk_R (numpy array) : Windkessel resistance values.
             wk_C (numpy array) : Windkessel compliance values.
+            rad_init (numpy array) : An array of initial vessel radii.
+            rad_fin (numpy array) : An array of final vessel radii.
             E (float) : Vessel Young's modulus.
             max_iter (int, optional) : Maximum number of iterations. Defaults to 10.
             tol (float, optional) : Percentage tolerance for early stopping. Defaults to 1e-2.
@@ -142,12 +146,15 @@ class PresTunerWK3:
         """
         self.wk_R = wk_R
         self.wk_C = wk_C
+        self.rad_init = rad_init
+        self.rad_fin = rad_fin
 
         self.min_scale = min_scale
         self.max_scale = max_scale
 
         self.scale_R_list = [1]  # Initial scales of 1
         self.scale_C_list = [1]
+        self.scale_rad_list = [1]
         self.youngs_mod_list = [E]
 
         self.pres_max_list = []
@@ -165,11 +172,11 @@ class PresTunerWK3:
 
         # Checks all values are positive and handles if not
         if self.scale_R_list[-1] <= 0:
-            scale_R = np.exp(scale_R)
+            scale_R = np.abs(self.scale_R_list[-2] * 0.9)
             logger.debug("Changing scale_R {} -> {}", self.scale_R_list[-1], scale_R)
             self.scale_R_list[-1] = scale_R
         if self.scale_C_list[-1] <= 0:
-            scale_C = np.exp(scale_C)
+            scale_C = np.abs(self.scale_C_list[-2] * 0.9)
             logger.debug("Changing scale_C {} -> {}", self.scale_C_list[-1], scale_C)
             self.scale_C_list[-1] = scale_C
         if self.youngs_mod_list[-1] <= 0:
@@ -178,6 +185,12 @@ class PresTunerWK3:
                 "Changing youngs_mod {} -> {}", self.youngs_mod_list[-1], youngs_mod
             )
             self.youngs_mod_list[-1] = youngs_mod
+        if self.scale_rad_list[-1] <= 0:
+            scale_rad = np.abs(self.scale_rad_list[-2] * 0.9)
+            logger.debug(
+                "Changing radii scale {} -> {}", self.scale_rad_list[-1], scale_rad
+            )
+            self.scale_rad_list[-1] = scale_rad
 
     def tune(self, pres_brach):
         """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
@@ -209,7 +222,13 @@ class PresTunerWK3:
         # Unless pressures are within tolerance, ignores first run to gather data
         if self.iter <= 1:
             # Initial estimate for R and C scales
-            if pres_min < self.pres_dia:
+            if 1.1 * pres_max < self.pres_sys:
+                self.scale_rad_list.append(self.scale_rad_list[-1] * 0.8)
+                scale_R, scale_C = (self.scale_R_list[-1], self.scale_C_list[-1])
+            elif pres_max > self.pres_sys * 1.1:
+                self.scale_rad_list.append(self.scale_rad_list[-1] * 1.2)
+                scale_R, scale_C = (self.scale_R_list[-1], self.scale_C_list[-1])
+            elif pres_min < self.pres_dia:
                 scale_R, scale_C = (1.1 * self.scale_R_list[-1], self.scale_C_list[-1])
             else:
                 scale_R, scale_C = (0.9 * self.scale_R_list[-1], self.scale_C_list[-1])
@@ -299,6 +318,7 @@ class PresTunerWK3:
             "Max Pressure: {} (target: {})\n"
             "R Scale: {}\n"
             "C Scale: {}\n"
+            "Radii scale: {}\n"
             "E: {}\n"
             "Mode: {}",
             self.pres_min_list[-1],
@@ -307,6 +327,7 @@ class PresTunerWK3:
             self.pres_sys,
             self.scale_R_list[-1],
             self.scale_C_list[-1],
+            self.scale_rad_list[-1],
             self.youngs_mod_list[-1],
             self.mode,
         )
@@ -315,7 +336,10 @@ class PresTunerWK3:
         new_wk_C = np.copy(self.wk_C)
         new_wk_R[self.wk_R > 0] = self.scale_R_list[-1] * self.wk_R[self.wk_R > 0]
         new_wk_C[self.wk_C > 0] = self.scale_C_list[-1] * self.wk_C[self.wk_C > 0]
-        return (new_wk_R, new_wk_C, self.youngs_mod_list[-1])
+
+        new_rad_init = self.rad_init * self.scale_rad_list[-1]
+        new_rad_fin = self.rad_fin * self.scale_rad_list[-1]
+        return (new_wk_R, new_wk_C, new_rad_init, new_rad_fin, self.youngs_mod_list[-1])
 
     def reset(self, mean=1, sd=0.05, seed=None):
         """Resets the optimisation to a random state near the initial state
@@ -333,6 +357,7 @@ class PresTunerWK3:
         rng = np.random.default_rng(seed)
         self.scale_R_list[-1] = rng.normal(loc=mean, scale=sd)
         self.scale_C_list[-1] = rng.normal(loc=mean, scale=sd)
+        self.scale_rad_list[-1] = rng.normal(loc=mean, scale=sd)
         self.youngs_mod_list[-1] = self.youngs_mod_list[0] * rng.normal(
             loc=mean, scale=sd
         )
@@ -340,11 +365,14 @@ class PresTunerWK3:
             "Error occured, optimiser is being reset\n"
             "scale_R: {} -> {}\n"
             "scale_C: {} -> {}\n"
+            "scale_rad: {} -> {}\n"
             "youngs_mod: {} -> {}\n",
             self.scale_R_list[-2],
             self.scale_R_list[-1],
             self.scale_C_list[-2],
             self.scale_C_list[-1],
+            self.scale_rad_list[-2],
+            self.scale_rad_list[-1],
             self.youngs_mod_list[-2],
             self.youngs_mod_list[-1],
         )
