@@ -26,7 +26,11 @@ class AortaInflow:
     """Class for generating Aorta Inflow signals and fits"""
 
     def __init__(
-        self, inflow_file="data/aorta_inflow/inflow.hdf5", group="inflow", num_coefs=20
+        self,
+        inflow_file="data/aorta_inflow/inflow.hdf5",
+        group="inflow",
+        num_coefs=20,
+        inflow_scale=0.9,
     ):
         """
         Args:
@@ -36,15 +40,21 @@ class AortaInflow:
                 Defaults to "inflow".
             num_coefs (int, optional) : Default number of Fourier coefficients to fit to the signal
                 pulse. Defaults to 20.
+            inflow_scale (float, optional) : Scales the inflow by a value.
+                Defaults to 0.9 to account for non-pregnant individuals. For pregnant individuals,
+                set to 1.
         """
 
         # Reads in Aorta Inflow values
         self.flow_data = []
+        self.inflow_scale = inflow_scale
         with h5py.File(inflow_file, "r") as file:
             # Flow
             inflow_headers = [h[0] for h in file.get(group).items()]
             for header in inflow_headers:
-                self.flow_data.append(np.array(file.get(f"{group}/{header}")[:]))
+                self.flow_data.append(
+                    np.array(file.get(f"{group}/{header}")[:]) * inflow_scale
+                )
 
             # Sigma
             self.sigma = np.array(file.get("sigma")[:])
@@ -186,7 +196,6 @@ class AortaInflow:
         sigma=None,
         notch_sharp=None,
         return_time=False,
-        inflow_scale=0.9,
         **kwargs,
     ):
         """Generates a synthetic aorta inflow signal
@@ -201,9 +210,6 @@ class AortaInflow:
                 If None, will use the attribute self.notch_sharp.
                 Defaults to None.
             return_time (bool, optional) : If True, returns the time axis. Defaults to False
-            inflow_scale (float, optional) : Scales the inflow by a value.
-                Defaults to 0.9 to account for non-pregnant individuals. For pregnant individuals,
-                set to 1.
             **kwargs passed to self.gen_synthetic_fit()
 
         Returns:
@@ -214,11 +220,8 @@ class AortaInflow:
         fit = self.gen_synthetic_fit(**kwargs)
 
         # Gets a signal from a fit
-        signal, t = (
-            self.get_synthetic_signal(
-                fit, period=period, num=num, sigma=sigma, notch_sharp=notch_sharp
-            )
-            * inflow_scale
+        signal, t = self.get_synthetic_signal(
+            fit, period=period, num=num, sigma=sigma, notch_sharp=notch_sharp
         )
         if return_time:
             return signal, t
