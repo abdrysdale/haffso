@@ -258,6 +258,9 @@ def generate_virtual_patient(
     # Deletes the standard deviation columns
     patient_mesh = patient_mesh.drop(variable_cols[:, 1], axis=1)
 
+    # Matches the parent and daughter areas
+    patient_mesh = match_areas(patient_mesh)
+
     # Scales length
     if model_param_length_field != False:
         patient_mesh[length_col] = (
