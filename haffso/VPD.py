@@ -1030,3 +1030,56 @@ def add_fit_coefs_to_vpd(root_dir, vpd_dict=None, fit_dict=None, idx=0, max_idx=
             file[vpd_dict["coef_field"]] = coefs
 
     return True
+
+
+def match_areas(patient_mesh, cols=None):
+    """Matches the start and end areas of each vessel
+
+    That is, scales both the final area of the parent and the initial area
+    of the daughters such that area is conserved.
+
+    The areas are scalled to "meet in the middle".
+
+    Args:
+        patient_mesh (pandas DataFrame) : Dataframe containing the initial vessel areas, final vessel
+            areas and daughter columns.
+        cols (dict, optional) : Column headers. Expects to have keys, "vessel", "rad_init", "rad_fin", "d1", "d2", "d3"
+            for the vessel index, initial radius, final radius and daughter columns 1, 2 and 3 respectively.
+            If None, will assume headers are "Vessel", "Initial radius (cm)", "Final radius (cm)", "Daughter 1",
+            "Daughter 2", "Daughter 3" respectively.
+
+    Returns:
+        mesh (pandas DataFrame) : A Dataframe with areas at junctions conserved.
+    """
+
+    # Gets initial values
+    if cols is None:
+        cols = dict()
+
+    vessel = cols.get("vessel", "Vessel")
+    rad_init = cols.get("rad_init", "Initial radius (cm)")
+    rad_fin = cols.get("rad_fin", "Final radius (cm)")
+    d1 = cols.get("d1", "Daughter 1")
+    d2 = cols.get("d2", "Daughter 2")
+    d3 = cols.get("d3", "Daughter 3")
+
+    mesh = patient_mesh.copy()
+
+    # Scales the areas such that the area of the parents matches the total area of the daughters.
+    for p_idx, v in enumerate(mesh[vessel]):
+        # Assumes d1, d2, d3 are always filled out in order.`
+        d_idxs = [
+            mesh[d].iloc[p_idx] - 1 for d in [d1, d2, d3] if mesh[d].iloc[p_idx] != 0
+        ]
+        if d_idxs:
+            p_area = np.pi * mesh[rad_fin].iloc[p_idx] ** 2
+            d_area = np.pi * np.sum([mesh[rad_init].iloc[i] ** 2 for i in d_idxs])
+            mesh[rad_fin].iloc[p_idx] = np.sqrt((p_area + d_area) / (2 * np.pi))
+
+            d_scale = np.sqrt(
+                (p_area + d_area)
+                / (2 * np.pi * np.sum([mesh[rad_init].iloc[i] ** 2 for i in d_idxs]))
+            )
+            for i in d_idxs:
+                mesh[rad_init].iloc[i] *= d_scale
+    return mesh

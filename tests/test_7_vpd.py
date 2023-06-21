@@ -16,6 +16,34 @@ sys.path.append(BASE_PATH)
 from haffso import VPD
 
 
+def test_area_matching():
+    tol = 1e-9
+    cols = [
+        "Vessel",
+        "Initial radius (cm)",
+        "Final radius (cm)",
+        "Daughter 1",
+        "Daughter 2",
+        "Daughter 3",
+    ]
+    data = np.array([[1, 1, 2, 2, 0, 0], [2, 1, 1, 0, 0, 0]])
+    df = pd.DataFrame(data=data, index=None, columns=cols)
+    mesh = VPD.match_areas(df)
+    assert np.abs(mesh[cols[2]].iloc[0] ** 2 - mesh[cols[1]].iloc[1] ** 2) < tol
+
+    data = np.array([[1, 1, 2, 2, 3, 0], [2, 1, 1, 0, 0, 0], [3, 1, 2, 0, 0, 0]])
+    df = pd.DataFrame(data=data, index=None, columns=cols)
+    mesh = VPD.match_areas(df)
+    assert (
+        np.abs(
+            mesh[cols[2]].iloc[0] ** 2
+            - mesh[cols[1]].iloc[1] ** 2
+            - mesh[cols[1]].iloc[2] ** 2
+        )
+        < tol
+    )
+
+
 def test_get_sample_from_distribution_array():
     rows = 10
     rng = np.random.default_rng(seed=42)
@@ -163,6 +191,7 @@ def test_generate_vpd():
 
 if __name__ == "__main__":
     logger.debug("Testing VPD...")
+    test_area_matching()
     test_get_sample_from_distribution_dict()
     test_get_sample_from_distribution_array()
     test_generate_virtual_patient()
