@@ -86,17 +86,17 @@ class PresTunerWK3:
         """Alters the values to ensure all are within the specified scale range"""
 
         def _check_var(var_list, name):
-            if self.var_list[-1] < self.min_scale:
-                var = np.abs(self.var_list[-2] * 0.9)
+            if var_list[-1] < self.min_scale:
+                var = np.abs(var_list[-2] * 0.9)
                 var = var if var > self.min_scale else self.min_scale
                 logger.debug("Changing {} {} -> {}", name, var_list[-1], var)
                 return var
-            if self.var_list[-1] > self.max_scale:
-                var = np.abs(self.var_list[-2] * 1.1)
+            if var_list[-1] > self.max_scale:
+                var = np.abs(var_list[-2] * 1.1)
                 var = var if var < self.max_scale else self.max_scale
                 logger.debug("Changing {} {} -> {}", name, var_list[-1], var)
                 return var
-            return var
+            return var_list[-1]
 
         # Checks all values are positive and handles if not
         self.scale_R_list[-1] = _check_var(self.scale_R_list, "scale_R")
