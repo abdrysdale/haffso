@@ -29,3 +29,5 @@ multirun/*
 .Rproj.user
 .direnv/*
 *.html
+*~
+*.db

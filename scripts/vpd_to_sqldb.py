@@ -44,8 +44,21 @@ def main():
         "Daughter 3",
     ]
 
+    db_path = "/data/adan56_spd_physiological.sqlite3"
+    db_create_script = "/app/scripts/create_sdb.sql"
+    db_brachial_pres_view_script = "/app/scripts/brach_pressures.sql"
+
+    def _read_and_execute_sql(cur, path):
+
+        with open(path, 'r') as sql_file:
+            sql_script = sql_file.read()
+        cur.executescript(sql_script)
+        cur.commit()
+
     con = sqlite3.connect("/data/adan56_spd_physiological.sqlite3")
     cur = con.cursor()
+
+    _read_and_execute_sql(cur, db_create_script)
 
     for i, _dir in enumerate(tqdm(haffso.VPD._get_dir_list(nested_dir_path))):
         mesh, gparams, soln = haffso.VPD.get_patient_data(_dir)
@@ -57,7 +70,7 @@ def main():
                 f"INSERT INTO {tables['global']}  VALUES ("
                 f"{pid}, {gparams['youngs_mod']}, {gparams['bpm']}, "
                 f"{gparams['vessel_length_scale']}, {gparams['pres_sys']}, "
-                f"{gparams['delay_dur']}, {gparams['pulse_dur']})"
+                f"{gparams['delay_dur']}, {gparams['pulse_dur']}, {gparams['length']})"
             )
         except sqlite3.IntegrityError:
             pass
@@ -125,6 +138,9 @@ def main():
 
 
         con.commit()
+
+    # Adds the brachial pressure view
+    _read_and_execute_sql(cur, db_brachial_pres_view_script)
     con.close()
 
 
