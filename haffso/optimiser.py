@@ -91,7 +91,7 @@ class PresTunerWK3:
                 var = var if var > self.min_scale else self.min_scale
                 logger.debug("Changing {} {} -> {}", name, var_list[-1], var)
                 return var
-            if self.var_list[-1] > self.max_scale
+            if self.var_list[-1] > self.max_scale:
                 var = np.abs(self.var_list[-2] * 1.1)
                 var = var if var < self.max_scale else self.max_scale
                 logger.debug("Changing {} {} -> {}", name, var_list[-1], var)
@@ -102,10 +102,13 @@ class PresTunerWK3:
         self.scale_R_list[-1] = _check_var(self.scale_R_list, "scale_R")
         self.scale_C_list[-1] = _check_var(self.scale_C_list, "scale_C")
         self.scale_rad_list[-1] = _check_var(self.scale_rad_list, "scale_rad")
-        self.youngs_mod_list[-1] = _check_var(
-            [E / self.youngs_mod_list[0] for E in self.youngs_mod_list],
-            "youngs_mod",
-        ) * self.youngs_mod_list[0]
+        self.youngs_mod_list[-1] = (
+            _check_var(
+                [E / self.youngs_mod_list[0] for E in self.youngs_mod_list],
+                "youngs_mod",
+            )
+            * self.youngs_mod_list[0]
+        )
 
     def tune(self, pres_brach):
         """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
@@ -221,7 +224,7 @@ class PresTunerWK3:
         # Resets to adjust scale_C if it gets too high.
         if scale_C < self.min_scale or scale_C > self.max_scale:
             logger.debug(
-                "scale_C is outside of range: {} ({} -> {}). Adjusting vessel radius"
+                "scale_C is outside of range: {} ({} -> {}). Adjusting vessel radius",
                 scale_C,
                 self.min_scale,
                 self.max_scale,
@@ -230,7 +233,6 @@ class PresTunerWK3:
             self.iter = 0
             self.mode = 0
             return self.eval()
-
 
         # Checks and corrects all outputs to be above zero
         self._check_output()
