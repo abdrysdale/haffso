@@ -206,7 +206,8 @@ def test_solve_patient():
     toml_file = os.path.join(patient_dir, "model_params.toml")
     orig_data = toml.load(toml_file)
     assert VPD.solve_patient(patient_dir) == False
-    toml.dump(orig_data, toml_file)
+    with open(toml_file, "w") as file:
+        toml.dump(orig_data, file)
 
 
 def test_generate_vpd():
