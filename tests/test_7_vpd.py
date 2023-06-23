@@ -8,6 +8,7 @@ import sys
 import numpy as np
 import pandas as pd
 from loguru import logger
+import toml
 
 # Local imports
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -200,6 +201,14 @@ def test_generate_vpd_input_files():
     assert isinstance(return_value, list)
 
 
+def test_solve_patient():
+    patient_dir = "/app/tests/test_data/patient_fail"
+    toml_file = os.path.join(patient_dir, "model_params.toml")
+    orig_data = toml.load(toml_file)
+    assert VPD.solve_patient(patient_dir) == False
+    toml.dump(orig_data, toml_file)
+
+
 def test_generate_vpd():
     return_value = VPD.generate_vpd(
         no_patients=2,
@@ -219,5 +228,6 @@ if __name__ == "__main__":
     test_get_sample_from_distribution_array()
     test_generate_virtual_patient()
     test_generate_vpd_input_files()
+    test_solve_patient()
     test_generate_vpd()
     logger.info("VPD passed!")

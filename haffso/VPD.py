@@ -498,9 +498,13 @@ def solve_patient(
         return value (bool) : True if successful, False otherwise.
     """
 
+    fail_count = 0
+    count = -1
+
     mesh_path = os.path.join(patient_dir, mesh_file)
     model_params_path = os.path.join(patient_dir, model_params_file)
-    for count in range(opt_max):
+    for _ in range(opt_max):
+        count += 1
         # Tunes R and C values to get prescribed pressure
         if count == 1:
             tuner = optimiser.PresTunerWK3(
@@ -557,11 +561,46 @@ def solve_patient(
             # This mainly occures when the compliance is set to below 0 (I don't know how)
             # which results in a 1 element windkessel model which is not supported.
             # Hence, I just catch the errors and reset the optimisation.
-            logger.error(error)
-            optimiser.update_RC_mesh_file(mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C)
-            optimiser.update_toml_file(
-                model_params_path, youngs_mod, header="youngs_mod"
-            )
+            # Special case for the first run.
+            logger.debug(error)
+            if count < 2:
+                fail_count += 1
+                count = -1
+                # Increases the heart rate (as low heart rates can cause a problem
+                if fail_count % 2 == 0:
+                    hr = toml.load(model_params_path)["bpm"]
+                    optimiser.update_toml_file(
+                        model_params_path,
+                        hr + 10,
+                        header="bpm",
+                    )
+                # Increases Young's modulus as this can be another cause for problems.
+                elif fail_count % 2 == 1:
+                    youngs_mod = toml.load(model_params_path)["youngs_mod"]
+                    optimiser.update_toml_file(
+                        model_params_path,
+                        youngs_mod * 1.1,
+                        header="youngs_mod",
+                    )
+                # Give up, this patient likely to be saved.
+                if fail_count >= 5:
+                    logger.error("Failed to even start solving the patient. I quit!")
+                    return False
+
+            else:
+                wk_R, wk_C, rads_init, rads_fin, youngs_mod = tuner.reset()
+                optimiser.update_RC_mesh_file(
+                    mesh_path, {"R": "R", "C": "C"}, wk_R, wk_C
+                )
+                optimiser.update_RC_mesh_file(
+                    mesh_path,
+                    {"R": "Initial radius (cm)", "C": "Final radius (cm)"},
+                    rads_init,
+                    rads_fin,
+                )
+                optimiser.update_toml_file(
+                    model_params_path, youngs_mod, header="youngs_mod"
+                )
 
         if count == opt_max - 1:
             logger.info("Didn't converge after {} iterations.", opt_max)
