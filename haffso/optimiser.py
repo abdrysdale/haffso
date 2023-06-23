@@ -12,91 +12,6 @@ def _mape(x1, x2):
     return np.mean(np.abs(x1 - x2) / x2)
 
 
-def pulse_from_rc(R, C):
-    """Calculates the pulse pressure for a given compliance value
-
-    These values where obtained by running numerous forward cases on a 0D lumped parameter
-    model, fitting models to predict systolic and pulse pressure from R and C scaling terms.
-
-    Args:
-        R (float) : Resistance scaling term.
-        C (float) : Compliance scaling term.
-
-    Returns:
-        pulse_pres (float) : Pulse pressure
-    """
-    b = [82.321881, -17.992248, -6.798423, -18.710716, 7.985376, 5.028106, -9.018473]
-
-    pulse_pres = (
-        b[0]
-        + b[1] * C
-        + b[2] * np.log(C)
-        + b[3] * R
-        + b[4] * np.log(R)
-        + b[5] * C * R
-        + b[6] * np.log(C) * np.log(R)
-    )
-
-    return pulse_pres
-
-
-def sys_from_rc(R, C):
-    """Calculates the systolic pressure for a given resistance and compliance value
-
-    These values where obtained by running numerous forward cases on a 0D lumped parameter
-    model, fitting models to predict systolic and pulse pressure from R and C scaling terms.
-
-    Args:
-        R (float) : Resistance scaling term.
-        C (float) : Compliance scaling term.
-
-    Returns:
-        sys (float) : Systolic pressure.
-    """
-    a = [149.227965, -2.963397, 24.456964, -14.322818, 24.275933, -6.222606, 1.889724]
-    sys = (
-        a[0]
-        + a[1] * R
-        + a[2] * np.log(R)
-        + a[3] * C
-        + a[4] * np.log(C)
-        + a[5] * C * R
-        + a[6] * np.log(C) * np.log(R)
-    )
-    return sys
-
-
-def rc_from_pulse_and_sys(dia, sys):
-    """Returns an initial estimate of R and C scaling terms from pulse and systolic pressure
-
-    Args:
-        dia (float) : The Brachial diastolic pressure.
-        sys (float) : The Brachial systolic pressure.
-
-    Returns:
-        R (float) : Estimate for the R scaling term.
-        C (float) : Estimate for the C scaling term.
-    """
-    pulse = sys - dia
-    size = 28
-    c_vals = np.linspace(0.3, 3, size)
-    r_vals = np.linspace(0.3, 3, size)
-
-    pulse_vals = np.zeros((size, size))
-    sys_vals = np.zeros((size, size))
-    for i, c in enumerate(c_vals):
-        for j, r in enumerate(r_vals):
-            pulse_vals[i, j] = pulse_from_rc(r, c)
-            sys_vals[i, j] = sys_from_rc(r, c)
-    pulse_error = np.abs(pulse_vals - pulse) / pulse
-    sys_error = np.abs(sys_vals - sys) / sys
-    error = pulse_error + sys_error
-    idx = np.argmin(error)
-    c_idx = int(idx / size)
-    r_idx = idx % size
-    return r_vals[r_idx], c_vals[c_idx]
-
-
 def secant(target, val_list, variable_list):
     """Uses secant method for convergence
 
@@ -168,29 +83,29 @@ class PresTunerWK3:
         self.mode = 0
 
     def _check_output(self):
-        """Alters the values to ensure all are above 0"""
+        """Alters the values to ensure all are within the specified scale range"""
+
+        def _check_var(var_list, name):
+            if self.var_list[-1] < self.min_scale:
+                var = np.abs(self.var_list[-2] * 0.9)
+                var = var if var > self.min_scale else self.min_scale
+                logger.debug("Changing {} {} -> {}", name, var_list[-1], var)
+                return var
+            if self.var_list[-1] > self.max_scale
+                var = np.abs(self.var_list[-2] * 1.1)
+                var = var if var < self.max_scale else self.max_scale
+                logger.debug("Changing {} {} -> {}", name, var_list[-1], var)
+                return var
+            return var
 
         # Checks all values are positive and handles if not
-        if self.scale_R_list[-1] <= 0:
-            scale_R = np.abs(self.scale_R_list[-2] * 0.9)
-            logger.debug("Changing scale_R {} -> {}", self.scale_R_list[-1], scale_R)
-            self.scale_R_list[-1] = scale_R
-        if self.scale_C_list[-1] <= 0:
-            scale_C = np.abs(self.scale_C_list[-2] * 0.9)
-            logger.debug("Changing scale_C {} -> {}", self.scale_C_list[-1], scale_C)
-            self.scale_C_list[-1] = scale_C
-        if self.youngs_mod_list[-1] <= 0:
-            youngs_mod = np.abs(self.youngs_mod_list[-2]) * 0.9
-            logger.debug(
-                "Changing youngs_mod {} -> {}", self.youngs_mod_list[-1], youngs_mod
-            )
-            self.youngs_mod_list[-1] = youngs_mod
-        if self.scale_rad_list[-1] <= 0:
-            scale_rad = np.abs(self.scale_rad_list[-2] * 0.9)
-            logger.debug(
-                "Changing radii scale {} -> {}", self.scale_rad_list[-1], scale_rad
-            )
-            self.scale_rad_list[-1] = scale_rad
+        self.scale_R_list[-1] = _check_var(self.scale_R_list, "scale_R")
+        self.scale_C_list[-1] = _check_var(self.scale_C_list, "scale_C")
+        self.scale_rad_list[-1] = _check_var(self.scale_rad_list, "scale_rad")
+        self.youngs_mod_list[-1] = _check_var(
+            [E / self.youngs_mod_list[0] for E in self.youngs_mod_list],
+            "youngs_mod",
+        ) * self.youngs_mod_list[0]
 
     def tune(self, pres_brach):
         """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
@@ -302,6 +217,20 @@ class PresTunerWK3:
 
         self.scale_R_list.append(scale_R)
         self.scale_C_list.append(scale_C)
+
+        # Resets to adjust scale_C if it gets too high.
+        if scale_C < self.min_scale or scale_C > self.max_scale:
+            logger.debug(
+                "scale_C is outside of range: {} ({} -> {}). Adjusting vessel radius"
+                scale_C,
+                self.min_scale,
+                self.max_scale,
+            )
+            self.max_iter -= self.iter
+            self.iter = 0
+            self.mode = 0
+            return self.eval()
+
 
         # Checks and corrects all outputs to be above zero
         self._check_output()
