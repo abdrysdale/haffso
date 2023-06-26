@@ -13,6 +13,7 @@ import copy
 # Module imports
 import numpy as np
 import pandas as pd
+from scipy.stats import nct
 import toml
 import h5py
 from loguru import logger
@@ -44,14 +45,25 @@ def smart_rng(rng_dict, default_key):
     """
 
     def rng(*args, **kwargs):
-        *args, rng_key = args
-        for key in list(rng_dict.keys()):
-            print(key, rng_key)
-            if key == rng_key:
-                return rng_dict[key](*args, **kwargs)
+        if isinstance(args[-1], str):
+            *args, rng_key = args
+            for key in list(rng_dict.keys()):
+                if key == rng_key:
+                    return rng_dict[key](*args, **kwargs)
         return rng_dict[default_key](*args, **kwargs)
 
     return rng
+
+
+def load_default_rng(seed=None):
+    """Loads the default random number generator"""
+    dflt_rng = np.random.default_rng(seed)
+    rng_dict = {
+        "norm": dflt_rng.normal,
+        "uniform": dflt_rng.uniform,
+        "nct": nct.rvs,
+    }
+    return smart_rng(rng_dict, "norm")
 
 
 # Generates model parameter files from main toml file.
@@ -75,7 +87,7 @@ def get_sample_from_distribution_dict(distrubition_dict, rng=None, seed=42, **kw
     # For variables, fills the sample dictionary with a sample from the distribution.
     # For constants, fills the sample dictionary with the constant value.
     if rng is None:
-        rng = np.random.default_rng(seed + os.getpid()).normal
+        rng = load_default_rng(seed=seed + os.getpid())
         logger.info("Generating patients with random seed {}", seed + os.getpid())
     sample_dict = dict(copy.deepcopy(distrubition_dict))
     sample_dict.pop(
@@ -341,7 +353,7 @@ def generate_patient_files(
         rng_params (dict, optional) : A dictionary of random number parameters.
             If passing, rng_params["rng"] is the random number generator function and all
             other keys are passed as keyword arguments to the random number generator.
-            Defaults to None.
+            If None, uses a smart generator of random number functions.
         heart_dict (dict, optional) : A dictionary containing the following:
             {
                 "input_key" : model parameters key for the heart_fit dictionary.
@@ -359,7 +371,7 @@ def generate_patient_files(
         return value (bool) : True if successful, False otherwise.
     """
     if isinstance(rng_params, type(None)):
-        rng_params = {}
+        rng_params = dict()
 
     patient_model_params, patient_mesh = generate_virtual_patient(
         global_model_params,
