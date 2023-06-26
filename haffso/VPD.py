@@ -9,12 +9,13 @@ import time
 import multiprocessing as mp
 import itertools
 import copy
+import tomli
+import tomli_w
 
 # Module imports
 import numpy as np
 import pandas as pd
 from scipy.stats import nct
-import toml
 import h5py
 from loguru import logger
 from tqdm import tqdm
@@ -396,8 +397,8 @@ def generate_patient_files(
     patient_mesh_path = os.path.join(patient_dir_path, "mesh.csv")
 
     # Saves the results to the directory
-    with open(patient_model_params_path, "w") as toml_file:
-        toml.dump(patient_model_params, toml_file)
+    with open(patient_model_params_path, "wb") as toml_file:
+        tomli_w.dump(patient_model_params, toml_file)
     patient_mesh.to_csv(patient_mesh_path)
 
     return True
@@ -463,7 +464,8 @@ def generate_vpd_input_files(
     """
 
     # Loads the toml file
-    global_model_params = toml.load(global_model_params_file)
+    with open(global_model_params_file, "rb") as file:
+        global_model_params = tomli.load(file)
 
     # Loads in mesh file
     global_mesh = pd.read_excel(global_mesh_file, sheet_name=0)
@@ -616,7 +618,8 @@ def solve_patient(
                 count = -1
                 # Increases the heart rate (as low heart rates can cause a problem
                 if fail_count % 2 == 0:
-                    hr = toml.load(model_params_path)["bpm"]
+                    with open(model_params_path, "rb") as file:
+                        hr = tomli.load(file)["bpm"]
                     optimiser.update_toml_file(
                         model_params_path,
                         hr + 10,
@@ -624,7 +627,8 @@ def solve_patient(
                     )
                 # Increases Young's modulus as this can be another cause for problems.
                 elif fail_count % 2 == 1:
-                    youngs_mod = toml.load(model_params_path)["youngs_mod"]
+                    with open(model_params_path, "rb") as file:
+                        youngs_mod = tomli.load(file)["youngs_mod"]
                     optimiser.update_toml_file(
                         model_params_path,
                         youngs_mod * 1.1,
@@ -822,7 +826,8 @@ def get_patient_data(patient_dir):
 
     # Gets the model parameters
     mp_filename = os.path.join(patient_dir, "model_params.toml")
-    patient_model_params = toml.load(mp_filename)
+    with open(mp_filename, "rb") as file:
+        patient_model_params = tomli.load(file)
 
     # Gets the solutions
     soln_filename = os.path.join(patient_dir, "solution.hdf5")

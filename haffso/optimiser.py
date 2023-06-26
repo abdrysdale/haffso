@@ -5,7 +5,8 @@ from loguru import logger
 import numpy as np
 import pandas as pd
 from scipy.special import lambertw
-import toml
+import tomli
+import tomli_w
 
 
 def _mape(x1, x2):
@@ -344,11 +345,12 @@ def update_toml_file(file, val, header="youngs_mod", index=None):
     Returns:
         return value (bool) : True if successful, False otherwise.
     """
-    d = toml.load(file)
+    with open(file, "rb") as f:
+        d = tomli.load(f)
     if index is None:
         d[header] = float(val)
     else:
         d[header][index] = float(val)
-    with open(file, "w") as f:
-        toml.dump(d, f)
+    with open(file, "wb") as f:
+        tomli_w.dump(d, f)
     return True

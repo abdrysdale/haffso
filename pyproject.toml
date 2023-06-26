@@ -35,6 +35,8 @@ hydra-joblib-launcher = "^1.2.0"
 pft = "^0.4.2"
 torch = "^1.13.0"
 networkx = "^2.8.7"
+tomli-w = "^1.0.0"
+tomli = "^2.0.1"
 
 [tool.pytest.ini_options]
 addopts = "--cov=src --cov-report html"
