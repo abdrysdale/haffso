@@ -45,6 +45,29 @@ def test_area_matching():
     )
 
 
+def test_smart_rng():
+    def rtn_one(*args, **kwargs):
+        return 1
+
+    def rtn_two(*args, **kwargs):
+        return 2
+
+    rng_dict = {
+        "one": rtn_one,
+        "two": rtn_two,
+    }
+
+    rng = VPD.smart_rng(rng_dict, "one")
+    l = [1, 2, 3, "one"]
+    assert rng(*l) == 1
+
+    l = [1, 2, 3, "two"]
+    assert rng(*l) == 2
+
+    l = [1, 2, 3, "three"]
+    assert rng(*l) == 1
+
+
 def test_get_sample_from_distribution_array():
     rows = 10
     rng = np.random.default_rng(seed=42)
@@ -225,6 +248,7 @@ def test_generate_vpd():
 if __name__ == "__main__":
     logger.debug("Testing VPD...")
     test_area_matching()
+    test_smart_rng()
     test_get_sample_from_distribution_dict()
     test_get_sample_from_distribution_array()
     test_generate_virtual_patient()

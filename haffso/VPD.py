@@ -28,6 +28,32 @@ from haffso import heart
 from haffso import optimiser
 
 
+def smart_rng(rng_dict, default_key):
+    """Smart handling of random number generators
+
+    Args:
+       rng_dict (dict) : A dictionary consiting of rng_str : rng
+           The rng_str is expected to be the last item in the list.
+           If the rng_str matches the last item in the list then that
+           corresponding rng is used.
+       default_key (str) : The default rng_str to use in the event no
+           match is found.
+    Returns:
+        rng_fn (function) : Returns a random number function that matches the
+            last item in the input to the appropriate rng.
+    """
+
+    def rng(*args, **kwargs):
+        *args, rng_key = args
+        for key in list(rng_dict.keys()):
+            print(key, rng_key)
+            if key == rng_key:
+                return rng_dict[key](*args, **kwargs)
+        return rng_dict[default_key](*args, **kwargs)
+
+    return rng
+
+
 # Generates model parameter files from main toml file.
 def get_sample_from_distribution_dict(distrubition_dict, rng=None, seed=42, **kwargs):
     """Gets a sample from a distribution.
@@ -63,6 +89,12 @@ def get_sample_from_distribution_dict(distrubition_dict, rng=None, seed=42, **kw
         if isinstance(value, list):
             if len(value) == 2:
                 sample_dict[key] = rng(*value, **kwargs)
+            # If the last element of a list is a string, pass the whole
+            # list to the random number generator. This allows for
+            # individual specification of distributions through a custom random
+            # random number generator.
+            elif isinstance(value[-1], str):
+                sample_dict[key] = rng(*value, **kwargs)
 
             # Currently, only values of length 1 or 2 make sense
             elif len(value) > 2:
@@ -75,11 +107,15 @@ def get_sample_from_distribution_dict(distrubition_dict, rng=None, seed=42, **kw
 
                         elif len(l) == 1:
                             value_list.append(l)
+                        elif isinstance(l[-1], str):
+                            value_list.append(rng(*l, **kwargs))
 
                         else:
                             logger.critical(
                                 f"{key} has value {value}\n"
                                 f"Expected size of 1 or 2 but got {len(value)}\n"
+                                "Alternatively the last item of the list must be a"
+                                f" string but got {type(l[-1])}"
                             )
                             raise NotImplementedError
                     else:
