@@ -49,7 +49,14 @@ d = -0.1114
 # Night time value taken (75.8 ± 22.4)
 # As night time HR is a better predictor of resting heart rate
 # According to: https://doi.org/10.1503/cmaj.150535
-bpm = [75.8, 22.4]
+# I'm not actually convinced of validity of the previous studies.
+# The eHeart study doesn't seem to present resting heart rate and the standard deviations seem to large.
+# A better study for resting heart rate is this: https://doi.org/10.1186/1471-2261-13-102
+# This was more in research conditions and so I'll use this.
+# The study split into 3 tertiles with a mean and 95% confidence interval with the standard error on the mean.
+# From this I was able to obtain the degrees of freedom and non-centrality parameter for a non-central
+# t-distribution.
+bpm = [9, 52.36996, "nct"] # [dof, ncp]
 
 # Scales the vessel lengths
 # https://doi.org/10.1371/journal.pone.0018962
@@ -57,7 +64,16 @@ vessel_length_scale = [1.0, 0.05]
 
 # Systolic blood pressure (Ba)
 # https://doi.org/10.1038/jhh.2013.85
-pres_sys = [17.818e4, 2.424e4] # [134mmHg, 18mmHg]
+# Similarly to heart rate as above, systolic pressure better reflects a non-central t-distribution.
+# The degrees of freedom and non-centrality parameter is was determined to relfect global percentage
+# hypertension whilst remaining in agreement with the above source.
+# Hypertension statistics where determined from 
+# WHO (https://www.who.int/news-room/fact-sheets/detail/hypertension)
+# Hypertension varies across regions and country income groups.
+# African Region has the highest prevalence of hypertension (27%)
+# Americas has the lowest prevalence of hypertension (18%).
+# Global hypertension rates was evaluated to be 23%.
+pres_sys = [24, 165411.8, "nct"] # [134mmHg, 18mmHg]
 pres_sysdia_rel = [0.3910734, 0.1529384]
 # This is used to generated a pres_pulse field that is then used to define diastolic pressure
 # pres_dia = pres_sys - random(mean=pres_sys[0] * 0.39, sd pres_sys[1]=0.15)
