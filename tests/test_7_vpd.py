@@ -68,6 +68,44 @@ def test_smart_rng():
     assert rng(*l) == 1
 
 
+def test_load_default_rng():
+    params = [100, 1, "nct"]
+
+    rng = VPD.load_default_rng(seed=None)
+    nct_1 = rng(*params)
+
+    rng = VPD.load_default_rng(seed=None)
+    nct_2 = rng(*params)
+
+    assert nct_1 != nct_2
+
+    rng = VPD.load_default_rng(seed=42)
+    nct_1 = rng(*params)
+
+    rng = VPD.load_default_rng(seed=42)
+    nct_2 = rng(*params)
+
+    assert nct_1 == nct_2
+
+    params = [100, 1, "norm"]
+
+    rng = VPD.load_default_rng(seed=None)
+    num_1 = rng(*params)
+
+    rng = VPD.load_default_rng(seed=None)
+    num_2 = rng(*params)
+
+    assert num_1 != num_2
+
+    rng = VPD.load_default_rng(seed=42)
+    num_1 = rng(*params)
+
+    rng = VPD.load_default_rng(seed=42)
+    num_2 = rng(*params)
+
+    assert num_1 == num_2
+
+
 def test_get_sample_from_distribution_array():
     rows = 10
     rng = np.random.default_rng(seed=42)
@@ -247,6 +285,7 @@ def test_generate_vpd():
 
 if __name__ == "__main__":
     logger.debug("Testing VPD...")
+    test_load_default_rng()
     test_area_matching()
     test_smart_rng()
     test_get_sample_from_distribution_dict()

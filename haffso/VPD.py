@@ -59,10 +59,14 @@ def smart_rng(rng_dict, default_key):
 def load_default_rng(seed=None):
     """Loads the default random number generator"""
     dflt_rng = np.random.default_rng(seed)
+
+    def nct_rand(*args, **kwargs):
+        return nct.rvs(*args, **kwargs, random_state=dflt_rng.integers(1, 1e9))
+
     rng_dict = {
         "norm": dflt_rng.normal,
         "uniform": dflt_rng.uniform,
-        "nct": nct.rvs,
+        "nct": nct_rand,
     }
     return smart_rng(rng_dict, "norm")
 
