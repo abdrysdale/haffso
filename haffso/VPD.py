@@ -198,10 +198,12 @@ def generate_heart_fit(heart_fit, **kwargs):
     length_field = kwargs.get("length_field", "length")
     sigma_field = kwargs.get("sigma_field", "sigma")
     notch_sharp_field = kwargs.get("notch_sharp_field", "notch_sharp")
+    sv_field = kwargs.get("sv_field", "stroke_volume")
+    len_field = kwargs.get("len_field", "length")
 
-    aorta_inflow = heart.AortaInflow(num_coefs=heart_fit["num_coefs"])
+    aorta_inflow = heart.AortaInflow(**heart_fit)
 
-    fit = aorta_inflow.gen_synthetic_fit(scale=heart_fit["scale"])
+    fit = aorta_inflow.gen_synthetic_fit()
 
     fit_dict = {
         delay_field: fit["delay"],
@@ -210,6 +212,10 @@ def generate_heart_fit(heart_fit, **kwargs):
         length_field: fit["length"],
         sigma_field: float(aorta_inflow.sigma.item()),
         notch_sharp_field: float(aorta_inflow.notch_sharp.item()),
+        sv_field: float(
+            heart.calc_stroke_volume(*aorta_inflow.get_synthetic_signal(fit))
+        ),
+        len_field: fit["length"],
     }
 
     return fit_dict

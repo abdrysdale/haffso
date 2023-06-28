@@ -31,7 +31,8 @@ class AortaInflow:
         inflow_file="data/aorta_inflow/inflow.hdf5",
         group="inflow",
         num_coefs=20,
-        inflow_scale=0.9,
+        inflow_scale=1,
+        scale=10,
         svrng=None,
     ):
         """
@@ -43,8 +44,11 @@ class AortaInflow:
             num_coefs (int, optional) : Default number of Fourier coefficients to fit to the signal
                 pulse. Defaults to 20.
             inflow_scale (float, optional) : Scales the inflow by a value.
-                Defaults to 0.9 to account for non-pregnant individuals. For pregnant individuals,
-                set to 1.
+                Defaults to 1 to account for non-pregnant individuals. For pregnant individuals,
+                increase.
+            scale (float, optional) : Value are obtain from a Gaussian distribution with a
+                standard deviation of abs(u/scale) where u is the mean.
+                Defaults to 10.
             svrng (function, optional) : If None, no random number generator is used.
                 Else, samples stroke volume from the random number generator and adjusts inflow
                 parameters to conform to the applied stroke volume.
@@ -63,6 +67,8 @@ class AortaInflow:
 
         # Else, assumes that svrng is function.
         self.svrng = svrng
+
+        self.scale = scale
 
         # Reads in Aorta Inflow values
         self.flow_data = []
@@ -113,7 +119,7 @@ class AortaInflow:
         self,
         seed=None,
         num_coefs=None,
-        scale=10,
+        scale=None,
         sv=None,
     ):
         """Generates a synthetic fit to a heart signal
@@ -139,6 +145,8 @@ class AortaInflow:
                     "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
                 }
         """
+
+        scale = self.scale if scale is None else scale
 
         if num_coefs is None:
             num_coefs = self.num_coefs
