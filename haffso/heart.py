@@ -5,6 +5,7 @@
 # Python imports
 import os
 import sys
+import copy
 
 # Module imports
 import numpy as np
@@ -31,6 +32,7 @@ class AortaInflow:
         group="inflow",
         num_coefs=20,
         inflow_scale=0.9,
+        svrng=None,
     ):
         """
         Args:
@@ -43,7 +45,24 @@ class AortaInflow:
             inflow_scale (float, optional) : Scales the inflow by a value.
                 Defaults to 0.9 to account for non-pregnant individuals. For pregnant individuals,
                 set to 1.
+            svrng (function, optional) : If None, no random number generator is used.
+                Else, samples stroke volume from the random number generator and adjusts inflow
+                parameters to conform to the applied stroke volume.
+                If svrng is a list or tuple, calls haffso.VPD.load_default_rng and then defines
+                a function whereby the resulting random number generator is always called with the
+                arguments passed to svrng.
         """
+        # Stroke Volume Random Number Generator
+        # If a list, loads one of the default generators.
+        if isinstance(svrng, (list, tuple)):
+            rng = haffso.VPD.load_default_rng()
+            sv_args = copy.deepcopy(svrng)
+
+            def svrng():
+                return rng(*sv_args)
+
+        # Else, assumes that svrng is function.
+        self.svrng = svrng
 
         # Reads in Aorta Inflow values
         self.flow_data = []
@@ -95,6 +114,7 @@ class AortaInflow:
         seed=None,
         num_coefs=None,
         scale=10,
+        sv=None,
     ):
         """Generates a synthetic fit to a heart signal
 
@@ -107,6 +127,10 @@ class AortaInflow:
             scale (float, optional) : Value are obtain from a Gaussian distribution with a
                 standard deviation of abs(u/scale) where u is the mean.
                 Defaults to 10.
+            sv (float, optional) : Prescibed stroke volume.
+                If None, and self.svrng is None, then no stroke volume is prescribed.
+                If None, and self.svrng not None, then a random stroke volume is generated
+                and then prescribed. If sv is not None, then sv is the prescribed stroke volume.
 
         Returns:
             fit (dict) : A dictionary consisting of:
@@ -120,6 +144,10 @@ class AortaInflow:
             num_coefs = self.num_coefs
         elif num_coefs != self.num_coefs:
             self._get_fit_dist(num_coefs=num_coefs)
+
+        # Stroke Volume
+        if self.svrng is not None:
+            sv = self.svrng()
 
         rng = np.random.default_rng(seed)
 
@@ -144,6 +172,14 @@ class AortaInflow:
             "pulse": [pulse_dur, pulse_coef],
             "length": int(self.fit_dist["length"][0, pulse_coef_idx]),
         }
+
+        if sv is not None:
+            inflow, t = self.get_synthetic_signal(fit)
+            sv_fit = calc_stroke_volume(inflow, t)
+
+            new_inflow = inflow * (sv / sv_fit)
+            fit = heart_fit(new_inflow, t, num_pulse_coefs=self.num_coefs)
+            fit["length"] = len(t)
 
         return fit
 
@@ -382,10 +418,26 @@ def calc_cardiac_output(inflow, t, hr):
     """
 
     # Sets up the delta time axis
+    sv_L = calc_stroke_volume(inflow, t) / 1000
+    cardiac_output = sv_L * hr
+    return cardiac_output
+
+
+def calc_stroke_volume(inflow, t):
+    """Calculates the stroke volume in mL
+
+    Args:
+        inflow (ndarray) : Inflow in mL/s.
+        t (ndarray) : Cumulative time in seconds.
+
+    Returns:
+        stroke_volume (float) : Stroke Volume in mL
+
+    """
+
+    # Sets up the delta time axis
     dt = np.zeros(t.shape)
     dt[:-1] = np.diff(t)
     dt[-1] = dt[0]
 
-    flow_per_cycle = np.sum(dt * inflow) / 1000  # in L
-    cardiac_output = flow_per_cycle * hr
-    return cardiac_output
+    return np.sum(dt * inflow)
