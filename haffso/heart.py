@@ -6,6 +6,7 @@
 import os
 import sys
 import copy
+import logging
 
 # Module imports
 import numpy as np
@@ -21,6 +22,8 @@ import h5py
 BASE_DIR = os.path.dirname(os.getcwd())
 sys.path.append(BASE_DIR)
 import haffso
+
+logger = logging.getLogger(__file__)
 
 
 class AortaInflow:
@@ -63,7 +66,7 @@ class AortaInflow:
             co_args = copy.deepcopy(corng)
 
             def corng():
-                return rng(*_args)
+                return rng(*co_args)
 
         # Else, assumes that corng is function.
         self.corng = corng
@@ -159,12 +162,12 @@ class AortaInflow:
             self._get_fit_dist(num_coefs=num_coefs)
 
         # Cardiac output
-        if self.corng is not None:
+        if self.corng is not None and co is None:
             co = self.corng()
         if hr is None and co is not None:
             logger.warning(
                 "Cardiac output was attempted to be prescribed without specifying heart rate.  "
-                "This is not possible so cardiac output will not be prescribed."
+                "This is not possible so cardiac output will not be prescribed.  "
                 "Please specify a heart rate by using the `hr` keyword argument"
             )
 
@@ -193,8 +196,8 @@ class AortaInflow:
         }
 
         if co is not None:
-            inflow, t = self.get_synthetic_signal(fit, period=60 / hr)
-            co_of_fit = calc_cardiac_output(inflow, t, hr)
+            inflow, t = self.get_synthetic_signal(fit)
+            co_of_fit = calc_cardiac_output(inflow, t * (60 / hr), hr)
 
             new_inflow = inflow * (co / co_of_fit)
             fit = heart_fit(new_inflow, t, num_pulse_coefs=self.num_coefs)
@@ -272,7 +275,7 @@ class AortaInflow:
         """
 
         # Generates a fit
-        fit = self.gen_synthetic_fit(**kwargs)
+        fit = self.gen_synthetic_fit(hr=60 / period, **kwargs)
 
         # Gets a signal from a fit
         signal, t = self.get_synthetic_signal(
