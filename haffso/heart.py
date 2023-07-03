@@ -33,7 +33,7 @@ class AortaInflow:
         num_coefs=20,
         inflow_scale=1,
         scale=10,
-        svrng=None,
+        corng=None,
     ):
         """
         Args:
@@ -49,24 +49,24 @@ class AortaInflow:
             scale (float, optional) : Value are obtain from a Gaussian distribution with a
                 standard deviation of abs(u/scale) where u is the mean.
                 Defaults to 10.
-            svrng (function, optional) : If None, no random number generator is used.
-                Else, samples stroke volume from the random number generator and adjusts inflow
-                parameters to conform to the applied stroke volume.
-                If svrng is a list or tuple, calls haffso.VPD.load_default_rng and then defines
+            corng (function, optional) : If None, no random number generator is used.
+                Else, samples cardiac output from the random number generator and adjusts inflow
+                parameters to conform to the applied cardiac output.
+                If corng is a list or tuple, calls haffso.VPD.load_default_rng and then defines
                 a function whereby the resulting random number generator is always called with the
-                arguments passed to svrng.
+                arguments passed to corng.
         """
-        # Stroke Volume Random Number Generator
+        # Cardiac output Random Number Generator
         # If a list, loads one of the default generators.
-        if isinstance(svrng, (list, tuple)):
+        if isinstance(corng, (list, tuple)):
             rng = haffso.VPD.load_default_rng()
-            sv_args = copy.deepcopy(svrng)
+            co_args = copy.deepcopy(corng)
 
-            def svrng():
-                return rng(*sv_args)
+            def corng():
+                return rng(*_args)
 
-        # Else, assumes that svrng is function.
-        self.svrng = svrng
+        # Else, assumes that corng is function.
+        self.corng = corng
 
         self.scale = scale
 
@@ -120,7 +120,8 @@ class AortaInflow:
         seed=None,
         num_coefs=None,
         scale=None,
-        sv=None,
+        co=None,
+        hr=None,
     ):
         """Generates a synthetic fit to a heart signal
 
@@ -133,16 +134,20 @@ class AortaInflow:
             scale (float, optional) : Value are obtain from a Gaussian distribution with a
                 standard deviation of abs(u/scale) where u is the mean.
                 Defaults to 10.
-            sv (float, optional) : Prescibed stroke volume.
-                If None, and self.svrng is None, then no stroke volume is prescribed.
-                If None, and self.svrng not None, then a random stroke volume is generated
-                and then prescribed. If sv is not None, then sv is the prescribed stroke volume.
+            co (float, optional) : Prescibed cardiac output.
+                If None, and self.corng is None, then no cardiac output is prescribed.
+                If None, and self.corng not None, then a random cardiac output is generated
+                and then prescribed. If co is not None, then co is the prescribed cardiac output.
+            hr (float, optional) : Heart rate (required to prescribe cardiac output). If None,
+                will not prescribe cardiac output. Defaults to None.
+
 
         Returns:
             fit (dict) : A dictionary consisting of:
                 {
                     "delay" : delay_before_start_of_pulse,
                     "pulse" : [pulse_duration, pulse_fitted_fourier_coefficients],
+                    "length" : length_of_time_vector, # Used for Fourier transform.
                 }
         """
 
@@ -153,9 +158,15 @@ class AortaInflow:
         elif num_coefs != self.num_coefs:
             self._get_fit_dist(num_coefs=num_coefs)
 
-        # Stroke Volume
-        if self.svrng is not None:
-            sv = self.svrng()
+        # Cardiac output
+        if self.corng is not None:
+            co = self.corng()
+        if hr is None and co is not None:
+            logger.warning(
+                "Cardiac output was attempted to be prescribed without specifying heart rate.  "
+                "This is not possible so cardiac output will not be prescribed."
+                "Please specify a heart rate by using the `hr` keyword argument"
+            )
 
         rng = np.random.default_rng(seed)
 
@@ -181,11 +192,11 @@ class AortaInflow:
             "length": int(self.fit_dist["length"][0, pulse_coef_idx]),
         }
 
-        if sv is not None:
-            inflow, t = self.get_synthetic_signal(fit)
-            sv_fit = calc_stroke_volume(inflow, t)
+        if co is not None:
+            inflow, t = self.get_synthetic_signal(fit, period=60 / hr)
+            co_of_fit = calc_cardiac_output(inflow, t, hr)
 
-            new_inflow = inflow * (sv / sv_fit)
+            new_inflow = inflow * (co / co_of_fit)
             fit = heart_fit(new_inflow, t, num_pulse_coefs=self.num_coefs)
             fit["length"] = len(t)
 

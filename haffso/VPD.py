@@ -164,7 +164,7 @@ def get_sample_from_distribution_array(
     return sample_array
 
 
-def generate_heart_fit(heart_fit, **kwargs):
+def generate_heart_fit(heart_fit, hr, **kwargs):
     """Generates a heart fit.
 
     Args:
@@ -173,6 +173,7 @@ def generate_heart_fit(heart_fit, **kwargs):
                 "scale" : heart fit perturbation scale.
                 "num_coefs" : number of coefficients for heart scale.
             }
+        hr (float) : The prescribed heart rate.
         **delay_field (str, optional) : Name of output delay duration field.
             Defaults to "delay_dur".
         **pulse_field (str, optional) : Name of output pulse duration field.
@@ -198,12 +199,12 @@ def generate_heart_fit(heart_fit, **kwargs):
     length_field = kwargs.get("length_field", "length")
     sigma_field = kwargs.get("sigma_field", "sigma")
     notch_sharp_field = kwargs.get("notch_sharp_field", "notch_sharp")
-    sv_field = kwargs.get("sv_field", "stroke_volume")
+    co_field = kwargs.get("co_field", "cardiac_output")
     len_field = kwargs.get("len_field", "length")
 
     aorta_inflow = heart.AortaInflow(**heart_fit)
 
-    fit = aorta_inflow.gen_synthetic_fit()
+    fit = aorta_inflow.gen_synthetic_fit(hr=hr)
 
     fit_dict = {
         delay_field: fit["delay"],
@@ -212,8 +213,10 @@ def generate_heart_fit(heart_fit, **kwargs):
         length_field: fit["length"],
         sigma_field: float(aorta_inflow.sigma.item()),
         notch_sharp_field: float(aorta_inflow.notch_sharp.item()),
-        sv_field: float(
-            heart.calc_stroke_volume(*aorta_inflow.get_synthetic_signal(fit))
+        co_field: float(
+            heart.calc_cardiac_output(
+                *aorta_inflow.get_synthetic_signal(fit, period=60 / hr), hr
+            )
         ),
         len_field: fit["length"],
     }
@@ -275,24 +278,26 @@ def generate_virtual_patient(
         patient_mesh (dataframe) : A pandas dataframe of the patient mesh.
 
     """
+    g_model_params = copy.deepcopy(global_model_params)
 
-    # Gets heart fit
+    # Initialises heart fit
     if heart_dict is None:
         heart_dict = {}
     h_dict = copy.deepcopy(heart_dict)
     h_input_key = h_dict.pop("input_key", "heart_fit")
-    g_model_params = copy.deepcopy(global_model_params)
     heart_fit = g_model_params.pop(h_input_key)
-    h_fit_dict = generate_heart_fit(heart_fit, **heart_dict)
-
-    # Converts variable_cols to numpy array
-    variable_cols = np.array(variable_cols)
+    hr_key = h_dict.pop("hr", "bpm")
 
     # Gets a sample of the model parameters
     patient_model_params = get_sample_from_distribution_dict(
         g_model_params,
         **kwargs,
     )
+
+    # Generates heart fit
+    hr = patient_model_params[hr_key]
+    h_fit_dict = generate_heart_fit(heart_fit, hr, **heart_dict)
+
     # Handles dependency of systolic and pulse pressure
     patient_model_params["pres_pulse"] = np.random.default_rng().normal(
         loc=patient_model_params["pres_sys"] * g_model_params["pres_sysdia_rel"][0],
@@ -305,6 +310,7 @@ def generate_virtual_patient(
         patient_model_params[key] = h_fit_dict[key]
 
     # Gets a sample of the mesh
+    variable_cols = np.array(variable_cols)
     patient_mesh = global_mesh.copy()
     for i in range(len(variable_cols)):
         # Gets a sample from the relevant columns
