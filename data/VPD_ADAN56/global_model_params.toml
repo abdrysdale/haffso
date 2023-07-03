@@ -104,10 +104,10 @@ ncycle = 1
 tol = 1e-3
 
 # Heart model parameters
-# Fourier series coefficients
 [heart_fit]
+# Fourier series coefficients
 scale = 10
 num_coefs = 20
-# Stroke volume taken from: https://doi.org/10.1186/1471-2261-13-102
+# Cardiac output taken from: https://doi.org/10.1186/1471-2261-13-102
 # with additionally analysis done in R
-svrng = [10, 67.55, "nct"]
+corng = [106, 5.09, "nct"]

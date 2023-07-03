@@ -196,6 +196,7 @@ def test_generate_virtual_patient():
         },
         "pres_sys": [80, 120],
         "pres_sysdia_rel": [0.25, 0.15],
+        "bpm": [60, 100],
     }
 
     # Sets up dataframe
