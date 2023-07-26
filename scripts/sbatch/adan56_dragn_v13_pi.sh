@@ -1,11 +1,11 @@
 #!/bin/bash --login
 
 # Job name
-#SBATCH --job-name=ADAN56_DRAGN_V4
+#SBATCH --job-name=ADAN56_DRAGN_V13_PI
 # Job stdout file
-#SBATCH --output=adan56_dragn_v4.out.%J
+#SBATCH --output=adan56_dragn_v13_pi.out.%J
 # Job stderr file
-#SBATCH --error=adan56_dragn_v4.err.%J
+#SBATCH --error=adan56_dragn_v13_pi.err.%J
 # Number of nodes
 #SBATCH --nodes=1
 # Number of task

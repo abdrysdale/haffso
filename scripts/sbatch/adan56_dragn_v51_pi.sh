@@ -1,11 +1,11 @@
 #!/bin/bash --login
 
 # Job name
-#SBATCH --job-name=ADAN56_DRAGN_V4
+#SBATCH --job-name=ADAN56_DRAGN_V51_PI
 # Job stdout file
-#SBATCH --output=adan56_dragn_v4.out.%J
+#SBATCH --output=adan56_dragn_v51_pi.out.%J
 # Job stderr file
-#SBATCH --error=adan56_dragn_v4.err.%J
+#SBATCH --error=adan56_dragn_v51_pi.err.%J
 # Number of nodes
 #SBATCH --nodes=1
 # Number of task
@@ -32,7 +32,7 @@ module load CUDA/11.7
 srun singularity exec --bind "$(pwd)":/app --bind "$(pwd)/data":/data haffso.sif \
 python3 haffso/nn/train.py -m hydra.verbose=true \
 data=pres_index_graph \
-data.class_name="GraphPressureIndex" \
+data.class_name="GraphPulsatilityIndex" \
 data.num_patients=1000 \
 model=lingres \
 train=hpc \

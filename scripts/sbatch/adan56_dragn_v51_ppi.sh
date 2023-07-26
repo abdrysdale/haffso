@@ -1,11 +1,11 @@
 #!/bin/bash --login
 
 # Job name
-#SBATCH --job-name=ADAN56_DRAGN_V4
+#SBATCH --job-name=ADAN56_DRAGN_V51_PPI
 # Job stdout file
-#SBATCH --output=adan56_dragn_v4.out.%J
+#SBATCH --output=adan56_dragn_v51_ppi.out.%J
 # Job stderr file
-#SBATCH --error=adan56_dragn_v4.err.%J
+#SBATCH --error=adan56_dragn_v51_ppi.err.%J
 # Number of nodes
 #SBATCH --nodes=1
 # Number of task
@@ -36,7 +36,7 @@ data.class_name="GraphPressurePulsatilityIndex" \
 data.num_patients=1000 \
 model=lingres \
 train=hpc \
-file.name="adan56_mesh_dragnn_v51_pi" \
+file.name="adan56_mesh_dragnn_v51_ppi" \
 data.path="/data/VPD_ADAN56" \
 data.dloader_kwargs.batch_size=1000 \
 +data.dset_kwargs.vessel=51 \
