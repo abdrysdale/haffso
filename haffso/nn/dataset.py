@@ -400,7 +400,7 @@ def GraphPressureIndex(*args, **kwargs):
     return GraphMetricIndex(*args, metric=pres_index, **kwargs)
 
 
-def GraphPressureIndexMean(*args, **kwargs):
+def GraphPressurePulsatilityIndex(*args, **kwargs):
     """Get the pressure pulsitility index dataset."""
     kwargs["soln_fields"] = ["P", "t", "global_elems"]
 
