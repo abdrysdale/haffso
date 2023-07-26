@@ -75,6 +75,7 @@ class Trainer:
                 "PointwiseMetaEncoderData": haffso.nn.dataset.PointwiseMetaEncoderData,
                 "GraphData": haffso.nn.dataset.GraphData,
                 "GraphPressureIndex": haffso.nn.dataset.GraphPressureIndex,
+                "GraphPressurePulsatilityIndex": haffso.nn.dataset.GraphPressurePulsatilityIndex,
                 "GraphResistivityIndex": haffso.nn.dataset.GraphResistivityIndex,
                 "GraphPulsatilityIndex": haffso.nn.dataset.GraphPulsatilityIndex,
             }
