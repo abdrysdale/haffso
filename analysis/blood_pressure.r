@@ -2,7 +2,7 @@
 # 24/02/2023
 # by Alex Drysdale
 
-library(ggplot)
+library(ggplot2)
 
 n <- c(1344, 1728, 2821, 3232, 2723, 1706, 317)
 sys.mean <- c(123.8, 126.5, 130.5, 135.2, 139.2, 140.5, 141.7)
