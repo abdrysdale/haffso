@@ -76,6 +76,7 @@ class Trainer:
                 "GraphData": haffso.nn.dataset.GraphData,
                 "GraphPressureIndex": haffso.nn.dataset.GraphPressureIndex,
                 "GraphResistivityIndex": haffso.nn.dataset.GraphResistivityIndex,
+                "GraphPulsatilityIndex": haffso.nn.dataset.GraphPulsatilityIndex,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
