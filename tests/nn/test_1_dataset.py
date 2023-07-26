@@ -153,6 +153,34 @@ def test_pointwise_graph_data():
     assert res.shape[0] == feat.shape[0]
     assert res.shape[1] == 1
 
+    dset = dataset.GraphPulsatilityIndex(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+        norm_output=False,
+    )
+    test_data_properties(dset)
+
+    (feat, adj), pi = dset[0]
+    assert pi.shape[0] == feat.shape[0]
+    assert pi.shape[1] == 1
+
+    dset = dataset.GraphPressurePulsatilityIndex(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+        norm_output=False,
+    )
+    test_data_properties(dset)
+
+    (feat, adj), ppi = dset[0]
+    assert ppi.shape[0] == feat.shape[0]
+    assert ppi.shape[1] == 1
+
 
 def test_distance_matrix_mesh():
     patient_dirs = ["tests/test_data/patient_0001"]

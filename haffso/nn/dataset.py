@@ -369,7 +369,7 @@ class GraphData(RawData):
 
 
 def pres_index(d, feat_mat, method="max"):
-    """Calculates the pressure index (ignores Windkessel pressures)
+    """Calculate the pressure index (ignores Windkessel pressures).
 
     Args:
         d (dict) : A dictionary containing the model solutions ("solns") which in turn contains the pressure
@@ -395,11 +395,13 @@ def pres_index(d, feat_mat, method="max"):
 
 
 def GraphPressureIndex(*args, **kwargs):
+    """Get the pressure resistivity index dataset."""
     kwargs["soln_fields"] = ["P", "t", "global_elems"]
     return GraphMetricIndex(*args, metric=pres_index, **kwargs)
 
 
-def GraphPressureIndexMean(*args, **kwargs):
+def GraphPressurePulsatilityIndex(*args, **kwargs):
+    """Get the pressure pulsitility index dataset."""
     kwargs["soln_fields"] = ["P", "t", "global_elems"]
 
     def metric(*margs):
@@ -408,24 +410,51 @@ def GraphPressureIndexMean(*args, **kwargs):
     return GraphMetricIndex(*args, metric=metric, **kwargs)
 
 
-def res_index(d, feat_mat):
+def res_index(d, feat_mat, method="max"):
+    """Calculate the resitivity/pulsitility index (ignores Windkessel pressures).
+
+    Args:
+        d (dict) : A dictionary containing the model solutions ("solns") which in turn contains the flow
+            values ("Q"). This is the dictionary returned by the RawData class.
+        feat_mat (torch tensor) : The feature matrix for the patient.
+        method (str, optional) : If "mean", calculates the index by dividing the range by
+            the mean. If "max", divides the range by the maximum.
+    """
     # Calculates the resistivity index
     mp_idx = get_vessel_midpoints(d["solns"]["global_nodes"], offset=0)
     r_mat = d["solns"]["Q"][mp_idx, :]
     index = torch.max(r_mat, 1)[0] - torch.min(r_mat, 1)[0]
     max_nz = torch.max(r_mat, 1)[0] != 0
-    index[max_nz] /= torch.max(r_mat, 1)[0][max_nz]
+    if method == "max":
+        div = torch.max
+    elif method == "mean":
+        div = torch.mean
+    else:
+        logger.error(f"Unrecognised method: {method}.")
+        raise ValueError("Unrecognised method")
+    index[max_nz] /= div(r_mat, 1)[0][max_nz]
     index = index.unsqueeze(1).float()
     return index
 
 
 def GraphResistivityIndex(*args, **kwargs):
+    """Get the resitivity index dataset."""
+    kwargs["soln_fields"] = ["Q", "t", "global_nodes"]
+    return GraphMetricIndex(*args, metric=res_index, **kwargs)
+
+
+def GraphPulsatilityIndex(*args, **kwargs):
+    """Get the pulsatility index dataset."""
+
+    def metric(*margs):
+        return res_index(*margs, method="mean")
+
     kwargs["soln_fields"] = ["Q", "t", "global_nodes"]
     return GraphMetricIndex(*args, metric=res_index, **kwargs)
 
 
 class GraphMetricIndex(RawData):
-    """Returns the Pressure index for graph networks
+    """Return the Pressure index for graph networks.
 
     All other arguments are passed to RawData
 
@@ -442,7 +471,7 @@ class GraphMetricIndex(RawData):
         metric=pres_index,
         **kwargs,
     ):
-        """Metric index for graph networks
+        """Metric index for graph networks.
 
         Args:
             index_col (str, optional) : The index column name.
@@ -463,7 +492,6 @@ class GraphMetricIndex(RawData):
                 The metric function must take the return dictionary and the feature matrix as
                 an input and return an output.
         """
-
         # Adds required columns
         self.drop_cols = []
         if "mesh_cols" in list(kwargs.keys()):

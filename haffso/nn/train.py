@@ -75,7 +75,9 @@ class Trainer:
                 "PointwiseMetaEncoderData": haffso.nn.dataset.PointwiseMetaEncoderData,
                 "GraphData": haffso.nn.dataset.GraphData,
                 "GraphPressureIndex": haffso.nn.dataset.GraphPressureIndex,
+                "GraphPressurePulsatilityIndex": haffso.nn.dataset.GraphPressurePulsatilityIndex,
                 "GraphResistivityIndex": haffso.nn.dataset.GraphResistivityIndex,
+                "GraphPulsatilityIndex": haffso.nn.dataset.GraphPulsatilityIndex,
             }
         self.dset_dict = dset_dict
         if optim_dict is None:
@@ -663,7 +665,7 @@ def train_model(
         desc=f"Calculating loss... ({process_no})",
         position=process_no,
     )
-    for epoch in t:
+    for i, epoch in enumerate(t):
         for data in dataloader:
             batch, true_outputs = data
 
@@ -690,6 +692,10 @@ def train_model(
             optimiser.step()
 
             running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
+        if i == 0:
+            logger.debug(
+                f"Dataset loaded with final size {sys.getsizeof(dataloader)} kb"
+            )
 
         # Displays loss
         loss = np.mean(running_loss)
