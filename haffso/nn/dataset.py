@@ -1885,7 +1885,7 @@ def to_hdf5(dset, filename, save_attrs=None):
 
     def _format(data):
         if isinstance(data, np.ndarray):
-            if np.any([isinstance(i, np.unicode) for i in data.flatten()]):
+            if np.any([isinstance(i, np.unicode_) for i in data.flatten()]):
                 data = np.char.encode(data, "utf-8")
         elif isinstance(data, type(None)):
             data = False
