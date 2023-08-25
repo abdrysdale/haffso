@@ -373,6 +373,7 @@ class GRESNet(nn.Module):
         vessel=None,
         vessel_lin=None,
         connection=None,
+        linear_dropout=False,
         **kwargs,
     ):
         """Residual Graph Convolutional Neural Network
@@ -401,6 +402,9 @@ class GRESNet(nn.Module):
                 input of all deeper blocks. If connection is anything else, then the output of a
                 block is added to the input for a block before being passed to a deeper block.
                 Defaults to None.
+            linear_dropout (bool, optional) : If True, applies dropout to the linear layers as well
+                as the graph convolutional layers. Else just applies to the graph convolutional layers.
+                Defaults to False.
         """
         super().__init__()
 
@@ -432,6 +436,9 @@ class GRESNet(nn.Module):
                 raise TypeError(
                     f"Expected layer size type to be int, list or None type but got {type(lin)}"
                 )
+            if linear_dropout and self.dropout > 0:
+                layers = [[layer, nn.Dropout(p=self.dropout)] for layer in layers]
+                self.layers = [item for row in layers for item in row]
 
         # Convolutional blocks
         blocks = []
