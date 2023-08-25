@@ -267,9 +267,20 @@ class GCNBlock(nn.Module):
 
 
 class StackedGCNBlocks(nn.ModuleList):
-    """Stacks a block of GCN nets together"""
+    """Stacks a block of GCN nets together."""
 
     def __init__(self, *args, connection=None, **kwargs):
+        """Stack GCN Blocks together.
+
+        Args:
+            connection (str, optional) : The type of conenction to use for the residual blocks.
+                With can either be 'in2all', where the feature matrix is add the input of all
+                convolutional blocks; 'all2end' where the the output of each block is added to the
+                input of the final block; 'all2all' where the output of each block is added to the
+                input of all deeper blocks. If connection is anything else, then the output of a
+                block is added to the input for a block before being passed to a deeper block.
+                Defaults to None.
+        """
         super().__init__(*args, **kwargs)
         self.connection = connection
         if connection not in {"in2all", "all2end", None, False, "default"}:
@@ -277,7 +288,7 @@ class StackedGCNBlocks(nn.ModuleList):
             raise NotImplementedError("Unrecognised connection type")
 
     def forward(self, feat, adj):
-        """Forward pass through all the modules"""
+        """Forward pass through all the modules."""
 
         def _match_tensor_size(m1, m2):
             # Reduces the size of the (latent space) feature matrix
@@ -312,7 +323,7 @@ class StackedGCNBlocks(nn.ModuleList):
                 if self.connection == "in2all":
                     h_init = _match_tensor_size(h[0], out[-1])
                     h.append(h_last + out[-1] + h_init)
-                elif self.connection == "all2end":
+                elif self.connection == "all2all":
                     h_init = _match_tensor_size(h[0], out[-1])
                     out_all = torch.zeros_like(out[-1])
                     for o in out:
@@ -322,7 +333,13 @@ class StackedGCNBlocks(nn.ModuleList):
                     h.append(h_last + out[-1])
             else:
                 h.append(h_last + out[-1])
-        h.append(self[-1](h[-1], adj))
+        if self.connection == "all2end":
+            out_all = torch.zeros_like(out[-1])
+            for o in out:
+                out_all += _match_tensor_size(o, out_all)
+            h.append(self[-1](out_all + h_init, adj))
+        else:
+            h.append(self[-1](h[-1], adj))
         return h[-1]
 
 
@@ -355,9 +372,10 @@ class GRESNet(nn.Module):
         lin_fin=None,
         vessel=None,
         vessel_lin=None,
+        connection=None,
         **kwargs,
     ):
-        """
+        """Residual Graph Convolutional Neural Network
 
         Args:
             channels (list) : A list of lists for each blocks channel sizes.
@@ -375,6 +393,13 @@ class GRESNet(nn.Module):
                 number of target vessels with a linear layer. If None, or if vessel is None
                 then no linear layer will be added. Else, vessel_lin must be the initial
                 number of vessels.
+                Defaults to None.
+            connection (str, optional) : The type of conenction to use for the residual blocks.
+                With can either be 'in2all', where the feature matrix is add the input of all
+                convolutional blocks; 'all2end' where the the output of each block is added to the
+                input of the final block; 'all2all' where the output of each block is added to the
+                input of all deeper blocks. If connection is anything else, then the output of a
+                block is added to the input for a block before being passed to a deeper block.
                 Defaults to None.
         """
         super().__init__()
