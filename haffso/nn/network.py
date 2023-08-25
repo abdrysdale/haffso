@@ -269,36 +269,58 @@ class GCNBlock(nn.Module):
 class StackedGCNBlocks(nn.ModuleList):
     """Stacks a block of GCN nets together"""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, connection=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.connection = connection
+        if connection not in {"in2all", "all2end", None, False, "default"}:
+            logger.error(f"Connection type {connection} is not recognised."}
+            raise NotImplementedError("Unrecognised connection type")
 
     def forward(self, feat, adj):
         """Forward pass through all the modules"""
-        h = [feat]
-        out = []
-        for module in self[:-1]:
-            out.append(module(h[-1], adj))
-
+        def _match_tensor_size(m1, m2):
             # Reduces the size of the (latent space) feature matrix
-            if h[-1].shape != out[-1].shape:
-                scale = h[-1].shape[-1] / out[-1].shape[-1]
-                ch_list = list(range(0, h[-1].shape[-1], ceil(scale)))
+            if m1.shape != m2.shape:
+                scale = m1.shape[-1] / m2.shape[-1]
+                ch_list = list(range(0, m1.shape[-1], ceil(scale)))
                 offset = 1
-                while len(ch_list) < out[-1].shape[-1]:
-                    ch_list_offset = list(range(offset, h[-1].shape[-1], ceil(scale)))
-                    ch_list += ch_list_offset[: out[-1].shape[-1] - len(ch_list)]
+                while len(ch_list) < m2.shape[-1]:
+                    ch_list_offset = list(range(offset, m1.shape[-1], ceil(scale)))
+                    ch_list += ch_list_offset[: m2.shape[-1] - len(ch_list)]
                     offset += 1
                 ch_list.sort()
                 ch_list = torch.tensor(ch_list)
 
-                if len(h[-1].shape) == 2:
-                    h.append(h[-1][:, ch_list])
-                elif len(h[-1].shape) == 3:
-                    h.append(h[-1][:, :, ch_list])
+                if len(m1.shape) == 2:
+                    return  m1[:, ch_list]
+                if len(m1.shape) == 3:
+                    return m1[:, :, ch_list]
                 else:
-                    h.append(h[-1][:, :, :, ch_list])
+                    return m1[:, :, :, ch_list]
+            return m1
 
-            h.append(h[-1] + out[-1])
+        h = [feat]
+        out = []
+
+        for idx, module in enumerate(self[:-1]):
+            out.append(module(h[-1], adj))
+
+            h_last = _match_tensor_size(h[-1], out[-1])
+
+            if idx != 0:
+                if self.connection == "in2all":
+                    h_init = _match_tensor_size(h[0], out[-1])
+                    h.append(h_last + out[-1] + h_init)
+                elif self.connection == "all2end":
+                    h_init = _match_tensor_size(h[0], out[-1])
+                    out_all = torch.zeros_like(out[-1])
+                    for o in out:
+                        out_all += _match_tensor_size(o, out_all)
+                    h.append(h_init + out_all)
+                else:
+                    h.append(h_last + out[-1])
+            else:
+                h.append(h_last + out[-1])
         h.append(self[-1](h[-1], adj))
         return h[-1]
 
