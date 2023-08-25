@@ -273,11 +273,12 @@ class StackedGCNBlocks(nn.ModuleList):
         super().__init__(*args, **kwargs)
         self.connection = connection
         if connection not in {"in2all", "all2end", None, False, "default"}:
-            logger.error(f"Connection type {connection} is not recognised."}
+            logger.error(f"Connection type {connection} is not recognised.")
             raise NotImplementedError("Unrecognised connection type")
 
     def forward(self, feat, adj):
         """Forward pass through all the modules"""
+
         def _match_tensor_size(m1, m2):
             # Reduces the size of the (latent space) feature matrix
             if m1.shape != m2.shape:
@@ -292,7 +293,7 @@ class StackedGCNBlocks(nn.ModuleList):
                 ch_list = torch.tensor(ch_list)
 
                 if len(m1.shape) == 2:
-                    return  m1[:, ch_list]
+                    return m1[:, ch_list]
                 if len(m1.shape) == 3:
                     return m1[:, :, ch_list]
                 else:
