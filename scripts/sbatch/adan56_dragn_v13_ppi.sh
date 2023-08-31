@@ -12,12 +12,10 @@
 #SBATCH --ntasks=1
 # Number of CPUs per task
 #SBATCH --cpus-per-task=24
-# Number of GPUs per task
-#SBATCH --gres=gpu:0
 # Account name 
-#SBATCH --account=scw1901
+#SBATCH --account=scw1706
 # Parition
-#SBATCH --partition=gpu
+#SBATCH --partition=compute
 # Time Limit (1440 = 24hrs)
 #SBATCH --time=2880
 # Email alerts
@@ -55,4 +53,4 @@ train.learning_rate=1e-3 \
 train.optim="adamW" \
 train.optim_kwargs.weight_decay=1e-2 \
 train.criterion="mse" \
-train.epochs=10000
+train.epochs=15000
