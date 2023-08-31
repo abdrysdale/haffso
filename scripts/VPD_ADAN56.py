@@ -32,11 +32,11 @@ def main(ntask, max_task):
 
 
     # Generates VPD
-    vpd_dir = "/data/VPD_ADAN56_physiological_test/"
+    vpd_dir = "/data/VPD_ADAN56_dragnn_paper/"
     model_params_file = os.path.join(vpd_dir, "global_model_params.toml")
     mesh_file = os.path.join(vpd_dir, "global_mesh.xls")
     haffso.VPD.generate_vpd(
-            no_patients=8,
+            no_patients=2000,
             VPD_dir=vpd_dir,
             patient_dirs=False,
             global_model_params_file=model_params_file,

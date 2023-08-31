@@ -77,4 +77,4 @@ tol = 1e-3
 # Fourier series coefficients
 scale = 10
 num_coefs = 20
-corng = [6.73, .673] # Cardiac Output mean and sd
+corng = [6.73, 0.673] # Cardiac Output mean and sd

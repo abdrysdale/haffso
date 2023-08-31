@@ -11,13 +11,13 @@
 # Number of task
 #SBATCH --ntasks=1
 # Number of CPUs per task
-#SBATCH --cpus-per-task=18
+#SBATCH --cpus-per-task=12
 # Number of GPUs per task
 #SBATCH --gres=gpu:0
 # Account name 
 #SBATCH --account=scw1901
 # Parition
-#SBATCH --partition=gpu
+#SBATCH --partition=accel_ai
 # Time Limit (1440 = 24hrs)
 #SBATCH --time=2880
 # Email alerts
@@ -33,24 +33,21 @@ srun singularity exec --bind "$(pwd)":/app --bind "$(pwd)/data":/data haffso.sif
 python3 haffso/nn/train.py -m hydra.verbose=true \
 data=pres_index_graph \
 data.class_name="GraphPressurePulsatilityIndex" \
-data.num_patients=1000 \
+data.num_patients=1024 \
 model=lingres \
 train=hpc \
-file.name="adan56_mesh_dragnn_v51_ppi" \
-data.path="/data/VPD_ADAN56" \
-data.dloader_kwargs.batch_size=1000 \
+file.name="adan56_mesh_dragnn_paper_v51_ppi" \
+data.path="/data/VPD_ADAN56_dragnn_paper_pruned" \
+data.dloader_kwargs.batch_size=1024 \
 +data.dset_kwargs.vessel=51 \
 +model.vessel=51 \
-model.layers.channels=[[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30,30]],\
-[[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60,60]],\
-[[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90,90]],\
-[[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30,30]],\
+model.layers.channels=[[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60,60]],\
 [[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60,60]],\
-[[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90,90]],\
-[[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30],[30,30,30,30,30,30]],\
 [[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60,60]],\
 [[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90,90]] \
-model.dropout=0.0,1e-2 \
+model.dropout=1e-2 \
++model.linear_dropout=true \
++model.connection="all2end","in2all","all2all" \
 model.layers.lin_fin=3 \
 model.activation="LeakyReLU" \
 +model.layers.vessel_lin=231 \
@@ -58,4 +55,4 @@ train.learning_rate=1e-3 \
 train.optim="adamW" \
 train.optim_kwargs.weight_decay=1e-2 \
 train.criterion="mse" \
-train.epochs=5000
+train.epochs=10000
