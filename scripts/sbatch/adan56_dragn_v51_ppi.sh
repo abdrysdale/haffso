@@ -11,13 +11,13 @@
 # Number of task
 #SBATCH --ntasks=1
 # Number of CPUs per task
-#SBATCH --cpus-per-task=12
+#SBATCH --cpus-per-task=24
 # Number of GPUs per task
 #SBATCH --gres=gpu:0
 # Account name 
 #SBATCH --account=scw1901
 # Parition
-#SBATCH --partition=accel_ai
+#SBATCH --partition=gpu
 # Time Limit (1440 = 24hrs)
 #SBATCH --time=2880
 # Email alerts
@@ -46,7 +46,7 @@ model.layers.channels=[[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60,60]],\
 [[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60,60]],\
 [[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90],[90,90,90,90,90,90]] \
 model.dropout=1e-2 \
-+model.linear_dropout=true \
++model.linear_dropout=true,false \
 +model.connection="all2end","in2all","all2all" \
 model.layers.lin_fin=3 \
 model.activation="LeakyReLU" \
