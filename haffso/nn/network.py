@@ -283,7 +283,7 @@ class StackedGCNBlocks(nn.ModuleList):
         """
         super().__init__(*args, **kwargs)
         self.connection = connection
-        if connection not in {"in2all", "all2end", None, False, "default"}:
+        if connection not in {"in2all", "all2end", None, False, "all2all", "default"}:
             logger.error(f"Connection type {connection} is not recognised.")
             raise NotImplementedError("Unrecognised connection type")
 
@@ -447,7 +447,7 @@ class GRESNet(nn.Module):
                 blocks.append(GCNBlock(c[0], c[1:-1], c[-1], conv_only=True, **kwargs))
             else:
                 blocks.append(GCNBlock(c[0], c[1:-1], c[-1], **kwargs))
-        self.blocks = StackedGCNBlocks(blocks)
+        self.blocks = StackedGCNBlocks(blocks, connection=connection)
 
         # Target vessel reduction
         self.vessel = vessel
