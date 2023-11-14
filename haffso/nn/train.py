@@ -833,7 +833,7 @@ def run(cfg: DictConfig):
     snap_32 = snap_3.compare_to(snap_2, "lineno", cumulative=True)
 
     mem_file = f"tracemalloc_{str(random.randint(0, 9999)).zfill(4)}.log"
-    logger.debug(f"Dumping memory to {mem_file}")
+    logger.info(f"Dumping memory report to {mem_file}")
     with open(mem_file, "a", encoding="utf-8") as f:
         for snap in (snap_21, snap_32):
             for i in range(100):
