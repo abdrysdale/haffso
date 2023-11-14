@@ -48,13 +48,16 @@ class Trainer:
         criterion_dict=None,
         nn_dict=None,
         activation_dict=None,
+        memlog=False,
     ):
         """
         Args:
             cfg (DictConfig) : An omegaconf DictConfig object containing.
+            memlog (bool) : Whether to log the memory usage of the trainer.
         """
 
         logger.debug(f"Starting with config: {OmegaConf.to_yaml(cfg, resolve=True)}")
+        self.memlog = memlog
 
         # Allows manipulation of the cofig whilst preserving a copy of the original config
         self.orig_cfg = copy.deepcopy(cfg)
@@ -347,6 +350,7 @@ class Trainer:
             loss_path=self.cfg.file.running_loss_path,
             optim_kwargs=self.cfg.train.get("optim_kwargs", {}),
             optim_state_dict=optim_state_dict,
+            memlog=self.memlog,
         )
         end_time = time.time()
         self.cfg.train.train_time = end_time - start_time + prev_train_time
@@ -629,6 +633,7 @@ def train_model(
     """
 
     # Sets default kwargs
+    memlog = kwargs.get("memlog", False)
     criterion = kwargs.get("criterion", nn.MSELoss())
     learning_rate = kwargs.get("learning_rate", 0.01)
     epochs = kwargs.get("epochs", 100000)
@@ -666,6 +671,8 @@ def train_model(
         desc=f"Calculating loss... ({process_no})",
         position=process_no,
     )
+    if memlog:
+        dump_mem_usage("pre_training")
     for i, epoch in enumerate(t):
         for data in dataloader:
             batch, true_outputs = data
@@ -693,11 +700,17 @@ def train_model(
             optimiser.step()
 
             running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
+
+            if memlog:
+                batch_number = len(running_loss) - i * len(dataloader)
+                dump_mem_usage(f"e_{epoch}_b_{batch_number}")
         if i == 0:
             logger.debug(
                 f"Dataset loaded with final size {sys.getsizeof(dataloader)} kb"
             )
 
+        if memlog:
+            dump_mem_usage(f"e_{epoch}")
         # Displays loss
         loss = np.mean(running_loss)
         t.set_description(f"Loss: {100 * loss:.4}% ({process_no})")
@@ -809,6 +822,22 @@ def get_key(name):
     return key
 
 
+def dump_mem_usage(string, items=100):
+    """Dumps the memory usage to a file.
+
+    Args:
+        string (str) : file will be f"tracemalloc_{string}.log"
+        items (int, optional) : Number of memory items to write to the file.
+            Defaults to 100.
+    """
+    snap = tracemalloc.take_snapshot().statistics("traceback")
+    with open(f"tracemalloc_{string}.log", "a", encoding="utf-8") as f:
+        for i in range(items):
+            f.write(f"{snap[i]}\n")
+
+    return True
+
+
 @hydra.main(
     version_base=None,
     config_path="../../config",
@@ -821,7 +850,7 @@ def run(cfg: DictConfig):
     profile = cProfile.Profile()
     tracemalloc.start()
     snap_1 = tracemalloc.take_snapshot()
-    trainer = Trainer(cfg)
+    trainer = Trainer(cfg, memlog=True)
     snap_2 = tracemalloc.take_snapshot()
 
     # Trains and profiles
