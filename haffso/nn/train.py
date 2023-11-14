@@ -350,7 +350,7 @@ class Trainer:
             loss_path=self.cfg.file.running_loss_path,
             optim_kwargs=self.cfg.train.get("optim_kwargs", {}),
             optim_state_dict=optim_state_dict,
-            memlog=memlog,
+            memlog=self.memlog,
         )
         end_time = time.time()
         self.cfg.train.train_time = end_time - start_time + prev_train_time
@@ -821,6 +821,7 @@ def get_key(name):
     key = f"{name}--{date}--{str(random.randint(0,9999)).zfill(4)}"
     return key
 
+
 def dump_mem_usage(string, items=100):
     """Dumps the memory usage to a file.
 
@@ -829,11 +830,11 @@ def dump_mem_usage(string, items=100):
         items (int, optional) : Number of memory items to write to the file.
             Defaults to 100.
     """
-    snap = tracemalloc.take_snapshot()
-    with open(f"tracemalloc_{string}.log", "a" encoding="utf-8") as f:
+    snap = tracemalloc.take_snapshot().statistics("traceback")
+    with open(f"tracemalloc_{string}.log", "a", encoding="utf-8") as f:
         for i in range(items):
             f.write(f"{snap[i]}\n")
-            
+
     return True
 
 
