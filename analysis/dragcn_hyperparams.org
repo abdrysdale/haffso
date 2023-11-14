@@ -1,0 +1,514 @@
+#+title: Analysis of Hyper Parameter Performance for the Deep Residual Graph Convolutional Neural Network
+#+author: Alex Drysdale
+#+date: <2023-11-09 Thu>
+#+property: header-args:R :session *R:dragcn-hyper-params* :colnames yes :width 1000 :height 700 :exports results :cache no
+
+#+begin_src R :results none
+  # Loads the relavent libraries
+  library(ggplot2)
+  library(gridExtra)
+  library(DBI)
+
+  setwd("~/PhD/Projects/haffso")
+  data.path <- file.path(getwd(), "data", "models")
+#+end_src
+
+#+begin_src R :results none
+  # Controls the font size for all of the plots
+  plot.text.size <- 30
+  plot.theme <- theme(text=element_text(size=plot.text.size), #change font size of all text
+                      axis.text=element_text(size=plot.text.size), #change font size of axis text
+                      axis.title=element_text(size=plot.text.size), #change font size of axis titles
+                      plot.title=element_text(size=plot.text.size), #change font size of plot title
+                      legend.text=element_text(size=plot.text.size), #change font size of legend text
+                      legend.title=element_text(size=plot.text.size)) #change font size of legend title 
+  point.size <- 5
+  line.size <- 2
+#+end_src
+
+** Renal Artery Resistivity Index
+
+#+begin_src R
+  dbname <- file.path(data.path, "adan56_mesh_dragnn_paper_v44_ri.sqlite3")
+  con <- dbConnect(RSQLite::SQLite(), dbname=dbname)
+  table <- dbListTables(con)[1]
+
+  query <- paste("SELECT model__layers__channels as channels, model__dropout as dropout,",
+                 "model__connection as connection, train__cv_score as cv, train__test_score as test,",
+                 "train__train_score as train,",
+                 "train__epochs as epochs FROM", table,
+                 "WHERE train__cv_score < 1")
+  d <- dbGetQuery(con, query)
+
+  channel.to.vec <- function(x){as.numeric(unlist(strsplit(gsub('[^[:alnum:] ]','', x), " ")))}
+  get.num.blocks <- function(x){length(strsplit(x, "],")[[1]])}
+  get.chn.size <- function(x){mean(channel.to.vec(x))}
+  get.layers.per.block <- function(x){(length(channel.to.vec(x)) - 1) / get.num.blocks(x)}
+  channels <- matrix(d$channels, ncol=1)
+
+
+  d$connection <- factor(d$connection, levels=c('"default"', '"in2all"', '"all2end"', '"all2all"'))
+  d$dropout <- as.factor(d$dropout)
+  d$channels <- NULL
+
+  d$blocks <- as.factor(apply(channels, 1, get.num.blocks))
+  d$layers.per.block <- as.factor(apply(channels, 1, get.layers.per.block))
+  d$channel.size <- as.factor(apply(channels, 1, get.chn.size))
+
+  summary(d)
+#+end_src
+
+#+RESULTS[4c0f5159998f1e5506cff434d938a15c33bcac10]:
+| dropout | connection   | cv              | test            | train             | epochs        | blocks | layers.per.block | channel.size |
+|---------+--------------+-----------------+-----------------+-------------------+---------------+--------+------------------+--------------|
+|    0:69 | "default":11 | Min.   :0.08551 | Min.   :0.09103 | Min.   :0.0006746 | Min.   :10000 |   3:26 |             5:69 | 60:63        |
+|         | "in2all" :24 | 1st Qu.:0.09491 | 1st Qu.:0.09699 | 1st Qu.:0.0015853 | 1st Qu.:20000 |   6:24 |                  | 90: 6        |
+|         | "all2end":24 | Median :0.10236 | Median :0.10463 | Median :0.0100360 | Median :40000 |   9:19 |                  |              |
+|         | "all2all":10 | Mean   :0.10294 | Mean   :0.10557 | Mean   :0.0231909 | Mean   :40725 |        |                  |              |
+|         |              | 3rd Qu.:0.10905 | 3rd Qu.:0.11111 | 3rd Qu.:0.0360094 | 3rd Qu.:60000 |        |                  |              |
+|         |              | Max.   :0.13746 | Max.   :0.13573 | Max.   :0.1213800 | Max.   :90000 |        |                  |              |
+
+*** Residual Connection Type
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/connection_ri.png
+  plot.connection <- ggplot(data=d, aes(x=epochs, y=cv, col=connection)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Connection") +
+    plot.theme
+
+  print(plot.connection)
+#+end_src
+
+#+RESULTS[ca099434fefb5b9199c7373500f08ce392ae9d6b]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/connection_ri.png]]
+
+*** Number of blocks
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/blocks_ri.png
+  plot.blocks <- ggplot(data=d, aes(x=epochs, y=cv, col=blocks)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Blocks") +
+    plot.theme
+
+  print(plot.blocks)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/blocks_ri.png]]
+
+*** Number of Channels
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/channels_ri.png
+  plot.channels <- ggplot(data=d, aes(x=epochs, y=cv, col=channel.size)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Channels") +
+    plot.theme
+
+  print(plot.channels)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/channels_ri.png]]
+
+** Renal Artery Pulsatility Index
+
+#+begin_src R
+  dbname <- file.path(data.path, "adan56_mesh_dragnn_paper_v44_pi.sqlite3")
+  con <- dbConnect(RSQLite::SQLite(), dbname=dbname)
+  table <- dbListTables(con)[1]
+
+  query <- paste("SELECT model__layers__channels as channels, model__dropout as dropout,",
+                 "model__connection as connection, train__cv_score as cv, train__test_score as test,",
+                 "train__train_score as train,",
+                 "train__epochs as epochs FROM", table,
+                 "WHERE train__cv_score < 1")
+  d <- dbGetQuery(con, query)
+
+  channels <- matrix(d$channels, ncol=1)
+
+
+  d$connection <- factor(d$connection, levels=c('"default"', '"in2all"', '"all2end"', '"all2all"'))
+  d$dropout <- as.factor(d$dropout)
+  d$channels <- NULL
+
+  d$blocks <- as.factor(apply(channels, 1, get.num.blocks))
+  d$layers.per.block <- as.factor(apply(channels, 1, get.layers.per.block))
+  d$channel.size <- as.factor(apply(channels, 1, get.chn.size))
+
+  summary(d)
+#+end_src
+
+#+RESULTS[4c0f5159998f1e5506cff434d938a15c33bcac10]:
+| dropout | connection   | cv              | test            | train             | epochs        | blocks | layers.per.block | channel.size |
+|---------+--------------+-----------------+-----------------+-------------------+---------------+--------+------------------+--------------|
+|    0:88 | "default":28 | Min.   :0.08551 | Min.   :0.09103 | Min.   :0.0006746 | Min.   :10000 |   3:30 |             5:88 |        60:74 |
+|         | "in2all" :16 | 1st Qu.:0.09651 | 1st Qu.:0.09650 | 1st Qu.:0.0032084 | 1st Qu.:20000 |   6:24 |                  |        90:14 |
+|         | "all2end":16 | Median :0.10285 | Median :0.10463 | Median :0.0102996 | Median :35000 |   9:34 |                  |              |
+|         | "all2all":28 | Mean   :0.10351 | Mean   :0.10494 | Mean   :0.0225246 | Mean   :39318 |        |                  |              |
+|         |              | 3rd Qu.:0.10908 | 3rd Qu.:0.11095 | 3rd Qu.:0.0261701 | 3rd Qu.:52500 |        |                  |              |
+|         |              | Max.   :0.13746 | Max.   :0.13573 | Max.   :0.1213800 | Max.   :90000 |        |                  |              |
+
+*** Residual Connection Type
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/connection_pi.png
+  plot.connection <- ggplot(data=d, aes(x=epochs, y=cv, col=connection)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Connection") +
+    plot.theme
+
+  print(plot.connection)
+#+end_src
+
+#+RESULTS[ca099434fefb5b9199c7373500f08ce392ae9d6b]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/connection_pi.png]]
+
+*** Number of blocks
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/blocks_pi.png
+  plot.blocks <- ggplot(data=d, aes(x=epochs, y=cv, col=blocks)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Blocks") +
+    plot.theme
+
+  print(plot.blocks)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/blocks_pi.png]]
+
+*** Number of Channels
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/channels_pi.png
+  plot.channels <- ggplot(data=d, aes(x=epochs, y=cv, col=channel.size)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Channels") +
+    plot.theme
+
+  print(plot.channels)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/channels_pi.png]]
+
+
+** Renal Artery Pressure Pulsatility Index
+
+#+begin_src R
+  dbname <- file.path(data.path, "adan56_mesh_dragnn_paper_v44_ppi.sqlite3")
+  con <- dbConnect(RSQLite::SQLite(), dbname=dbname)
+  table <- dbListTables(con)[1]
+
+  query <- paste("SELECT model__layers__channels as channels, model__dropout as dropout,",
+                 "model__connection as connection, train__cv_score as cv, train__test_score as test,",
+                 "train__train_score as train,",
+                 "train__epochs as epochs FROM", table,
+                 "WHERE train__cv_score < 1")
+  d <- dbGetQuery(con, query)
+
+  channels <- matrix(d$channels, ncol=1)
+
+
+  d$connection <- factor(d$connection, levels=c('"default"', '"in2all"', '"all2end"', '"all2all"'))
+  d$dropout <- as.factor(d$dropout)
+  d$channels <- NULL
+
+  d$blocks <- as.factor(apply(channels, 1, get.num.blocks))
+  d$layers.per.block <- as.factor(apply(channels, 1, get.layers.per.block))
+  d$channel.size <- as.factor(apply(channels, 1, get.chn.size))
+
+  summary(d)
+#+end_src
+
+#+RESULTS[4c0f5159998f1e5506cff434d938a15c33bcac10]:
+| dropout | connection   | cv             | test           | train            | epochs        | blocks | layers.per.block | channel.size |
+|---------+--------------+----------------+----------------+------------------+---------------+--------+------------------+--------------|
+|   0:100 | "default":17 | Min.   :0.2046 | Min.   :0.1883 | Min.   :0.001369 | Min.   :10000 |   3:30 |            5:100 |        60:82 |
+|         | "in2all" :33 | 1st Qu.:0.2271 | 1st Qu.:0.2106 | 1st Qu.:0.003264 | 1st Qu.:20000 |   6:28 |                  |        90:18 |
+|         | "all2end":33 | Median :0.2417 | Median :0.2223 | Median :0.014710 | Median :40000 |   9:42 |                  |              |
+|         | "all2all":17 | Mean   :0.2417 | Mean   :0.2215 | Mean   :0.030991 | Mean   :42200 |        |                  |              |
+|         |              | 3rd Qu.:0.2557 | 3rd Qu.:0.2320 | 3rd Qu.:0.054904 | 3rd Qu.:60000 |        |                  |              |
+|         |              | Max.   :0.2728 | Max.   :0.2535 | Max.   :0.152456 | Max.   :90000 |        |                  |              |
+
+*** Residual Connection Type
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/connection_ppi.png
+  plot.connection <- ggplot(data=d, aes(x=epochs, y=cv, col=connection)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Connection") +
+    plot.theme
+
+  print(plot.connection)
+#+end_src
+
+#+RESULTS[ca099434fefb5b9199c7373500f08ce392ae9d6b]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/connection_ppi.png]]
+
+*** Number of blocks
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/blocks_ppi.png
+  plot.blocks <- ggplot(data=d, aes(x=epochs, y=cv, col=blocks)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Blocks") +
+    plot.theme
+
+  print(plot.blocks)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/blocks_ppi.png]]
+
+*** Number of Channels
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/channels_ppi.png
+  plot.channels <- ggplot(data=d, aes(x=epochs, y=cv, col=channel.size)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Channels") +
+    plot.theme
+
+  print(plot.channels)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/channels_ppi.png]]
+
+
+** Renal Artery Index Summary
+
+#+begin_src R
+  dbname <- file.path(data.path, "adan56_mesh_dragnn_paper_v44_ri.sqlite3")
+  con <- dbConnect(RSQLite::SQLite(), dbname=dbname)
+  table <- dbListTables(con)[1]
+  query <- paste("SELECT model__layers__channels as channels, model__dropout as dropout,",
+                 "model__connection as connection, train__cv_score as cv, train__test_score as test,",
+                 "train__train_score as train,",
+                 "train__epochs as epochs FROM", table,
+                 "WHERE train__cv_score < 1")
+  d.ri <- dbGetQuery(con, query)
+  d.ri$index <- "RI"
+
+  dbname <- file.path(data.path, "adan56_mesh_dragnn_paper_v44_pi.sqlite3")
+  con <- dbConnect(RSQLite::SQLite(), dbname=dbname)
+  table <- dbListTables(con)[1]
+  query <- paste("SELECT model__layers__channels as channels, model__dropout as dropout,",
+                 "model__connection as connection, train__cv_score as cv, train__test_score as test,",
+                 "train__train_score as train,",
+                 "train__epochs as epochs FROM", table,
+                 "WHERE train__cv_score < 1")
+  d.pi <- dbGetQuery(con, query)
+  d.pi$index <- "PI"
+
+  dbname <- file.path(data.path, "adan56_mesh_dragnn_paper_v44_ppi.sqlite3")
+  con <- dbConnect(RSQLite::SQLite(), dbname=dbname)
+  table <- dbListTables(con)[1]
+  query <- paste("SELECT model__layers__channels as channels, model__dropout as dropout,",
+                 "model__connection as connection, train__cv_score as cv, train__test_score as test,",
+                 "train__train_score as train,",
+                 "train__epochs as epochs FROM", table,
+                 "WHERE train__cv_score < 1")
+  d.ppi <- dbGetQuery(con, query)
+  d.ppi$index <- "PPI"
+
+  d <- rbind(d.ri, d.pi, d.ppi)
+  d$index <- as.factor(d$index)
+
+  channels <- matrix(d$channels, ncol=1)
+
+
+  d$connection <- factor(d$connection, levels=c('"default"', '"in2all"', '"all2end"', '"all2all"'))
+  d$dropout <- as.factor(d$dropout)
+  d$channels <- NULL
+
+  d$blocks <- as.factor(apply(channels, 1, get.num.blocks))
+  d$layers.per.block <- as.factor(apply(channels, 1, get.layers.per.block))
+  d$channel.size <- as.factor(apply(channels, 1, get.chn.size))
+
+  summary(d)
+#+end_src
+
+#+RESULTS[4c0f5159998f1e5506cff434d938a15c33bcac10]:
+| dropout | connection   | cv              | test            | train             | epochs        | index   | blocks | layers.per.block | channel.size |
+|---------+--------------+-----------------+-----------------+-------------------+---------------+---------+--------+------------------+--------------|
+|   0:257 | "default":56 | Min.   :0.08551 | Min.   :0.09103 | Min.   :0.0006746 | Min.   :10000 | PI : 88 |   3:86 |            5:257 | 60:219       |
+|         | "in2all" :73 | 1st Qu.:0.10101 | 1st Qu.:0.10018 | 1st Qu.:0.0030543 | 1st Qu.:20000 | PPI:100 |   6:76 |                  | 90: 38       |
+|         | "all2end":73 | Median :0.11073 | Median :0.11211 | Median :0.0107919 | Median :40000 | RI : 69 |   9:95 |                  |              |
+|         | "all2all":55 | Mean   :0.15713 | Mean   :0.15047 | Mean   :0.0259979 | Mean   :40817 |         |        |                  |              |
+|         |              | 3rd Qu.:0.23418 | 3rd Qu.:0.21481 | 3rd Qu.:0.0372916 | 3rd Qu.:60000 |         |        |                  |              |
+|         |              | Max.   :0.27283 | Max.   :0.25349 | Max.   :0.1524560 | Max.   :90000 |         |        |                  |              |
+
+*** Residual Connection Type
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/connection.png
+  plot.connection <- ggplot(data=d, aes(x=epochs, y=cv, col=connection, shape=index)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Connection", shape="Index") +
+    plot.theme
+
+  print(plot.connection)
+#+end_src
+
+#+RESULTS[ca099434fefb5b9199c7373500f08ce392ae9d6b]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/connection.png]]
+
+*** Number of blocks
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/blocks.png
+  plot.blocks <- ggplot(data=d, aes(x=epochs, y=cv, col=blocks, shape=index)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Blocks", shape="Index") +
+    plot.theme
+
+  print(plot.blocks)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/blocks.png]]
+
+*** Number of Channels
+
+#+begin_src R :results output graphics :file figures/adan56_dragnn_v44_hyperparameter_analysis/channels.png
+  plot.channels <- ggplot(data=d, aes(x=epochs, y=cv, col=channel.size, shape=index)) +
+    geom_point(size=point.size) +
+    labs(x="Epochs", y="Mean Absolute Error", col="Channels", shape="Index") +
+    plot.theme
+
+  print(plot.channels)
+#+end_src
+
+#+RESULTS[1944891fd0111b9688a593d5986de12531fb4338]:
+
+[[file:~/PhD/Projects/haffso/figures/adan56_dragnn_v44_hyperparameter_analysis/channels.png]]
+
+*** Model fitting
+
+**** Connection Type
+The below shows the ANOVA for a linear model fitting with the residual connection type taken into account vs the zero model without residual connection type taking into account.
+
+#+begin_src R
+  m.0 <- lm("cv ~ epochs + index", data=d)
+  m <- lm("cv ~ epochs + index + connection", data=d)
+  anova(m.0, m)
+#+end_src
+
+#+RESULTS:
+| Res.Df |                RSS | Df |            Sum of Sq |                  F |            Pr(>F) |
+|--------+--------------------+----+----------------------+--------------------+-------------------|
+|    253 | 0.0383406130418754 |    |                      |                    |                   |
+|    250 | 0.0383163575989637 |  3 | 2.42554429117428e-05 | 0.0527525849525574 | 0.983989698456933 |
+
+**** Number of blocks
+
+#+begin_src R
+  m.0 <- lm("cv ~ epochs + index", data=d)
+  m <- lm("cv ~ epochs + index + blocks", data=d)
+  anova(m.0, m)
+#+end_src
+
+#+RESULTS:
+| Res.Df |                RSS | Df |            Sum of Sq |                   F |            Pr(>F) |
+|--------+--------------------+----+----------------------+---------------------+-------------------|
+|    253 | 0.0383406130418754 |    |                      |                     |                   |
+|    251 | 0.0383400508969024 |  2 | 5.62144973008383e-07 | 0.00184009130040701 | 0.998161614094516 |
+
+**** Channel size
+
+#+begin_src R
+  m.0 <- lm("cv ~ epochs + index", data=d)
+  m <- lm("cv ~ epochs + index + channel.size", data=d)
+  anova(m.0, m)
+#+end_src
+
+#+RESULTS:
+| Res.Df |                RSS | Df |            Sum of Sq |                F |            Pr(>F) |
+|--------+--------------------+----+----------------------+------------------+-------------------|
+|    253 | 0.0383406130418754 |    |                      |                  |                   |
+|    252 | 0.0381650183834842 |  1 | 0.000175594658391239 | 1.15943489061022 | 0.282612502270751 |
+
+**** Complete linear model
+
+Below is a summary of a fitted linear model without interactions taking into account the variable parameters.
+#+begin_src R :results output
+  m <- lm(cv ~ index + connection + scale(log(epochs), scale=FALSE) + blocks + channel.size, data=d)
+  summary(m)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+
+Call:
+lm(formula = cv ~ index + connection + scale(log(epochs), scale = FALSE) + 
+    blocks + channel.size, data = d)
+
+Residuals:
+      Min        1Q    Median        3Q       Max 
+-0.033421 -0.007075  0.001030  0.005950  0.038920 
+
+Coefficients:
+                                    Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                        0.1030584  0.0021558  47.805  < 2e-16 ***
+indexPPI                           0.1388735  0.0018772  73.977  < 2e-16 ***
+indexRI                           -0.0001661  0.0020758  -0.080    0.936    
+connection"in2all"                -0.0004340  0.0022632  -0.192    0.848    
+connection"all2end"               -0.0004340  0.0022632  -0.192    0.848    
+connection"all2all"                0.0001531  0.0023511   0.065    0.948    
+scale(log(epochs), scale = FALSE) -0.0078329  0.0011227  -6.977 2.76e-11 ***
+blocks6                            0.0002613  0.0019537   0.134    0.894    
+blocks9                           -0.0005785  0.0021515  -0.269    0.788    
+channel.size90                     0.0028865  0.0026293   1.098    0.273    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.01238 on 247 degrees of freedom
+Multiple R-squared:  0.9689,	Adjusted R-squared:  0.9678 
+F-statistic: 854.9 on 9 and 247 DF,  p-value: < 2.2e-16
+#+end_example
+
+#+begin_src R :results output
+  confint(m)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+                                         2.5 %       97.5 %
+(Intercept)                        0.098812293  0.107304436
+indexPPI                           0.135176016  0.142570896
+indexRI                           -0.004254515  0.003922394
+connection"in2all"                -0.004891717  0.004023706
+connection"all2end"               -0.004891717  0.004023706
+connection"all2all"               -0.004477726  0.004783906
+scale(log(epochs), scale = FALSE) -0.010044202 -0.005621536
+blocks6                           -0.003586815  0.004109324
+blocks9                           -0.004816112  0.003659203
+channel.size90                    -0.002292267  0.008065307
+#+end_example
+
+
+#+begin_src R :results output
+  anova(m)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+Analysis of Variance Table
+
+Response: cv
+                                   Df  Sum Sq Mean Sq   F value    Pr(>F)    
+index                               2 1.17098 0.58549 3818.4971 < 2.2e-16 ***
+connection                          3 0.00013 0.00004    0.2896    0.8329    
+scale(log(epochs), scale = FALSE)   1 0.00840 0.00840   54.7613 2.127e-12 ***
+blocks                              2 0.00001 0.00001    0.0379    0.9628    
+channel.size                        1 0.00018 0.00018    1.2052    0.2734    
+Residuals                         247 0.03787 0.00015                        
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+#+end_example
