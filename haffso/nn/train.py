@@ -14,6 +14,7 @@ import logging
 import multiprocessing as mp
 import cProfile
 import pstats
+import tracemalloc
 
 # Module imports
 import numpy as np
@@ -816,12 +817,28 @@ def get_key(name):
 def run(cfg: DictConfig):
     """Main call to the training module"""
 
-    # Sets up the profiler and trainer
+    # Sets up the profiler, memory tracer and trainer
     profile = cProfile.Profile()
+    tracemalloc.start()
+    snap_1 = tracemalloc.take_snapshot()
     trainer = Trainer(cfg)
+    snap_2 = tracemalloc.take_snapshot()
 
     # Trains and profiles
     profile.runcall(trainer.run)
+
+    # Dumps memory stats
+    snap_3 = tracemalloc.take_snapshot()
+    snap_21 = snap_2.compare_to(snap_1, "lineno", cumulative=True)
+    snap_32 = snap_3.compare_to(snap_2, "lineno", cumulative=True)
+
+    mem_file = f"tracemalloc_{str(random.randint(0, 9999)).zfill(4)}.log"
+    logger.info(f"Dumping memory report to {mem_file}")
+    with open(mem_file, "a", encoding="utf-8") as f:
+        for snap in (snap_21, snap_32):
+            for i in range(100):
+                f.write(f"{snap[i]}\n")
+            f.write("\n---\n")
 
     # Prints stats
     ps = pstats.Stats(profile)
