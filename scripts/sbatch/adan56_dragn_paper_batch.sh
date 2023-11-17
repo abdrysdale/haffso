@@ -2,21 +2,15 @@
 set -x
 
 echo "Launching jobs..."
-sbatch scripts/sbatch/adan56_dragn_v13_pi.sh
-sleep 3
-sbatch scripts/sbatch/adan56_dragn_v13_ppi.sh
-sleep 3
-sbatch scripts/sbatch/adan56_dragn_v13_ri.sh
-sleep 3
 sbatch scripts/sbatch/adan56_dragn_v44_pi.sh
 sleep 3
 sbatch scripts/sbatch/adan56_dragn_v44_ppi.sh
 sleep 3
 sbatch scripts/sbatch/adan56_dragn_v44_ri.sh
 sleep 3
-sbatch scripts/sbatch/adan56_dragn_v51_pi.sh
+sbatch scripts/sbatch/adan56_dragn_v44_2_pi.sh
 sleep 3
-sbatch scripts/sbatch/adan56_dragn_v51_ppi.sh
+sbatch scripts/sbatch/adan56_dragn_v44_2_ppi.sh
 sleep 3
-sbatch scripts/sbatch/adan56_dragn_v51_ri.sh
+sbatch scripts/sbatch/adan56_dragn_v44_2_ri.sh
 echo "Done!"

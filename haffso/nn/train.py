@@ -130,10 +130,20 @@ class Trainer:
 
         # Initialises features
         self._init_file()
+        if self.memlog:
+            dump_mem_usage("pre_train_init_1_file")
         self._init_data()
+        if self.memlog:
+            dump_mem_usage("pre_train_init_2_data")
         self._init_model()
+        if self.memlog:
+            dump_mem_usage("pre_train_init_3_model")
         self._init_train()
+        if self.memlog:
+            dump_mem_usage("pre_train_init_4_train")
         self._init_database()
+        if self.memlog:
+            dump_mem_usage("pre_train_init_5_database")
 
     def _init_file(self):
         file = self.cfg.file
@@ -188,6 +198,8 @@ class Trainer:
             seed=data.seed,
         )
         self.split_indexes = split_indexes
+        if self.memlog:
+            dump_mem_usage("pre_train_init_data_split_idxs")
 
         # Gets the data loader
         Dataset = get_from_name(data.class_name, self.dset_dict)
@@ -195,17 +207,25 @@ class Trainer:
             patient_dir_list[split_indexes[0]],
             **OmegaConf.to_container(data.dset_kwargs, resolve=True),
         )
+        if self.memlog:
+            dump_mem_usage("pre_train_init_data_dset")
         self.dataloader = torch.utils.data.DataLoader(
             dset,
             **OmegaConf.to_container(data.dloader_kwargs, resolve=True),
         )
+        if self.memlog:
+            dump_mem_usage("pre_train_init_data_dloader")
 
         # Gets key values
         data.num_features = dset.get_input_size()
-        data.mid, data.range = [item.tolist() for item in dset.get_norm_input()]
+        data.mid, data.range = [item.tolist() for item in dset.get_norm_input(num_patients=data.dloader_kwargs.batch_size)]
+        if self.memlog:
+            dump_mem_usage("pre_train_init_data_norminput")
         data.output_mids = dset.target_mids.tolist()
         data.output_ranges = dset.target_ranges.tolist()
         data.num_outputs = len(dset.target_mids)
+        if self.memlog:
+            dump_mem_usage("pre_train_init_data_normoutput")
 
         # Gets data used
         data.train_size = len(split_indexes[0])
@@ -218,6 +238,9 @@ class Trainer:
 
         # Saves the training data
         dset.to_hdf5(self.cfg.file.data_path)
+
+        if self.memlog:
+            dump_mem_usage("pre_train_init_data_save")
 
     def _init_model(self):
         model = self.cfg.model
@@ -822,15 +845,17 @@ def get_key(name):
     return key
 
 
-def dump_mem_usage(string, items=100):
+def dump_mem_usage(string, items=None):
     """Dumps the memory usage to a file.
 
     Args:
         string (str) : file will be f"tracemalloc_{string}.log"
         items (int, optional) : Number of memory items to write to the file.
-            Defaults to 100.
+            If None, will write all lines of the snapshot.
+            Defaults to None.
     """
     snap = tracemalloc.take_snapshot().statistics("traceback")
+    items = items if items is not None and items < len(snap) else len(snap)
     with open(f"tracemalloc_{string}.log", "a", encoding="utf-8") as f:
         for i in range(items):
             f.write(f"{snap[i]}\n")
@@ -849,27 +874,16 @@ def run(cfg: DictConfig):
     # Sets up the profiler, memory tracer and trainer
     profile = cProfile.Profile()
     tracemalloc.start()
-    snap_1 = tracemalloc.take_snapshot()
+    dump_mem_usage("pre_train_1")
     trainer = Trainer(cfg, memlog=True)
-    snap_2 = tracemalloc.take_snapshot()
+    dump_mem_usage("pre_train_2")
 
     # Trains and profiles
     profile.runcall(trainer.run)
-
-    # Dumps memory stats
-    snap_3 = tracemalloc.take_snapshot()
-    snap_21 = snap_2.compare_to(snap_1, "lineno", cumulative=True)
-    snap_32 = snap_3.compare_to(snap_2, "lineno", cumulative=True)
-
-    mem_file = f"tracemalloc_{str(random.randint(0, 9999)).zfill(4)}.log"
-    logger.info(f"Dumping memory report to {mem_file}")
-    with open(mem_file, "a", encoding="utf-8") as f:
-        for snap in (snap_21, snap_32):
-            for i in range(100):
-                f.write(f"{snap[i]}\n")
-            f.write("\n---\n")
+    dump_mem_usage("post_train")
 
     # Prints stats
+
     ps = pstats.Stats(profile)
     ps.sort_stats("cumtime")
     ps.print_stats(0.1)

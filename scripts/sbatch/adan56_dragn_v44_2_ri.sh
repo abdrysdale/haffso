@@ -1,0 +1,56 @@
+#!/bin/bash --login
+
+# Job name
+#SBATCH --job-name=ADAN56_DRAGN_V44_RI
+# Job stdout file
+#SBATCH --output=adan56_dragn_v44_ri.out.%J
+# Job stderr file
+#SBATCH --error=adan56_dragn_v44_ri.err.%J
+# Number of nodes
+#SBATCH --nodes=1
+# Number of task
+#SBATCH --ntasks=1
+# Number of CPUs per task
+#SBATCH --cpus-per-task=8
+# Number of GPUs per task
+#SBATCH --gres=gpu:0
+# Account name 
+#SBATCH --account=scw1901
+# Parition
+#SBATCH --partition=accel_ai
+# Time Limit (1440 = 24hrs)
+#SBATCH --time=2880
+# Email alerts
+#SBATCH --mail-user=2026353@swansea.ac.uk
+#SBATCH --mail-type=ALL
+
+# Loads modules
+module load singularity/3.8.5
+module load CUDA/11.7
+
+# Sweeps over parameters
+srun singularity exec --bind "$(pwd)":/app --bind "$(pwd)/data":/data haffso.sif \
+python3 haffso/nn/train.py -m hydra.verbose=true \
+data=pres_index_graph \
+data.class_name="GraphResistivityIndex" \
+data.num_patients=12500 \
+data.seed=6950,3783,2447,1680 \
+model=lingres \
+train=hpc \
+file.name="adan56_mesh_dragnn_paper_v44_ri" \
+data.path="/data/VPD_ADAN56_dragnn_paper_pruned" \
+data.dloader_kwargs.batch_size=1000 \
++data.dset_kwargs.vessel=44 \
++model.vessel=44 \
+model.layers.channels=[[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60],[60,60,60,60,60,60]] \
+model.dropout=0,1e-2 \
++model.linear_dropout=true \
++model.connection="in2all" \
+model.layers.lin_fin=5 \
+model.activation="LeakyReLU" \
++model.layers.vessel_lin=385 \
+train.learning_rate=1e-3 \
+train.optim="adamW" \
+train.optim_kwargs.weight_decay=1e-2 \
+train.criterion="mse" \
+train.epochs=1

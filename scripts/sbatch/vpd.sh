@@ -15,9 +15,9 @@
 #SBATCH --mail-user=2026353@swansea.ac.uk
 #SBATCH --mail-type=ALL
 
-no=({1..25})
+no=({26..50})
 
 module load singularity/3.8.5
 module load CUDA/11.7
 
-srun singularity run --bind "$(pwd)":/app --bind "$(pwd)"/data:/data haffso.sif python scripts/VPD_ADAN56.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 25
+srun singularity run --bind "$(pwd)":/app --bind "$(pwd)"/data:/data haffso.sif python scripts/VPD_ADAN56.py -n "${no[$SLURM_ARRAY_TASK_ID]}" -m 50
