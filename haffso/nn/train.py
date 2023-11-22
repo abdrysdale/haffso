@@ -88,6 +88,7 @@ class Trainer:
             optim_dict = {
                 "adam": torch.optim.Adam,
                 "adamW": torch.optim.AdamW,
+                "adamabel": haffso.nn.loss.AdamABEL,
             }
         self.optim_dict = optim_dict
         if criterion_dict is None:
