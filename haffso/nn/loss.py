@@ -3,6 +3,7 @@
 
 # Module imports
 import torch
+from abel import ABEL
 
 
 class Wrapper:
@@ -227,3 +228,38 @@ def vgae_mse_loss(outputs, adj, weight=None):
     )
 
     return cost + KLD
+
+
+class AdamABEL:
+    """Wraps around the torch Adam optimiser with ABEL scheduling."""
+
+    def __init__(self, *args, decay=0.1, **kwargs):
+        """Initialise the scheduler and optimiser.
+
+        Apart from decay, all args and kwargs are passed to the optimiser.
+
+        Args:
+                decay (float, optional) : Scheduler decay. Defaults to 0.1
+        """
+        self.optim = torch.optim.Adam(*args, **kwargs)
+        self.scheduler = ABEL(self.optim, decay)
+
+    def step(self, *args, **kwargs):
+        """Step forward the optimiser and scheduler."""
+        self.optim.step(*args, **kwargs)
+        self.scheduler.step()
+
+    def zero_grad(self, *args, **kwargs):
+        """Zeros the optimiser gradient."""
+        self.optim.zero_grad(*args, **kwargs)
+
+    def state_dict(self, *args, **kwargs):
+        """Return the state dict."""
+        optim_sd = self.optim.state_dict(*args, **kwargs)
+        scheduler_sd = self.scheduler.state_dict()
+        return {"optim": optim_sd, "scheduler": scheduler_sd}
+
+    def load_state_dict(self, state_dict, *args, **kwargs):
+        """Load the state dict."""
+        self.optim.load_state_dict(state_dict["optim"], *args, **kwargs)
+        self.scheduler.load_state_dict(state_dict["scheduler"])
