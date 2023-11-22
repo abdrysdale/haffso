@@ -218,7 +218,10 @@ class Trainer:
 
         # Gets key values
         data.num_features = dset.get_input_size()
-        data.mid, data.range = [item.tolist() for item in dset.get_norm_input(num_patients=data.dloader_kwargs.batch_size)]
+        data.mid, data.range = [
+            item.tolist()
+            for item in dset.get_norm_input(num_patients=data.dloader_kwargs.batch_size)
+        ]
         if self.memlog:
             dump_mem_usage("pre_train_init_data_norminput")
         data.output_mids = dset.target_mids.tolist()
