@@ -15,6 +15,7 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 sys.path.append(BASE_PATH)
 import haffso
 from haffso.nn import train
+from haffso.nn import loss
 
 
 class TestNetwork(torch.nn.Module):
@@ -185,9 +186,56 @@ def test_model_loading():
     # Checks new loss is a continuation of the old
     assert np.all(running_loss_old == running_loss_new[:epochs])
 
+    # Tests the AdamABEL optimiser
+    _ = haffso.nn.train.train_model(
+        model,
+        dataloader,
+        criterion=loss(),
+        learning_rate=learning_rate,
+        epochs=more_epochs,
+        tol=0,
+        optim=haffso.nn.loss.AdamABEL,
+        loss_path=running_loss_path,
+    )
+
+
+def test_AdamABEL():
+    d_size, in_size, out_size = (100, 10, 1)
+    model = TestNetwork(in_size, out_size)
+    dset = TestDataset(d_size, in_size, out_size)
+    dataloader = torch.utils.data.DataLoader(
+        dset, batch_size=d_size, shuffle=False, num_workers=1
+    )
+    criterion = torch.nn.MSELoss
+    optim = loss.AdamABEL
+
+    model, _, optim = haffso.nn.train.train_model(
+        model,
+        dataloader,
+        criterion=criterion(),
+        lr=1e-3,
+        epochs=3,
+        tol=0,
+        optim=optim,
+    )
+
+    optim_sd = optim.state_dict()
+
+    _ = haffso.nn.train.train_model(
+        model,
+        dataloader,
+        criterion=criterion(),
+        lr=1e-3,
+        epochs=3,
+        tol=0,
+        optim=loss.AdamABEL,
+        optim_state_dict=optim_sd,
+    )
+
 
 if __name__ == "__main__":
     logger.debug("Testing neural network training...")
+    test_AdamABEL()
     test_combinations()
     test_model_loading()
     logger.info("Neural network training passed!")
