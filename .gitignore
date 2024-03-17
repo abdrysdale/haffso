@@ -31,3 +31,6 @@ multirun/*
 *.html
 *~
 *.db
+*#
+*.pdf
+/analysis/*.tex

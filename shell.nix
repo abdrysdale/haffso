@@ -17,5 +17,6 @@ pkgs.mkShell {
 	export __GLX_VENDOR_LIBRARY_NAME=nvidia
 	export __VK_LAYER_NV_optimus=NVIDIA_only
 	alias gci="./hooks/pre-commit && git commit -n"
+  alias syncdata="rsync -av $sunbird:/scratch/s.2026353/ffr-cfd/data/models/* data/models/"
 	'';
 }
