@@ -74,14 +74,14 @@ def main():
 
     vasc_mesh.setup()
 
-    Q, P, FFR, t, global_nodes, global_elems = haffso.Solver.solver(vasc_mesh)
+    Q, P, FFR, t, global_nodes, global_elems, pwv = haffso.Solver.solver(vasc_mesh, pwv=True)
 
-    return Q, P, FFR, t, global_nodes, global_elems, vessel_names
+    return Q, P, FFR, t, global_nodes, global_elems, vessel_names, pwv
 
 
 if __name__ == "__main__":
 
-    Q, P, FFR, t, global_nodes, global_elems, vessel_names = main()
+    Q, P, FFR, t, global_nodes, global_elems, vessel_names, pwv = main()
 
     # to find the FFR in each vessel can use the following lines of code:
     # FFR in vessel 1 is FFR[global_nodes[0,0]:global_nodes[0,1]]
@@ -178,6 +178,7 @@ if __name__ == "__main__":
         )
         vessel_indexes = np.array((0, 35, 54, 4, 51, 55, 15, 9, 58, 13, 61, 63))
 
+        pwv_vals = []
         for i in range(len(DCG_vessel_names)):
 
             midpoint_p = int(
@@ -208,5 +209,16 @@ if __name__ == "__main__":
             plt.legend()
             plt.savefig(f"figures/ADAN56/ADAN56_vsDCG_Q_{DCG_vessel_names[i]}.png")
             plt.clf()
+
+            # PWV
+            pwv_vals.append(pwv[vessel_indexes[i], 0, -1])
+
+        plt.scatter(range(len(pwv_vals)), pwv_vals)
+        plt.title("PWV at Vessel Midpoints")
+        plt.xticks(range(len(pwv_vals)), DCG_vessel_names, rotation=90)
+        plt.ylabel("PWV (m/s)")
+        plt.tight_layout()
+        plt.savefig("figures/ADAN56/ADAN56_PWV.png")
+        plt.clf()
 
         logger.info("Generating plots... Done!")

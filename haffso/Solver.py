@@ -1,5 +1,5 @@
 #! /usr/bin/env python
-""" 
+"""
 File contains function that the CFD solver utilises when simulating the
 blood flow in the coronary arteries
 """
@@ -25,6 +25,87 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 from haffso import Load_Inputs
 from haffso import Parameter_Estimations
+
+
+# Calculates Cartoid-Fermoral PWV
+def get_cfpwv(pwv, length, indexes=None):
+    """Calculate the carotid femoral pulse wave velocity.
+
+    Args:
+        pwv (ndarray) : A 2D array consisting of (x, cardiac cycle) dimensions
+                for the pulse wave velocities.
+        length (ndarray) : A 1D array of the lengths of vessels/elements.
+        indexes (list, optional) : A list of vessel indxes to include in the pwv
+                calculation.
+    """
+    if indexes is None:
+        indexes = [
+            15,
+            5,
+            2,
+            1,  # Carotid-Aorta
+            62,
+            60,
+            58,
+            56,
+            55,
+            53,
+            51,
+            49,
+            43,
+            41,
+            40,
+            38,
+            36,
+            34,
+            32,
+            22,
+            18,
+            3,  # Femoral-Aorta
+        ]
+
+    cf_pwv = np.sum(
+        pwv[indexes] * length[indexes],
+        where=np.isfinite(pwv[indexes]),
+    ) / np.sum(length[indexes])
+    return cf_pwv
+
+
+# Calculates pulse wave velocity
+def get_pwv(sol_A, sol_P, rho):
+    """Use the Frank / Bramwell-Hill equation to calculate pwv
+
+    Args:
+        sol_A (ndarray) : A 3D array consisting of (x, t, cardiac cycle) dimensions
+                for vessel areas.
+        sol_P (ndarray) : A 3D array consisting of (x, t, cardiac cycle) dimensions
+                for vessel pressures.
+        rho (float) : Density of blood.
+
+    Returns:
+        pwv (ndarray) : A 2D array consisting of (x, cardiac cycle) dimensions
+                for the pulse wave velocities.
+    """
+
+    barye2kPa = 1e-4
+
+    sys_idx = sol_P.argmax(axis=1, keepdims=True)
+    dia_idx = sol_P.argmin(axis=1, keepdims=True)
+
+    P_sys = np.take_along_axis(sol_P, sys_idx, axis=1) * barye2kPa
+    P_dia = np.take_along_axis(sol_P, dia_idx, axis=1) * barye2kPa
+
+    A_sys = np.take_along_axis(sol_A, sys_idx, axis=1)
+    A_dia = np.take_along_axis(sol_A, dia_idx, axis=1)
+
+    D_sys = 2 * np.sqrt(A_sys / np.pi)
+    D_dia = 2 * np.sqrt(A_dia / np.pi)
+
+    distensibility = (D_sys - D_dia) / ((P_sys - P_dia) * D_dia)
+
+    pwv = 1 / np.sqrt(rho * distensibility)
+
+    return pwv
 
 
 # Stiffness Matrix
@@ -230,7 +311,15 @@ def Windkessel_Model(C1, C2, P1, P2, ile, ilf, ilg, k, element=5):
 
 
 # Main solver function
-def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None):
+def solver(
+    vasc_mesh,
+    progress_bar=True,
+    Pm1=None,
+    Pm2=None,
+    Qm1=None,
+    Qm2=None,
+    pwv=False,
+):
     # Loads in input parameters from Vascular_Mesh object.
     inlet_pres = vasc_mesh.inlet_pres
     mu = vasc_mesh.mu
@@ -299,6 +388,7 @@ def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None)
     sol_Q = np.zeros((np.size(Q), np.size(t), ncycle))
     sol_P = np.zeros((np.size(P), np.size(t), ncycle))
     sol_ffr = np.zeros((np.size(P), 1, ncycle))
+    sol_A = np.zeros((np.size(A0), np.size(t), ncycle))
 
     # Takes the sparse matrix creation outside of the main loop
     f_zeros = np.zeros(np.size(all_H))
@@ -431,6 +521,7 @@ def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None)
                 / (beta**2)
             )
             Alm = A.flatten("F")
+            sol_A[:, j, pnt] = A.flatten()
 
             # Update old solutions
             Pm2 = np.copy(Pm1)
@@ -519,4 +610,21 @@ def solver(vasc_mesh, progress_bar=True, Pm1=None, Pm2=None, Qm1=None, Qm2=None)
         f"all_t:\t\t{all_t.shape}\n"
         f"global_nodes:\t{global_nodes.shape}\n"
     )
-    return all_Q, all_P, all_ffr, all_t, global_nodes, global_elems
+
+    if not pwv:
+        return all_Q, all_P, all_ffr, all_t, global_nodes, global_elems
+
+    sol_pwv = get_pwv(
+        sol_A[nvecq][0, 0, :, :, :],
+        sol_P[nvec][0, 0, :, :, :],
+        rho,
+    )
+    nvec_mp = (np.cumsum(vasc_mesh.no_v_elem) - 1 - vasc_mesh.no_v_elem / 2).astype(
+        "int"
+    )
+    sol_pwv = sol_pwv[nvec_mp, :, :]
+
+    cf_pwv = get_cfpwv(sol_pwv[:, 0, -1], vasc_mesh.Length, indexes=None)
+
+    logger.info(f"Carotid-Femoral PWV: {cf_pwv:.3f} m/s")
+    return all_Q, all_P, all_ffr, all_t, global_nodes, global_elems, sol_pwv
