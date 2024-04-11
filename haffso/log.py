@@ -2,7 +2,6 @@
 
 # Python imports
 import time
-import sys
 
 # Module imports
 from loguru import logger

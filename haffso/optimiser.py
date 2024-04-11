@@ -4,7 +4,6 @@
 from loguru import logger
 import numpy as np
 import pandas as pd
-from scipy.special import lambertw
 import tomli
 import tomli_w
 
@@ -44,6 +43,7 @@ class PresTunerWK3:
         tol=1e-2,
         min_scale=0.01,
         max_scale=100,
+        pwv=None,
     ):
         """Tunes R, C and heart rate values in the 3 element Windkessel models to achieve the target pressures
 
@@ -59,6 +59,8 @@ class PresTunerWK3:
             tol (float, optional) : Percentage tolerance for early stopping. Defaults to 1e-2.
             min_scale (float, optional) : Minimum scaling value for the Windkessel elements. Defaults to 1e-2.
             max_scale (float, optional) : Maximum scaling value for the Windkessel elements. Defaults to 100.
+            pwv (float, optional) : Will optimiser for pulse wave velocity is is not None.
+                Defaults to None.
         """
         self.wk_R = wk_R
         self.wk_C = wk_C
