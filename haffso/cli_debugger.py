@@ -242,6 +242,7 @@ def init_variables(
         global_nodes,
         global_elems,
         vessel_names,
+        pwv,
     ) = main_function()
 
     # Sets up the network values for the calculated network
