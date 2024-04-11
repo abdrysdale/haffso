@@ -1,4 +1,5 @@
 """Testing for haffso.nn.train module"""
+
 #! /usr/bin/env python
 
 # Python imports

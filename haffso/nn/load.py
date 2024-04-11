@@ -1,4 +1,5 @@
 """Module for neural network loading"""
+
 #! /usr/bin/env python3
 
 # Python imports

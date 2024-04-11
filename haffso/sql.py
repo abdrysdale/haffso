@@ -1,4 +1,5 @@
 """A set of functions that interact with the sqlite3 database."""
+
 #! /usr/bin/env python
 
 # Python imports

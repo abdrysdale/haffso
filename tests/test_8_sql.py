@@ -1,4 +1,5 @@
 """Tests for the sql module"""
+
 #! /usr/bin/env python
 
 # Python imports

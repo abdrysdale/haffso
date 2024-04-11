@@ -1,4 +1,5 @@
 """Benchmarks GPU vs CPU for varies networks"""
+
 #! /usr/bin/env python3
 
 # Python Imports

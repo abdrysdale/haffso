@@ -1,4 +1,5 @@
 """Sample basis functions"""
+
 #! /usr/bin/env python
 
 # Module imports
