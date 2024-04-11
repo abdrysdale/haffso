@@ -48,7 +48,7 @@ def test_main():
     )
 
     # Gets the Q, P and FFR values
-    Q, P, FFR, t, global_nodes, global_elems, vessel_names = ADAN56.main()
+    Q, P, FFR, t, global_nodes, global_elems, vessel_names, pwv = ADAN56.main()
 
     # Only looks at whole network not Windkessels
     mat_pres = mat_pres[: global_nodes[-1, -1], :] * 1e4
