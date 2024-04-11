@@ -684,7 +684,9 @@ def test_cnn_autoencoder():
         test_inf_vals=True,
     )
 
-    ### Simulate Mesh Output ###
+    ########################
+    # Simulate Mesh Output #
+    ########################
 
     # Data
     num_samples = 10
@@ -694,42 +696,51 @@ def test_cnn_autoencoder():
     pool_kernel_size = 2
     encoded_size = 0.9
 
-    ### GPU ###
-    # Data
-    data = torch.rand((num_samples, channels[0] * num_features), device="cuda:0")
-    batch = (data, data)
+    #######
+    # GPU #
+    #######
+    # Setting to false until local GPU is fixed
+    test_gpu = False
+    if test_gpu:
 
-    # Model
-    model = haffso.nn.network.CNN1DAutoEncoder(
-        channels,
-        kernel_size,
-        encoded_size,
-        num_features * channels[0],
-        pool_kernel_size=pool_kernel_size,
-    )
+        # Data
+        data = torch.rand((num_samples, channels[0] * num_features), device="cuda:0")
+        batch = (data, data)
 
-    # Loss and optimiser
-    loss = torch.nn.MSELoss()
-    optim = torch.optim.Adam(model.parameters())
+        # Model
+        model = haffso.nn.network.CNN1DAutoEncoder(
+            channels,
+            kernel_size,
+            encoded_size,
+            num_features * channels[0],
+            pool_kernel_size=pool_kernel_size,
+        )
 
-    # Tiny test
-    test = ttt.TinyTorchTest(
-        model,
-        loss,
-        optim,
-        batch,
-        device="cuda:0",
-        supervised=True,
-        seed=42,
-    )
-    test.test(
-        test_vars_change=True,
-        test_nan_vals=True,
-        test_inf_vals=True,
-        test_gpu_available=False,  # Setting to false until local GPU is fixed
-    )
+        # Loss and optimiser
+        loss = torch.nn.MSELoss()
+        optim = torch.optim.Adam(model.parameters())
 
-    ### CPU ###
+        # Tiny test
+        test = ttt.TinyTorchTest(
+            model,
+            loss,
+            optim,
+            batch,
+            device="cuda:0",
+            supervised=True,
+            seed=42,
+        )
+        test.test(
+            test_vars_change=True,
+            test_nan_vals=True,
+            test_inf_vals=True,
+            test_gpu_available=False,
+        )
+
+    #######
+    # CPU #
+    #######
+
     # Data
     data = torch.rand((num_samples, channels[0] * num_features), device="cpu")
     batch = (data, data)
