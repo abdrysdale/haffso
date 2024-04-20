@@ -1,5 +1,8 @@
 """Optimiser functions"""
 
+# Python imports
+import traceback
+
 # Module imports
 from loguru import logger
 import numpy as np
@@ -289,27 +292,34 @@ class PresTunerWK3:
 
         """
         rng = np.random.default_rng(seed)
+        prev_R = self.scale_R_list[-1]
+        prev_C = self.scale_C_list[-1]
+        prev_rad = self.scale_rad_list[-1]
+        prev_E = self.scale_youngs_mod_list[-1]
+
         self.scale_R_list[-1] = rng.normal(loc=mean, scale=sd)
         self.scale_C_list[-1] = rng.normal(loc=mean, scale=sd)
         self.scale_rad_list[-1] = rng.normal(loc=mean, scale=sd)
         self.youngs_mod_list[-1] = self.youngs_mod_list[0] * rng.normal(
             loc=mean, scale=sd
         )
+
         logger.warning(
             "Error occured, optimiser is being reset\n"
             "scale_R: {} -> {}\n"
             "scale_C: {} -> {}\n"
             "scale_rad: {} -> {}\n"
             "youngs_mod: {} -> {}\n",
-            self.scale_R_list[-2],
+            prev_R,
             self.scale_R_list[-1],
-            self.scale_C_list[-2],
+            prev_C,
             self.scale_C_list[-1],
-            self.scale_rad_list[-2],
+            prev_rad,
             self.scale_rad_list[-1],
-            self.youngs_mod_list[-2],
+            prev_E,
             self.youngs_mod_list[-1],
         )
+
         return self.eval()
 
 
