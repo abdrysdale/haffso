@@ -153,12 +153,7 @@ class Load_Inputs:
         self.wall_const_c = data["c"]
         self.wall_const_d = data["d"]
 
-        self.delay_dur = data["delay_dur"]
-        self.pulse_dur = data["pulse_dur"]
-        self.pulse_coef = data["pulse_coef"]
-        self.fourier_length = data["length"]
-        self.sigma = data["sigma"]
-        self.notch_sharp = data["notch_sharp"]
+        self.inflow_coefs = data["coefs"]
         self.bpm = data["bpm"]
 
         self.pres_sys = data["pres_sys"]
@@ -366,25 +361,14 @@ class Load_Inputs:
         else:  # If no filename is provided, loads in a Fourier series inflow from heart model
             logger.debug(
                 "Generating inflow with the following parameters:\n"
-                f"Delay duration:\t{self.delay_dur}\n"
-                f"Pulse duration:\t{self.pulse_dur}\n"
-                f"Fourier Series Length:\t{self.fourier_length}\n"
                 f"BPM:\t{self.bpm}\n"
-                f"Pulse Fourier coefficients:\t{self.pulse_coef}\n"
-                f"Pulse decline smoothing sigma:\t{self.sigma}\n"
-                f"Notch sharpening:\t{self.notch_sharp}"
+                f"Fourier coefficients:\t{self.inflow_coefs}\n"
             )
             period = 60 / self.bpm
             num_steps = int(period / self.dt)
             inflow, t = heart.gen_inflow(
-                self.delay_dur,
-                self.pulse_dur,
-                self.pulse_coef,
-                self.fourier_length,
-                period=period,
-                num=1000,
-                sigma=self.sigma,
-                notch_sharp=self.notch_sharp,
+                self.inflow_coefs,
+                num=num_steps,
             )
 
         # Updates internal variables

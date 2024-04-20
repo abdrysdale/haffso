@@ -59,6 +59,10 @@ d = -0.1114
 # t-distribution.
 bpm = [9, 52.36996, "nct"] # [dof, ncp]
 
+# Cardiac Output
+# https://doi.org/10.1016/j.echo.2021.05.012 :: Patel et al
+cardiac_output = [80, 5.09, "nct"]
+
 # Scales the vessel lengths
 # https://doi.org/10.1371/journal.pone.0018962
 vessel_length_scale = [1.0, 0.05]
@@ -106,7 +110,6 @@ tol = 1e-3
 # Heart model parameters
 [heart_fit]
 # Fourier series coefficients
-scale = 10
 num_coefs = 20
 # Cardiac output taken from: https://doi.org/10.1186/1471-2261-13-102
 # with additionally analysis done in R
