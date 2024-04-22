@@ -77,10 +77,10 @@ class AortaInflow:
             self.t_axis = np.array(file.get("t_axis"))
 
         self.sv_indexes = np.arange(self.stroke_volume.size)
-        self.sv_idx_rng = np.random.default_rng()
 
         self.num_coefs = num_coefs
         self.coefs = self._get_fit_dist(num_coefs=num_coefs)
+        self.last_index = None  # Last selected index
 
     def _get_fit_dist(self, num_coefs=20):
         # Defines the arrays
@@ -132,25 +132,32 @@ class AortaInflow:
             co = self.corng()
         if hr is None and co is not None:
             logger.warning(
-                "Cardiac output was attempted to be prescribed without specifying heart rate.  "
-                "This is not possible so cardiac output will not be prescribed.  "
-                "Please specify a heart rate by using the `hr` keyword argument"
+                "Cardiac output was attempted to be prescribed without "
+                "specifying heart rate.  "
+                "This is not possible so cardiac output will not be "
+                "prescribed.  "
+                "Please specify a heart rate by using the `hr` keyword "
+                "argument"
             )
         elif hr is not None and co is not None:
             sv = 1000 * co / hr
             probs = 1 / ((sv - self.stroke_volume) ** 2)
             probs /= np.sum(probs)
             period = 60 / hr
-
+        elif hr is not None:
+            probs = np.ones(self.sv_indexes.size) / self.sv_indexes.size
+            period = 60 / hr
         else:
             probs = np.ones(self.sv_indexes.size) / self.sv_indexes.size
             period = None
 
-        idx = self.sv_idx_rng.choice(
+        rng = np.random.default_rng(seed=seed)
+        idx = rng.choice(
             self.sv_indexes,
             replace=True,
             p=probs,
         )
+        self.last_index = idx  # Stores the last selected index.
 
         coefs = self.coefs[:, idx]
 
