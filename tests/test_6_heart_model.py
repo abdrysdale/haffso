@@ -29,12 +29,34 @@ def test_fourier_series():
         seed=seed,
     )
     coefs = haffso.basis.get_fourier_fit(inflow, max_coefs=num_coefs)
-    reconstructed_inflow = haffso.basis.fourier(coefs, t)
+    recon_inflow, recon_t = aorta_inflow.get_synthetic_signal(
+        coefs,
+        t_axis=t,
+        period=period,
+    )
 
-    error = np.abs(reconstructed_inflow - inflow)
+    error = np.abs(recon_inflow - inflow)
     error[inflow != 0] /= inflow[inflow != 0]
 
     assert np.mean(error) < tol
+
+    error = np.abs(recon_t - t)
+    error[t != 0] /= inflow[t != 0]
+
+    assert np.mean(error) < tol
+
+    # Checks storke volume prescription #
+    period = 0.5
+    stroke_volume = 50
+    cardiac_output = (stroke_volume / 1000) * (60 / period)
+    inflow, t = aorta_inflow.gen_synthetic_signal(
+        period=period,
+        return_time=True,
+        co=cardiac_output,
+    )
+
+    inflow_sv = np.sum(inflow * np.mean(np.diff(t)))
+    assert np.abs(inflow_sv - stroke_volume) / stroke_volume < tol
 
 
 if __name__ == "__main__":
