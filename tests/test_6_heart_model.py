@@ -58,6 +58,18 @@ def test_fourier_series():
     inflow_sv = np.sum(inflow * np.mean(np.diff(t)))
     assert np.abs(inflow_sv - stroke_volume) / stroke_volume < tol
 
+    # Checks seed #
+    seed = 20240422
+    signal_1 = aorta_inflow.gen_synthetic_signal(seed=seed)
+    signal_2 = aorta_inflow.gen_synthetic_signal(seed=seed)
+
+    assert np.all(signal_1 == signal_2)
+
+    signal_1 = aorta_inflow.gen_synthetic_signal(seed=None)
+    signal_2 = aorta_inflow.gen_synthetic_signal(seed=None)
+
+    assert np.any(signal_1 != signal_2)
+
 
 if __name__ == "__main__":
     logger.debug("Testing heart model...")
