@@ -61,14 +61,20 @@ def test_fourier_series():
     # Checks seed #
     seed = 20240422
     signal_1 = aorta_inflow.gen_synthetic_signal(seed=seed)
+    l_idx_1 = aorta_inflow.last_index
     signal_2 = aorta_inflow.gen_synthetic_signal(seed=seed)
+    l_idx_2 = aorta_inflow.last_index
 
     assert np.all(signal_1 == signal_2)
+    assert l_idx_1 == l_idx_2
 
-    signal_1 = aorta_inflow.gen_synthetic_signal(seed=None)
-    signal_2 = aorta_inflow.gen_synthetic_signal(seed=None)
+    signal_1 = aorta_inflow.gen_synthetic_signal(seed=440)
+    l_idx_1 = aorta_inflow.last_index
+    signal_2 = aorta_inflow.gen_synthetic_signal(seed=471)
+    l_idx_2 = aorta_inflow.last_index
 
     assert np.any(signal_1 != signal_2)
+    assert l_idx_1 != l_idx_2
 
 
 if __name__ == "__main__":
