@@ -11,6 +11,7 @@ import itertools
 import copy
 import tomli
 import tomli_w
+import traceback
 
 # Module imports
 import numpy as np
@@ -164,64 +165,22 @@ def get_sample_from_distribution_array(
     return sample_array
 
 
-def generate_heart_fit(heart_fit, hr, **kwargs):
+def generate_heart_fit(hr, co, num_coefs=20):
     """Generates a heart fit.
 
     Args:
-        heart_fit (dict) : A dictionary containing the following:
-            {
-                "scale" : heart fit perturbation scale.
-                "num_coefs" : number of coefficients for heart scale.
-            }
         hr (float) : The prescribed heart rate.
-        **delay_field (str, optional) : Name of output delay duration field.
-            Defaults to "delay_dur".
-        **pulse_field (str, optional) : Name of output pulse duration field.
-            Defaults to "pulse_dur".
-        **coef_field (str, optional) : Name of output pulse coefficient field.
-            Defaults to "pulse_coef".
-        **length_field (str, optional) : Name of output fourier vector length field.
-            Defaults to "length".
-        **sigma_field (str, optional) : Name of output sigma field.
-            Defaults to "sigma".
-        **notch_sharp_field (str, optional) : Name of output notch sharpening field.
-            Defaults to "notch_sharp".
+        co (float) : The prescribed cardiac output.
 
     Returns:
-        fit_dict (dict) : A heart fit with the following fields:
-            [delay_field, pulse_field, coef_field, sigma_field and notch_sharp_field].
+        coefs (ndarray) : Fourier coefficients.
     """
 
-    # Gets field names
-    delay_field = kwargs.get("delay_field", "delay_dur")
-    pulse_field = kwargs.get("pulse_field", "pulse_dur")
-    coef_field = kwargs.get("coef_field", "pulse_coef")
-    length_field = kwargs.get("length_field", "length")
-    sigma_field = kwargs.get("sigma_field", "sigma")
-    notch_sharp_field = kwargs.get("notch_sharp_field", "notch_sharp")
-    co_field = kwargs.get("co_field", "cardiac_output")
-    len_field = kwargs.get("len_field", "length")
+    # Gets inflow coefficients
+    aorta_inflow = heart.AortaInflow(num_coefs=num_coefs)
+    coefs = aorta_inflow.gen_synthetic_fit(co=co, hr=hr)
 
-    aorta_inflow = heart.AortaInflow(**heart_fit)
-
-    fit = aorta_inflow.gen_synthetic_fit(hr=hr)
-
-    fit_dict = {
-        delay_field: fit["delay"],
-        pulse_field: fit["pulse"][0],
-        coef_field: [float(c) for c in fit["pulse"][1]],
-        length_field: fit["length"],
-        sigma_field: float(aorta_inflow.sigma.item()),
-        notch_sharp_field: float(aorta_inflow.notch_sharp.item()),
-        co_field: float(
-            heart.calc_cardiac_output(
-                *aorta_inflow.get_synthetic_signal(fit, period=60 / hr), hr
-            )
-        ),
-        len_field: fit["length"],
-    }
-
-    return fit_dict
+    return coefs.tolist()
 
 
 def generate_virtual_patient(
@@ -285,8 +244,9 @@ def generate_virtual_patient(
         heart_dict = {}
     h_dict = copy.deepcopy(heart_dict)
     h_input_key = h_dict.pop("input_key", "heart_fit")
-    heart_fit = g_model_params.pop(h_input_key)
+    g_model_params.pop(h_input_key)
     hr_key = h_dict.pop("hr", "bpm")
+    co_key = h_dict.pop("co", "cardiac_output")
 
     # Gets a sample of the model parameters
     patient_model_params = get_sample_from_distribution_dict(
@@ -296,7 +256,8 @@ def generate_virtual_patient(
 
     # Generates heart fit
     hr = patient_model_params[hr_key]
-    h_fit_dict = generate_heart_fit(heart_fit, hr, **heart_dict)
+    co = patient_model_params[co_key]
+    h_dict["coefs"] = generate_heart_fit(hr, co, **heart_dict)
 
     # Handles dependency of systolic and pulse pressure
     patient_model_params["pres_pulse"] = np.random.default_rng().normal(
@@ -306,8 +267,8 @@ def generate_virtual_patient(
     patient_model_params.pop("pres_sysdia_rel", None)
 
     # Adds heart fit into the main model parameters dictionary
-    for key in list(h_fit_dict.keys()):
-        patient_model_params[key] = h_fit_dict[key]
+    for key in list(h_dict.keys()):
+        patient_model_params[key] = h_dict[key]
 
     # Gets a sample of the mesh
     variable_cols = np.array(variable_cols)
@@ -628,7 +589,8 @@ def solve_patient(
             # which results in a 1 element windkessel model which is not supported.
             # Hence, I just catch the errors and reset the optimisation.
             # Special case for the first run.
-            logger.debug(error)
+            logger.debug(f"Count: {count}\nFail count: {fail_count}")
+            logger.debug(traceback.format_exc())
             if count < 2:
                 fail_count += 1
                 count = -1
@@ -636,6 +598,7 @@ def solve_patient(
                 if fail_count % 2 == 0:
                     with open(model_params_path, "rb") as file:
                         hr = tomli.load(file)["bpm"]
+                    logger.debug(f"Increasing heart rate from {hr} to {hr + 10}")
                     optimiser.update_toml_file(
                         model_params_path,
                         hr + 10,
@@ -645,6 +608,10 @@ def solve_patient(
                 elif fail_count % 2 == 1:
                     with open(model_params_path, "rb") as file:
                         youngs_mod = tomli.load(file)["youngs_mod"]
+                    logger.debug(
+                        "Increasing Young's modulus from "
+                        f"{youngs_mod} to {youngs_mod * 1.1}"
+                    )
                     optimiser.update_toml_file(
                         model_params_path,
                         youngs_mod * 1.1,
@@ -652,7 +619,10 @@ def solve_patient(
                     )
                 # Give up, this patient likely to be saved.
                 if fail_count >= 5:
-                    logger.error("Failed to even start solving the patient. I quit!")
+                    logger.error(
+                        "Failed to even start solving the patient. I quit!\n"
+                        f"Last error:\n{error}"
+                    )
                     return False
 
             else:

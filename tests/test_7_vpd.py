@@ -192,11 +192,11 @@ def test_generate_virtual_patient():
         "vessel_length_scale": 1,
         "heart_fit": {
             "num_coefs": 20,
-            "scale": 10,
         },
         "pres_sys": [80, 120],
         "pres_sysdia_rel": [0.25, 0.15],
         "bpm": [60, 100],
+        "cardiac_output": [5, 6],
     }
 
     # Sets up dataframe
