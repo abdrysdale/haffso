@@ -15,6 +15,7 @@ BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 
 from haffso import VPD
+from haffso import sql
 
 
 def test_area_matching():
@@ -58,14 +59,14 @@ def test_smart_rng():
     }
 
     rng = VPD.smart_rng(rng_dict, "one")
-    l = [1, 2, 3, "one"]
-    assert rng(*l) == 1
+    l1 = [1, 2, 3, "one"]
+    assert rng(*l1) == 1
 
-    l = [1, 2, 3, "two"]
-    assert rng(*l) == 2
+    l2 = [1, 2, 3, "two"]
+    assert rng(*l2) == 2
 
-    l = [1, 2, 3, "three"]
-    assert rng(*l) == 1
+    l3 = [1, 2, 3, "three"]
+    assert rng(*l3) == 1
 
 
 def test_load_default_rng():
@@ -104,6 +105,83 @@ def test_load_default_rng():
     num_2 = rng(*params)
 
     assert num_1 == num_2
+
+
+def test_rng_sqlite3():
+
+    #############################
+    # Creates a sample database #
+    #############################
+
+    num_entries = 42
+    db_path = "tests/test_data/rng.db"
+    table_name = "foobar"
+    table_dict = {
+        "id": "INTEGER UNIQUE",
+        "foo": "INTEGER",
+        "bar": "INTEGER",
+        "baz": "INTEGER",
+    }
+
+    if os.path.exists(db_path):
+        os.remove(db_path)
+    con = sql.connect_to_database(db_path)
+    sql.create_database(con, table_name, table_dict, index=False)
+
+    for i in range(num_entries):
+        data_dict = dict()
+        for j, col in enumerate(table_dict.keys()):
+            data_dict[col] = i
+        sql.add_to_database(con, data_dict, table_name=table_name)
+    con.close()
+
+    #############################################
+    # Tests the sampling from database function #
+    #############################################
+
+    rngsql = VPD.RNGFromSQLite()
+
+    rows = []
+    for i in range(num_entries):
+        vals = []
+        for j, col in enumerate(table_dict.keys()):
+            val = rngsql.sample(
+                col,
+                list(table_dict.keys())[0],
+                table_name,
+                db_path,
+            )
+            vals.append(val)
+        rows.append(vals[0])
+        for val in vals:
+            assert val == vals[0]
+
+    # Checks if rows aren't being called more than once
+    assert np.unique(rows).size == len(rows)
+
+    ####################################
+    # Tests integration with smart_rng #
+    ####################################
+    rng = VPD.load_default_rng(seed=0)
+
+    rows = []
+    for i in range(num_entries):
+        vals = []
+        for j, col in enumerate(table_dict.keys()):
+            val = rng(
+                col,
+                list(table_dict.keys())[0],
+                table_name,
+                db_path,
+                "sqlite",
+            )
+            vals.append(val)
+        rows.append(vals[0])
+        for val in vals:
+            assert val == vals[0]
+
+    # Checks if rows aren't being called more than once
+    assert np.unique(rows).size == len(rows)
 
 
 def test_get_sample_from_distribution_array():
@@ -267,7 +345,7 @@ def test_solve_patient():
     patient_dir = "/app/tests/test_data/patient_fail"
     toml_file = os.path.join(patient_dir, "model_params.toml")
     orig_data = toml.load(toml_file)
-    assert VPD.solve_patient(patient_dir) == False
+    assert VPD.solve_patient(patient_dir) is False
     with open(toml_file, "w") as file:
         toml.dump(orig_data, file)
 
@@ -281,12 +359,13 @@ def test_generate_vpd():
         opt_tol=1e6,
     )
 
-    assert return_value == True
+    assert return_value
 
 
 if __name__ == "__main__":
     logger.debug("Testing VPD...")
     test_load_default_rng()
+    test_rng_sqlite3()
     test_area_matching()
     test_smart_rng()
     test_get_sample_from_distribution_dict()
