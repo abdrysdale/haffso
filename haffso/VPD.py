@@ -12,6 +12,8 @@ import copy
 import tomli
 import tomli_w
 import traceback
+import sqlite3
+import random
 
 # Module imports
 import numpy as np
@@ -29,6 +31,48 @@ from haffso import Vasculature_Mesh
 from haffso import Solver
 from haffso import heart
 from haffso import optimiser
+
+
+class RNGFromSQLite:
+
+    def __init__(self):
+        self.cols = list()
+        self.counts = dict()
+        self.prev_ids = []
+        self.db_path = None
+        self.replace = False
+
+    def sample(self, col, id_col, table, db_path):
+
+        # Connects to the database
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+
+        # Gets list of all row ids
+        query = f"SELECT DISTINCT({id_col}) FROM {table}"
+        cur.execute(query)
+        ids = [id[0] for id in cur.fetchall()]
+
+        # Don't sample the same row more than once if replace is False
+        if self.replace is False:
+            ids = list(set(ids) - set(self.prev_ids))
+
+        # Column not be used before
+        if col not in self.cols:
+            self.cols.append(col)
+            self.counts[col] = 0
+
+        # Pick a new column if all columns have been called previously
+        # This also gets called at the first run of this method.
+        if sum(self.counts.values()) % len(self.cols) == 0:
+            self.prev_ids.append(random.choice(ids))
+
+        query = f"SELECT {col} FROM {table} " f"WHERE {id_col} == {self.prev_ids[-1]}"
+        cur.execute(query)
+        val = cur.fetchone()[0]
+        con.close()
+        self.counts[col] += 1
+        return val
 
 
 def smart_rng(rng_dict, default_key):
@@ -52,24 +96,30 @@ def smart_rng(rng_dict, default_key):
             for key in list(rng_dict.keys()):
                 if key == rng_key:
                     return rng_dict[key](*args, **kwargs)
+            logger.warning(f"Key {rng_key} not found in rng dictionary")
         return rng_dict[default_key](*args, **kwargs)
 
     return rng
 
 
-def load_default_rng(seed=None):
+def load_default_rng(seed=None, default_key="norm"):
     """Loads the default random number generator"""
     dflt_rng = np.random.default_rng(seed)
+    rngsql = RNGFromSQLite()
 
     def nct_rand(*args, **kwargs):
         return nct.rvs(*args, **kwargs, random_state=dflt_rng.integers(1, 1e9))
+
+    def sqlite_rand(*args, **kwargs):
+        return rngsql.sample(*args, **kwargs)
 
     rng_dict = {
         "norm": dflt_rng.normal,
         "uniform": dflt_rng.uniform,
         "nct": nct_rand,
+        "sqlite": sqlite_rand,
     }
-    return smart_rng(rng_dict, "norm")
+    return smart_rng(rng_dict, default_key)
 
 
 # Generates model parameter files from main toml file.
