@@ -310,11 +310,12 @@ def generate_virtual_patient(
     h_dict["coefs"] = generate_heart_fit(hr, co, **heart_dict)
 
     # Handles dependency of systolic and pulse pressure
-    patient_model_params["pres_pulse"] = np.random.default_rng().normal(
-        loc=patient_model_params["pres_sys"] * g_model_params["pres_sysdia_rel"][0],
-        scale=g_model_params["pres_sys"][1] * g_model_params["pres_sysdia_rel"][1],
-    )
-    patient_model_params.pop("pres_sysdia_rel", None)
+    if "pres_pulse" not in patient_model_params.keys():
+        patient_model_params["pres_pulse"] = np.random.default_rng().normal(
+            loc=patient_model_params["pres_sys"] * g_model_params["pres_sysdia_rel"][0],
+            scale=g_model_params["pres_sys"][1] * g_model_params["pres_sysdia_rel"][1],
+        )
+        patient_model_params.pop("pres_sysdia_rel", None)
 
     # Adds heart fit into the main model parameters dictionary
     for key in list(h_dict.keys()):

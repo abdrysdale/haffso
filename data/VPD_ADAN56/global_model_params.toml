@@ -57,15 +57,16 @@ d = -0.1114
 # The study split into 3 tertiles with a mean and 95% confidence interval with the standard error on the mean.
 # From this I was able to obtain the degrees of freedom and non-centrality parameter for a non-central
 # t-distribution.
-bpm = [9, 52.36996, "nct"] # [dof, ncp]
+# These parameters were then used to pre-compute the relationship HR and CO
+bpm = ["bpm", "row_names", "sv_rel", "physiological.db", "sqlite"]
 
 # Cardiac Output
 # https://doi.org/10.1016/j.echo.2021.05.012 :: Patel et al
-cardiac_output = [80, 5.09, "nct"]
+cardiac_output = ["cardiac_output", "row_names", "sv_rel", "physiological.db", "sqlite"]
 
 # Scales the vessel lengths
 # https://doi.org/10.1371/journal.pone.0018962
-vessel_length_scale = [1.0, 0.05]
+vessel_length_scale = ["length_scale", "row_names", "sv_rel", "physiological.db", "sqlite"]
 
 # Systolic blood pressure (Ba)
 # https://doi.org/10.1038/jhh.2013.85
@@ -78,8 +79,8 @@ vessel_length_scale = [1.0, 0.05]
 # African Region has the highest prevalence of hypertension (27%)
 # Americas has the lowest prevalence of hypertension (18%).
 # Global hypertension rates was evaluated to be 23%.
-pres_sys = [24, 165411.8, "nct"] # [134mmHg, 18mmHg]
-pres_sysdia_rel = [0.3910734, 0.1529384]
+pres_sys = ["sys", "row_names", "sv_rel", "physiological.db", "sqlite"]
+pres_pulse = ["pulse", "row_names", "sv_rel", "physiological.db", "sqlite"]
 # This is used to generated a pres_pulse field that is then used to define diastolic pressure
 # pres_dia = pres_sys - random(mean=pres_sys[0] * 0.39, sd=pres_sys[1]*0.15)
 # As systolic and diastolic are not indepent thus it makes more sense to define
@@ -113,4 +114,4 @@ tol = 1e-3
 num_coefs = 20
 # Cardiac output taken from: https://doi.org/10.1186/1471-2261-13-102
 # with additionally analysis done in R
-corng = [106, 5.09, "nct"]
+corng = ["cardiac_output", "row_names", "sv_rel", "physiological.db", "sqlite"]

@@ -1,6 +1,5 @@
-""" Builds a virtual patient database for the ADAN56 network. """
-
 #! /usr/bin/env python
+""" Builds a virtual patient database for the ADAN56 network. """
 
 # Python imports
 import os
@@ -14,6 +13,7 @@ import click
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_PATH)
 import haffso
+
 
 @click.command()
 @click.option("-n", "--ntask", default=1, help="Current task number")
@@ -30,13 +30,12 @@ def main(ntask, max_task):
         diagnose=True,
     )
 
-
     # Generates VPD
-    vpd_dir = "/data/VPD_ADAN56_dragnn_paper/"
+    vpd_dir = "/data/VPD_ADAN56_population/"
     model_params_file = os.path.join(vpd_dir, "global_model_params.toml")
     mesh_file = os.path.join(vpd_dir, "global_mesh.xls")
     haffso.VPD.generate_vpd(
-            no_patients=20000,
+            no_patients=10,
             VPD_dir=vpd_dir,
             patient_dirs=False,
             global_model_params_file=model_params_file,
@@ -52,6 +51,7 @@ def main(ntask, max_task):
             ],
             opt_max=10,
     )
+
 
 if __name__ == "__main__":
 

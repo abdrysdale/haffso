@@ -295,7 +295,7 @@ class PresTunerWK3:
         prev_R = self.scale_R_list[-1]
         prev_C = self.scale_C_list[-1]
         prev_rad = self.scale_rad_list[-1]
-        prev_E = self.scale_youngs_mod_list[-1]
+        prev_E = self.youngs_mod_list[-1]
 
         self.scale_R_list[-1] = rng.normal(loc=mean, scale=sd)
         self.scale_C_list[-1] = rng.normal(loc=mean, scale=sd)
