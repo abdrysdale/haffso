@@ -36,3 +36,4 @@ multirun/*
 *#
 *.pdf
 /analysis/*.tex
+/loss.csv
