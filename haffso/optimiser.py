@@ -1,8 +1,5 @@
 """Optimiser functions"""
 
-# Python imports
-import traceback
-
 # Module imports
 from loguru import logger
 import numpy as np
@@ -46,9 +43,8 @@ class PresTunerWK3:
         tol=1e-2,
         min_scale=0.01,
         max_scale=100,
-        pwv=None,
     ):
-        """Tunes R, C and heart rate values in the 3 element Windkessel models to achieve the target pressures
+        """Tunes Windkesesl R and C and heart rate to target pressures
 
         Args:
             pres_sys (float) : Prescribed Brachial systolic pressure.
@@ -58,12 +54,14 @@ class PresTunerWK3:
             rad_init (numpy array) : An array of initial vessel radii.
             rad_fin (numpy array) : An array of final vessel radii.
             E (float) : Vessel Young's modulus.
-            max_iter (int, optional) : Maximum number of iterations. Defaults to 10.
-            tol (float, optional) : Percentage tolerance for early stopping. Defaults to 1e-2.
-            min_scale (float, optional) : Minimum scaling value for the Windkessel elements. Defaults to 1e-2.
-            max_scale (float, optional) : Maximum scaling value for the Windkessel elements. Defaults to 100.
-            pwv (float, optional) : Will optimiser for pulse wave velocity is is not None.
-                Defaults to None.
+            max_iter (int, optional) : Maximum number of iterations.
+                Defaults to 10.
+            tol (float, optional) : Percentage tolerance for early stopping.
+                Defaults to 1e-2.
+            min_scale (float, optional) : Minimum scaling value for the
+                Windkessel elements. Defaults to 1e-2.
+            max_scale (float, optional) : Maximum scaling value for the
+                Windkessel elements. Defaults to 100.
         """
         self.wk_R = wk_R
         self.wk_C = wk_C
@@ -117,16 +115,20 @@ class PresTunerWK3:
         )
 
     def tune(self, pres_brach):
-        """Tunes the R and C values in the 3 element Windkessel models to achieve the target pressures
+        """Tunes Windkessel R and C values to the correct pressures
 
         Args:
             pres_brach (numpy array) : A 1D vector of the Brachial pressure.
-            wk_R (numpy array) : The Windkessel resistances for each terminal vessel.
-            wk_C (numpy array) : The Windkessel compliances for each terminal vessel.
+            wk_R (numpy array) : The Windkessel resistances for each
+                terminal vessel.
+            wk_C (numpy array) : The Windkessel compliances for each
+                terminal vessel.
 
         Returns:
-            new_wk_R (numpy array) : New Windkessel resistances for each terminal vessel.
-            new_we_C (numpy array) : New Windkessel compliances for each terminal vessel.
+            new_wk_R (numpy array) : New Windkessel resistances for each
+                terminal vessel.
+            new_we_C (numpy array) : New Windkessel compliances for each
+                terminal vessel.
         """
         pres_max = np.max(pres_brach)
         pres_min = np.min(pres_brach)
@@ -336,10 +338,21 @@ def update_RC_mesh_file(file, headers, wk_R, wk_C):
     Returns:
     return value (bool) : True if successful, False otherwise.
     """
-    df = pd.read_csv(file)
-    df[headers["R"]][df[headers["R"]] > 0] = wk_R
-    df[headers["C"]][df[headers["C"]] > 0] = wk_C
-    df.to_csv(file)
+    try:
+        df = pd.read_csv(file)
+        tv = (
+            (df[headers["R"]] > 0)
+            | (df[headers["C"]] > 0)
+            | (~np.isfinite(df[headers["R"]]))
+            | (~np.isfinite(df[headers["C"]]))
+        )
+        df.loc[tv, headers["R"]] = wk_R
+        df.loc[tv, headers["C"]] = wk_C
+        df.to_csv(file)
+
+    except ValueError:
+        logger.critical(f"Failed to reset RC mesh file at {file}")
+        raise
     return True
 
 

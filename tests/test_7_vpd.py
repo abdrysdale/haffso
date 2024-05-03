@@ -355,8 +355,8 @@ def test_generate_vpd():
         no_patients=2,
         VPD_dir="tests/VPD_test/",
         patient_dirs=False,
-        opt_max=5,
-        opt_tol=1e6,
+        opt_max=10,
+        opt_tol=3e-2,
     )
 
     assert return_value
