@@ -635,9 +635,11 @@ def solve_patient(
                 vasc_mesh, progress_bar=False
             )
         # Resets solver if error occures
-        except (ValueError, IndexError) as error:
-            # This mainly occures when the compliance is set to below 0 (I don't know how)
-            # which results in a 1 element windkessel model which is not supported.
+        except (ValueError, IndexError, pd.errors.InvalidIndexError) as error:
+            # This mainly occures when the compliance is set to below 0
+            # (I don't know how)
+            # which results in a 1 element windkessel model which is not
+            # supported.
             # Hence, I just catch the errors and reset the optimisation.
             # Special case for the first run.
             logger.debug(f"Count: {count}\nFail count: {fail_count}")
@@ -645,17 +647,17 @@ def solve_patient(
             if count < 2:
                 fail_count += 1
                 count = -1
-                # Increases the heart rate (as low heart rates can cause a problem
+                # Increases the cardiac output - low values can cause a problem
                 if fail_count % 2 == 0:
                     with open(model_params_path, "rb") as file:
-                        hr = tomli.load(file)["bpm"]
-                    logger.debug(f"Increasing heart rate from {hr} to {hr + 10}")
+                        co = tomli.load(file)["cardiac_output"]
+                    logger.debug(f"Increasing cardiac output from {co} to {co * 1.2}")
                     optimiser.update_toml_file(
                         model_params_path,
-                        hr + 10,
+                        co * 1.2,
                         header="bpm",
                     )
-                # Increases Young's modulus as this can be another cause for problems.
+                # Increases Young's modulus - can be another cause for problems
                 elif fail_count % 2 == 1:
                     with open(model_params_path, "rb") as file:
                         youngs_mod = tomli.load(file)["youngs_mod"]
