@@ -210,6 +210,8 @@ def test_dgcn():
 def test_gresnet():
     """Tests residual graph convolutional neural network"""
 
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+
     # Standard network
 
     patient_dirs = ["tests/test_data/patient_0001"]
@@ -258,7 +260,7 @@ def test_gresnet():
         loss,
         optim,
         batch,
-        device="cpu",
+        device=device,
         supervised=True,
         seed=42,
     )
@@ -266,6 +268,7 @@ def test_gresnet():
         test_vars_change=True,
         test_nan_vals=True,
         test_inf_vals=True,
+        test_gpu_available=torch.cuda.is_available(),
     )
 
     # Tests initial linear network
@@ -294,7 +297,7 @@ def test_gresnet():
         loss,
         optim,
         batch,
-        device="cpu",
+        device=device,
         supervised=True,
         seed=42,
     )
@@ -302,6 +305,7 @@ def test_gresnet():
         test_vars_change=True,
         test_nan_vals=True,
         test_inf_vals=True,
+        test_gpu_available=torch.cuda.is_available(),
     )
 
     # Tests final linear network
@@ -331,7 +335,7 @@ def test_gresnet():
         loss,
         optim,
         batch,
-        device="cpu",
+        device=device,
         supervised=True,
         seed=42,
     )
@@ -339,6 +343,7 @@ def test_gresnet():
         test_vars_change=True,
         test_nan_vals=True,
         test_inf_vals=True,
+        test_gpu_available=torch.cuda.is_available(),
     )
 
     # Single vessel
@@ -379,7 +384,7 @@ def test_gresnet():
         loss,
         optim,
         batch,
-        device="cpu",
+        device=device,
         supervised=True,
         seed=42,
     )
@@ -387,6 +392,7 @@ def test_gresnet():
         test_vars_change=True,
         test_nan_vals=True,
         test_inf_vals=True,
+        test_gpu_available=torch.cuda.is_available(),
     )
     assert model(*batch[0]).shape == batch[1].shape
 
@@ -409,7 +415,7 @@ def test_gresnet():
         loss,
         optim,
         batch,
-        device="cpu",
+        device=device,
         supervised=True,
         seed=42,
     )
@@ -417,12 +423,13 @@ def test_gresnet():
         test_vars_change=True,
         test_nan_vals=True,
         test_inf_vals=True,
+        test_gpu_available=torch.cuda.is_available(),
     )
     assert model(*batch[0]).shape == batch[1].shape
 
 
 def test_cnn_block():
-    ###### TESTS 1D CNN BLOCK #####
+    # TESTS 1D CNN BLOCK #
 
     num_samples = 10
     num_features = 64

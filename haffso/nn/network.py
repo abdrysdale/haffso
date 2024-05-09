@@ -123,18 +123,37 @@ class GCN(nn.Module):
 class GraphConv(nn.Module):
     """Simple graph convolution module"""
 
-    def __init__(self, in_features, out_features, nonlinearity="linear"):
+    def __init__(
+        self,
+        in_features,
+        out_features,
+        nonlinearity="linear",
+        device=None,
+    ):
         """Performs a graph convolution
 
         Args:
             in_features (int) : Number of input features.
             out_features (int) : Number of output features.
             nonlinearity (str, optional) : Non-linearity for weight initialisation.
+            device (str, optional) : Device to use for Pytorch. Defaults to "cpu"
+                if no CUDA is present, else "cuda:0".
         """
         super().__init__()
-        self.weight = nn.parameter.Parameter(
-            torch.FloatTensor(in_features, out_features)
-        )
+
+        if device is None:
+            self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
+
+        if self.device == "cpu":
+            self.weight = nn.parameter.Parameter(
+                torch.FloatTensor(in_features, out_features)
+            )
+        else:
+            self.weight = nn.parameter.Parameter(
+                torch.cuda.FloatTensor(in_features, out_features)
+            )
         self.reset_parameters(nonlinearity=nonlinearity)
 
     def reset_parameters(self, nonlinearity="linear"):
@@ -174,6 +193,7 @@ class GCNBlock(nn.Module):
         activation=None,
         nonlinearity=None,
         conv_only=False,
+        device=None,
     ):
         """Returns a GCN Block layer
 
@@ -193,8 +213,15 @@ class GCNBlock(nn.Module):
                 Defaults to None.
             conv_only (bool, optional) : If True, will not perform batch normalisation or
                 activation on the last convolutional layer. Defaults to False.
+            device (str, optional) : Device to use for Pytorch. Defaults to "cuda:0" if
+                available, else will use "cpu".
         """
         super().__init__()
+
+        if device is None:
+            self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
 
         self.in_features = in_features
         self.hidden_sizes = hidden_sizes
@@ -207,15 +234,34 @@ class GCNBlock(nn.Module):
         self.gcns, self.batch_norms = nn.ModuleList(), nn.ModuleList()
         for idx, hidden_size in enumerate(hidden_sizes):
             if idx == 0:
-                self.gcns.append(GraphConv(in_features, hidden_size, nonlinearity=nl))
+                self.gcns.append(
+                    GraphConv(
+                        in_features,
+                        hidden_size,
+                        nonlinearity=nl,
+                        device=self.device,
+                    )
+                )
             else:
                 self.gcns.append(
-                    GraphConv(hidden_sizes[idx - 1], hidden_size, nonlinearity=nl)
+                    GraphConv(
+                        hidden_sizes[idx - 1],
+                        hidden_size,
+                        nonlinearity=nl,
+                        device=self.device,
+                    )
                 )
-            self.batch_norms.append(nn.BatchNorm1d(hidden_size))
-        self.gcns.append(GraphConv(hidden_sizes[-1], out_features, nonlinearity=nl))
+            self.batch_norms.append(nn.BatchNorm1d(hidden_size, device=self.device))
+        self.gcns.append(
+            GraphConv(
+                hidden_sizes[-1],
+                out_features,
+                nonlinearity=nl,
+                device=self.device,
+            )
+        )
         if not self.conv_only:
-            self.batch_norms.append(nn.BatchNorm1d(out_features))
+            self.batch_norms.append(nn.BatchNorm1d(out_features, device=self.device))
 
     def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
@@ -269,7 +315,7 @@ class GCNBlock(nn.Module):
 class StackedGCNBlocks(nn.ModuleList):
     """Stacks a block of GCN nets together."""
 
-    def __init__(self, *args, connection=None, **kwargs):
+    def __init__(self, *args, connection=None, device=None, **kwargs):
         """Stack GCN Blocks together.
 
         Args:
@@ -282,6 +328,12 @@ class StackedGCNBlocks(nn.ModuleList):
                 Defaults to None.
         """
         super().__init__(*args, **kwargs)
+
+        if device is None:
+            self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
+
         self.connection = connection
         if connection not in {"in2all", "all2end", None, False, "all2all", "default"}:
             logger.error(f"Connection type {connection} is not recognised.")
@@ -301,7 +353,7 @@ class StackedGCNBlocks(nn.ModuleList):
                     ch_list += ch_list_offset[: m2.shape[-1] - len(ch_list)]
                     offset += 1
                 ch_list.sort()
-                ch_list = torch.tensor(ch_list)
+                ch_list = torch.tensor(ch_list, device=self.device)
 
                 if len(m1.shape) == 2:
                     return m1[:, ch_list]
@@ -325,7 +377,7 @@ class StackedGCNBlocks(nn.ModuleList):
                     h.append(h_last + out[-1] + h_init)
                 elif self.connection == "all2all":
                     h_init = _match_tensor_size(h[0], out[-1])
-                    out_all = torch.zeros_like(out[-1])
+                    out_all = torch.zeros_like(out[-1], device=self.device)
                     for o in out:
                         out_all += _match_tensor_size(o, out_all)
                     h.append(h_init + out_all)
@@ -334,7 +386,7 @@ class StackedGCNBlocks(nn.ModuleList):
             else:
                 h.append(h_last + out[-1])
         if self.connection == "all2end":
-            out_all = torch.zeros_like(out[-1])
+            out_all = torch.zeros_like(out[-1], device=self.device)
             for o in out:
                 out_all += _match_tensor_size(o, out_all)
             h.append(self[-1](out_all + h_init, adj))
@@ -374,6 +426,7 @@ class GRESNet(nn.Module):
         vessel_lin=None,
         connection=None,
         linear_dropout=False,
+        device=None,
         **kwargs,
     ):
         """Residual Graph Convolutional Neural Network
@@ -405,10 +458,15 @@ class GRESNet(nn.Module):
             linear_dropout (bool, optional) : If True, applies dropout to the linear layers as well
                 as the graph convolutional layers. Else just applies to the graph convolutional layers.
                 Defaults to False.
+            device (str, optional) : The device to use. If None will use "cuda:0" if
+                        if cuda is available. Else will use "cpu".
         """
         super().__init__()
 
-        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        if device is None:
+            self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
 
         # Dropout
         self.dropout = kwargs.get("dropout", float(0))
@@ -421,21 +479,26 @@ class GRESNet(nn.Module):
         for l, lin in enumerate([lin_init, lin_fin]):
             if isinstance(lin, int):
                 if l == 0:
-                    self.layers.append(nn.Linear(lin, channels[0][0]))
+                    self.layers.append(
+                        nn.Linear(lin, channels[0][0], device=self.device)
+                    )
                 else:
-                    self.layers.append(nn.Linear(channels[-1][-1], lin))
+                    self.layers.append(
+                        nn.Linear(channels[-1][-1], lin, device=self.device)
+                    )
             elif isinstance(lin, list):
-                layers = [nn.Linear(lin[i], lin[i + 1]) for i in range(len(lin) - 1)]
+                layers = [
+                    nn.Linear(lin[i], lin[i + 1], device=self.device)
+                    for i in range(len(lin) - 1)
+                ]
                 self.layers.append(nn.Sequential(layers))
             elif lin is None:
                 self.layers.append(nn.Identity())
             else:
                 logger.critical(
-                    f"Unrecognised layer argument type: {lin} (type = {type(lin)})"
+                    f"Unrecognised layer argument type: {lin}" f"(type = {type(lin)})"
                 )
-                raise TypeError(
-                    f"Expected layer size type to be int, list or None type but got {type(lin)}"
-                )
+                raise TypeError("Expected layer size type to be int, list or None")
             if linear_dropout and self.dropout > 0:
                 layers = [[layer, nn.Dropout(p=self.dropout)] for layer in layers]
                 self.layers = [item for row in layers for item in row]
@@ -444,10 +507,31 @@ class GRESNet(nn.Module):
         blocks = []
         for idx, c in enumerate(channels):
             if idx == len(channels) - 1:
-                blocks.append(GCNBlock(c[0], c[1:-1], c[-1], conv_only=True, **kwargs))
+                blocks.append(
+                    GCNBlock(
+                        c[0],
+                        c[1:-1],
+                        c[-1],
+                        conv_only=True,
+                        device=self.device,
+                        **kwargs,
+                    )
+                )
             else:
-                blocks.append(GCNBlock(c[0], c[1:-1], c[-1], **kwargs))
-        self.blocks = StackedGCNBlocks(blocks, connection=connection)
+                blocks.append(
+                    GCNBlock(
+                        c[0],
+                        c[1:-1],
+                        c[-1],
+                        device=self.device,
+                        **kwargs,
+                    )
+                )
+        self.blocks = StackedGCNBlocks(
+            blocks,
+            connection=connection,
+            device=self.device,
+        )
 
         # Target vessel reduction
         self.vessel = vessel
@@ -455,7 +539,7 @@ class GRESNet(nn.Module):
             num_fin_vessels = 1 if not isinstance(vessel, list) else len(vessel)
             self.vessel_reduction_layer = nn.Sequential(
                 nn.Flatten(),
-                nn.Linear(vessel_lin, num_fin_vessels),
+                nn.Linear(vessel_lin, num_fin_vessels, device=self.device),
             )
         else:
             self.vessel_reduction_layer = lambda x: x[
