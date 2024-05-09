@@ -58,6 +58,7 @@ class GCN(nn.Module):
         dropout=float(0),
         activation=None,
         nonlinearity=None,
+        device=None,
     ):
         """Returns a GCN layer
 
@@ -77,13 +78,24 @@ class GCN(nn.Module):
         """
         super().__init__()
 
+        if device is None:
+            self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
+
         self.in_features = in_features
         self.out_features = out_features
         self.act = activation if activation is not None else lambda x: x
         self.dropout = dropout
-        self.weight = nn.parameter.Parameter(
-            torch.FloatTensor(in_features, out_features)
-        )
+
+        if self.device == "cpu":
+            self.weight = nn.parameter.Parameter(
+                torch.FloatTensor(in_features, out_features)
+            )
+        else:
+            self.weight = nn.parameter.Parameter(
+                torch.cuda.FloatTensor(in_features, out_features)
+            )
         if nonlinearity is None:
             nonlinearity = get_act_str(self.act)
         self.reset_parameters(nonlinearity=nonlinearity)
@@ -103,7 +115,7 @@ class GCN(nn.Module):
                                         H^{(l)}
                                         W^{(l)}
                                 \big)
-
+pppppp
         Args:
             feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
             adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix

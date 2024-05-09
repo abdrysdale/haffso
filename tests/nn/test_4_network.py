@@ -176,6 +176,7 @@ def test_dgcn():
         weight_col=weight_col,
         mesh_cols=mesh_cols,
         fields=fields,
+        device="cpu",
     )
     batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
 
@@ -184,6 +185,7 @@ def test_dgcn():
         channels,
         activation=torch.nn.functional.relu,
         dropout=0,
+        device="cpu",
     )
 
     # Optimiser
@@ -211,6 +213,7 @@ def test_gresnet():
     """Tests residual graph convolutional neural network"""
 
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    logger.info(f"Running tests on {device}")
 
     # Standard network
 
@@ -240,6 +243,7 @@ def test_gresnet():
         weight_col=weight_col,
         mesh_cols=mesh_cols,
         fields=fields,
+        device=device,
     )
     batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
 
@@ -248,6 +252,7 @@ def test_gresnet():
         channels,
         activation=torch.nn.functional.relu,
         dropout=0,
+        device=device,
     )
 
     # Optimiser
@@ -286,6 +291,7 @@ def test_gresnet():
         lin_init=int(len(mesh_cols) + len(fields)),
         activation=torch.nn.functional.relu,
         dropout=0,
+        device=device,
     )
 
     # Optimiser
@@ -324,6 +330,7 @@ def test_gresnet():
         lin_fin=1,
         activation=torch.nn.functional.relu,
         dropout=0,
+        device=device,
     )
 
     # Optimiser
@@ -363,6 +370,7 @@ def test_gresnet():
         mesh_cols=mesh_cols,
         fields=fields,
         vessel=vessel,
+        device=device,
     )
     batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
 
@@ -372,6 +380,7 @@ def test_gresnet():
         activation=torch.nn.functional.relu,
         dropout=0,
         vessel=vessel,
+        device=device,
     )
 
     # Optimiser
@@ -403,6 +412,7 @@ def test_gresnet():
         dropout=0,
         vessel=vessel,
         vessel_lin=4,
+        device=device,
     )
 
     # Optimiser

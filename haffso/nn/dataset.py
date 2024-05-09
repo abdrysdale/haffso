@@ -82,6 +82,7 @@ class RawData(torch.utils.data.Dataset):
         soln_fields=["P", "t"],
         flat_params=True,
         patients_in_RAM=None,
+        device=None,
         **kwargs,
     ):
         """Returns the raw data
@@ -109,6 +110,11 @@ class RawData(torch.utils.data.Dataset):
             flat_params (bool, optional) : Whether to flatten the model parameter dictionary or
                 return unchanged. If True, flattens the dictionary. Defaults to True.
         """
+
+        if device is None:
+            self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
 
         self.patient_dir_list = patient_dir_list
         self.model_params_file = model_params_file
@@ -148,7 +154,7 @@ class RawData(torch.utils.data.Dataset):
             solns = {}
             with h5py.File(soln_file, mode="r") as file:
                 for field in self.soln_fields:
-                    solns[field] = torch.tensor(file[field][:])
+                    solns[field] = torch.tensor(file[field][:], device=self.device)
 
             rtn_dict = {
                 "params": params,
@@ -469,6 +475,7 @@ class GraphMetricIndex(RawData):
         norm_output=False,
         vessel=None,
         metric=pres_index,
+        device=None,
         **kwargs,
     ):
         """Metric index for graph networks.
@@ -492,6 +499,12 @@ class GraphMetricIndex(RawData):
                 The metric function must take the return dictionary and the feature matrix as
                 an input and return an output.
         """
+
+        if device is None:
+            self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
+
         # Adds required columns
         self.drop_cols = []
         if "mesh_cols" in list(kwargs.keys()):
@@ -514,6 +527,7 @@ class GraphMetricIndex(RawData):
             raise NotImplementedError("norm_output has not yet been implemented.")
 
         kwargs["flat_params"] = True
+        kwargs["device"] = self.device
         super().__init__(*args, **kwargs)
 
         # Assigns attributes
@@ -559,21 +573,29 @@ class GraphMetricIndex(RawData):
             adj_norm = torch.tensor(
                 adj.dot(deg_inv_sqrt).transpose().dot(deg_inv_sqrt).toarray(),
                 dtype=torch.float,
+                device=self.device,
             )
-            adj = torch.tensor(adj.toarray(), dtype=torch.float)
+            adj = torch.tensor(adj.toarray(), dtype=torch.float, device=self.device)
 
             # Feature matrix
             feat_mat = torch.tensor(
                 d["mesh"].drop(columns=[*self.drop_cols]).to_numpy(),
                 dtype=torch.float,
+                device=self.device,
             )
 
             # Augments the feature matrix with static values
-            static_vals = torch.tensor([v for v in d["params"].values()]).unsqueeze(0)
+            static_vals = torch.tensor(
+                [v for v in d["params"].values()],
+                device=self.device,
+            ).unsqueeze(0)
             feat_mat = torch.cat(
                 (
                     feat_mat,
-                    torch.ones((feat_mat.shape[0], static_vals.shape[1])) * static_vals,
+                    torch.ones(
+                        (feat_mat.shape[0], static_vals.shape[1]),
+                        device=self.device,
+                    ) * static_vals,
                 ),
                 dim=1,
             )
