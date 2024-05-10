@@ -106,20 +106,20 @@ class GCN(nn.Module):
     def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
 
-        .. math::
-                        H^{l + 1} =
-                                \sigma \big(
-                                        \tilde{D}^{-\frac{1}{2}}
-                                        \tilde{A}
-                                        \tilde{D}^{-\frac{1}{2}}
-                                        H^{(l)}
-                                        W^{(l)}
-                                \big)
-pppppp
-        Args:
-            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
-            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
-                with added self connections and D is the degree matrix of A.
+                .. math::
+                                H^{l + 1} =
+                                        \sigma \big(
+                                                \tilde{D}^{-\frac{1}{2}}
+                                                \tilde{A}
+                                                \tilde{D}^{-\frac{1}{2}}
+                                                H^{(l)}
+                                                W^{(l)}
+                                        \big)
+        pppppp
+                Args:
+                    feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+                    adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
+                        with added self connections and D is the degree matrix of A.
         """
         feat = F.dropout(feat, self.dropout, self.training)
         support = torch.matmul(feat, self.weight)
@@ -439,6 +439,7 @@ class GRESNet(nn.Module):
         connection=None,
         linear_dropout=False,
         device=None,
+        global_layers=None,
         **kwargs,
     ):
         """Residual Graph Convolutional Neural Network
@@ -468,10 +469,17 @@ class GRESNet(nn.Module):
                 block is added to the input for a block before being passed to a deeper block.
                 Defaults to None.
             linear_dropout (bool, optional) : If True, applies dropout to the linear layers as well
-                as the graph convolutional layers. Else just applies to the graph convolutional layers.
+                as the graph convolutional layers. Else just applies to the graph convolutional
+                layers.
                 Defaults to False.
             device (str, optional) : The device to use. If None will use "cuda:0" if
                         if cuda is available. Else will use "cpu".
+            global_layers (list, optional) : If not None, will separate the global features
+                into local and global. The local features will be passed through the GCN
+                whereas the global features will be passed a fully connected network.
+                global_layers determines the size of those layers.
+                If global layers are used, the output of the global layers and the GCN
+                will be concatenated and passed through a final FC layer.
         """
         super().__init__()
 
@@ -495,6 +503,12 @@ class GRESNet(nn.Module):
                         nn.Linear(lin, channels[0][0], device=self.device)
                     )
                 else:
+                    if global_layers is not None:
+                        logger.critical(
+                            "If using global layers, lin_fin must be a list"
+                            f" but got {lin}"
+                        )
+                        raise TypeError("lin_fin cannot be an int with global_layers")
                     self.layers.append(
                         nn.Linear(channels[-1][-1], lin, device=self.device)
                     )
@@ -503,7 +517,7 @@ class GRESNet(nn.Module):
                     nn.Linear(lin[i], lin[i + 1], device=self.device)
                     for i in range(len(lin) - 1)
                 ]
-                self.layers.append(nn.Sequential(layers))
+                self.layers.append(nn.Sequential(*layers))
             elif lin is None:
                 self.layers.append(nn.Identity())
             else:
@@ -545,6 +559,24 @@ class GRESNet(nn.Module):
             device=self.device,
         )
 
+        # Uses the global layers
+        # inspired by: https://doi.org/10.1109/MDM.2019.00-52
+        if global_layers is not None:
+            self.global_layers = nn.Sequential(
+                *[
+                    nn.Linear(l, global_layers[i + 1], device=self.device)
+                    for i, l in enumerate(global_layers[:-1])
+                ]
+            )
+            self.post_gcn_layer = nn.Linear(
+                channels[-1][-1], channels[-1][-1], device=self.device
+            )
+            self.num_g_feats = global_layers[0]
+        else:
+            self.global_layers = None
+            self.post_gcn_layer = None
+            self.num_g_feats = None
+
         # Target vessel reduction
         self.vessel = vessel
         if vessel_lin is not None and vessel is not None:
@@ -561,12 +593,34 @@ class GRESNet(nn.Module):
     def forward(self, feat, adj):
         """Forward pass for the Residual Graph Neural Network"""
 
-        # Initial linear layer
         use_dropout = self.training or self.use_dropout
+
+        # Splits the data into local and global if using a global layer
+        if self.global_layers is not None:
+            feat_g = feat[:, [0], -self.num_g_feats :]
+            feat = feat[:, :, : -self.num_g_feats]
+
+            global_out = feat_g
+            for gl in self.global_layers:
+                global_out = F.dropout(
+                    gl(global_out),
+                    self.dropout,
+                    use_dropout,
+                )
+
+            global_out = (
+                torch.zeros(feat.shape[0], feat.shape[1], feat_g.shape[2]) + global_out
+            )
+
+        # Initial linear layer
         feat_reduced = self.layers[0](feat)
 
         # Convolutional blocks
         conv_out = self.blocks(feat_reduced, adj)
+
+        if self.global_layers is not None:
+            conv_out = self.post_gcn_layer(conv_out)
+            conv_out = torch.concatenate((conv_out, global_out), axis=2)
 
         # Final linear layer
         out = self.layers[1](F.dropout(conv_out, self.dropout, use_dropout))
