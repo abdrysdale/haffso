@@ -595,7 +595,8 @@ class GraphMetricIndex(RawData):
                     torch.ones(
                         (feat_mat.shape[0], static_vals.shape[1]),
                         device=self.device,
-                    ) * static_vals,
+                    )
+                    * static_vals,
                 ),
                 dim=1,
             )
