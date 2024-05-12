@@ -409,18 +409,18 @@ class StackedGCNBlocks(nn.ModuleList):
 
 def GRESNetWrapper(sep="__", **kwargs):
     kwargs = {k.split(sep)[-1]: kwargs[k] for k in list(kwargs.keys())}
-    kwargs.pop("mid")
-    kwargs.pop("range")
     kwargs.pop("input_size")
     channels = kwargs.pop("channels")
     if not isinstance(kwargs["activation"], types.FunctionType):
         kwargs["activation"] = kwargs["activation"]()
-    if kwargs["vessel_lin"] % kwargs["lin_fin"] != 0:
-        logger.warning(
-            "vessel_lin % lin_fin should equal 0 but got "
-            f"{kwargs['vessel_lin']} % {kwargs['lin_fin']} = {kwargs['vessel_lin'] % kwargs['lin_fin']}"
-            f"Changing vessel_lin to be {kwargs['lin_fin'] * 77}."
-        )
+    if kwargs.get("vessel_lin", None) is not None:
+        if kwargs["vessel_lin"] % kwargs["lin_fin"] != 0:
+            logger.warning(
+                "vessel_lin % lin_fin should equal 0 but got "
+                f"{kwargs['vessel_lin']} % {kwargs['lin_fin']}"
+                f" = {kwargs['vessel_lin'] % kwargs['lin_fin']}"
+                f"Changing vessel_lin to be {kwargs['lin_fin'] * 77}."
+            )
         kwargs["vessel_lin"] = 77 * kwargs["lin_fin"]
 
     return GRESNet(channels, **kwargs)
@@ -491,6 +491,20 @@ class GRESNet(nn.Module):
         # Dropout
         self.dropout = kwargs.get("dropout", float(0))
         self.use_dropout = False
+
+        # Sets up scaling
+        self.mid = kwargs.pop("mid", 0)
+        self.range = kwargs.pop("range", 1)
+
+        # Checks mids and ranges are the correct format
+        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
+            self.mid = torch.tensor(self.mid).float().to(device)
+        if isinstance(self.range, tuple) or isinstance(self.range, list):
+            self.range = torch.tensor(self.range).float().to(device)
+
+        # Checks for dividing by zero errors
+        if not isinstance(self.range, int) and not isinstance(self.range, float):
+            self.range[self.range == 0] = 1
 
         # Linear layers
         self.lin_init = lin_init
@@ -590,10 +604,19 @@ class GRESNet(nn.Module):
                 (slice(None),) * (len(x.shape) - 2) + (self.vessel, [0])
             ]
 
+    def scale_input(self, x):
+        """Scales the input
+
+        x_scaled = (x - mid) / range
+        """
+        return (x - self.mid) / self.range
+
     def forward(self, feat, adj):
         """Forward pass for the Residual Graph Neural Network"""
 
         use_dropout = self.training or self.use_dropout
+
+        feat = self.scale_input(feat)
 
         # Splits the data into local and global if using a global layer
         if self.global_layers is not None:
