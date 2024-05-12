@@ -448,7 +448,6 @@ def test_gresnet():
         weight_col=None,
         mesh_cols=mesh_cols,
         fields=fields,
-        vessel=vessel,
         device=device,
     )
     batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
