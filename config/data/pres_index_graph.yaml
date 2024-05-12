@@ -4,26 +4,27 @@ defaults:
   - default
 
 data:
-  path: "/data/VPD_ADAN56/"
+  path: "/data/VPD_ADAN56_population_pruned/"
   class_name: "GraphPressureIndex"
   dset_kwargs:
     mesh_cols: 
       - "Initial radius (cm)"
       - "Final radius (cm)"
+      - "Length (cm)"
       - "R"
       - "C"
     fields : 
       - "youngs_mod"
       - "bpm" 
+      - "cardiac_output"
       - "vessel_length_scale"
       - "pres_sys"
-      - "delay_dur"
-      - "pulse_dur"
-      - "pulse_coef"
+      - "pres_pulse"
+      - "coefs"
     index_col: "Vessel"
     daughter_cols:
       - "Daughter 1"
       - "Daughter 2"
       - "Daughter 3"
-    weight_col: "Length (cm)"
+    weight_col: null
     norm_output: false

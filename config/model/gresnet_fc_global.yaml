@@ -1,0 +1,58 @@
+# @package _global_
+defaults:
+  - _self_
+
+model:
+  class_name: "GRESNet"
+  layers:
+    channels:
+      - 
+        - 4
+        - 4
+        - 4
+        - 4
+        - 8
+      - 
+        - 8
+        - 8
+        - 8
+        - 8
+        - 16
+      - 
+        - 16
+        - 16
+        - 16
+        - 16
+        - 16
+        - 32
+      - 
+        - 32
+        - 32
+        - 32
+        - 32
+        - 64
+      - 
+        - 64
+        - 64
+        - 64
+        - 64
+        - 128
+      - 
+        - 128
+        - 128
+        - 128
+        - 128
+        - 128
+    lin_init: 5
+    lin_fin:
+      - 154
+      - 1
+    global_layers:
+      - 26
+      - 26
+      - 26
+  activation: "LeakyReLU"
+  dropout: 0
+
+file:
+  pickle_model: false

@@ -1,4 +1,4 @@
-path = "/data/VPD_ADAN56_dragnn_paper_pruned"
+path = "/data/VPD_ADAN56_population_pruned"
 fields = ["P"]
 [periodic_kwargs]
 	tol = 0.1

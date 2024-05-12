@@ -1,6 +1,6 @@
 defaults:
   - data: pres_index_graph
-  - model: gresnet16
+  - model: gresnet_fc_global
   - train: test
   - launcher: joblib
   - override hydra/launcher: ${launcher}
