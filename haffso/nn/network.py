@@ -115,7 +115,6 @@ class GCN(nn.Module):
                                                 H^{(l)}
                                                 W^{(l)}
                                         \big)
-        pppppp
                 Args:
                     feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
                     adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
@@ -632,7 +631,13 @@ class GRESNet(nn.Module):
                 )
 
             global_out = (
-                torch.zeros(feat.shape[0], feat.shape[1], feat_g.shape[2]) + global_out
+                torch.zeros(
+                    feat.shape[0], 
+                    feat.shape[1],
+                    feat_g.shape[2],
+                    device=self.device,
+                )
+                + global_out
             )
 
         # Initial linear layer
