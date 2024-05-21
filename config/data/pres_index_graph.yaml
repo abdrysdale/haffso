@@ -28,3 +28,5 @@ data:
       - "Daughter 3"
     weight_col: null
     norm_output: false
+    default_r_val: 0
+    default_c_val: 1e-2

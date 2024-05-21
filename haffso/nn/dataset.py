@@ -83,6 +83,10 @@ class RawData(torch.utils.data.Dataset):
         flat_params=True,
         patients_in_RAM=None,
         device=None,
+        default_r_val=None,
+        default_r_col=None,
+        default_c_val=None,
+        default_c_col=None,
         **kwargs,
     ):
         """Returns the raw data
@@ -109,6 +113,12 @@ class RawData(torch.utils.data.Dataset):
                 Defaults to ["P", "t"].
             flat_params (bool, optional) : Whether to flatten the model parameter dictionary or
                 return unchanged. If True, flattens the dictionary. Defaults to True.
+            default_r_val (float, optional) : Default R value for non-terminal vessels' Windkessel.
+                If None, will use whatever is in the mesh file.
+            default_r_col (str, optional) : Default WK-R column name.
+            default_c_val (float, optional) : Default C value for non-terminal vessels' Windkessel.
+                If None, will use whatever is in the mesh file.
+            default_c_col (str, optional) : Default WK-C column name.
         """
 
         if device is None:
@@ -127,6 +137,11 @@ class RawData(torch.utils.data.Dataset):
         self.patients_in_RAM = (
             len(patient_dir_list) if patients_in_RAM is None else patients_in_RAM
         )
+
+        self.default_r_val = default_r_val
+        self.default_r_col = "R" if default_r_col is None else default_r_col
+        self.default_c_val = default_c_val
+        self.default_c_col = "C" if default_c_col is None else default_c_col
 
         self.prev_output = []
         self.prev_output_idx = set()
@@ -151,6 +166,16 @@ class RawData(torch.utils.data.Dataset):
                 param_file, fields=self.fields, flat=self.flat_params
             )
             mesh = _read_tabular(mesh_file, cols=self.mesh_cols)
+
+            # Sets the default RC values
+            for v, c in (
+                (self.default_r_val, self.default_r_col),
+                (self.default_c_val, self.default_c_col),
+            ):
+
+                if v is not None:
+                    mesh[c] = v
+
             solns = {}
             with h5py.File(soln_file, mode="r") as file:
                 for field in self.soln_fields:
