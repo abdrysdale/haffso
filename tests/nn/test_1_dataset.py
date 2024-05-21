@@ -64,6 +64,21 @@ def test_rawdata():
     assert dset[0]["solns"]["P"][0, 0] == 10
     assert dset[0]["solns"]["P"][-1, -1] == 0.004363003262915135
 
+    def_r_val = 0
+    def_c_val = 1e-2
+    dset = dataset.RawData(
+        patient_dirs,
+        default_r_val=def_r_val,
+        default_c_val=def_c_val,
+        default_r_col="R",
+        default_c_vol="C",
+    )
+    assert np.all(dset[0]["mesh"]["R"] >= 0)
+    assert np.all(dset[0]["mesh"]["C"] >= 0)
+
+    assert np.all(dset[0]["mesh"]["R"].iloc[:2] == def_r_val)
+    assert np.all(dset[0]["mesh"]["C"].iloc[:2] == def_c_val)
+
 
 def test_graph_data():
     # Weighted edges
