@@ -70,6 +70,9 @@ class Trainer:
         # Placeholder attributes
         self.patient_dir_list = []
 
+        self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        logger.info(f"Using {self.device} device")
+
         # Defines the supported classes/objects
         if dset_dict is None:
             dset_dict = {
@@ -206,6 +209,7 @@ class Trainer:
         Dataset = get_from_name(data.class_name, self.dset_dict)
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
+            device=self.device,
             **OmegaConf.to_container(data.dset_kwargs, resolve=True),
         )
         if self.memlog:
@@ -327,6 +331,7 @@ class Trainer:
             load_pickle=self.cfg.file.pickle_model,
             optim_field=f"file{self.sep}optim_path",
         )
+        model = model.to(self.device)
 
         # Restores the removed values
         if not_query_fields is not None:
@@ -670,13 +675,6 @@ def train_model(
     optim_kwargs = kwargs.get("optim_kwargs", {})
     optim_state_dict = kwargs.get("optim_state_dict", None)
 
-    # Checks if cuda is available
-    device = "cuda:0" if torch.cuda.is_available() else "cpu"
-    logger.info(f"Using {device} device")
-
-    # Transfers the model to the device
-    model = model.to(device)
-
     # Initialises optimiser
     optimiser = optim(model.parameters(), lr=learning_rate, **optim_kwargs)
     if optim_state_dict is not None:
@@ -704,16 +702,16 @@ def train_model(
         for data in dataloader:
             batch, true_outputs = data
 
-            # Transfers to GPU
+            # Formats inputs
             if isinstance(true_outputs, (list, tuple)):
-                local_outputs = [b.float().to(device) for b in true_outputs]
+                local_outputs = [b.float() for b in true_outputs]
             else:
-                local_outputs = true_outputs.float().to(device)
+                local_outputs = true_outputs.float()
 
             if isinstance(batch, (tuple, list)):
-                local_batch = [b.float().to(device) for b in batch]
+                local_batch = [b.float() for b in batch]
             else:
-                local_batch = batch.float().to(device)
+                local_batch = batch.float()
 
             # Model computations
             optimiser.zero_grad()
@@ -874,6 +872,7 @@ def dump_mem_usage(string, items=None):
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
+    logging.basicConfig(level=logging.INFO)
 
     # Sets up the profiler, memory tracer and trainer
     profile = cProfile.Profile()
@@ -887,7 +886,6 @@ def run(cfg: DictConfig):
     dump_mem_usage("post_train")
 
     # Prints stats
-
     ps = pstats.Stats(profile)
     ps.sort_stats("cumtime")
     ps.print_stats(0.1)

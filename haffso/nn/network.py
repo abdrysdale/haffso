@@ -106,20 +106,19 @@ class GCN(nn.Module):
     def forward(self, feat, adj):
         """Forward pass of the graph convolutional network
 
-                .. math::
-                                H^{l + 1} =
-                                        \sigma \big(
-                                                \tilde{D}^{-\frac{1}{2}}
-                                                \tilde{A}
-                                                \tilde{D}^{-\frac{1}{2}}
-                                                H^{(l)}
-                                                W^{(l)}
-                                        \big)
-        pppppp
-                Args:
-                    feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
-                    adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
-                        with added self connections and D is the degree matrix of A.
+        .. math::
+                        H^{l + 1} =
+                                \sigma \big(
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        \tilde{A}
+                                        \tilde{D}^{-\frac{1}{2}}
+                                        H^{(l)}
+                                        W^{(l)}
+                                \big)
+        Args:
+            feat (torch.tensor) : Feature matrix, denoted :math:`H^{(l)})`, in the paper.
+            adj (torch.tensor) : :math:`D^{-1/2} A D^{-1/2}`. Where A is the adjacency matrix
+                with added self connections and D is the degree matrix of A.
         """
         feat = F.dropout(feat, self.dropout, self.training)
         support = torch.matmul(feat, self.weight)
