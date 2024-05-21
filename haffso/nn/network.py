@@ -632,7 +632,13 @@ class GRESNet(nn.Module):
                 )
 
             global_out = (
-                torch.zeros(feat.shape[0], feat.shape[1], feat_g.shape[2]) + global_out
+                torch.zeros(
+                    feat.shape[0],
+                    feat.shape[1],
+                    global_out.shape[2],
+                    device=self.device,
+                )
+                + global_out
             )
 
         # Initial linear layer
