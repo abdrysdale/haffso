@@ -30,3 +30,7 @@ data:
     norm_output: false
     default_r_val: 0
     default_c_val: 1e-2
+    use_area: true
+    radius_cols:
+      - "Initial radius (cm)"
+      - "Final radius (cm)"
