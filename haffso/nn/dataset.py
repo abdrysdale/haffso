@@ -87,6 +87,8 @@ class RawData(torch.utils.data.Dataset):
         default_r_col=None,
         default_c_val=None,
         default_c_col=None,
+        use_area=False,
+        radius_cols=None,
         **kwargs,
     ):
         """Returns the raw data
@@ -119,6 +121,10 @@ class RawData(torch.utils.data.Dataset):
             default_c_val (float, optional) : Default C value for non-terminal vessels' Windkessel.
                 If None, will use whatever is in the mesh file.
             default_c_col (str, optional) : Default WK-C column name.
+            use_area (bool, optional) : If True, will use area instead of radius.
+                Defaults to False.
+            radius_cols (list, optional) : Name of the radius columns to convert to area. If None,
+                will use all columns with the substring "radius".
         """
 
         if device is None:
@@ -131,6 +137,8 @@ class RawData(torch.utils.data.Dataset):
         self.mesh_file = mesh_file
         self.solutions_file = solutions_file
         self.mesh_cols = mesh_cols
+        self.use_area = use_area
+        self.radius_cols = radius_cols
         self.fields = fields
         self.soln_fields = soln_fields
         self.flat_params = flat_params
@@ -175,6 +183,19 @@ class RawData(torch.utils.data.Dataset):
 
                 if v is not None:
                     mesh[c] = v
+
+            # Changes radius to area
+            if self.use_area:
+                if self.radius_cols is None:
+                    self.radius_cols = [
+                        c for c in self.mesh_cols if "radius" in c.lower()
+                    ]
+                if len(self.radius_cols) < 1:
+                    logger.error("No radius columns specified, won't convert to area.")
+                    self.use_area = False
+                else:
+                    for c in self.radius_cols:
+                        mesh[c] = torch.pi * mesh[c] ** 2
 
             solns = {}
             with h5py.File(soln_file, mode="r") as file:
