@@ -43,7 +43,7 @@ model:
         - 128
         - 128
         - 128
-    lin_init: 5
+    lin_init: 7
     lin_fin:
       - 154
       - 1
