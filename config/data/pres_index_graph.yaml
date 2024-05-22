@@ -34,3 +34,4 @@ data:
     radius_cols:
       - "Initial radius (cm)"
       - "Final radius (cm)"
+    use_beta: true

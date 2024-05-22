@@ -89,6 +89,7 @@ class RawData(torch.utils.data.Dataset):
         default_c_col=None,
         use_area=False,
         radius_cols=None,
+        use_beta=False,
         **kwargs,
     ):
         """Returns the raw data
@@ -125,6 +126,8 @@ class RawData(torch.utils.data.Dataset):
                 Defaults to False.
             radius_cols (list, optional) : Name of the radius columns to convert to area. If None,
                 will use all columns with the substring "radius".
+            use_beta (bool, optional) : If True, will calculate and include the beta
+                values in the mesh.
         """
 
         if device is None:
@@ -142,6 +145,7 @@ class RawData(torch.utils.data.Dataset):
         self.fields = fields
         self.soln_fields = soln_fields
         self.flat_params = flat_params
+        self.use_beta = use_beta
         self.patients_in_RAM = (
             len(patient_dir_list) if patients_in_RAM is None else patients_in_RAM
         )
@@ -195,7 +199,23 @@ class RawData(torch.utils.data.Dataset):
                     self.use_area = False
                 else:
                     for c in self.radius_cols:
-                        mesh[c] = torch.pi * mesh[c] ** 2
+                        mesh[c] = np.pi * mesh[c] ** 2
+
+            # Adds the beta columns to the mesh
+            if self.use_beta:
+                if self.radius_cols is None:
+                    self.radius_cols = [
+                        c for c in self.mesh_cols if "radius" in c.lower()
+                    ]
+                if len(self.radius_cols) < 1:
+                    logger.error("No radius columns specified, won't convert to area.")
+                    self.use_area = False
+                else:
+                    for i, c in enumerate(self.radius_cols):
+                        mesh[f"beta {i}"] = haffso.Parameter_Estimations.calc_beta(
+                            mesh[c],
+                            params["youngs_mod"],
+                        )
 
             solns = {}
             with h5py.File(soln_file, mode="r") as file:
