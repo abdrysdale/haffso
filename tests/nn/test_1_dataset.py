@@ -79,6 +79,12 @@ def test_rawdata():
     assert np.all(dset[0]["mesh"]["R"].iloc[:2] == def_r_val)
     assert np.all(dset[0]["mesh"]["C"].iloc[:2] == def_c_val)
 
+    dset = dataset.RawData(
+        patient_dirs,
+        separate_wk=True,
+    )
+    assert len(dset[0]["mesh"]) == 2
+
 
 def test_graph_data():
     # Weighted edges

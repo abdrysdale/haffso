@@ -90,6 +90,7 @@ class RawData(torch.utils.data.Dataset):
         use_area=False,
         radius_cols=None,
         use_beta=False,
+        separate_wk=False,
         **kwargs,
     ):
         """Returns the raw data
@@ -128,6 +129,7 @@ class RawData(torch.utils.data.Dataset):
                 will use all columns with the substring "radius".
             use_beta (bool, optional) : If True, will calculate and include the beta
                 values in the mesh.
+            separate_wk (bool, optional) : If True, will sperated the WK parameters.
         """
 
         if device is None:
@@ -149,6 +151,7 @@ class RawData(torch.utils.data.Dataset):
         self.patients_in_RAM = (
             len(patient_dir_list) if patients_in_RAM is None else patients_in_RAM
         )
+        self.separate_wk = separate_wk
 
         self.default_r_val = default_r_val
         self.default_r_col = "R" if default_r_col is None else default_r_col
@@ -216,6 +219,12 @@ class RawData(torch.utils.data.Dataset):
                             mesh[c],
                             params["youngs_mod"],
                         )
+
+            # Separates the Windkessel values (if needed)
+            if self.separate_wk:
+                wk_mesh = mesh.get(["R", "C"])
+                mesh.drop(columns=["R", "C"])
+                mesh = (mesh, wk_mesh)
 
             solns = {}
             with h5py.File(soln_file, mode="r") as file:
