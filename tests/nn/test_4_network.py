@@ -17,6 +17,14 @@ sys.path.append(BASE_PATH)
 import haffso
 
 
+def test_weightedsum():
+
+    wsum = haffso.nn.network.WeightedSum()
+
+    for vshape in (((2), 2, 3), (2, 3, 4), (2, 3, 4, 5)):
+        assert wsum(torch.ones(vshape), torch.ones(vshape)).shape == vshape
+
+
 def test_gcn():
     # Sets up a graph and data
     #       __1__
@@ -1039,6 +1047,7 @@ def test_fourier():
 
 if __name__ == "__main__":
     logger.debug("Testing neural network classes...")
+    test_weightedsum()
     test_gcn()
     test_vgae()
     test_dgcn()

@@ -48,6 +48,27 @@ def get_act_str(activation):
     return "linear"
 
 
+class WeightedSum(nn.Module):
+    """Performs a weighted sum of multiple vectors"""
+
+    def __init__(self, N=2):
+        """
+
+        Args:
+            N (int) : Number of vector to include in the weighted sum
+        """
+        super().__init__()
+        self.weights = []
+        for n in range(N):
+            self.weights.append(nn.Parameter(torch.randn(1)))
+
+    def forward(self, *args):
+        wsum = torch.zeros_like(args[0])
+        for i, arg in enumerate(args):
+            wsum += self.weights[i] * arg
+        return wsum
+
+
 class GCN(nn.Module):
     """Simple GCN layer based off of https://arxiv.org/abs/1609.02907"""
 
