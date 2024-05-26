@@ -72,18 +72,13 @@ def test_rawdata():
         default_c_val=def_c_val,
         default_r_col="R",
         default_c_vol="C",
+        use_beta=True,
     )
     assert np.all(dset[0]["mesh"]["R"] >= 0)
     assert np.all(dset[0]["mesh"]["C"] >= 0)
 
     assert np.all(dset[0]["mesh"]["R"].iloc[:2] == def_r_val)
     assert np.all(dset[0]["mesh"]["C"].iloc[:2] == def_c_val)
-
-    dset = dataset.RawData(
-        patient_dirs,
-        separate_wk=True,
-    )
-    assert len(dset[0]["mesh"]) == 2
 
 
 def test_graph_data():
@@ -135,6 +130,18 @@ def test_graph_data():
     _, adj = dset[0]
     assert torch.all(adj[adj > 0.5] == 1)
     assert torch.all(adj[adj <= 0.5] == 0)
+
+    dset = dataset.GraphData(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=weight_col,
+        mesh_cols=mesh_cols,
+        use_beta=True,
+        use_area=True,
+    )
+    assert dset[0]
+    test_data_properties(dset)
 
 
 def test_pointwise_graph_data():

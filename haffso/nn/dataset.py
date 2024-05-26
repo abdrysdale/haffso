@@ -90,7 +90,6 @@ class RawData(torch.utils.data.Dataset):
         use_area=False,
         radius_cols=None,
         use_beta=False,
-        separate_wk=False,
         **kwargs,
     ):
         """Returns the raw data
@@ -129,7 +128,6 @@ class RawData(torch.utils.data.Dataset):
                 will use all columns with the substring "radius".
             use_beta (bool, optional) : If True, will calculate and include the beta
                 values in the mesh.
-            separate_wk (bool, optional) : If True, will sperated the WK parameters.
         """
 
         if device is None:
@@ -151,7 +149,6 @@ class RawData(torch.utils.data.Dataset):
         self.patients_in_RAM = (
             len(patient_dir_list) if patients_in_RAM is None else patients_in_RAM
         )
-        self.separate_wk = separate_wk
 
         self.default_r_val = default_r_val
         self.default_r_col = "R" if default_r_col is None else default_r_col
@@ -195,7 +192,7 @@ class RawData(torch.utils.data.Dataset):
             if self.use_area:
                 if self.radius_cols is None:
                     self.radius_cols = [
-                        c for c in self.mesh_cols if "radius" in c.lower()
+                        c for c in mesh.columns if "radius" in c.lower()
                     ]
                 if len(self.radius_cols) < 1:
                     logger.error("No radius columns specified, won't convert to area.")
@@ -208,23 +205,21 @@ class RawData(torch.utils.data.Dataset):
             if self.use_beta:
                 if self.radius_cols is None:
                     self.radius_cols = [
-                        c for c in self.mesh_cols if "radius" in c.lower()
+                        c for c in mesh.columns if "radius" in c.lower()
                     ]
                 if len(self.radius_cols) < 1:
                     logger.error("No radius columns specified, won't convert to area.")
                     self.use_area = False
                 else:
                     for i, c in enumerate(self.radius_cols):
-                        mesh[f"beta {i}"] = haffso.Parameter_Estimations.calc_beta(
-                            mesh[c],
-                            params["youngs_mod"],
+                        mesh.insert(
+                            1,
+                            f"beta {i}",
+                            haffso.Parameter_Estimations.calc_beta(
+                                mesh[c],
+                                params["youngs_mod"],
+                            ),
                         )
-
-            # Separates the Windkessel values (if needed)
-            if self.separate_wk:
-                wk_mesh = mesh.get(["R", "C"])
-                mesh.drop(columns=["R", "C"])
-                mesh = (mesh, wk_mesh)
 
             solns = {}
             with h5py.File(soln_file, mode="r") as file:
@@ -332,8 +327,9 @@ class GraphData(RawData):
     def __getitem__(self, idx):
         if idx not in self.g_prev_output_idx:
             d = super().__getitem__(idx)
+            mesh = d["mesh"]
             graph = haffso.graphs.graph_from_df(
-                d["mesh"],
+                mesh,
                 index_col=self.index_col,
                 daughter_cols=self.daughter_cols,
                 weight_cols=self.weight_col,
@@ -365,7 +361,7 @@ class GraphData(RawData):
             # Feature matrix
             if self.rtn_feat_mat:
                 feat_mat = torch.tensor(
-                    d["mesh"].drop(columns=[*self.drop_cols]).to_numpy(),
+                    mesh.drop(columns=[*self.drop_cols]).to_numpy(),
                     dtype=torch.float,
                 )
 
