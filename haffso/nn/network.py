@@ -58,14 +58,11 @@ class WeightedSum(nn.Module):
             N (int) : Number of vector to include in the weighted sum
         """
         super().__init__()
-        self.weights = []
-        for n in range(N):
-            self.weights.append(nn.Parameter(torch.randn(1)))
+        self.weights = nn.Parameter(torch.randn(N))
 
     def forward(self, *args):
-        wsum = torch.zeros_like(args[0])
-        for i, arg in enumerate(args):
-            wsum += self.weights[i] * arg
+        weighted_inputs = self.weights * torch.stack(args, dim=-1)
+        wsum = torch.sum(weighted_inputs, dim=-1)
         return wsum
 
 
@@ -413,18 +410,17 @@ class StackedGCNBlocks(nn.ModuleList):
                 and feat_wk is not None
                 and terminal_idx is not None
             ):
-                wk_out = torch.zeros_like(h[-1][:, terminal_idx, :])
                 for i, g in enumerate(gates[idx]):
                     if len(gates[idx]) == 1:
-                        wk_out += g(feat_wk[:, terminal_idx, :])
-                        h[-1][:, terminal_idx, :] += wsum[idx][0](
-                            wk_out, h[-1][:, terminal_idx, :]
-                        )
+                        wk_out = g(feat_wk[:, terminal_idx, :])
+                        h[-1][:, terminal_idx, :] = h[-1][:, terminal_idx, :] + wsum[
+                            idx
+                        ][0](wk_out, h[-1][:, terminal_idx, :])
                     else:
-                        wk_out[:, i, :] = g(feat_wk[:, terminal_idx[i], :])
-                        h[-1][:, terminal_idx[i], :] += wsum[idx][i](
-                            wk_out[:, i, :], h[-1][:, terminal_idx[i], :]
-                        )
+                        wk_out_i = g(feat_wk[:, [terminal_idx[i]], :])[:, 0, :]
+                        h[-1][:, terminal_idx[i], :] = h[-1][
+                            :, terminal_idx[i], :
+                        ] + wsum[idx][i](wk_out_i, h[-1][:, terminal_idx[i], :])
 
             out.append(module(h[-1], adj))
 
