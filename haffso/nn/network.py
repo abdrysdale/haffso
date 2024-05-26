@@ -371,7 +371,15 @@ class StackedGCNBlocks(nn.ModuleList):
             logger.error(f"Connection type {connection} is not recognised.")
             raise NotImplementedError("Unrecognised connection type")
 
-    def forward(self, feat, adj):
+    def forward(
+        self,
+        feat,
+        adj,
+        gates=None,
+        wsum=None,
+        feat_wk=None,
+        terminal_idx=None,
+    ):
         """Forward pass through all the modules."""
 
         def _match_tensor_size(m1, m2):
@@ -399,6 +407,25 @@ class StackedGCNBlocks(nn.ModuleList):
         out = []
 
         for idx, module in enumerate(self[:-1]):
+            if (
+                gates is not None
+                and wsum is not None
+                and feat_wk is not None
+                and terminal_idx is not None
+            ):
+                wk_out = torch.zeros_like(h[-1][:, terminal_idx, :])
+                for i, g in enumerate(gates[idx]):
+                    if len(gates[idx]) == 1:
+                        wk_out += g(feat_wk[:, terminal_idx, :])
+                        h[-1][:, terminal_idx, :] += wsum[idx][0](
+                            wk_out, h[-1][:, terminal_idx, :]
+                        )
+                    else:
+                        wk_out[:, i, :] = g(feat_wk[:, terminal_idx[i], :])
+                        h[-1][:, terminal_idx[i], :] += wsum[idx][i](
+                            wk_out[:, i, :], h[-1][:, terminal_idx[i], :]
+                        )
+
             out.append(module(h[-1], adj))
 
             h_last = _match_tensor_size(h[-1], out[-1])
@@ -460,6 +487,8 @@ class GRESNet(nn.Module):
         linear_dropout=False,
         device=None,
         global_layers=None,
+        num_gates=0,
+        terminal_features=2,
         **kwargs,
     ):
         """Residual Graph Convolutional Neural Network
@@ -500,6 +529,10 @@ class GRESNet(nn.Module):
                 global_layers determines the size of those layers.
                 If global layers are used, the output of the global layers and the GCN
                 will be concatenated and passed through a final FC layer.
+            num_gates (int, optional) : If 0, no gating for the global features.
+                If 1 uses gated fusion, if > 1 uses attension fusion and num_gates
+                is excpeted to be the number of terminal vessels.
+            terminal_features (int, optional) : Number of terminal features.
         """
         super().__init__()
 
@@ -507,6 +540,21 @@ class GRESNet(nn.Module):
             self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
         else:
             self.device = device
+
+        # Assemble the gated mechanism / attension fusion
+        self.num_gates = num_gates
+        if num_gates > 0:
+            self.gates = nn.ModuleList()
+            self.wsum = nn.ModuleList()
+            for c in channels[:-1]:
+                block_gates = nn.ModuleList()
+                block_wsum = nn.ModuleList()
+                for _ in range(num_gates):
+                    block_gates.append(nn.Linear(terminal_features, c[0]))
+                    block_wsum.append(WeightedSum())
+                self.gates.append(block_gates)
+                self.wsum.append(block_wsum)
+        self.terminal_features = terminal_features
 
         # Dropout
         self.dropout = kwargs.get("dropout", float(0))
@@ -661,11 +709,27 @@ class GRESNet(nn.Module):
                 + global_out
             )
 
-        # Initial linear layer
-        feat_reduced = self.layers[0](feat)
+        # Splits the local features into vessel and windkessel features
+        if self.num_gates > 0:
+            feat_wk = feat[:, :, -self.terminal_features :]
+            feat = feat[:, :, : -self.terminal_features]
 
-        # Convolutional blocks
-        conv_out = self.blocks(feat_reduced, adj)
+            terminal_idx = torch.where(feat_wk[0, :, 0] >= 0)[0]
+
+        # Initial linear layer
+        conv_out = self.layers[0](feat)
+
+        if self.num_gates > 0:
+            conv_out = self.blocks(
+                conv_out,
+                adj,
+                gates=self.gates,
+                wsum=self.wsum,
+                feat_wk=feat_wk,
+                terminal_idx=terminal_idx,
+            )
+        else:
+            conv_out = self.blocks(conv_out, adj)
 
         if self.global_layers is not None:
             conv_out = self.post_gcn_layer(conv_out)
