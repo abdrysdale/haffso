@@ -496,6 +496,58 @@ def test_gresnet():
         test_gpu_available=torch.cuda.is_available(),
     )
 
+    # Tests the gated mechanism for terminal vessels
+
+    # Updates channels
+    mesh_cols = ["Length (cm)", "Initial radius (cm)", "Final radius (cm)", "R", "C"]
+    data = haffso.nn.dataset.GraphPressureIndex(
+        patient_dirs,
+        index_col=index_col,
+        daughter_cols=daughter_cols,
+        weight_col=None,
+        mesh_cols=mesh_cols,
+        fields=fields,
+        device=device,
+    )
+    batch = next(iter(torch.utils.data.DataLoader(data, batch_size=1, shuffle=False)))
+
+    channels = [
+        [*[len(mesh_cols) - 2] * block_size],
+        [*[len(mesh_cols) - 2] * block_size],
+        [*[len(mesh_cols) - 2] * block_size],
+    ]
+
+    # Models
+    model = haffso.nn.network.GRESNet(
+        channels,
+        lin_fin=[int(len(mesh_cols) - 2 + len(fields)), 1],
+        global_layers=[len(fields)] * 3,
+        activation=torch.nn.functional.relu,
+        dropout=0,
+        device=device,
+        num_gates=1,
+    )
+
+    # Optimiser
+    optim = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    # Tiny test
+    test = ttt.TinyTorchTest(
+        model,
+        loss,
+        optim,
+        batch,
+        device=device,
+        supervised=True,
+        seed=42,
+    )
+    test.test(
+        test_vars_change=True,
+        test_nan_vals=True,
+        test_inf_vals=True,
+        test_gpu_available=torch.cuda.is_available(),
+    )
+
 
 def test_cnn_block():
     # TESTS 1D CNN BLOCK #
