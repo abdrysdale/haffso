@@ -7,10 +7,10 @@ model:
   layers:
     channels:
       - 
-        - 4
-        - 4
-        - 4
-        - 4
+        - 5
+        - 5
+        - 5
+        - 5
         - 8
       - 
         - 8
@@ -43,7 +43,7 @@ model:
         - 128
         - 128
         - 128
-    lin_init: 7
+    lin_init: 5
     lin_fin:
       - 154
       - 1
@@ -51,6 +51,8 @@ model:
       - 26
       - 26
       - 26
+    num_gates: 31
+    terminal_features: 2
   activation: "LeakyReLU"
   dropout: 0
 
