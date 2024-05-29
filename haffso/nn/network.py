@@ -380,29 +380,6 @@ class StackedGCNBlocks(nn.ModuleList):
     ):
         """Forward pass through all the modules."""
 
-        def _match_tensor_size(m1, m2):
-            # Reduces the size of the (latent space) feature matrix
-            if debug:
-                logger.debug(f"Matching tensors {m1.shape} & {m2.shape}")
-            if m1.shape != m2.shape:
-                scale = m1.shape[-1] / m2.shape[-1]
-                ch_list = list(range(0, m1.shape[-1], ceil(scale)))
-                offset = 1
-                while len(ch_list) < m2.shape[-1]:
-                    ch_list_offset = list(range(offset, m1.shape[-1], ceil(scale)))
-                    ch_list += ch_list_offset[: m2.shape[-1] - len(ch_list)]
-                    offset += 1
-                ch_list.sort()
-                ch_list = torch.tensor(ch_list, device=self.device)
-
-                if len(m1.shape) == 2:
-                    return m1[:, ch_list]
-                if len(m1.shape) == 3:
-                    return m1[:, :, ch_list]
-                else:
-                    return m1[:, :, :, ch_list]
-            return m1
-
         h = [feat]
         out = []
 
@@ -1923,3 +1900,18 @@ class FourierNet(nn.Module):
         if use_numpy:
             return pred_pres.detach().cpu().numpy()
         return pred_pres
+
+
+def _match_tensor_size(x1, x2):
+    # Matches the size of two tensors
+
+    sdiff = torch.tensor(x2.shape) - torch.tensor(x1.shape)
+    for dim, diff in enumerate(sdiff):
+        if diff > 0:
+            pad = torch.zeros(2 * len(sdiff))
+            pad[-(2*dim+1)] = diff
+            x1 = torch.nn.functional.pad(x1, pad.int().tolist())
+        elif diff < 0:
+            kernel_size = x1.shape[dim] // x2.shape[dim]
+            x1 = torch.nn.functional.max_pool1d(x1, kernel_size)
+    return x1

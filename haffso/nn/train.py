@@ -224,15 +224,16 @@ class Trainer:
         if self.memlog:
             dump_mem_usage("pre_train_init_data_dset")
 
-        dloader_kwargs = OmegaConf.to_container(data.dloader_kwargs, resolve=True)
+        self.dloader_kwargs = OmegaConf.to_container(data.dloader_kwargs, resolve=True)
         if torch.cuda.is_available():
-            dloader_kwargs["multiprocessing_context"] = None
-            dloader_kwargs["num_workers"] = 0
-        logger.debug(f"Dataloader kwargs:\n{dloader_kwargs}")
+            self.dloader_kwargs.pop("multiprocessing_context")
+            self.dloader_kwargs["num_workers"] = 0
+            mp.set_start_method("spawn", force=True)
+        logger.debug(f"Dataloader kwargs:\n{self.dloader_kwargs}")
 
         self.dataloader = torch.utils.data.DataLoader(
             dset,
-            **dloader_kwargs,
+            **self.dloader_kwargs,
         )
         if self.memlog:
             dump_mem_usage("pre_train_init_data_dloader")
@@ -438,7 +439,7 @@ class Trainer:
             )
             dataloader_temp = torch.utils.data.DataLoader(
                 dset_temp,
-                **copy.deepcopy(self.cfg.data.dloader_kwargs),
+                **self.dloader_kwargs,
             )
 
             scores.append(
@@ -449,6 +450,7 @@ class Trainer:
                     )
                 )
             )
+            del dataloader_temp
 
         # Updates the database with the model scores
         self.cfg.train.train_score = scores[0]
