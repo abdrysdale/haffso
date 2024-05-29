@@ -3,12 +3,13 @@
 #! /usr/bin/env python
 
 # Python imports
-import os
+import logging
 
 # Module imports
 import torch
-from loguru import logger
 
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
 
 def main():
     """Prints some key stats about the GPU
@@ -16,7 +17,7 @@ def main():
     No assertions as GPU may not be available on all host devices
 
     Returns:
-        return value (bool) : True if successful, False otherwise.
+        return value (bool) : True if successful.
     """
 
     logger.info(
@@ -24,12 +25,12 @@ def main():
         f"Pytorch version: {torch.__version__}\n"
         f"Torch built against CUDA version {torch.version.cuda}\n"
         f"CUDA available? {torch.cuda.is_available()}\n"
-        f"CUDA initialised? {torch.cuda.is_initialized()}\n"
     )
     if torch.cuda.is_available():
         device = torch.cuda.current_device()
         logger.info(
             "Specific stats:\n"
+            f"CUDA initialised? {torch.cuda.is_initialized()}\n"
             f"Current device: {device} ({torch.cuda.get_device_name(device)})\n"
             f"Number of devices: {torch.cuda.device_count()}\n"
             f"Device properties: {torch.cuda.get_device_properties(device)}\n"

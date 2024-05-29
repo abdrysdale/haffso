@@ -52,12 +52,13 @@ def model_from_database(
     Returns:
         model (torch.nn model) : The pytorch neural network model.
     """
-
+    logger.debug(f"Will load a model with the follow parameters:\n{model_dict}")
     model = model_class(**model_dict)
     optim_state_dict = None
 
     results_dict = stats_db.get(query_dict)
     saved_models = [r for r in results_dict if r[saved_field] == 1]
+    logger.debug(f"Found {len(saved_models)} matching models.")
     if len(saved_models) > 0:
         top_dict = saved_models[0]
         for result in saved_models:

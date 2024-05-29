@@ -36,6 +36,8 @@ from haffso.nn.loss import Wrapper
 
 logger = logging.getLogger(__name__)
 
+os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
+os.environ["HYDRA_FULL_ERROR"] = "1"
 
 class Trainer:
     """A class to handle the neural network training"""
@@ -62,6 +64,12 @@ class Trainer:
         # Allows manipulation of the cofig whilst preserving a copy of the original config
         self.orig_cfg = copy.deepcopy(cfg)
         OmegaConf.set_struct(cfg, False)
+
+        self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        logger.info(f"Using {self.device} device")
+        if torch.cuda.is_available():
+            torch.cuda.init()
+
         self.cfg = cfg
 
         # Sets separator
@@ -69,9 +77,6 @@ class Trainer:
 
         # Placeholder attributes
         self.patient_dir_list = []
-
-        self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
-        logger.info(f"Using {self.device} device")
 
         # Defines the supported classes/objects
         if dset_dict is None:
@@ -150,6 +155,7 @@ class Trainer:
             dump_mem_usage("pre_train_init_5_database")
 
     def _init_file(self):
+        logger.debug("Initialising file")
         file = self.cfg.file
 
         # Makes the model_save_dir if needed
@@ -186,6 +192,7 @@ class Trainer:
     def _init_data(self):
         """Initialises the dataloader"""
 
+        logger.debug("Initialising dataloader")
         data = self.cfg.data
 
         # Gets a list of patient directories
@@ -206,22 +213,32 @@ class Trainer:
             dump_mem_usage("pre_train_init_data_split_idxs")
 
         # Gets the data loader
+        logger.debug("Loading dataset ...")
         Dataset = get_from_name(data.class_name, self.dset_dict)
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
             device=self.device,
-            **OmegaConf.to_container(data.dset_kwargs, resolve=True),
+            **OmegaConf.to_container(data.dset_kwargs, resolve=True)
         )
+        logger.debug("Loading dataloader ....")
         if self.memlog:
             dump_mem_usage("pre_train_init_data_dset")
+
+        dloader_kwargs = OmegaConf.to_container(data.dloader_kwargs, resolve=True)
+        if torch.cuda.is_available():
+            dloader_kwargs["multiprocessing_context"] = None
+            dloader_kwargs["num_workers"] = 0
+        logger.debug(f"Dataloader kwargs:\n{dloader_kwargs}")
+
         self.dataloader = torch.utils.data.DataLoader(
             dset,
-            **OmegaConf.to_container(data.dloader_kwargs, resolve=True),
+            **dloader_kwargs,
         )
         if self.memlog:
             dump_mem_usage("pre_train_init_data_dloader")
 
         # Gets key values
+        logger.debug("Normalising the inputs and outputs")
         data.num_features = dset.get_input_size()
         data.mid, data.range = [
             item.tolist()
@@ -245,12 +262,14 @@ class Trainer:
         np.save(self.cfg.file.test_patients_path, patient_dir_list[split_indexes[2]])
 
         # Saves the training data
+        logger.debug("Saving the dataset")
         dset.to_hdf5(self.cfg.file.data_path)
 
         if self.memlog:
             dump_mem_usage("pre_train_init_data_save")
 
     def _init_model(self):
+        logger.debug("Initialising model")
         model = self.cfg.model
         data = self.cfg.data
 
@@ -270,11 +289,13 @@ class Trainer:
 
         # Gets the model class
         self.model_class = get_from_name(model.class_name, self.nn_dict)
+        logger.debug(f"{model.class_name} model initialised")
 
         # Gets the activation function
         self.activation = get_from_name(model.activation, self.activation_dict)
 
     def _init_train(self):
+        logger.debug("Initialising optimiser")
         train = self.cfg.train
 
         # Gets the optimiser
@@ -290,6 +311,7 @@ class Trainer:
         train.train_time = 1e9
 
     def _init_database(self):
+        logger.debug("Initialising database")
         file = self.cfg.file
 
         # Creates the database
@@ -304,6 +326,7 @@ class Trainer:
         self.rowid = self.database.add(flat_cfg(self.cfg, sep=self.sep))
 
     def load_model(self, query_dict, not_query_fields=None, sort_by=None):
+        logger.debug("Loading the model")
         # Gets the sort criteria
         if sort_by is None:
             sort_by = f"train{self.sep}epochs"
@@ -686,7 +709,6 @@ def train_model(
     # Sets up epoch output
     loss = 0
     running_loss = []
-    logger.info("Training model...")
     try:
         process_no = mp.current_process()._identity[0] - 1  # Current CPU processor
     except:
@@ -698,11 +720,22 @@ def train_model(
     )
     if memlog:
         dump_mem_usage("pre_training")
+
+    logger.info(f"Training model on process {process_no}")
+    if torch.cuda.is_available():
+        logger.debug(
+            f"CUDA Initialised: {torch.cuda.is_initialized()}\n"
+            f"Current device: {torch.cuda.current_device()}"
+        )
     for i, epoch in enumerate(t):
-        for data in dataloader:
+        for j, data in enumerate(dataloader):
+            if i == j == 0:
+                logger.debug("Loading batch ...")
             batch, true_outputs = data
 
             # Formats inputs
+            if i == j == 0:
+                logger.debug("Formatting data ...")
             if isinstance(true_outputs, (list, tuple)):
                 local_outputs = [b.float() for b in true_outputs]
             else:
@@ -714,21 +747,31 @@ def train_model(
                 local_batch = batch.float()
 
             # Model computations
+            if i == j == 0:
+                logger.debug(f"Passing data through the model via {model.device}")
             optimiser.zero_grad()
             if isinstance(batch, (tuple, list)):
                 output = model(*local_batch)
             else:
                 output = model(local_batch)
 
+            if i == j == 0:
+                logger.debug("Calculating loss ...")
             loss = criterion(output, local_outputs)
+            if i == j == 0:
+                logger.debug("Performing backprop ...")
             loss.backward()
             optimiser.step()
+
+            if i == j == 0:
+                logger.debug(f"Wrapping up epoch {i} batch {j} ...")
 
             running_loss.append(np.abs(loss.item() / local_outputs.mean().cpu()))
 
             if memlog:
                 batch_number = len(running_loss) - i * len(dataloader)
                 dump_mem_usage(f"e_{epoch}_b_{batch_number}")
+
         if i == 0:
             logger.debug(
                 f"Dataset loaded with final size {sys.getsizeof(dataloader)} kb"
@@ -872,7 +915,7 @@ def dump_mem_usage(string, items=None):
 )
 def run(cfg: DictConfig):
     """Main call to the training module"""
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=logging.DEBUG)
 
     # Sets up the profiler, memory tracer and trainer
     profile = cProfile.Profile()
