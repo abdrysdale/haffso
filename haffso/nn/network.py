@@ -376,11 +376,14 @@ class StackedGCNBlocks(nn.ModuleList):
         wsum=None,
         feat_wk=None,
         terminal_idx=None,
+        debug=False,
     ):
         """Forward pass through all the modules."""
 
         def _match_tensor_size(m1, m2):
             # Reduces the size of the (latent space) feature matrix
+            if debug:
+                logger.debug(f"Matching tensors {m1.shape} & {m2.shape}")
             if m1.shape != m2.shape:
                 scale = m1.shape[-1] / m2.shape[-1]
                 ch_list = list(range(0, m1.shape[-1], ceil(scale)))
@@ -411,21 +414,39 @@ class StackedGCNBlocks(nn.ModuleList):
                 and terminal_idx is not None
             ):
                 for i, g in enumerate(gates[idx]):
+                    if debug:
+                        logger.debug(f"Passing through gate {i}: {g}")
                     if len(gates[idx]) == 1:
                         wk_out = g(feat_wk[:, terminal_idx, :])
-                        h[-1][:, terminal_idx, :] = h[-1][:, terminal_idx, :] + wsum[
-                            idx
-                        ][0](wk_out, h[-1][:, terminal_idx, :])
+                        if debug:
+                            logger.debug(
+                                "Passed through gate, summing ...\n"
+                                f"{wk_out.shape} + {h[-1][:, terminal_idx, :].shape}"
+                            )
+                        weighted_sum = wsum[idx][0](
+                            wk_out, h[-1][:, terminal_idx, :]
+                        )
+                        h[-1][:, terminal_idx, :] = (
+                            h[-1][:, terminal_idx, :] + weighted_sum
+                        )
                     else:
                         wk_out_i = g(feat_wk[:, [terminal_idx[i]], :])[:, 0, :]
+                        if debug:
+                            logger.debug("Passed through gate, summing ... ")
                         h[-1][:, terminal_idx[i], :] = h[-1][
                             :, terminal_idx[i], :
                         ] + wsum[idx][i](wk_out_i, h[-1][:, terminal_idx[i], :])
 
+            if debug:
+                logger.debug(f"Passing the GCN block {idx}")
             out.append(module(h[-1], adj))
 
+            if debug:
+                logger.debug("Matching tensor sizes")
             h_last = _match_tensor_size(h[-1], out[-1])
 
+            if debug:
+                logger.debug("Apply connections.")
             if idx != 0:
                 if self.connection == "in2all":
                     h_init = _match_tensor_size(h[0], out[-1])
@@ -531,11 +552,13 @@ class GRESNet(nn.Module):
             terminal_features (int, optional) : Number of terminal features.
         """
         super().__init__()
+        self.num_passes = 0
 
         if device is None:
             self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
         else:
             self.device = device
+        logger.debug(f"Model loaded on {self.device}")
 
         # Assemble the gated mechanism / attension fusion
         self.num_gates = num_gates
@@ -561,14 +584,9 @@ class GRESNet(nn.Module):
         self.range = kwargs.pop("range", 1)
 
         # Checks mids and ranges are the correct format
-        if isinstance(self.mid, tuple) or isinstance(self.mid, list):
-            self.mid = torch.tensor(self.mid).float().to(device)
-        if isinstance(self.range, tuple) or isinstance(self.range, list):
-            self.range = torch.tensor(self.range).float().to(device)
-
-        # Checks for dividing by zero errors
-        if not isinstance(self.range, int) and not isinstance(self.range, float):
-            self.range[self.range == 0] = 1
+        self.mid = torch.tensor(self.mid).float().to(self.device)
+        self.range = torch.tensor(self.range).float().to(self.device)
+        self.range[self.range == 0] = 1
 
         # Linear layers
         self.lin_init = lin_init
@@ -673,6 +691,7 @@ class GRESNet(nn.Module):
 
         x_scaled = (x - mid) / range
         """
+
         return (x - self.mid) / self.range
 
     def forward(self, feat, adj):
@@ -681,6 +700,8 @@ class GRESNet(nn.Module):
         use_dropout = self.training or self.use_dropout
 
         feat = self.scale_input(feat)
+        if self.num_passes < 1:
+            logger.debug("Scaled inputs")
 
         # Splits the data into local and global if using a global layer
         if self.global_layers is not None:
@@ -704,6 +725,8 @@ class GRESNet(nn.Module):
                 )
                 + global_out
             )
+            if self.num_passes < 1:
+                logger.debug("Data gone through global layer")
 
         # Splits the local features into vessel and windkessel features
         if self.num_gates > 0:
@@ -714,7 +737,10 @@ class GRESNet(nn.Module):
 
         # Initial linear layer
         conv_out = self.layers[0](feat)
+        if self.num_passes < 1:
+            logger.debug("Data gone through initial FC layer")
 
+        debug = True if self.num_passes < 1 else False
         if self.num_gates > 0:
             conv_out = self.blocks(
                 conv_out,
@@ -723,18 +749,28 @@ class GRESNet(nn.Module):
                 wsum=self.wsum,
                 feat_wk=feat_wk,
                 terminal_idx=terminal_idx,
+                debug=debug
             )
         else:
-            conv_out = self.blocks(conv_out, adj)
+            conv_out = self.blocks(conv_out, adj, debug=debug)
+
+        if self.num_passes < 1:
+            logger.debug("Data gone through GCN blocks")
 
         if self.global_layers is not None:
             conv_out = self.post_gcn_layer(conv_out)
             conv_out = torch.concatenate((conv_out, global_out), axis=2)
 
+            if self.num_passes < 1:
+                logger.debug("Data gone through post GCN")
+
         # Final linear layer
         out = self.layers[1](F.dropout(conv_out, self.dropout, use_dropout))
+        if self.num_passes < 1:
+            logger.debug("Data gone through final linear layer")
 
         # Applies vessel reduction scheme (if necessary)
+        self.num_passes += 1
         if self.vessel is not None:
             return self.vessel_reduction_layer(out)
         return out
