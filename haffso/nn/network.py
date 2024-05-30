@@ -423,9 +423,7 @@ class StackedGCNBlocks(nn.ModuleList):
                                 "Passed through gate, summing ...\n"
                                 f"{wk_out.shape} + {h[-1][:, terminal_idx, :].shape}"
                             )
-                        weighted_sum = wsum[idx][0](
-                            wk_out, h[-1][:, terminal_idx, :]
-                        )
+                        weighted_sum = wsum[idx][0](wk_out, h[-1][:, terminal_idx, :])
                         h[-1][:, terminal_idx, :] = (
                             h[-1][:, terminal_idx, :] + weighted_sum
                         )
@@ -749,7 +747,7 @@ class GRESNet(nn.Module):
                 wsum=self.wsum,
                 feat_wk=feat_wk,
                 terminal_idx=terminal_idx,
-                debug=debug
+                debug=debug,
             )
         else:
             conv_out = self.blocks(conv_out, adj, debug=debug)

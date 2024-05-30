@@ -11,6 +11,7 @@ import torch
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
+
 def main():
     """Prints some key stats about the GPU
 
