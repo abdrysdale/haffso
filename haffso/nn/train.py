@@ -39,6 +39,7 @@ logger = logging.getLogger(__name__)
 os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
 os.environ["HYDRA_FULL_ERROR"] = "1"
 
+
 class Trainer:
     """A class to handle the neural network training"""
 
@@ -218,7 +219,7 @@ class Trainer:
         dset = Dataset(
             patient_dir_list[split_indexes[0]],
             device=self.device,
-            **OmegaConf.to_container(data.dset_kwargs, resolve=True)
+            **OmegaConf.to_container(data.dset_kwargs, resolve=True),
         )
         logger.debug("Loading dataloader ....")
         if self.memlog:
@@ -750,7 +751,8 @@ def train_model(
 
             # Model computations
             if i == j == 0:
-                logger.debug(f"Passing data through the model via {model.device}")
+                device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+                logger.debug(f"Passing data through the model via {device}")
             optimiser.zero_grad()
             if isinstance(batch, (tuple, list)):
                 output = model(*local_batch)
